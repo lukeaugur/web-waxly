@@ -1,0 +1,27 @@
+{
+  "project": "web-waxly",
+  "phase": "1-scaffold-ready",
+  "target_os": "macOS 27.2",
+  "stack": {
+    "framework": "Next.js (App Router) + TypeScript",
+    "styling": "Tailwind CSS v4 + shadcn/ui",
+    "database": "SQLite (better-sqlite3 / libSQL) + Drizzle ORM",
+    "validation": "Zod",
+    "testing": {
+      "unit_integration": "Vitest + React Testing Library",
+      "e2e": "Playwright"
+    },
+    "package_manager": "pnpm"
+  },
+  "v1_scope": {
+    "deployment": "Local-first (SQLite file on disk, cloud sync later)",
+    "categories": ["Magic: The Gathering", "Baseball", "Basketball", "Football"],
+    "views": ["Collection Table/List", "Portfolio & Value Dashboard (cost basis vs. market value)"],
+    "ingestion": "Manual entry + CSV import (external APIs in Phase 2)"
+  },
+  "active_tasks": [
+    "Scaffold Next.js + Drizzle + Vitest + Playwright",
+    "Define SQLite schema for cards, collections, and valuations",
+    "Build V1 Portfolio Dashboard & Collection CRUD"
+  ]
+}
