@@ -26,7 +26,6 @@ test-results/
 *.db-wal
 *.sqlite
 *.sqlite3
-drizzle/meta/
 
 # Environment & Secrets
 .env

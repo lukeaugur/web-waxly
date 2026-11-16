@@ -2,48 +2,10 @@ import fs from "node:fs";
 import path from "node:path";
 import Database from "better-sqlite3";
 import { drizzle, type BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
+import { migrate } from "drizzle-orm/better-sqlite3/migrator";
 import * as schema from "./schema";
 
 export type WaxlyDb = BetterSQLite3Database<typeof schema>;
-
-function ensureSchema(sqlite: Database.Database) {
-  sqlite.pragma("foreign_keys = ON");
-  sqlite.exec(`
-    CREATE TABLE IF NOT EXISTS collections (
-      id TEXT PRIMARY KEY NOT NULL,
-      name TEXT NOT NULL,
-      type TEXT NOT NULL DEFAULT 'binder',
-      description TEXT NOT NULL DEFAULT '',
-      created_at INTEGER NOT NULL
-    );
-
-    CREATE TABLE IF NOT EXISTS cards (
-      id TEXT PRIMARY KEY NOT NULL,
-      collection_id TEXT REFERENCES collections(id) ON DELETE SET NULL,
-      category TEXT NOT NULL,
-      name TEXT NOT NULL,
-      set_name TEXT NOT NULL DEFAULT '',
-      card_number TEXT NOT NULL DEFAULT '',
-      year INTEGER,
-      condition TEXT NOT NULL DEFAULT 'NM',
-      quantity INTEGER NOT NULL DEFAULT 1,
-      cost_basis_cents INTEGER NOT NULL DEFAULT 0,
-      market_value_cents INTEGER NOT NULL DEFAULT 0,
-      attributes TEXT NOT NULL DEFAULT '{}',
-      notes TEXT NOT NULL DEFAULT '',
-      created_at INTEGER NOT NULL,
-      updated_at INTEGER NOT NULL
-    );
-
-    CREATE TABLE IF NOT EXISTS price_snapshots (
-      id TEXT PRIMARY KEY NOT NULL,
-      card_id TEXT NOT NULL REFERENCES cards(id) ON DELETE CASCADE,
-      market_value_cents INTEGER NOT NULL,
-      source TEXT NOT NULL DEFAULT 'manual',
-      recorded_at INTEGER NOT NULL
-    );
-  `);
-}
 
 export function createDb(dbPath: string): { db: WaxlyDb; sqlite: Database.Database } {
   if (dbPath !== ":memory:") {
@@ -56,8 +18,15 @@ export function createDb(dbPath: string): { db: WaxlyDb; sqlite: Database.Databa
   if (dbPath !== ":memory:") {
     sqlite.pragma("journal_mode = WAL");
   }
-  ensureSchema(sqlite);
-  return { db: drizzle(sqlite, { schema }), sqlite };
+  sqlite.pragma("foreign_keys = ON");
+
+  const db = drizzle(sqlite, { schema });
+  const migrationsFolder = path.join(process.cwd(), "drizzle");
+  if (fs.existsSync(migrationsFolder)) {
+    migrate(db, { migrationsFolder });
+  }
+
+  return { db, sqlite };
 }
 
 let cachedDb: WaxlyDb | null = null;

@@ -1,36 +1,56 @@
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
-import { desc } from "drizzle-orm";
+import { and, desc, eq, isNull, like, or, type SQL } from "drizzle-orm";
 import { getDb } from "@/db";
 import { cards, priceSnapshots } from "@/db/schema";
-import { createCardSchema } from "@/lib/validation";
+import {
+  CATEGORIES,
+  CONDITIONS,
+  createCardSchema,
+  type CardCategory,
+  type CardCondition,
+} from "@/lib/validation";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
-  const q = searchParams.get("q")?.trim().toLowerCase() || "";
+  const q = searchParams.get("q")?.trim() || "";
   const category = searchParams.get("category")?.trim() || "";
   const condition = searchParams.get("condition")?.trim() || "";
+  const collectionId = searchParams.get("collectionId")?.trim() || "";
 
-  const db = getDb();
-  let rows = db.select().from(cards).orderBy(desc(cards.updatedAt)).all();
+  const filters: SQL[] = [];
 
-  if (category && category !== "all") {
-    rows = rows.filter((r) => r.category === category);
+  if (category && category !== "all" && (CATEGORIES as readonly string[]).includes(category)) {
+    filters.push(eq(cards.category, category as CardCategory));
   }
-  if (condition && condition !== "all") {
-    rows = rows.filter((r) => r.condition === condition);
+  if (condition && condition !== "all" && (CONDITIONS as readonly string[]).includes(condition)) {
+    filters.push(eq(cards.condition, condition as CardCondition));
+  }
+  if (collectionId === "unassigned") {
+    filters.push(isNull(cards.collectionId));
+  } else if (collectionId && collectionId !== "all") {
+    filters.push(eq(cards.collectionId, collectionId));
   }
   if (q) {
-    rows = rows.filter(
-      (r) =>
-        r.name.toLowerCase().includes(q) ||
-        r.setName.toLowerCase().includes(q) ||
-        r.attributes.toLowerCase().includes(q) ||
-        r.notes.toLowerCase().includes(q)
+    const pattern = `%${q}%`;
+    const searchCond = or(
+      like(cards.name, pattern),
+      like(cards.setName, pattern),
+      like(cards.attributes, pattern),
+      like(cards.notes, pattern)
     );
+    if (searchCond) filters.push(searchCond);
   }
+
+  const db = getDb();
+  const query = db.select().from(cards);
+  const rows = (
+    filters.length > 0 ? query.where(and(...filters)) : query
+  )
+    .orderBy(desc(cards.updatedAt))
+    .all();
 
   return NextResponse.json({ cards: rows });
 }

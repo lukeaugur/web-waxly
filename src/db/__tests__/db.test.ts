@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
 import { createDb } from "../index";
-import { cards } from "../schema";
+import { cards, collections } from "../schema";
 import { seedDatabase } from "../seed";
 
 describe("SQLite database integration", () => {
@@ -13,7 +13,7 @@ describe("SQLite database integration", () => {
     }
   });
 
-  it("initializes schema and seeds sample cards idempotently", () => {
+  it("initializes schema via migrations and seeds sample cards idempotently", () => {
     const { db, sqlite } = createDb(":memory:");
     handles.push(sqlite);
 
@@ -31,5 +31,20 @@ describe("SQLite database integration", () => {
     const mtg = db.select().from(cards).where(eq(cards.category, "mtg")).all();
     expect(mtg).toHaveLength(1);
     expect(mtg[0].name).toBe("Sheoldred, the Apocalypse");
+  });
+
+  it("unassigns cards when their collection is deleted (ON DELETE SET NULL)", () => {
+    const { db, sqlite } = createDb(":memory:");
+    handles.push(sqlite);
+    seedDatabase(db);
+
+    const allCols = db.select().from(collections).all();
+    expect(allCols.length).toBeGreaterThan(0);
+
+    db.delete(collections).where(eq(collections.id, allCols[0].id)).run();
+
+    const remainingCards = db.select().from(cards).all();
+    expect(remainingCards).toHaveLength(4);
+    expect(remainingCards.some((c) => c.collectionId === null)).toBe(true);
   });
 });

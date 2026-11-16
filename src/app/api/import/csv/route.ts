@@ -17,71 +17,75 @@ export async function POST(request: Request) {
     const now = Date.now();
     const collectionCache = new Map<string, string>();
 
-    const insertedIds: string[] = [];
+    const insertedIds = db.transaction((tx) => {
+      const ids: string[] = [];
 
-    for (const row of rows) {
-      let collectionId: string | null = null;
-      if (row.collectionName) {
-        const key = row.collectionName.toLowerCase();
-        if (collectionCache.has(key)) {
-          collectionId = collectionCache.get(key)!;
-        } else {
-          const existing = db
-            .select()
-            .from(collections)
-            .where(eq(collections.name, row.collectionName))
-            .get();
-          if (existing) {
-            collectionId = existing.id;
+      for (const row of rows) {
+        let collectionId: string | null = null;
+        if (row.collectionName) {
+          const key = row.collectionName.toLowerCase();
+          if (collectionCache.has(key)) {
+            collectionId = collectionCache.get(key)!;
           } else {
-            collectionId = randomUUID();
-            db.insert(collections)
-              .values({
-                id: collectionId,
-                name: row.collectionName,
-                type: "binder",
-                description: "",
-                createdAt: now,
-              })
-              .run();
+            const existing = tx
+              .select()
+              .from(collections)
+              .where(eq(collections.name, row.collectionName))
+              .get();
+            if (existing) {
+              collectionId = existing.id;
+            } else {
+              collectionId = randomUUID();
+              tx.insert(collections)
+                .values({
+                  id: collectionId,
+                  name: row.collectionName,
+                  type: "binder",
+                  description: "",
+                  createdAt: now,
+                })
+                .run();
+            }
+            collectionCache.set(key, collectionId);
           }
-          collectionCache.set(key, collectionId);
         }
+
+        const cardId = randomUUID();
+        tx.insert(cards)
+          .values({
+            id: cardId,
+            collectionId,
+            category: row.card.category,
+            name: row.card.name,
+            setName: row.card.setName,
+            cardNumber: row.card.cardNumber,
+            year: row.card.year ?? null,
+            condition: row.card.condition,
+            quantity: row.card.quantity,
+            costBasisCents: row.card.costBasisCents,
+            marketValueCents: row.card.marketValueCents,
+            attributes: JSON.stringify(row.card.attributes ?? {}),
+            notes: row.card.notes,
+            createdAt: now,
+            updatedAt: now,
+          })
+          .run();
+
+        tx.insert(priceSnapshots)
+          .values({
+            id: randomUUID(),
+            cardId,
+            marketValueCents: row.card.marketValueCents,
+            source: "csv",
+            recordedAt: now,
+          })
+          .run();
+
+        ids.push(cardId);
       }
 
-      const cardId = randomUUID();
-      db.insert(cards)
-        .values({
-          id: cardId,
-          collectionId,
-          category: row.card.category,
-          name: row.card.name,
-          setName: row.card.setName,
-          cardNumber: row.card.cardNumber,
-          year: row.card.year ?? null,
-          condition: row.card.condition,
-          quantity: row.card.quantity,
-          costBasisCents: row.card.costBasisCents,
-          marketValueCents: row.card.marketValueCents,
-          attributes: JSON.stringify(row.card.attributes ?? {}),
-          notes: row.card.notes,
-          createdAt: now,
-          updatedAt: now,
-        })
-        .run();
-
-      db.insert(priceSnapshots)
-        .values({
-          id: randomUUID(),
-          cardId,
-          marketValueCents: row.card.marketValueCents,
-          source: "csv",
-          recordedAt: now,
-        })
-        .run();
-
-      insertedIds.push(cardId);
-    }
+      return ids;
+    });
 
     return NextResponse.json({
       imported: insertedIds.length,
