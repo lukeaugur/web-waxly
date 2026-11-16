@@ -43,9 +43,23 @@ const sampleCards = [
   },
 ];
 
+const sampleCollections = [
+  {
+    id: "col-1",
+    name: "Main Binder",
+    type: "binder" as const,
+    description: "",
+    createdAt: 1,
+  },
+];
+
 describe("WaxlyDashboard", () => {
-  it("renders portfolio totals and filters by category and search", () => {
-    render(<WaxlyDashboard initialCards={sampleCards} collections={[]} />);
+  it("renders portfolio totals and filters by category, binder, condition, and search", () => {
+    const cardsWithBinder = [
+      { ...sampleCards[0], collectionId: "col-1" },
+      sampleCards[1],
+    ];
+    render(<WaxlyDashboard initialCards={cardsWithBinder} collections={sampleCollections} />);
 
     expect(screen.getByText("Black Lotus")).toBeInTheDocument();
     expect(screen.getByText("Shohei Ohtani")).toBeInTheDocument();
@@ -56,6 +70,24 @@ describe("WaxlyDashboard", () => {
     expect(screen.queryByText("Shohei Ohtani")).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "All" }));
+    fireEvent.change(screen.getByLabelText("Filter by binder"), {
+      target: { value: "unassigned" },
+    });
+    expect(screen.queryByText("Black Lotus")).not.toBeInTheDocument();
+    expect(screen.getByText("Shohei Ohtani")).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText("Filter by binder"), {
+      target: { value: "all" },
+    });
+    fireEvent.change(screen.getByLabelText("Filter by condition"), {
+      target: { value: "MP" },
+    });
+    expect(screen.getByText("Black Lotus")).toBeInTheDocument();
+    expect(screen.queryByText("Shohei Ohtani")).not.toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText("Filter by condition"), {
+      target: { value: "all" },
+    });
     fireEvent.change(screen.getByLabelText("Search collection"), {
       target: { value: "Ohtani" },
     });

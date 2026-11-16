@@ -1,0 +1,87 @@
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { AddEditCardModal } from "../AddEditCardModal";
+
+describe("AddEditCardModal", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("switches between MTG and Sports fields and auto-fills from Scryfall", async () => {
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          results: [
+            {
+              scryfallId: "scry-1",
+              name: "Sol Ring",
+              setName: "Commander Masters",
+              cardNumber: "410",
+              year: 2023,
+              imageUrl: null,
+              usdCents: 195,
+              usdFoilCents: 350,
+            },
+          ],
+        }),
+        { status: 200 }
+      )
+    );
+
+    render(
+      <AddEditCardModal
+        card={null}
+        collections={[{ id: "c1", name: "Main Binder", type: "binder", description: "", createdAt: 1 }]}
+        onClose={vi.fn()}
+        onSaved={vi.fn()}
+      />
+    );
+
+    expect(screen.getByPlaceholderText(/Search Magic card name/i)).toBeInTheDocument();
+
+    fireEvent.change(screen.getByPlaceholderText(/Search Magic card name/i), {
+      target: { value: "Sol Ring" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Lookup" }));
+
+    await waitFor(() => {
+      expect(screen.getByText("Sol Ring")).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByText("Sol Ring"));
+    expect(screen.getByPlaceholderText("Sheoldred, the Apocalypse")).toHaveValue("Sol Ring");
+    expect(screen.getByPlaceholderText("Dominaria United")).toHaveValue("Commander Masters");
+    expect(fetchMock).toHaveBeenCalledWith("/api/catalog/scryfall?q=Sol%20Ring");
+
+    // Switch to Baseball -> Sports details appear
+    fireEvent.change(screen.getByDisplayValue("Magic: The Gathering"), {
+      target: { value: "baseball" },
+    });
+    expect(screen.getByText("Sports Details")).toBeInTheDocument();
+    expect(screen.getByPlaceholderText("Player")).toBeInTheDocument();
+  });
+
+  it("submits a new card and invokes onSaved", async () => {
+    const onSaved = vi.fn();
+    const fetchMock = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(new Response(JSON.stringify({ card: { id: "new-1" } }), { status: 201 }));
+
+    render(
+      <AddEditCardModal card={null} collections={[]} onClose={vi.fn()} onSaved={onSaved} />
+    );
+
+    fireEvent.change(screen.getByPlaceholderText("Sheoldred, the Apocalypse"), {
+      target: { value: "Mana Crypt" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Add Card" }));
+
+    await waitFor(() => {
+      expect(onSaved).toHaveBeenCalledTimes(1);
+    });
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/cards",
+      expect.objectContaining({ method: "POST" })
+    );
+  });
+});
