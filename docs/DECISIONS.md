@@ -24,3 +24,8 @@
 - **Categories:** Magic: The Gathering, Baseball, Basketball, Football (modeled with a shared core `cards` table + flexible `attributes` JSON column for game/sport-specific fields like mana cost, set/team, rookies, parallels, or grade).
 - **Primary Views:** Collection management + Portfolio & Value Dashboard (cost basis vs. current market value, gain/loss).
 - **Ingestion:** Manual entry + CSV import in V1; Scryfall / Sports / PriceCharting APIs deferred to Phase 2.
+
+## ADR-005: Containerization (Docker)
+- **Status:** Accepted
+- **Decision:** Package Waxly with Next.js `output: "standalone"`, a multi-stage `Dockerfile`, `.dockerignore`, and `compose.yaml` mounting `./data:/app/data` for SQLite persistence.
+- **Rationale:** Makes Waxly lift-and-shift portable across macOS (Docker Desktop/OrbStack), Linux servers, NAS devices, or any container host with `docker compose up -d`.

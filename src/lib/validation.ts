@@ -1,0 +1,57 @@
+import { z } from "zod";
+
+export const CATEGORIES = ["mtg", "baseball", "basketball", "football"] as const;
+export type CardCategory = (typeof CATEGORIES)[number];
+
+export const CONDITIONS = ["NM", "LP", "MP", "HP", "DMG", "GRADED"] as const;
+export type CardCondition = (typeof CONDITIONS)[number];
+
+export const COLLECTION_TYPES = ["binder", "box", "deck", "vault"] as const;
+export type CollectionType = (typeof COLLECTION_TYPES)[number];
+
+export const mtgAttributesSchema = z
+  .object({
+    finish: z.enum(["nonfoil", "foil", "etched"]).optional(),
+    language: z.string().trim().min(1).optional(),
+  })
+  .strict();
+
+export const sportsAttributesSchema = z
+  .object({
+    player: z.string().trim().min(1).optional(),
+    team: z.string().trim().min(1).optional(),
+    parallel: z.string().trim().min(1).optional(),
+    isRookie: z.boolean().optional(),
+    serialNumber: z.string().trim().min(1).optional(),
+    gradeCompany: z.string().trim().min(1).optional(),
+    gradeValue: z.string().trim().min(1).optional(),
+  })
+  .strict();
+
+export type MtgAttributes = z.infer<typeof mtgAttributesSchema>;
+export type SportsAttributes = z.infer<typeof sportsAttributesSchema>;
+export type CardAttributes = MtgAttributes | SportsAttributes;
+
+export const createCollectionSchema = z.object({
+  name: z.string().trim().min(1, "Collection name is required").max(120),
+  type: z.enum(COLLECTION_TYPES).default("binder"),
+  description: z.string().trim().max(500).default(""),
+});
+
+export const createCardSchema = z.object({
+  collectionId: z.string().trim().min(1).nullable().optional(),
+  category: z.enum(CATEGORIES),
+  name: z.string().trim().min(1, "Card name is required").max(200),
+  setName: z.string().trim().max(160).default(""),
+  cardNumber: z.string().trim().max(40).default(""),
+  year: z.number().int().min(1860).max(2100).nullable().optional(),
+  condition: z.enum(CONDITIONS).default("NM"),
+  quantity: z.number().int().min(1).max(100000).default(1),
+  costBasisCents: z.number().int().min(0).default(0),
+  marketValueCents: z.number().int().min(0).default(0),
+  attributes: z.union([mtgAttributesSchema, sportsAttributesSchema]).default({}),
+  notes: z.string().trim().max(1000).default(""),
+});
+
+export type CreateCollectionInput = z.infer<typeof createCollectionSchema>;
+export type CreateCardInput = z.infer<typeof createCardSchema>;

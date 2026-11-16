@@ -1,12 +1,13 @@
 {
   "project": "web-waxly",
-  "phase": "1-scaffold-ready",
+  "phase": "3-v1-ui",
   "target_os": "macOS 27.2",
   "stack": {
     "framework": "Next.js (App Router) + TypeScript",
-    "styling": "Tailwind CSS v4 + shadcn/ui",
-    "database": "SQLite (better-sqlite3 / libSQL) + Drizzle ORM",
+    "styling": "Tailwind CSS v4",
+    "database": "SQLite (better-sqlite3) + Drizzle ORM",
     "validation": "Zod",
+    "container": "Docker (standalone) + compose.yaml",
     "testing": {
       "unit_integration": "Vitest + React Testing Library",
       "e2e": "Playwright"
@@ -14,14 +15,14 @@
     "package_manager": "pnpm"
   },
   "v1_scope": {
-    "deployment": "Local-first (SQLite file on disk, cloud sync later)",
-    "categories": ["Magic: The Gathering", "Baseball", "Basketball", "Football"],
-    "views": ["Collection Table/List", "Portfolio & Value Dashboard (cost basis vs. market value)"],
-    "ingestion": "Manual entry + CSV import (external APIs in Phase 2)"
+    "deployment": "Local-first SQLite + Docker",
+    "categories": ["mtg", "baseball", "basketball", "football"],
+    "views": ["Collection Table", "Portfolio & Value Dashboard"],
+    "ingestion": "Manual entry + CSV import (Phase 3 UI)"
   },
   "active_tasks": [
-    "Scaffold Next.js + Drizzle + Vitest + Playwright",
-    "Define SQLite schema for cards, collections, and valuations",
-    "Build V1 Portfolio Dashboard & Collection CRUD"
+    "Build Add/Edit Card modal & API routes",
+    "Build CSV Import UI & server endpoint",
+    "Add search, category/condition filters, and Playwright E2E coverage"
   ]
 }

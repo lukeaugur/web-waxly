@@ -8,20 +8,20 @@
 - [x] Record finalized stack & data model in `docs/DECISIONS.md`
 
 ## Phase 1: App Scaffold & Test Harness
-- [ ] Initialize Next.js (App Router, TypeScript, Tailwind CSS) with `pnpm`
-- [ ] Configure Drizzle ORM + local SQLite (`waxly.db`) + `drizzle-kit`
-- [ ] Configure Vitest + React Testing Library (unit & DB integration tests)
-- [ ] Configure Playwright (E2E browser tests)
-- [ ] Add `lint`, `typecheck`, `test`, and `test:e2e` scripts
+- [x] Initialize Next.js (App Router, TypeScript, Tailwind CSS v4) with `pnpm`
+- [x] Configure Drizzle ORM + local SQLite (`data/waxly.db`) + `drizzle-kit`
+- [x] Configure Vitest + React Testing Library (unit & DB integration tests)
+- [x] Configure Playwright (E2E browser tests)
+- [x] Add `Dockerfile`, `compose.yaml`, and `.dockerignore` for portable containerization
 
 ## Phase 2: Core Data Model & Ingestion
-- [ ] Define schema: `cards`, `collections` (binders/boxes), `price_snapshots`, `tags`
-- [ ] Support MTG, Baseball, Basketball, Football via shared fields + typed `attributes` JSON
-- [ ] Seed sample data across all 4 categories for dev & tests
-- [ ] Build CRUD + Zod validation + CSV import parser
+- [x] Define schema: `collections`, `cards`, `price_snapshots`
+- [x] Support MTG, Baseball, Basketball, Football via shared fields + Zod-validated `attributes`
+- [x] Seed sample data across all 4 categories (`pnpm db:seed`)
+- [x] Build portfolio valuation helpers & RFC-4180 CSV parser with unit tests
 
 ## Phase 3: V1 UI & Portfolio Dashboard
-- [ ] App shell & navigation
-- [ ] Portfolio & Value Dashboard (total market value, total cost basis, unrealized gain/loss, category breakdown)
-- [ ] Collection table with search, category/set/player/team filters, and inline/modal editing
-- [ ] Add Card & Bulk CSV Import flows
+- [/] Portfolio & Value Dashboard + Collection table (`src/app/page.tsx`)
+- [ ] CRUD API routes (`/api/cards`, `/api/collections`, `/api/import/csv`)
+- [ ] Add/Edit Card modal & Bulk CSV Import UI
+- [ ] Search, category/condition filters, and Playwright E2E tests

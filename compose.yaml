@@ -1,0 +1,13 @@
+services:
+  waxly:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: waxly
+    ports:
+      - "3000:3000"
+    environment:
+      - WAXLY_DB_PATH=/app/data/waxly.db
+    volumes:
+      - ./data:/app/data
+    restart: unless-stopped

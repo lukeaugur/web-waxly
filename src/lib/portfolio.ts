@@ -1,0 +1,108 @@
+import type { CardCategory } from "./validation";
+
+export interface PortfolioCardItem {
+  category: CardCategory;
+  quantity: number;
+  costBasisCents: number;
+  marketValueCents: number;
+}
+
+export interface CategoryBreakdown {
+  category: CardCategory;
+  cardCount: number;
+  totalQuantity: number;
+  costBasisCents: number;
+  marketValueCents: number;
+  gainLossCents: number;
+}
+
+export interface PortfolioSummary {
+  uniqueCards: number;
+  totalQuantity: number;
+  totalCostBasisCents: number;
+  totalMarketValueCents: number;
+  unrealizedGainLossCents: number;
+  roiPercent: number | null;
+  byCategory: Record<CardCategory, CategoryBreakdown>;
+}
+
+export function parseDollarsToCents(raw: string | number): number {
+  if (typeof raw === "number") {
+    if (!Number.isFinite(raw) || raw < 0) {
+      throw new Error(`Invalid dollar amount: ${raw}`);
+    }
+    return Math.round(raw * 100);
+  }
+  const cleaned = raw.trim().replace(/[$,\s]/g, "");
+  if (cleaned === "") return 0;
+  if (!/^\d+(\.\d{1,2})?$/.test(cleaned)) {
+    throw new Error(`Invalid dollar amount: "${raw}"`);
+  }
+  const [dollars, cents = ""] = cleaned.split(".");
+  return Number(dollars) * 100 + Number(cents.padEnd(2, "0"));
+}
+
+export function formatCents(cents: number): string {
+  const negative = cents < 0;
+  const absDollars = Math.abs(cents) / 100;
+  const formatted = new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+  }).format(absDollars);
+  return negative ? `-${formatted}` : formatted;
+}
+
+export function calculatePortfolioSummary(items: PortfolioCardItem[]): PortfolioSummary {
+  const emptyBreakdown = (category: CardCategory): CategoryBreakdown => ({
+    category,
+    cardCount: 0,
+    totalQuantity: 0,
+    costBasisCents: 0,
+    marketValueCents: 0,
+    gainLossCents: 0,
+  });
+
+  const byCategory: Record<CardCategory, CategoryBreakdown> = {
+    mtg: emptyBreakdown("mtg"),
+    baseball: emptyBreakdown("baseball"),
+    basketball: emptyBreakdown("basketball"),
+    football: emptyBreakdown("football"),
+  };
+
+  let totalQuantity = 0;
+  let totalCostBasisCents = 0;
+  let totalMarketValueCents = 0;
+
+  for (const item of items) {
+    const qty = Math.max(0, item.quantity);
+    const cost = item.costBasisCents * qty;
+    const market = item.marketValueCents * qty;
+
+    totalQuantity += qty;
+    totalCostBasisCents += cost;
+    totalMarketValueCents += market;
+
+    const bucket = byCategory[item.category];
+    bucket.cardCount += 1;
+    bucket.totalQuantity += qty;
+    bucket.costBasisCents += cost;
+    bucket.marketValueCents += market;
+    bucket.gainLossCents = bucket.marketValueCents - bucket.costBasisCents;
+  }
+
+  const unrealizedGainLossCents = totalMarketValueCents - totalCostBasisCents;
+  const roiPercent =
+    totalCostBasisCents > 0
+      ? Number(((unrealizedGainLossCents / totalCostBasisCents) * 100).toFixed(2))
+      : null;
+
+  return {
+    uniqueCards: items.length,
+    totalQuantity,
+    totalCostBasisCents,
+    totalMarketValueCents,
+    unrealizedGainLossCents,
+    roiPercent,
+    byCategory,
+  };
+}
