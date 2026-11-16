@@ -12,8 +12,9 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
-      <body className="min-h-screen bg-slate-950 text-slate-100 antialiased">
+    <html lang="en" className="dark">
+      <body className="min-h-screen bg-[#09090b] text-zinc-100 antialiased selection:bg-amber-400/30 selection:text-amber-200">
+        <div className="pointer-events-none fixed inset-x-0 top-0 -z-10 h-96 bg-[radial-gradient(ellipse_at_top,rgba(245,158,11,0.08),transparent_65%)]" />
         {children}
       </body>
     </html>

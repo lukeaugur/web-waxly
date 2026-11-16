@@ -67,16 +67,16 @@ export function CsvImportModal({ onClose, onImported }: CsvImportModalProps) {
       role="dialog"
       aria-modal="true"
       aria-label="Import CSV"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
     >
-      <div className="w-full max-w-2xl rounded-2xl border border-slate-800 bg-slate-900 p-6 shadow-2xl">
+      <div className="w-full max-w-2xl rounded-2xl border border-zinc-800 bg-zinc-900 p-6 shadow-2xl">
         <div className="mb-4 flex items-center justify-between">
           <h2 className="text-lg font-semibold text-white">Bulk CSV Import</h2>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white"
+            className="rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-800 hover:text-white"
           >
             <X className="h-5 w-5" />
           </button>
@@ -84,11 +84,11 @@ export function CsvImportModal({ onClose, onImported }: CsvImportModalProps) {
 
         <form onSubmit={handleImport} className="space-y-4">
           <div className="flex items-center justify-between gap-3">
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-zinc-400">
               Paste CSV rows or upload a <code>.csv</code> file. Required: <code>category</code>,{" "}
               <code>name</code>.
             </p>
-            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-700">
+            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-800 px-3 py-1.5 text-xs font-medium text-zinc-200 hover:bg-zinc-700">
               <Upload className="h-3.5 w-3.5" />
               Choose File
               <input type="file" accept=".csv,text/csv" onChange={handleFileUpload} className="hidden" />
@@ -99,7 +99,7 @@ export function CsvImportModal({ onClose, onImported }: CsvImportModalProps) {
             rows={8}
             value={csv}
             onChange={(e) => setCsv(e.target.value)}
-            className="w-full rounded-lg border border-slate-700 bg-slate-950 p-3 font-mono text-xs text-slate-200"
+            className="w-full rounded-lg border border-zinc-700 bg-zinc-950 p-3 font-mono text-xs text-zinc-200 focus:border-amber-400/60 focus:outline-none"
           />
 
           {error && (
@@ -109,7 +109,7 @@ export function CsvImportModal({ onClose, onImported }: CsvImportModalProps) {
           )}
 
           {result && (
-            <div className="rounded-lg border border-slate-700 bg-slate-950 p-3 text-sm">
+            <div className="rounded-lg border border-zinc-700 bg-zinc-950 p-3 text-sm">
               <p className="font-medium text-emerald-400">
                 Imported {result.imported} card(s).
               </p>
@@ -129,14 +129,14 @@ export function CsvImportModal({ onClose, onImported }: CsvImportModalProps) {
             <button
               type="button"
               onClick={result && result.imported > 0 ? onImported : onClose}
-              className="rounded-lg border border-slate-700 px-4 py-2 text-sm font-medium text-slate-300 hover:bg-slate-800"
+              className="rounded-lg border border-zinc-700 px-4 py-2 text-sm font-medium text-zinc-300 hover:bg-zinc-800"
             >
               {result && result.imported > 0 ? "Done" : "Cancel"}
             </button>
             <button
               type="submit"
               disabled={importing}
-              className="rounded-lg bg-emerald-500 px-4 py-2 text-sm font-semibold text-slate-950 hover:bg-emerald-400 disabled:opacity-50"
+              className="rounded-lg bg-amber-400 px-4 py-2 text-sm font-semibold text-zinc-950 hover:bg-amber-300 disabled:opacity-50"
             >
               {importing ? "Importing..." : "Import Cards"}
             </button>
