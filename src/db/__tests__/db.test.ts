@@ -94,6 +94,11 @@ describe("SQLite database integration", () => {
         source TEXT NOT NULL DEFAULT 'manual',
         recorded_at INTEGER NOT NULL
       );
+      CREATE TABLE __drizzle_migrations (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        hash TEXT NOT NULL,
+        created_at INTEGER
+      );
     `);
     legacy.close();
 

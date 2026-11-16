@@ -12,12 +12,20 @@ function bootstrapLegacyDbIfNeeded(sqlite: Database.Database, migrationsFolder: 
   const hasCardsTable = sqlite
     .prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='cards'")
     .get();
+  if (!hasCardsTable) {
+    return;
+  }
+
   const hasMigrationsTable = sqlite
     .prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='__drizzle_migrations'")
     .get();
-
-  if (!hasCardsTable || hasMigrationsTable) {
-    return;
+  if (hasMigrationsTable) {
+    const row = sqlite.prepare("SELECT COUNT(*) as cnt FROM __drizzle_migrations").get() as {
+      cnt: number;
+    };
+    if (row.cnt > 0) {
+      return;
+    }
   }
 
   sqlite.exec(`
