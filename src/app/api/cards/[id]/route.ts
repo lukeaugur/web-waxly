@@ -1,0 +1,85 @@
+import { randomUUID } from "node:crypto";
+import { NextResponse } from "next/server";
+import { eq } from "drizzle-orm";
+import { getDb } from "@/db";
+import { cards, priceSnapshots } from "@/db/schema";
+import { createCardSchema } from "@/lib/validation";
+
+const updateCardSchema = createCardSchema.partial();
+
+export async function PATCH(
+  request: Request,
+  context: { params: Promise<{ id: string }> }
+) {
+  try {
+    const { id } = await context.params;
+    const db = getDb();
+    const existing = db.select().from(cards).where(eq(cards.id, id)).get();
+    if (!existing) {
+      return NextResponse.json({ error: "Card not found" }, { status: 404 });
+    }
+
+    const body = await request.json();
+    const parsed = updateCardSchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: "Validation failed", issues: parsed.error.flatten() },
+        { status: 400 }
+      );
+    }
+
+    const data = parsed.data;
+    const now = Date.now();
+    const updatedValues = {
+      ...(data.collectionId !== undefined ? { collectionId: data.collectionId } : {}),
+      ...(data.category !== undefined ? { category: data.category } : {}),
+      ...(data.name !== undefined ? { name: data.name } : {}),
+      ...(data.setName !== undefined ? { setName: data.setName } : {}),
+      ...(data.cardNumber !== undefined ? { cardNumber: data.cardNumber } : {}),
+      ...(data.year !== undefined ? { year: data.year } : {}),
+      ...(data.condition !== undefined ? { condition: data.condition } : {}),
+      ...(data.quantity !== undefined ? { quantity: data.quantity } : {}),
+      ...(data.costBasisCents !== undefined ? { costBasisCents: data.costBasisCents } : {}),
+      ...(data.marketValueCents !== undefined ? { marketValueCents: data.marketValueCents } : {}),
+      ...(data.attributes !== undefined ? { attributes: JSON.stringify(data.attributes) } : {}),
+      ...(data.notes !== undefined ? { notes: data.notes } : {}),
+      updatedAt: now,
+    };
+
+    db.update(cards).set(updatedValues).where(eq(cards.id, id)).run();
+
+    if (
+      data.marketValueCents !== undefined &&
+      data.marketValueCents !== existing.marketValueCents
+    ) {
+      db.insert(priceSnapshots)
+        .values({
+          id: randomUUID(),
+          cardId: id,
+          marketValueCents: data.marketValueCents,
+          source: "manual",
+          recordedAt: now,
+        })
+        .run();
+    }
+
+    const updated = db.select().from(cards).where(eq(cards.id, id)).get();
+    return NextResponse.json({ card: updated });
+  } catch {
+    return NextResponse.json({ error: "Invalid request" }, { status: 400 });
+  }
+}
+
+export async function DELETE(
+  _request: Request,
+  context: { params: Promise<{ id: string }> }
+) {
+  const { id } = await context.params;
+  const db = getDb();
+  const existing = db.select().from(cards).where(eq(cards.id, id)).get();
+  if (!existing) {
+    return NextResponse.json({ error: "Card not found" }, { status: 404 });
+  }
+  db.delete(cards).where(eq(cards.id, id)).run();
+  return NextResponse.json({ ok: true });
+}

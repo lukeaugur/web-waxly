@@ -1,0 +1,42 @@
+import { randomUUID } from "node:crypto";
+import { NextResponse } from "next/server";
+import { asc } from "drizzle-orm";
+import { getDb } from "@/db";
+import { collections } from "@/db/schema";
+import { createCollectionSchema } from "@/lib/validation";
+
+export const dynamic = "force-dynamic";
+
+export async function GET() {
+  const db = getDb();
+  const rows = db.select().from(collections).orderBy(asc(collections.name)).all();
+  return NextResponse.json({ collections: rows });
+}
+
+export async function POST(request: Request) {
+  try {
+    const body = await request.json();
+    const parsed = createCollectionSchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: "Validation failed", issues: parsed.error.flatten() },
+        { status: 400 }
+      );
+    }
+
+    const now = Date.now();
+    const newCol = {
+      id: randomUUID(),
+      name: parsed.data.name,
+      type: parsed.data.type,
+      description: parsed.data.description,
+      createdAt: now,
+    };
+
+    const db = getDb();
+    db.insert(collections).values(newCol).run();
+    return NextResponse.json({ collection: newCol }, { status: 201 });
+  } catch {
+    return NextResponse.json({ error: "Invalid JSON payload" }, { status: 400 });
+  }
+}

@@ -1,6 +1,6 @@
 {
   "project": "web-waxly",
-  "phase": "3-v1-ui",
+  "phase": "3-v1-complete",
   "target_os": "macOS 27.2",
   "stack": {
     "framework": "Next.js (App Router) + TypeScript",
@@ -18,11 +18,10 @@
     "deployment": "Local-first SQLite + Docker",
     "categories": ["mtg", "baseball", "basketball", "football"],
     "views": ["Collection Table", "Portfolio & Value Dashboard"],
-    "ingestion": "Manual entry + CSV import (Phase 3 UI)"
+    "ingestion": "Manual entry + CSV import"
   },
   "active_tasks": [
-    "Build Add/Edit Card modal & API routes",
-    "Build CSV Import UI & server endpoint",
-    "Add search, category/condition filters, and Playwright E2E coverage"
+    "Run Playwright E2E tests on macOS 27.2 / CI",
+    "Phase 4: External catalog & pricing APIs (Scryfall, Sports/PriceCharting)"
   ]
 }

@@ -1,0 +1,93 @@
+import { randomUUID } from "node:crypto";
+import { NextResponse } from "next/server";
+import { eq } from "drizzle-orm";
+import { getDb } from "@/db";
+import { cards, collections, priceSnapshots } from "@/db/schema";
+import { parseCardsCsv } from "@/lib/csv";
+
+export async function POST(request: Request) {
+  try {
+    const body = (await request.json()) as { csv?: string };
+    if (!body.csv || typeof body.csv !== "string") {
+      return NextResponse.json({ error: "Missing csv string" }, { status: 400 });
+    }
+
+    const { rows, errors } = parseCardsCsv(body.csv);
+    const db = getDb();
+    const now = Date.now();
+    const collectionCache = new Map<string, string>();
+
+    const insertedIds: string[] = [];
+
+    for (const row of rows) {
+      let collectionId: string | null = null;
+      if (row.collectionName) {
+        const key = row.collectionName.toLowerCase();
+        if (collectionCache.has(key)) {
+          collectionId = collectionCache.get(key)!;
+        } else {
+          const existing = db
+            .select()
+            .from(collections)
+            .where(eq(collections.name, row.collectionName))
+            .get();
+          if (existing) {
+            collectionId = existing.id;
+          } else {
+            collectionId = randomUUID();
+            db.insert(collections)
+              .values({
+                id: collectionId,
+                name: row.collectionName,
+                type: "binder",
+                description: "",
+                createdAt: now,
+              })
+              .run();
+          }
+          collectionCache.set(key, collectionId);
+        }
+      }
+
+      const cardId = randomUUID();
+      db.insert(cards)
+        .values({
+          id: cardId,
+          collectionId,
+          category: row.card.category,
+          name: row.card.name,
+          setName: row.card.setName,
+          cardNumber: row.card.cardNumber,
+          year: row.card.year ?? null,
+          condition: row.card.condition,
+          quantity: row.card.quantity,
+          costBasisCents: row.card.costBasisCents,
+          marketValueCents: row.card.marketValueCents,
+          attributes: JSON.stringify(row.card.attributes ?? {}),
+          notes: row.card.notes,
+          createdAt: now,
+          updatedAt: now,
+        })
+        .run();
+
+      db.insert(priceSnapshots)
+        .values({
+          id: randomUUID(),
+          cardId,
+          marketValueCents: row.card.marketValueCents,
+          source: "csv",
+          recordedAt: now,
+        })
+        .run();
+
+      insertedIds.push(cardId);
+    }
+
+    return NextResponse.json({
+      imported: insertedIds.length,
+      errors,
+    });
+  } catch {
+    return NextResponse.json({ error: "Invalid request payload" }, { status: 400 });
+  }
+}

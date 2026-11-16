@@ -1,0 +1,383 @@
+"use client";
+
+import { useState } from "react";
+import { X } from "lucide-react";
+import type { CardRow, CollectionRow } from "@/db/schema";
+import { parseDollarsToCents } from "@/lib/portfolio";
+import {
+  CATEGORIES,
+  CONDITIONS,
+  type CardCategory,
+  type CardCondition,
+} from "@/lib/validation";
+
+interface AddEditCardModalProps {
+  card: CardRow | null;
+  collections: CollectionRow[];
+  onClose: () => void;
+  onSaved: () => void;
+}
+
+function parseAttributes(raw: string): Record<string, unknown> {
+  try {
+    return JSON.parse(raw) as Record<string, unknown>;
+  } catch {
+    return {};
+  }
+}
+
+export function AddEditCardModal({
+  card,
+  collections,
+  onClose,
+  onSaved,
+}: AddEditCardModalProps) {
+  const attrs = card ? parseAttributes(card.attributes) : {};
+
+  const [category, setCategory] = useState<CardCategory>(card?.category ?? "mtg");
+  const [cardName, setCardName] = useState(card?.name ?? "");
+  const [setName, setSetName] = useState(card?.setName ?? "");
+  const [cardNumber, setCardNumber] = useState(card?.cardNumber ?? "");
+  const [year, setYear] = useState(card?.year ? String(card.year) : "");
+  const [condition, setCondition] = useState<CardCondition>(card?.condition ?? "NM");
+  const [quantity, setQuantity] = useState(String(card?.quantity ?? 1));
+  const [costBasis, setCostBasis] = useState(
+    card ? (card.costBasisCents / 100).toFixed(2) : "0.00"
+  );
+  const [marketValue, setMarketValue] = useState(
+    card ? (card.marketValueCents / 100).toFixed(2) : "0.00"
+  );
+  const [collectionId, setCollectionId] = useState(card?.collectionId ?? "");
+  const [notes, setNotes] = useState(card?.notes ?? "");
+
+  // MTG specific
+  const [finish, setFinish] = useState<string>(
+    typeof attrs.finish === "string" ? attrs.finish : "nonfoil"
+  );
+
+  // Sports specific
+  const [player, setPlayer] = useState(typeof attrs.player === "string" ? attrs.player : "");
+  const [team, setTeam] = useState(typeof attrs.team === "string" ? attrs.team : "");
+  const [parallel, setParallel] = useState(
+    typeof attrs.parallel === "string" ? attrs.parallel : ""
+  );
+  const [isRookie, setIsRookie] = useState(Boolean(attrs.isRookie));
+  const [gradeCompany, setGradeCompany] = useState(
+    typeof attrs.gradeCompany === "string" ? attrs.gradeCompany : ""
+  );
+  const [gradeValue, setGradeValue] = useState(
+    typeof attrs.gradeValue === "string" ? attrs.gradeValue : ""
+  );
+
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setSaving(true);
+
+    try {
+      const attributes =
+        category === "mtg"
+          ? { finish }
+          : {
+              ...(player.trim() ? { player: player.trim() } : {}),
+              ...(team.trim() ? { team: team.trim() } : {}),
+              ...(parallel.trim() ? { parallel: parallel.trim() } : {}),
+              ...(isRookie ? { isRookie: true } : {}),
+              ...(gradeCompany.trim() ? { gradeCompany: gradeCompany.trim() } : {}),
+              ...(gradeValue.trim() ? { gradeValue: gradeValue.trim() } : {}),
+            };
+
+      const payload = {
+        collectionId: collectionId || null,
+        category,
+        name: cardName.trim(),
+        setName: setName.trim(),
+        cardNumber: cardNumber.trim(),
+        year: year.trim() ? Number(year.trim()) : null,
+        condition,
+        quantity: Number(quantity) || 1,
+        costBasisCents: parseDollarsToCents(costBasis),
+        marketValueCents: parseDollarsToCents(marketValue),
+        attributes,
+        notes: notes.trim(),
+      };
+
+      const res = await fetch(card ? `/api/cards/${card.id}` : "/api/cards", {
+        method: card ? "PATCH" : "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+
+      if (!res.ok) {
+        const data = (await res.json().catch(() => ({}))) as { error?: string };
+        throw new Error(data.error || "Failed to save card");
+      }
+
+      onSaved();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to save card");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={card ? "Edit Card" : "Add Card"}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
+    >
+      <div className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-slate-800 bg-slate-900 p-6 shadow-2xl">
+        <div className="mb-5 flex items-center justify-between">
+          <h2 className="text-lg font-semibold text-white">
+            {card ? "Edit Card" : "Add Card"}
+          </h2>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close modal"
+            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+
+        {error && (
+          <div className="mb-4 rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-sm text-rose-300">
+            {error}
+          </div>
+        )}
+
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label className="mb-1 block text-xs font-medium text-slate-300">
+                Category
+              </label>
+              <select
+                value={category}
+                onChange={(e) => setCategory(e.target.value as CardCategory)}
+                className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+              >
+                {CATEGORIES.map((c) => (
+                  <option key={c} value={c}>
+                    {c === "mtg"
+                      ? "Magic: The Gathering"
+                      : c.charAt(0).toUpperCase() + c.slice(1)}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-medium text-slate-300">
+                Collection / Binder
+              </label>
+              <select
+                value={collectionId}
+                onChange={(e) => setCollectionId(e.target.value)}
+                className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+              >
+                <option value="">Unassigned</option>
+                {collections.map((col) => (
+                  <option key={col.id} value={col.id}>
+                    {col.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label className="mb-1 block text-xs font-medium text-slate-300">
+              Card Name *
+            </label>
+            <input
+              required
+              value={cardName}
+              onChange={(e) => setCardName(e.target.value)}
+              placeholder={category === "mtg" ? "Sheoldred, the Apocalypse" : "Shohei Ohtani"}
+              className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+            />
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-3">
+            <div className="sm:col-span-2">
+              <label className="mb-1 block text-xs font-medium text-slate-300">Set</label>
+              <input
+                value={setName}
+                onChange={(e) => setSetName(e.target.value)}
+                placeholder={category === "mtg" ? "Dominaria United" : "Topps Update"}
+                className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-medium text-slate-300">Year</label>
+              <input
+                type="number"
+                value={year}
+                onChange={(e) => setYear(e.target.value)}
+                placeholder="2023"
+                className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+              />
+            </div>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-3">
+            <div>
+              <label className="mb-1 block text-xs font-medium text-slate-300">Card #</label>
+              <input
+                value={cardNumber}
+                onChange={(e) => setCardNumber(e.target.value)}
+                placeholder="107"
+                className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-medium text-slate-300">Condition</label>
+              <select
+                value={condition}
+                onChange={(e) => setCondition(e.target.value as CardCondition)}
+                className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+              >
+                {CONDITIONS.map((cond) => (
+                  <option key={cond} value={cond}>
+                    {cond}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-medium text-slate-300">Qty</label>
+              <input
+                type="number"
+                min={1}
+                value={quantity}
+                onChange={(e) => setQuantity(e.target.value)}
+                className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+              />
+            </div>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label className="mb-1 block text-xs font-medium text-slate-300">
+                Cost Basis ($)
+              </label>
+              <input
+                value={costBasis}
+                onChange={(e) => setCostBasis(e.target.value)}
+                placeholder="0.00"
+                className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-medium text-slate-300">
+                Market Value ($)
+              </label>
+              <input
+                value={marketValue}
+                onChange={(e) => setMarketValue(e.target.value)}
+                placeholder="0.00"
+                className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+              />
+            </div>
+          </div>
+
+          {category === "mtg" ? (
+            <div>
+              <label className="mb-1 block text-xs font-medium text-slate-300">Finish</label>
+              <select
+                value={finish}
+                onChange={(e) => setFinish(e.target.value)}
+                className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+              >
+                <option value="nonfoil">Nonfoil</option>
+                <option value="foil">Foil</option>
+                <option value="etched">Etched Foil</option>
+              </select>
+            </div>
+          ) : (
+            <div className="space-y-3 rounded-xl border border-slate-800 bg-slate-950/50 p-3">
+              <p className="text-xs font-medium uppercase tracking-wider text-slate-400">
+                Sports Details
+              </p>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <input
+                  value={player}
+                  onChange={(e) => setPlayer(e.target.value)}
+                  placeholder="Player"
+                  className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+                />
+                <input
+                  value={team}
+                  onChange={(e) => setTeam(e.target.value)}
+                  placeholder="Team"
+                  className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+                />
+                <input
+                  value={parallel}
+                  onChange={(e) => setParallel(e.target.value)}
+                  placeholder="Parallel (e.g. Silver Prizm)"
+                  className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+                />
+                <label className="flex items-center gap-2 text-sm text-slate-300">
+                  <input
+                    type="checkbox"
+                    checked={isRookie}
+                    onChange={(e) => setIsRookie(e.target.checked)}
+                    className="h-4 w-4 rounded border-slate-700 bg-slate-950"
+                  />
+                  Rookie Card (RC)
+                </label>
+                <input
+                  value={gradeCompany}
+                  onChange={(e) => setGradeCompany(e.target.value)}
+                  placeholder="Grade Co. (PSA, BGS)"
+                  className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+                />
+                <input
+                  value={gradeValue}
+                  onChange={(e) => setGradeValue(e.target.value)}
+                  placeholder="Grade (e.g. 10, 9.5)"
+                  className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+                />
+              </div>
+            </div>
+          )}
+
+          <div>
+            <label className="mb-1 block text-xs font-medium text-slate-300">Notes</label>
+            <textarea
+              rows={2}
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+            />
+          </div>
+
+          <div className="flex justify-end gap-3 pt-2">
+            <button
+              type="button"
+              onClick={onClose}
+              className="rounded-lg border border-slate-700 px-4 py-2 text-sm font-medium text-slate-300 hover:bg-slate-800"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={saving}
+              className="rounded-lg bg-emerald-500 px-4 py-2 text-sm font-semibold text-slate-950 hover:bg-emerald-400 disabled:opacity-50"
+            >
+              {saving ? "Saving..." : card ? "Save Changes" : "Add Card"}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}

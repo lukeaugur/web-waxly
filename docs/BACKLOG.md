@@ -21,7 +21,7 @@
 - [x] Build portfolio valuation helpers & RFC-4180 CSV parser with unit tests
 
 ## Phase 3: V1 UI & Portfolio Dashboard
-- [/] Portfolio & Value Dashboard + Collection table (`src/app/page.tsx`)
-- [ ] CRUD API routes (`/api/cards`, `/api/collections`, `/api/import/csv`)
-- [ ] Add/Edit Card modal & Bulk CSV Import UI
-- [ ] Search, category/condition filters, and Playwright E2E tests
+- [x] Portfolio & Value Dashboard + Collection table (`src/components/WaxlyDashboard.tsx`)
+- [x] CRUD API routes (`/api/cards`, `/api/cards/[id]`, `/api/collections`, `/api/import/csv`)
+- [x] Add/Edit Card modal & Bulk CSV Import UI
+- [x] Search, category/condition filters, component tests, and Playwright E2E test
