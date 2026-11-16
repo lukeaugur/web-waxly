@@ -1,3 +1,7 @@
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import Database from "better-sqlite3";
 import { afterEach, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
 import { createDb } from "../index";
@@ -6,10 +10,15 @@ import { seedDatabase } from "../seed";
 
 describe("SQLite database integration", () => {
   const handles: Array<{ close: () => void }> = [];
+  const tempFiles: string[] = [];
 
   afterEach(() => {
     while (handles.length > 0) {
       handles.pop()?.close();
+    }
+    while (tempFiles.length > 0) {
+      const f = tempFiles.pop();
+      if (f && fs.existsSync(f)) fs.unlinkSync(f);
     }
   });
 
@@ -46,5 +55,51 @@ describe("SQLite database integration", () => {
     const remainingCards = db.select().from(cards).all();
     expect(remainingCards).toHaveLength(4);
     expect(remainingCards.some((c) => c.collectionId === null)).toBe(true);
+  });
+
+  it("upgrades an existing pre-migration database without failing", () => {
+    const tmpDb = path.join(os.tmpdir(), `waxly-legacy-${Date.now()}.db`);
+    tempFiles.push(tmpDb);
+
+    const legacy = new Database(tmpDb);
+    legacy.exec(`
+      CREATE TABLE collections (
+        id TEXT PRIMARY KEY NOT NULL,
+        name TEXT NOT NULL,
+        type TEXT NOT NULL DEFAULT 'binder',
+        description TEXT NOT NULL DEFAULT '',
+        created_at INTEGER NOT NULL
+      );
+      CREATE TABLE cards (
+        id TEXT PRIMARY KEY NOT NULL,
+        collection_id TEXT REFERENCES collections(id) ON DELETE SET NULL,
+        category TEXT NOT NULL,
+        name TEXT NOT NULL,
+        set_name TEXT NOT NULL DEFAULT '',
+        card_number TEXT NOT NULL DEFAULT '',
+        year INTEGER,
+        condition TEXT NOT NULL DEFAULT 'NM',
+        quantity INTEGER NOT NULL DEFAULT 1,
+        cost_basis_cents INTEGER NOT NULL DEFAULT 0,
+        market_value_cents INTEGER NOT NULL DEFAULT 0,
+        attributes TEXT NOT NULL DEFAULT '{}',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL
+      );
+      CREATE TABLE price_snapshots (
+        id TEXT PRIMARY KEY NOT NULL,
+        card_id TEXT NOT NULL REFERENCES cards(id) ON DELETE CASCADE,
+        market_value_cents INTEGER NOT NULL,
+        source TEXT NOT NULL DEFAULT 'manual',
+        recorded_at INTEGER NOT NULL
+      );
+    `);
+    legacy.close();
+
+    const { db, sqlite } = createDb(tmpDb);
+    handles.push(sqlite);
+    const rows = db.select().from(cards).all();
+    expect(rows).toEqual([]);
   });
 });
