@@ -25,3 +25,8 @@
 - [x] CRUD API routes (`/api/cards`, `/api/cards/[id]`, `/api/collections`, `/api/import/csv`)
 - [x] Add/Edit Card modal & Bulk CSV Import UI
 - [x] Search, category/condition filters, component tests, and Playwright E2E test
+
+## Phase 4: Catalog Integration, Binders & CSV Export
+- [x] Scryfall API proxy (`/api/catalog/scryfall`) & live MTG auto-fill in Add/Edit modal
+- [x] Binder/Vault creation modal (`CollectionModal`) & binder filter dropdown
+- [x] Filtered CSV export (`cardsToCsv` + Export CSV button) & category gain/loss breakdown

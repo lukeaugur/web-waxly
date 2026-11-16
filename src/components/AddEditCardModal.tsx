@@ -1,9 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { X } from "lucide-react";
+import { Search, X } from "lucide-react";
 import type { CardRow, CollectionRow } from "@/db/schema";
 import { parseDollarsToCents } from "@/lib/portfolio";
+import type { ScryfallSearchMatch } from "@/lib/scryfall";
 import {
   CATEGORIES,
   CONDITIONS,
@@ -54,6 +55,9 @@ export function AddEditCardModal({
   const [finish, setFinish] = useState<string>(
     typeof attrs.finish === "string" ? attrs.finish : "nonfoil"
   );
+  const [scryfallQuery, setScryfallQuery] = useState("");
+  const [scryfallResults, setScryfallResults] = useState<ScryfallSearchMatch[]>([]);
+  const [searchingScryfall, setSearchingScryfall] = useState(false);
 
   // Sports specific
   const [player, setPlayer] = useState(typeof attrs.player === "string" ? attrs.player : "");
@@ -71,6 +75,40 @@ export function AddEditCardModal({
 
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  async function handleScryfallSearch() {
+    if (scryfallQuery.trim().length < 2) return;
+    setSearchingScryfall(true);
+    setError(null);
+    try {
+      const res = await fetch(
+        `/api/catalog/scryfall?q=${encodeURIComponent(scryfallQuery.trim())}`
+      );
+      const data = (await res.json()) as {
+        results?: ScryfallSearchMatch[];
+        error?: string;
+      };
+      if (!res.ok) throw new Error(data.error || "Scryfall search failed");
+      setScryfallResults(data.results ?? []);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Scryfall search failed");
+    } finally {
+      setSearchingScryfall(false);
+    }
+  }
+
+  function applyScryfallMatch(match: ScryfallSearchMatch) {
+    setCardName(match.name);
+    setSetName(match.setName);
+    setCardNumber(match.cardNumber);
+    setYear(match.year ? String(match.year) : "");
+    const priceCents =
+      finish === "foil"
+        ? match.usdFoilCents ?? match.usdCents ?? 0
+        : match.usdCents ?? match.usdFoilCents ?? 0;
+    setMarketValue((priceCents / 100).toFixed(2));
+    setScryfallResults([]);
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -191,6 +229,62 @@ export function AddEditCardModal({
               </select>
             </div>
           </div>
+
+          {category === "mtg" && (
+            <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-3">
+              <label className="mb-1.5 block text-xs font-medium text-emerald-300">
+                Auto-fill from Scryfall (MTG)
+              </label>
+              <div className="flex gap-2">
+                <input
+                  value={scryfallQuery}
+                  onChange={(e) => setScryfallQuery(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      void handleScryfallSearch();
+                    }
+                  }}
+                  placeholder="Search Magic card name (e.g. Black Lotus)..."
+                  className="flex-1 rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-sm text-white"
+                />
+                <button
+                  type="button"
+                  onClick={() => void handleScryfallSearch()}
+                  disabled={searchingScryfall}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-700 disabled:opacity-50"
+                >
+                  <Search className="h-3.5 w-3.5" />
+                  {searchingScryfall ? "..." : "Lookup"}
+                </button>
+              </div>
+              {scryfallResults.length > 0 && (
+                <ul className="mt-2 max-h-40 divide-y divide-slate-800 overflow-y-auto rounded-lg border border-slate-800 bg-slate-900">
+                  {scryfallResults.map((match) => (
+                    <li key={match.scryfallId}>
+                      <button
+                        type="button"
+                        onClick={() => applyScryfallMatch(match)}
+                        className="flex w-full items-center justify-between px-3 py-2 text-left text-xs hover:bg-slate-800"
+                      >
+                        <span>
+                          <strong className="text-white">{match.name}</strong>{" "}
+                          <span className="text-slate-400">
+                            — {match.setName} #{match.cardNumber}
+                          </span>
+                        </span>
+                        <span className="font-medium text-emerald-400">
+                          {match.usdCents !== null
+                            ? `$${(match.usdCents / 100).toFixed(2)}`
+                            : "N/A"}
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
 
           <div>
             <label className="mb-1 block text-xs font-medium text-slate-300">

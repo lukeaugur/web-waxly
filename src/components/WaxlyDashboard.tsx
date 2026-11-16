@@ -2,11 +2,13 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Pencil, Plus, Search, Trash2, Upload } from "lucide-react";
+import { Download, FolderPlus, Pencil, Plus, Search, Trash2, Upload } from "lucide-react";
 import type { CardRow, CollectionRow } from "@/db/schema";
+import { cardsToCsv } from "@/lib/csv";
 import { calculatePortfolioSummary, formatCents } from "@/lib/portfolio";
 import { CATEGORIES, CONDITIONS, type CardCategory } from "@/lib/validation";
 import { AddEditCardModal } from "./AddEditCardModal";
+import { CollectionModal } from "./CollectionModal";
 import { CsvImportModal } from "./CsvImportModal";
 
 interface WaxlyDashboardProps {
@@ -39,29 +41,49 @@ function formatCardSubtitle(card: CardRow): string {
   }
 }
 
-export function WaxlyDashboard({ initialCards, collections }: WaxlyDashboardProps) {
+export function WaxlyDashboard({
+  initialCards,
+  collections: initialCollections,
+}: WaxlyDashboardProps) {
   const router = useRouter();
   const [cards, setCards] = useState<CardRow[]>(initialCards);
+  const [collections, setCollections] = useState<CollectionRow[]>(initialCollections);
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
   const [conditionFilter, setConditionFilter] = useState<string>("all");
+  const [collectionFilter, setCollectionFilter] = useState<string>("all");
 
   const [editingCard, setEditingCard] = useState<CardRow | null>(null);
   const [showAddModal, setShowAddModal] = useState(false);
   const [showCsvModal, setShowCsvModal] = useState(false);
+  const [showCollectionModal, setShowCollectionModal] = useState(false);
+
+  const collectionNamesById = useMemo(() => {
+    const map: Record<string, string> = {};
+    for (const c of collections) map[c.id] = c.name;
+    return map;
+  }, [collections]);
 
   const filteredCards = useMemo(() => {
     const q = search.trim().toLowerCase();
     return cards.filter((c) => {
       if (categoryFilter !== "all" && c.category !== categoryFilter) return false;
       if (conditionFilter !== "all" && c.condition !== conditionFilter) return false;
+      if (collectionFilter === "unassigned" && c.collectionId !== null) return false;
+      if (
+        collectionFilter !== "all" &&
+        collectionFilter !== "unassigned" &&
+        c.collectionId !== collectionFilter
+      ) {
+        return false;
+      }
       if (q) {
         const hay = `${c.name} ${c.setName} ${c.attributes} ${c.notes}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
     });
-  }, [cards, search, categoryFilter, conditionFilter]);
+  }, [cards, search, categoryFilter, conditionFilter, collectionFilter]);
 
   const summary = useMemo(
     () =>
@@ -76,11 +98,18 @@ export function WaxlyDashboard({ initialCards, collections }: WaxlyDashboardProp
     [filteredCards]
   );
 
-  async function refreshCards() {
-    const res = await fetch("/api/cards");
-    if (res.ok) {
-      const data = (await res.json()) as { cards: CardRow[] };
+  async function refreshData() {
+    const [cardsRes, colsRes] = await Promise.all([
+      fetch("/api/cards"),
+      fetch("/api/collections"),
+    ]);
+    if (cardsRes.ok) {
+      const data = (await cardsRes.json()) as { cards: CardRow[] };
       setCards(data.cards);
+    }
+    if (colsRes.ok) {
+      const data = (await colsRes.json()) as { collections: CollectionRow[] };
+      setCollections(data.collections);
     }
     router.refresh();
   }
@@ -91,6 +120,17 @@ export function WaxlyDashboard({ initialCards, collections }: WaxlyDashboardProp
       setCards((prev) => prev.filter((c) => c.id !== id));
       router.refresh();
     }
+  }
+
+  function handleExportCsv() {
+    const csv = cardsToCsv(filteredCards, collectionNamesById);
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `waxly-export-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
   }
 
   const gainPositive = summary.unrealizedGainLossCents >= 0;
@@ -104,11 +144,28 @@ export function WaxlyDashboard({ initialCards, collections }: WaxlyDashboardProp
             Local-first trading card &amp; portfolio organizer
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => setShowCollectionModal(true)}
+            className="inline-flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm font-medium text-slate-200 hover:bg-slate-800"
+          >
+            <FolderPlus className="h-4 w-4" />
+            New Binder
+          </button>
+          <button
+            type="button"
+            onClick={handleExportCsv}
+            disabled={filteredCards.length === 0}
+            className="inline-flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm font-medium text-slate-200 hover:bg-slate-800 disabled:opacity-40"
+          >
+            <Download className="h-4 w-4" />
+            Export CSV
+          </button>
           <button
             type="button"
             onClick={() => setShowCsvModal(true)}
-            className="inline-flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-900 px-3.5 py-2 text-sm font-medium text-slate-200 hover:bg-slate-800"
+            className="inline-flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm font-medium text-slate-200 hover:bg-slate-800"
           >
             <Upload className="h-4 w-4" />
             Import CSV
@@ -174,6 +231,7 @@ export function WaxlyDashboard({ initialCards, collections }: WaxlyDashboardProp
       >
         {CATEGORIES.map((cat) => {
           const b = summary.byCategory[cat];
+          const catPositive = b.gainLossCents >= 0;
           return (
             <div
               key={cat}
@@ -183,7 +241,13 @@ export function WaxlyDashboard({ initialCards, collections }: WaxlyDashboardProp
                 <p className="font-medium text-slate-200">{CATEGORY_LABELS[cat]}</p>
                 <p className="text-xs text-slate-400">{b.totalQuantity} cards</p>
               </div>
-              <p className="font-semibold text-white">{formatCents(b.marketValueCents)}</p>
+              <div className="text-right">
+                <p className="font-semibold text-white">{formatCents(b.marketValueCents)}</p>
+                <p className={`text-xs ${catPositive ? "text-emerald-400" : "text-rose-400"}`}>
+                  {catPositive ? "+" : ""}
+                  {formatCents(b.gainLossCents)}
+                </p>
+              </div>
             </div>
           );
         })}
@@ -232,6 +296,21 @@ export function WaxlyDashboard({ initialCards, collections }: WaxlyDashboardProp
             </div>
 
             <select
+              value={collectionFilter}
+              onChange={(e) => setCollectionFilter(e.target.value)}
+              aria-label="Filter by binder"
+              className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-sm text-slate-200"
+            >
+              <option value="all">All Binders</option>
+              <option value="unassigned">Unassigned</option>
+              {collections.map((col) => (
+                <option key={col.id} value={col.id}>
+                  {col.name}
+                </option>
+              ))}
+            </select>
+
+            <select
               value={conditionFilter}
               onChange={(e) => setConditionFilter(e.target.value)}
               aria-label="Filter by condition"
@@ -270,11 +349,16 @@ export function WaxlyDashboard({ initialCards, collections }: WaxlyDashboardProp
               <tbody className="divide-y divide-slate-800/70">
                 {filteredCards.map((card) => {
                   const subtitle = formatCardSubtitle(card);
+                  const colName = card.collectionId ? collectionNamesById[card.collectionId] : null;
                   return (
                     <tr key={card.id} className="hover:bg-slate-800/30">
                       <td className="px-5 py-3">
                         <div className="font-medium text-white">{card.name}</div>
-                        {subtitle && <div className="text-xs text-slate-400">{subtitle}</div>}
+                        {(subtitle || colName) && (
+                          <div className="text-xs text-slate-400">
+                            {[subtitle, colName].filter(Boolean).join(" • ")}
+                          </div>
+                        )}
                       </td>
                       <td className="px-5 py-3 text-slate-300">
                         {CATEGORY_LABELS[card.category]}
@@ -333,7 +417,7 @@ export function WaxlyDashboard({ initialCards, collections }: WaxlyDashboardProp
           onSaved={async () => {
             setShowAddModal(false);
             setEditingCard(null);
-            await refreshCards();
+            await refreshData();
           }}
         />
       )}
@@ -343,7 +427,17 @@ export function WaxlyDashboard({ initialCards, collections }: WaxlyDashboardProp
           onClose={() => setShowCsvModal(false)}
           onImported={async () => {
             setShowCsvModal(false);
-            await refreshCards();
+            await refreshData();
+          }}
+        />
+      )}
+
+      {showCollectionModal && (
+        <CollectionModal
+          onClose={() => setShowCollectionModal(false)}
+          onCreated={async () => {
+            setShowCollectionModal(false);
+            await refreshData();
           }}
         />
       )}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseCardsCsv } from "../csv";
+import { cardsToCsv, parseCardsCsv } from "../csv";
 
 describe("parseCardsCsv", () => {
   it("parses valid MTG and Sports rows with quoted fields", () => {
@@ -37,5 +37,33 @@ describe("parseCardsCsv", () => {
     expect(result.rows).toHaveLength(1);
     expect(result.errors).toHaveLength(1);
     expect(result.errors[0].line).toBe(2);
+  });
+
+  it("exports cards to CSV and round-trips cleanly", () => {
+    const exported = cardsToCsv(
+      [
+        {
+          category: "mtg",
+          name: "Sheoldred, the Apocalypse",
+          setName: "Dominaria United",
+          cardNumber: "107",
+          year: 2022,
+          condition: "NM",
+          quantity: 2,
+          costBasisCents: 5500,
+          marketValueCents: 7800,
+          collectionId: "col-1",
+          attributes: JSON.stringify({ finish: "foil" }),
+          notes: "Commander",
+        },
+      ],
+      { "col-1": "Main Binder" }
+    );
+
+    const parsed = parseCardsCsv(exported);
+    expect(parsed.errors).toHaveLength(0);
+    expect(parsed.rows).toHaveLength(1);
+    expect(parsed.rows[0].collectionName).toBe("Main Binder");
+    expect(parsed.rows[0].card.marketValueCents).toBe(7800);
   });
 });

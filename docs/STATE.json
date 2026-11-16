@@ -1,6 +1,6 @@
 {
   "project": "web-waxly",
-  "phase": "3-v1-complete",
+  "phase": "4-catalog-and-binders-complete",
   "target_os": "macOS 27.2",
   "stack": {
     "framework": "Next.js (App Router) + TypeScript",
@@ -18,10 +18,9 @@
     "deployment": "Local-first SQLite + Docker",
     "categories": ["mtg", "baseball", "basketball", "football"],
     "views": ["Collection Table", "Portfolio & Value Dashboard"],
-    "ingestion": "Manual entry + CSV import"
+    "ingestion": "Manual entry, Scryfall MTG lookup, CSV import/export"
   },
   "active_tasks": [
-    "Run Playwright E2E tests on macOS 27.2 / CI",
-    "Phase 4: External catalog & pricing APIs (Scryfall, Sports/PriceCharting)"
+    "Phase 5: Portfolio value history chart (price_snapshots) & Sports pricing API"
   ]
 }

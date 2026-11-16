@@ -1,0 +1,82 @@
+import { parseDollarsToCents } from "./portfolio";
+
+export interface ScryfallApiCard {
+  id: string;
+  name: string;
+  set_name: string;
+  collector_number: string;
+  released_at?: string;
+  image_uris?: {
+    small?: string;
+    normal?: string;
+  };
+  card_faces?: Array<{
+    image_uris?: {
+      small?: string;
+      normal?: string;
+    };
+  }>;
+  prices?: {
+    usd?: string | null;
+    usd_foil?: string | null;
+    usd_etched?: string | null;
+  };
+}
+
+export interface ScryfallSearchMatch {
+  scryfallId: string;
+  name: string;
+  setName: string;
+  cardNumber: string;
+  year: number | null;
+  imageUrl: string | null;
+  usdCents: number | null;
+  usdFoilCents: number | null;
+}
+
+export function mapScryfallCardToMatch(card: ScryfallApiCard): ScryfallSearchMatch {
+  const year = card.released_at ? Number(card.released_at.slice(0, 4)) : null;
+  const imageUrl =
+    card.image_uris?.small ??
+    card.image_uris?.normal ??
+    card.card_faces?.[0]?.image_uris?.small ??
+    null;
+
+  const usdCents = card.prices?.usd ? parseDollarsToCents(card.prices.usd) : null;
+  const usdFoilCents = card.prices?.usd_foil ? parseDollarsToCents(card.prices.usd_foil) : null;
+
+  return {
+    scryfallId: card.id,
+    name: card.name,
+    setName: card.set_name,
+    cardNumber: card.collector_number,
+    year: year && Number.isFinite(year) ? year : null,
+    imageUrl,
+    usdCents,
+    usdFoilCents,
+  };
+}
+
+export async function searchScryfallCards(query: string): Promise<ScryfallSearchMatch[]> {
+  const trimmed = query.trim();
+  if (!trimmed) return [];
+
+  const url = `https://api.scryfall.com/cards/search?q=${encodeURIComponent(trimmed)}&unique=prints`;
+  const res = await fetch(url, {
+    headers: {
+      Accept: "application/json",
+      "User-Agent": "Waxly/0.1 (local-first card organizer)",
+    },
+    next: { revalidate: 300 },
+  });
+
+  if (res.status === 404) {
+    return [];
+  }
+  if (!res.ok) {
+    throw new Error(`Scryfall API error (${res.status})`);
+  }
+
+  const data = (await res.json()) as { data?: ScryfallApiCard[] };
+  return (data.data ?? []).slice(0, 8).map(mapScryfallCardToMatch);
+}

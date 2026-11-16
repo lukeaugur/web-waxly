@@ -145,3 +145,83 @@ export function parseCardsCsv(csvText: string): CsvParseResult {
 
   return { rows, errors };
 }
+
+function escapeCsvCell(val: string | number | null | undefined): string {
+  if (val === null || val === undefined) return "";
+  const str = String(val);
+  if (str.includes(",") || str.includes('"') || str.includes("\n")) {
+    return `"${str.replace(/"/g, '""')}"`;
+  }
+  return str;
+}
+
+export function cardsToCsv(
+  rows: Array<{
+    category: string;
+    name: string;
+    setName: string;
+    cardNumber: string;
+    year: number | null;
+    condition: string;
+    quantity: number;
+    costBasisCents: number;
+    marketValueCents: number;
+    collectionId: string | null;
+    attributes: string;
+    notes: string;
+  }>,
+  collectionNamesById: Record<string, string> = {}
+): string {
+  const header = [
+    "category",
+    "name",
+    "set_name",
+    "card_number",
+    "year",
+    "condition",
+    "quantity",
+    "cost_basis",
+    "market_value",
+    "collection",
+    "player",
+    "team",
+    "parallel",
+    "is_rookie",
+    "finish",
+    "grade_company",
+    "grade_value",
+    "notes",
+  ].join(",");
+
+  const lines = rows.map((row) => {
+    let attrs: Record<string, unknown> = {};
+    try {
+      attrs = JSON.parse(row.attributes) as Record<string, unknown>;
+    } catch {
+      attrs = {};
+    }
+
+    return [
+      escapeCsvCell(row.category),
+      escapeCsvCell(row.name),
+      escapeCsvCell(row.setName),
+      escapeCsvCell(row.cardNumber),
+      escapeCsvCell(row.year),
+      escapeCsvCell(row.condition),
+      escapeCsvCell(row.quantity),
+      escapeCsvCell((row.costBasisCents / 100).toFixed(2)),
+      escapeCsvCell((row.marketValueCents / 100).toFixed(2)),
+      escapeCsvCell(row.collectionId ? collectionNamesById[row.collectionId] ?? "" : ""),
+      escapeCsvCell(typeof attrs.player === "string" ? attrs.player : ""),
+      escapeCsvCell(typeof attrs.team === "string" ? attrs.team : ""),
+      escapeCsvCell(typeof attrs.parallel === "string" ? attrs.parallel : ""),
+      escapeCsvCell(attrs.isRookie ? "true" : ""),
+      escapeCsvCell(typeof attrs.finish === "string" ? attrs.finish : ""),
+      escapeCsvCell(typeof attrs.gradeCompany === "string" ? attrs.gradeCompany : ""),
+      escapeCsvCell(typeof attrs.gradeValue === "string" ? attrs.gradeValue : ""),
+      escapeCsvCell(row.notes),
+    ].join(",");
+  });
+
+  return [header, ...lines].join("\n");
+}
