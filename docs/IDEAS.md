@@ -1,10 +1,10 @@
 # Feature Ideas & Parking Lot
 
-> Unscheduled ideas to evaluate for Phase 2+.
+> Unscheduled ideas to evaluate for Phase 6+.
 
-- **Catalog & Pricing APIs:** Scryfall (MTG), Pokémon TCG API, TCGplayer / PriceCharting / eBay sold comps
-- **Card Scanning:** Webcam/mobile OCR or barcode/cert lookup (PSA/BGS/CGC cert numbers)
+- **Additional Pricing APIs:** Pokémon TCG API, PriceCharting / automated Sports card pricing API
+- **Cert Lookup:** Direct PSA / BGS / CGC cert number lookup from scanned slab barcodes
 - **Set Completion:** Track master sets, missing cards, and estimated cost to complete
 - **Deck / Trade Binder Mode:** Mark cards as "For Trade", "In Deck", or "Vaulted"
-- **Export & Backup:** One-click JSON/CSV export and photo archive backup
-- **Analytics:** Cost basis vs. current market value, gain/loss by category or set
+- **Backup & Media:** One-click JSON backup and card photo archive export
+- **Historical Analytics:** Portfolio value over time (`price_snapshots` chart) and set-level ROI

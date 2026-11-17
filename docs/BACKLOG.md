@@ -30,3 +30,16 @@
 - [x] Scryfall API proxy (`/api/catalog/scryfall`) & live MTG auto-fill in Add/Edit modal
 - [x] Binder/Vault creation modal (`CollectionModal`) & binder filter dropdown
 - [x] Filtered CSV export (`cardsToCsv` + Export CSV button) & category gain/loss breakdown
+- [x] Drizzle SQLite migrations + `bootstrapLegacyDbIfNeeded` for pre-migration DBs, transactional CSV import, SQL-level `/api/cards` filtering, and `AGENTS.md` + `pnpm check` gate
+
+## Phase 5: Comps, Webcam Scanner, Theme & Multi-Page UX
+- [x] Obsidian/amber collector theme (`#09090b`, `amber-400`) & compact full-width holographic lizard banner (`public/waxly-banner.jpg`)
+- [x] 1-click eBay Sold Comps lookup (`src/lib/comps.ts`) in table rows and Add/Edit modal
+- [x] Hybrid Webcam Card Scanner (`WebcamScannerModal.tsx`, `/api/scan/analyze`) with local Tesseract OCR, ZXing slab barcode reader, and optional Vision AI (`GEMINI_API_KEY` / `OPENAI_API_KEY`)
+- [x] Error-first file logger (`src/lib/logger.ts` -> `data/waxly.log`) & suppressed non-error browser/ZXing terminal logs
+- [x] Multi-page App Router layout (`AppShell`): `/` (`OverviewView`), `/collection` (`CollectionView`), `/binders` (`BindersView`)
+
+## Phase 6: Analytics & Automated Pricing (Next)
+- [ ] Portfolio value history chart backed by `price_snapshots`
+- [ ] Automated Sports card pricing API integration
+

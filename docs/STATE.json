@@ -1,10 +1,10 @@
 {
   "project": "web-waxly",
-  "phase": "4-catalog-and-binders-complete",
+  "phase": "5-comps-scanner-and-multipage-complete",
   "target_os": "macOS 27.2",
   "stack": {
-    "framework": "Next.js (App Router) + TypeScript",
-    "styling": "Tailwind CSS v4",
+    "framework": "Next.js 16 (App Router) + TypeScript 6",
+    "styling": "Tailwind CSS v4 (Obsidian & Amber)",
     "database": "SQLite (better-sqlite3) + Drizzle ORM",
     "validation": "Zod",
     "container": "Docker (standalone) + compose.yaml",
@@ -17,10 +17,10 @@
   "v1_scope": {
     "deployment": "Local-first SQLite + Docker",
     "categories": ["mtg", "baseball", "basketball", "football"],
-    "views": ["Collection Table", "Portfolio & Value Dashboard"],
-    "ingestion": "Manual entry, Scryfall MTG lookup, CSV import/export"
+    "views": ["Overview (/)", "Collection (/collection)", "Binders & Vaults (/binders)"],
+    "ingestion": "Manual entry, Scryfall MTG lookup, CSV import/export, Hybrid Webcam Scanner, eBay Sold Comps"
   },
   "active_tasks": [
-    "Phase 5: Portfolio value history chart (price_snapshots) & Sports pricing API"
+    "Phase 6: Portfolio value history chart (price_snapshots) & automated Sports pricing API"
   ]
 }
