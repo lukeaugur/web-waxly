@@ -162,14 +162,14 @@ export function WaxlyDashboard({
   return (
     <main className="mx-auto max-w-6xl px-5 py-6 sm:px-6">
       {/* Hero Header with Generated Artwork */}
-      <header className="relative mb-6 overflow-hidden rounded-2xl border border-zinc-800/90 bg-zinc-950 shadow-2xl">
+      <header className="relative mb-6 overflow-hidden rounded-2xl border border-zinc-800/90 bg-[#09090b] shadow-2xl">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src="/waxly-banner.jpg"
-          alt="Waxly holographic trading cards and graded slab banner"
-          className="absolute inset-0 h-full w-full object-cover object-right opacity-65"
+          alt="Waxly holographic lizard trading cards and graded slab banner"
+          className="pointer-events-none absolute inset-y-0 right-0 h-full w-full object-contain object-center opacity-90 sm:object-[62%_center]"
         />
-        <div className="absolute inset-0 bg-gradient-to-r from-[#09090b] via-[#09090b]/85 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-r from-[#09090b] via-[#09090b]/60 to-transparent" />
 
         <div className="relative flex flex-wrap items-center justify-between gap-4 px-6 py-4 sm:px-7 sm:py-5">
           <div className="max-w-lg">
