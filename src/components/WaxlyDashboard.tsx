@@ -160,9 +160,9 @@ export function WaxlyDashboard({
   const gainPositive = summary.unrealizedGainLossCents >= 0;
 
   return (
-    <main className="mx-auto max-w-6xl px-5 py-8 sm:px-6">
+    <main className="mx-auto max-w-6xl px-5 py-6 sm:px-6">
       {/* Hero Header with Generated Artwork */}
-      <header className="relative mb-8 overflow-hidden rounded-2xl border border-zinc-800/90 bg-zinc-950 shadow-2xl">
+      <header className="relative mb-6 overflow-hidden rounded-2xl border border-zinc-800/90 bg-zinc-950 shadow-2xl">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src="/waxly-banner.jpg"
@@ -171,16 +171,15 @@ export function WaxlyDashboard({
         />
         <div className="absolute inset-0 bg-gradient-to-r from-[#09090b] via-[#09090b]/85 to-transparent" />
 
-        <div className="relative flex flex-wrap items-end justify-between gap-6 p-6 sm:p-8">
-          <div className="max-w-xl">
-            <div className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-amber-400/30 bg-amber-400/10 px-3 py-1 text-xs font-medium text-amber-300">
-              <Sparkles className="h-3.5 w-3.5" />
+        <div className="relative flex flex-wrap items-center justify-between gap-4 px-6 py-4 sm:px-7 sm:py-5">
+          <div className="max-w-lg">
+            <div className="mb-1.5 inline-flex items-center gap-1.5 rounded-full border border-amber-400/30 bg-amber-400/10 px-2.5 py-0.5 text-[11px] font-medium text-amber-300">
+              <Sparkles className="h-3 w-3" />
               Collector Vault • Local-First
             </div>
-            <h1 className="text-4xl font-bold tracking-tight text-white sm:text-5xl">Waxly</h1>
-            <p className="mt-2 text-sm text-zinc-300">
-              Track Magic: The Gathering, Baseball, Basketball &amp; Football collections with
-              real-time cost basis and market valuation.
+            <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">Waxly</h1>
+            <p className="mt-0.5 text-xs text-zinc-300 sm:text-sm">
+              MTG, Baseball, Basketball &amp; Football collection &amp; valuation
             </p>
           </div>
 
