@@ -49,11 +49,47 @@ describe("thecardapi helper", () => {
       fetchFn: mockFetch,
     });
 
+    const callInit = (mockFetch as unknown as ReturnType<typeof vi.fn>).mock.calls[0]?.[1] as
+      | RequestInit
+      | undefined;
+    expect((callInit?.headers as Record<string, string>)["x-market-api-key"]).toBe("tca_test_key");
+
     expect(result.summary.sampleCount).toBe(3);
     expect(result.summary.medianCents).toBe(1500);
     expect(result.summary.lowCents).toBe(1250);
     expect(result.summary.highCents).toBe(2000);
     expect(result.rateLimitRemaining).toBe(4997);
+  });
+
+  it("falls back to original_price and sale_date when price is null", async () => {
+    const mockFetch = vi.fn(async () =>
+      new Response(
+        JSON.stringify({
+          data: [
+            {
+              id: "1",
+              title: "Ohtani",
+              price: null,
+              price_usd: null,
+              original_price: 49.99,
+              sale_date: "2026-11-16",
+              currency: "USD",
+              platform: "eBay",
+            },
+          ],
+        }),
+        { status: 200 }
+      )
+    ) as unknown as typeof fetch;
+
+    const result = await lookupTheCardApiPricing({
+      apiKey: "tca_test_key",
+      query: "Shohei Ohtani",
+      fetchFn: mockFetch,
+    });
+
+    expect(result.summary.medianCents).toBe(4999);
+    expect(result.sales[0]?.soldAt).toBe("2026-11-16");
   });
 
   it("throws TheCardApiError on 401 unauthorized", async () => {

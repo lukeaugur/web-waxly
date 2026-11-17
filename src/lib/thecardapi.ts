@@ -68,11 +68,14 @@ interface RawSaleRecord {
   card_name?: string;
   set?: string;
   set_name?: string;
-  price?: number | string;
+  card_set?: string;
+  price?: number | string | null;
+  price_usd?: number | string | null;
   original_price?: number | string | null;
   currency?: string;
-  sold_at?: string;
-  date?: string;
+  sold_at?: string | null;
+  sale_date?: string | null;
+  date?: string | null;
   platform?: string;
   source?: string;
   grade?: string | null;
@@ -112,8 +115,7 @@ export async function lookupTheCardApiPricing(options: {
   const res = await doFetch(url.toString(), {
     method: "GET",
     headers: {
-      Authorization: `Bearer ${options.apiKey}`,
-      "x-api-key": options.apiKey,
+      "x-market-api-key": options.apiKey,
       Accept: "application/json",
     },
   });
@@ -144,13 +146,18 @@ export async function lookupTheCardApiPricing(options: {
   const sales: TheCardApiSale[] = [];
   for (let i = 0; i < rawList.length; i++) {
     const item = rawList[i];
-    const priceCents = parseDollarsFieldToCents(item.price);
+    const priceCents =
+      parseDollarsFieldToCents(item.price_usd) ??
+      parseDollarsFieldToCents(item.price) ??
+      parseDollarsFieldToCents(item.original_price);
     if (priceCents === null || priceCents <= 0) continue;
 
     const title =
       item.title ||
       item.listing_title ||
-      [item.player || item.card_name, item.set || item.set_name].filter(Boolean).join(" — ") ||
+      [item.player || item.card_name, item.card_set || item.set || item.set_name]
+        .filter(Boolean)
+        .join(" — ") ||
       query;
 
     sales.push({
@@ -159,10 +166,10 @@ export async function lookupTheCardApiPricing(options: {
       priceCents,
       originalPriceCents: parseDollarsFieldToCents(item.original_price),
       currency: (item.currency || "USD").toUpperCase(),
-      soldAt: item.sold_at || item.date || "",
+      soldAt: item.sold_at || item.sale_date || item.date || "",
       platform: item.platform || item.source || "marketplace",
       grade: item.grade ?? null,
-      url: item.url ?? item.listing_url ?? null,
+      url: item.listing_url ?? item.url ?? null,
     });
   }
 
