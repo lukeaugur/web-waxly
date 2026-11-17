@@ -12,6 +12,7 @@ build/
 .svelte-kit/
 .vinxi/
 .output/
+tsconfig.tsbuildinfo
 
 # Testing & Coverage
 coverage/

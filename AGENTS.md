@@ -1,0 +1,27 @@
+# AGENTS.md — Waxly (`web-waxly`)
+
+> Read this file and `docs/STATE.json` first. Keep context reads minimal.
+
+## Stack & Commands
+- **Stack:** Next.js 16 (App Router), TypeScript 6, Tailwind CSS v4, SQLite (`better-sqlite3` + Drizzle ORM), Zod, Vitest, Playwright, Docker (`output: "standalone"`).
+- **Verify everything in one command:** `pnpm check` (`lint` + `typecheck` + `vitest run`)
+- **Build / Seed / E2E:** `pnpm build` | `pnpm db:seed` | `pnpm test:e2e`
+- **Migrations:** Edit `src/db/schema.ts`, then run `pnpm db:generate`. Never drop `bootstrapLegacyDbIfNeeded` in `src/db/index.ts`.
+
+## Repo Map
+- `docs/STATE.json` — Current phase, stack, active tasks (read first)
+- `docs/BACKLOG.md` | `docs/DECISIONS.md` | `docs/IDEAS.md` — Plan, ADRs, parking lot
+- `src/db/schema.ts` — Drizzle SQLite tables (`collections`, `cards`, `price_snapshots`) & indexes
+- `src/db/index.ts` — `createDb()` / `getDb()` + legacy DB migration bootstrap
+- `src/lib/validation.ts` — Zod schemas (`createCardSchema`, `createCollectionSchema`) & `parseCardAttributes`
+- `src/lib/portfolio.ts` — Integer-cent math (`parseDollarsToCents`, `formatCents`, `calculatePortfolioSummary`)
+- `src/lib/csv.ts` — RFC-4180 `parseCardsCsv` & `cardsToCsv`
+- `src/lib/scryfall.ts` — Scryfall API client & `mapScryfallCardToMatch`
+- `src/app/api/` — `cards/`, `cards/[id]/`, `collections/`, `collections/[id]/`, `import/csv/`, `catalog/scryfall/`, `health/`
+- `src/components/` — `WaxlyDashboard.tsx`, `AddEditCardModal.tsx`, `CsvImportModal.tsx`, `CollectionModal.tsx`
+
+## Non-Negotiable Invariants
+1. **Money is integer cents** (`costBasisCents`, `marketValueCents`). Never store floats in SQLite.
+2. **Validate all API inputs with Zod** (`src/lib/validation.ts`) and wrap multi-row writes in `db.transaction(...)`.
+3. **Theme:** Deep obsidian (`#09090b`, `zinc-900/950`) with warm gold/amber (`amber-400`) and emerald/rose gain/loss. **No `slate-*` or blue accents.**
+4. **Tests:** Every new lib helper, API route, or component must include a Vitest test (`*.test.ts(x)`) and pass `pnpm check`.

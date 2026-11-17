@@ -8,6 +8,7 @@ import type { ScryfallSearchMatch } from "@/lib/scryfall";
 import {
   CATEGORIES,
   CONDITIONS,
+  parseCardAttributes,
   type CardCategory,
   type CardCondition,
 } from "@/lib/validation";
@@ -19,21 +20,13 @@ interface AddEditCardModalProps {
   onSaved: () => void;
 }
 
-function parseAttributes(raw: string): Record<string, unknown> {
-  try {
-    return JSON.parse(raw) as Record<string, unknown>;
-  } catch {
-    return {};
-  }
-}
-
 export function AddEditCardModal({
   card,
   collections,
   onClose,
   onSaved,
 }: AddEditCardModalProps) {
-  const attrs = card ? parseAttributes(card.attributes) : {};
+  const attrs = card ? parseCardAttributes(card.attributes) : {};
 
   const [category, setCategory] = useState<CardCategory>(card?.category ?? "mtg");
   const [cardName, setCardName] = useState(card?.name ?? "");

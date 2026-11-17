@@ -55,3 +55,14 @@ export const createCardSchema = z.object({
 
 export type CreateCollectionInput = z.infer<typeof createCollectionSchema>;
 export type CreateCardInput = z.infer<typeof createCardSchema>;
+
+export function parseCardAttributes(raw: string): Record<string, unknown> {
+  try {
+    const parsed = JSON.parse(raw) as unknown;
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed)
+      ? (parsed as Record<string, unknown>)
+      : {};
+  } catch {
+    return {};
+  }
+}

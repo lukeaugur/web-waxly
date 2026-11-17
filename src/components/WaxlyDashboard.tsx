@@ -18,7 +18,12 @@ import {
 import type { CardRow, CollectionRow } from "@/db/schema";
 import { cardsToCsv } from "@/lib/csv";
 import { calculatePortfolioSummary, formatCents } from "@/lib/portfolio";
-import { CATEGORIES, CONDITIONS, type CardCategory } from "@/lib/validation";
+import {
+  CATEGORIES,
+  CONDITIONS,
+  parseCardAttributes,
+  type CardCategory,
+} from "@/lib/validation";
 import { AddEditCardModal } from "./AddEditCardModal";
 import { CollectionModal } from "./CollectionModal";
 import { CsvImportModal } from "./CsvImportModal";
@@ -45,21 +50,17 @@ const CONDITION_BADGE_STYLES: Record<string, string> = {
 };
 
 function formatCardSubtitle(card: CardRow): string {
-  try {
-    const attrs = JSON.parse(card.attributes) as Record<string, unknown>;
-    const parts: string[] = [];
-    if (typeof attrs.parallel === "string" && attrs.parallel) parts.push(attrs.parallel);
-    if (attrs.isRookie) parts.push("RC");
-    if (typeof attrs.gradeCompany === "string" && attrs.gradeCompany) {
-      parts.push(`${attrs.gradeCompany} ${attrs.gradeValue ?? ""}`.trim());
-    }
-    if (typeof attrs.finish === "string" && attrs.finish !== "nonfoil") {
-      parts.push(attrs.finish);
-    }
-    return parts.join(" • ");
-  } catch {
-    return "";
+  const attrs = parseCardAttributes(card.attributes);
+  const parts: string[] = [];
+  if (typeof attrs.parallel === "string" && attrs.parallel) parts.push(attrs.parallel);
+  if (attrs.isRookie) parts.push("RC");
+  if (typeof attrs.gradeCompany === "string" && attrs.gradeCompany) {
+    parts.push(`${attrs.gradeCompany} ${attrs.gradeValue ?? ""}`.trim());
   }
+  if (typeof attrs.finish === "string" && attrs.finish !== "nonfoil") {
+    parts.push(attrs.finish);
+  }
+  return parts.join(" • ");
 }
 
 export function WaxlyDashboard({
