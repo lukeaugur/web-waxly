@@ -1,0 +1,103 @@
+import { eq } from "drizzle-orm";
+import { describe, expect, it, vi } from "vitest";
+import { createDb } from "@/db";
+import { cards, priceSnapshots } from "@/db/schema";
+import { runDailyPriceSync } from "../priceSync";
+import { upsertSettings } from "../settings";
+
+describe("runDailyPriceSync", () => {
+  it("updates MTG (JustTCG) and Sports (TheCardAPI) prices and records price_snapshots", async () => {
+    const { db, sqlite } = createDb(":memory:");
+    try {
+      const now = Date.now();
+      db.insert(cards)
+        .values([
+          {
+            id: "mtg-1",
+            category: "mtg",
+            name: "Sheoldred, the Apocalypse",
+            setName: "Dominaria United",
+            cardNumber: "107",
+            condition: "NM",
+            quantity: 1,
+            costBasisCents: 5000,
+            marketValueCents: 6000,
+            attributes: '{"finish":"nonfoil"}',
+            notes: "",
+            createdAt: now,
+            updatedAt: now,
+          },
+          {
+            id: "bb-1",
+            category: "baseball",
+            name: "Shohei Ohtani",
+            setName: "Topps",
+            cardNumber: "1",
+            year: 2024,
+            condition: "NM",
+            quantity: 1,
+            costBasisCents: 1000,
+            marketValueCents: 1200,
+            attributes: "{}",
+            notes: "",
+            createdAt: now,
+            updatedAt: now,
+          },
+        ])
+        .run();
+
+      upsertSettings(db, {
+        justtcg_api_key: "jtcg_test",
+        thecardapi_api_key: "tca_test",
+      });
+
+      const mockFetch = vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.includes("api.justtcg.com")) {
+          return new Response(
+            JSON.stringify({
+              data: [
+                {
+                  name: "Sheoldred, the Apocalypse",
+                  set_name: "Dominaria United",
+                  variants: [{ condition: "Near Mint", printing: "Normal", price: 79.99 }],
+                },
+              ],
+            }),
+            { status: 200 }
+          );
+        }
+        return new Response(
+          JSON.stringify({
+            data: [
+              { id: "s1", price: 24.0, currency: "USD" },
+              { id: "s2", price: 26.0, currency: "USD" },
+            ],
+          }),
+          { status: 200 }
+        );
+      }) as unknown as typeof fetch;
+
+      const summary = await runDailyPriceSync(db, { force: true, fetchFn: mockFetch });
+      expect(summary.totalCards).toBe(2);
+      expect(summary.updated).toBe(2);
+      expect(summary.failed).toBe(0);
+
+      const mtgRow = db.select().from(cards).where(eq(cards.id, "mtg-1")).get();
+      const bbRow = db.select().from(cards).where(eq(cards.id, "bb-1")).get();
+      expect(mtgRow?.marketValueCents).toBe(7999);
+      expect(bbRow?.marketValueCents).toBe(2500);
+
+      const snaps = db.select().from(priceSnapshots).all();
+      expect(snaps).toHaveLength(2);
+      expect(snaps.every((s) => s.source === "api")).toBe(true);
+
+      // Running again without force skips fresh cards within 24h
+      const secondRun = await runDailyPriceSync(db, { force: false, fetchFn: mockFetch });
+      expect(secondRun.updated).toBe(0);
+      expect(secondRun.skipped).toBe(2);
+    } finally {
+      sqlite.close();
+    }
+  });
+});

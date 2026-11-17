@@ -1,0 +1,51 @@
+export async function register() {
+  if (process.env.NEXT_RUNTIME !== "nodejs") {
+    return;
+  }
+
+  // Avoid duplicate timers across HMR reloads in dev
+  const globalForSync = globalThis as typeof globalThis & {
+    __waxlyDailySyncStarted?: boolean;
+  };
+  if (globalForSync.__waxlyDailySyncStarted) {
+    return;
+  }
+  globalForSync.__waxlyDailySyncStarted = true;
+
+  const CHECK_INTERVAL_MS = 60 * 60 * 1000; // Check hourly
+  const ONE_DAY_MS = 24 * 60 * 60 * 1000;
+
+  const maybeRunSync = async () => {
+    try {
+      const { getDb } = await import("@/db");
+      const { getEffectiveSetting } = await import("@/lib/settings");
+      const { runDailyPriceSync } = await import("@/lib/priceSync");
+
+      const db = getDb();
+      const enabled = getEffectiveSetting(db, "daily_price_sync_enabled").value;
+      if (enabled !== "true") return;
+
+      const lastAtRaw = getEffectiveSetting(db, "last_price_sync_at").value;
+      const lastAtMs = lastAtRaw ? Date.parse(lastAtRaw) : 0;
+      if (Number.isFinite(lastAtMs) && lastAtMs > 0 && Date.now() - lastAtMs < ONE_DAY_MS) {
+        return;
+      }
+
+      await runDailyPriceSync(db, { force: false });
+    } catch (error) {
+      const { logger } = await import("@/lib/logger");
+      logger.error("instrumentation", "Daily price sync failed", error);
+    }
+  };
+
+  // Run an initial check 30s after server boot, then hourly
+  const bootTimer = setTimeout(() => {
+    void maybeRunSync();
+  }, 30_000);
+  bootTimer.unref?.();
+
+  const interval = setInterval(() => {
+    void maybeRunSync();
+  }, CHECK_INTERVAL_MS);
+  interval.unref?.();
+}

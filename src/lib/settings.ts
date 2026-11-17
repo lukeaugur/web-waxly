@@ -11,10 +11,14 @@ export interface SecretSettingStatus {
 
 export interface PublicSettingsSnapshot {
   thecardapi_api_key: SecretSettingStatus;
+  justtcg_api_key: SecretSettingStatus;
   gemini_api_key: SecretSettingStatus;
   openai_api_key: SecretSettingStatus;
   thecardapi_platform: "all" | "ebay" | "tcgplayer";
   auto_price_snapshot: "true" | "false";
+  daily_price_sync_enabled: "true" | "false";
+  last_price_sync_at: string;
+  last_price_sync_summary: string;
 }
 
 interface SettingMeta {
@@ -25,10 +29,14 @@ interface SettingMeta {
 
 const SETTING_META: Record<SettingKey, SettingMeta> = {
   thecardapi_api_key: { secret: true, envVar: "THECARDAPI_API_KEY", defaultValue: "" },
+  justtcg_api_key: { secret: true, envVar: "JUSTTCG_API_KEY", defaultValue: "" },
   gemini_api_key: { secret: true, envVar: "GEMINI_API_KEY", defaultValue: "" },
   openai_api_key: { secret: true, envVar: "OPENAI_API_KEY", defaultValue: "" },
   thecardapi_platform: { secret: false, defaultValue: "all" },
   auto_price_snapshot: { secret: false, defaultValue: "true" },
+  daily_price_sync_enabled: { secret: false, defaultValue: "true" },
+  last_price_sync_at: { secret: false, defaultValue: "" },
+  last_price_sync_summary: { secret: false, defaultValue: "" },
 };
 
 export function maskSecret(value: string): string {
@@ -64,7 +72,9 @@ export function getPublicSettingsSnapshot(db: WaxlyDb): PublicSettingsSnapshot {
   const rows = db.select().from(appSettings).all();
   const byKey = new Map(rows.map((r) => [r.key, r.value]));
 
-  function secretStatus(key: "thecardapi_api_key" | "gemini_api_key" | "openai_api_key"): SecretSettingStatus {
+  function secretStatus(
+    key: "thecardapi_api_key" | "justtcg_api_key" | "gemini_api_key" | "openai_api_key"
+  ): SecretSettingStatus {
     const dbVal = byKey.get(key)?.trim();
     if (dbVal) {
       return { configured: true, masked: maskSecret(dbVal), source: "db" };
@@ -84,12 +94,19 @@ export function getPublicSettingsSnapshot(db: WaxlyDb): PublicSettingsSnapshot {
   const autoSnapshot = byKey.get("auto_price_snapshot");
   const validAutoSnapshot = autoSnapshot === "false" ? "false" : "true";
 
+  const dailySync = byKey.get("daily_price_sync_enabled");
+  const validDailySync = dailySync === "false" ? "false" : "true";
+
   return {
     thecardapi_api_key: secretStatus("thecardapi_api_key"),
+    justtcg_api_key: secretStatus("justtcg_api_key"),
     gemini_api_key: secretStatus("gemini_api_key"),
     openai_api_key: secretStatus("openai_api_key"),
     thecardapi_platform: validPlatform,
     auto_price_snapshot: validAutoSnapshot,
+    daily_price_sync_enabled: validDailySync,
+    last_price_sync_at: byKey.get("last_price_sync_at") ?? "",
+    last_price_sync_summary: byKey.get("last_price_sync_summary") ?? "",
   };
 }
 

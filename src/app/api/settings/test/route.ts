@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getDb } from "@/db";
+import { JustTcgError, lookupJustTcgPrice } from "@/lib/justtcg";
 import { logger } from "@/lib/logger";
 import { getEffectiveSetting } from "@/lib/settings";
 import { lookupTheCardApiPricing, TheCardApiError } from "@/lib/thecardapi";
@@ -17,6 +18,25 @@ export async function POST(request: Request) {
     }
 
     const db = getDb();
+    const { provider } = parsed.data;
+
+    if (provider === "justtcg") {
+      const apiKey =
+        parsed.data.apiKey?.trim() || getEffectiveSetting(db, "justtcg_api_key").value;
+      if (!apiKey) {
+        return NextResponse.json(
+          { ok: false, error: "No JustTCG API key provided or saved." },
+          { status: 400 }
+        );
+      }
+
+      await lookupJustTcgPrice({ apiKey, name: "Lightning Bolt" });
+      return NextResponse.json({
+        ok: true,
+        message: "Connected to JustTCG successfully.",
+      });
+    }
+
     const apiKey =
       parsed.data.apiKey?.trim() || getEffectiveSetting(db, "thecardapi_api_key").value;
 
@@ -39,7 +59,7 @@ export async function POST(request: Request) {
       rateLimitRemaining: result.rateLimitRemaining,
     });
   } catch (error) {
-    if (error instanceof TheCardApiError) {
+    if (error instanceof TheCardApiError || error instanceof JustTcgError) {
       return NextResponse.json(
         { ok: false, error: error.message },
         { status: error.status >= 400 && error.status < 500 ? error.status : 502 }
@@ -47,7 +67,7 @@ export async function POST(request: Request) {
     }
     logger.error("api/settings/test", "POST failed", error);
     return NextResponse.json(
-      { ok: false, error: "Failed to reach TheCardAPI." },
+      { ok: false, error: "Failed to reach provider API." },
       { status: 502 }
     );
   }

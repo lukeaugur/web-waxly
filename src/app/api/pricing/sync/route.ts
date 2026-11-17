@@ -1,0 +1,25 @@
+import { NextResponse } from "next/server";
+import { getDb } from "@/db";
+import { logger } from "@/lib/logger";
+import { runDailyPriceSync } from "@/lib/priceSync";
+import { getPublicSettingsSnapshot } from "@/lib/settings";
+
+export async function POST(request: Request) {
+  try {
+    let force = false;
+    try {
+      const body = (await request.json()) as { force?: boolean };
+      force = Boolean(body?.force);
+    } catch {
+      // Empty body is fine
+    }
+
+    const db = getDb();
+    const summary = await runDailyPriceSync(db, { force });
+    const settings = getPublicSettingsSnapshot(db);
+    return NextResponse.json({ summary, settings });
+  } catch (error) {
+    logger.error("api/pricing/sync", "POST failed", error);
+    return NextResponse.json({ error: "Failed to run price sync" }, { status: 500 });
+  }
+}

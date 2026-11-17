@@ -13,10 +13,14 @@ describe("SettingsView", () => {
       <SettingsView
         initialSettings={{
           thecardapi_api_key: { configured: true, masked: "tca_••••1234", source: "db" },
+          justtcg_api_key: { configured: false, masked: "", source: "none" },
           gemini_api_key: { configured: false, masked: "", source: "none" },
           openai_api_key: { configured: false, masked: "", source: "none" },
           thecardapi_platform: "all",
           auto_price_snapshot: "true",
+          daily_price_sync_enabled: "true",
+          last_price_sync_at: "",
+          last_price_sync_summary: "",
         }}
       />
     );
@@ -28,6 +32,12 @@ describe("SettingsView", () => {
       "href",
       "https://www.thecardapi.com/pricing"
     );
+    expect(screen.getByRole("link", { name: /Get JustTCG Key/i })).toHaveAttribute(
+      "href",
+      "https://justtcg.com/pricing"
+    );
     expect(screen.getByLabelText("The Card API Key")).toBeInTheDocument();
+    expect(screen.getByLabelText("JustTCG API Key")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Sync All Cards Now/i })).toBeInTheDocument();
   });
 });

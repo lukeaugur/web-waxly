@@ -40,7 +40,8 @@
 - [x] Multi-page App Router layout (`AppShell`): `/` (`OverviewView`), `/collection` (`CollectionView`), `/binders` (`BindersView`)
 
 ## Phase 6: Configuration, Automated Pricing & Analytics
-- [x] Configuration page (`/settings`, `SettingsView`, `app_settings` SQLite table) for API keys (`The Card API`, `Gemini`, `OpenAI`) & lookup preferences
+- [x] Configuration page (`/settings`, `SettingsView`, `app_settings` SQLite table) for API keys (`The Card API`, `JustTCG`, `Gemini`, `OpenAI`) & lookup preferences
 - [x] TheCardAPI live sold-comps pricing lookup (`/api/pricing/thecardapi`, `src/lib/thecardapi.ts`) with 1-click Median apply in Add/Edit modal
+- [x] JustTCG condition-specific MTG pricing (`src/lib/justtcg.ts`) & Daily Price Database Sync (`src/lib/priceSync.ts`, `POST /api/pricing/sync`, `src/instrumentation.ts`) recording `price_snapshots`
 - [ ] Portfolio value history chart backed by `price_snapshots`
 

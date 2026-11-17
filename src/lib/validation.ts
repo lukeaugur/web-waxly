@@ -69,10 +69,14 @@ export function parseCardAttributes(raw: string): Record<string, unknown> {
 
 export const SETTING_KEYS = [
   "thecardapi_api_key",
+  "justtcg_api_key",
   "gemini_api_key",
   "openai_api_key",
   "thecardapi_platform",
   "auto_price_snapshot",
+  "daily_price_sync_enabled",
+  "last_price_sync_at",
+  "last_price_sync_summary",
 ] as const;
 
 export type SettingKey = (typeof SETTING_KEYS)[number];
@@ -80,15 +84,17 @@ export type SettingKey = (typeof SETTING_KEYS)[number];
 export const updateSettingsSchema = z
   .object({
     thecardapi_api_key: z.string().trim().max(300).optional(),
+    justtcg_api_key: z.string().trim().max(300).optional(),
     gemini_api_key: z.string().trim().max(300).optional(),
     openai_api_key: z.string().trim().max(300).optional(),
     thecardapi_platform: z.enum(["all", "ebay", "tcgplayer"]).optional(),
     auto_price_snapshot: z.enum(["true", "false"]).optional(),
+    daily_price_sync_enabled: z.enum(["true", "false"]).optional(),
   })
   .strict();
 
 export const testApiKeySchema = z.object({
-  provider: z.enum(["thecardapi"]),
+  provider: z.enum(["thecardapi", "justtcg"]),
   apiKey: z.string().trim().max(300).optional(),
 });
 
