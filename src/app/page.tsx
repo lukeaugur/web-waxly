@@ -1,5 +1,5 @@
 import { asc, desc } from "drizzle-orm";
-import { WaxlyDashboard } from "@/components/WaxlyDashboard";
+import { OverviewView } from "@/components/OverviewView";
 import { getDb } from "@/db";
 import { cards, collections } from "@/db/schema";
 
@@ -10,5 +10,5 @@ export default function HomePage() {
   const allCards = db.select().from(cards).orderBy(desc(cards.updatedAt)).all();
   const allCollections = db.select().from(collections).orderBy(asc(collections.name)).all();
 
-  return <WaxlyDashboard initialCards={allCards} collections={allCollections} />;
+  return <OverviewView initialCards={allCards} collections={allCollections} />;
 }

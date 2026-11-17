@@ -18,6 +18,10 @@ test("can add, filter, and delete a card through the UI", async ({ page, request
 
   await expect(page.getByText("Playwright Test Card")).toBeVisible();
 
+  await page.getByRole("link", { name: "Collection", exact: true }).click();
+  await expect(page).toHaveURL(/\/collection/);
+  await expect(page.getByText("Playwright Test Card")).toBeVisible();
+
   await page.getByRole("button", { name: "Delete Playwright Test Card" }).click();
   await expect(page.getByText("Playwright Test Card")).not.toBeVisible();
 });

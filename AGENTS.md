@@ -17,8 +17,8 @@
 - `src/lib/portfolio.ts` — Integer-cent math (`parseDollarsToCents`, `formatCents`, `calculatePortfolioSummary`)
 - `src/lib/csv.ts` — RFC-4180 `parseCardsCsv` & `cardsToCsv`
 - `src/lib/scryfall.ts` — Scryfall API client & `mapScryfallCardToMatch`
-- `src/app/api/` — `cards/`, `cards/[id]/`, `collections/`, `collections/[id]/`, `import/csv/`, `catalog/scryfall/`, `health/`
-- `src/components/` — `WaxlyDashboard.tsx`, `AddEditCardModal.tsx`, `CsvImportModal.tsx`, `CollectionModal.tsx`
+- `src/app/api/` — `cards/`, `cards/[id]/`, `collections/`, `collections/[id]/`, `import/csv/`, `catalog/scryfall/`, `scan/analyze/`, `health/`
+- `src/components/` — `AppShell.tsx`, `OverviewView.tsx`, `CollectionView.tsx`, `BindersView.tsx`, `AddEditCardModal.tsx`, `CsvImportModal.tsx`, `CollectionModal.tsx`, `WebcamScannerModal.tsx`
 
 ## Non-Negotiable Invariants
 1. **Money is integer cents** (`costBasisCents`, `marketValueCents`). Never store floats in SQLite.

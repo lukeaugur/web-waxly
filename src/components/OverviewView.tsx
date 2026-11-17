@@ -1,0 +1,323 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import {
+  ArrowRight,
+  Camera,
+  Layers,
+  Plus,
+  TrendingDown,
+  TrendingUp,
+  Trophy,
+  Upload,
+} from "lucide-react";
+import type { CardRow, CollectionRow } from "@/db/schema";
+import { calculatePortfolioSummary, formatCents } from "@/lib/portfolio";
+import type { ScannedCardDraft } from "@/lib/scanner";
+import { CATEGORIES, type CardCategory } from "@/lib/validation";
+import { AddEditCardModal } from "./AddEditCardModal";
+import { AppShell } from "./AppShell";
+import { CsvImportModal } from "./CsvImportModal";
+import { WebcamScannerModal } from "./WebcamScannerModal";
+
+interface OverviewViewProps {
+  initialCards: CardRow[];
+  collections: CollectionRow[];
+}
+
+const CATEGORY_LABELS: Record<CardCategory, string> = {
+  mtg: "MTG",
+  baseball: "Baseball",
+  basketball: "Basketball",
+  football: "Football",
+};
+
+export function OverviewView({ initialCards, collections }: OverviewViewProps) {
+  const router = useRouter();
+  const [cards, setCards] = useState<CardRow[]>(initialCards);
+  const [scannedDraft, setScannedDraft] = useState<ScannedCardDraft | null>(null);
+  const [showAddModal, setShowAddModal] = useState(false);
+  const [showScannerModal, setShowScannerModal] = useState(false);
+  const [showCsvModal, setShowCsvModal] = useState(false);
+
+  const summary = useMemo(
+    () =>
+      calculatePortfolioSummary(
+        cards.map((c) => ({
+          category: c.category,
+          quantity: c.quantity,
+          costBasisCents: c.costBasisCents,
+          marketValueCents: c.marketValueCents,
+        }))
+      ),
+    [cards]
+  );
+
+  const topCards = useMemo(
+    () => [...cards].sort((a, b) => b.marketValueCents - a.marketValueCents).slice(0, 5),
+    [cards]
+  );
+
+  const recentCards = useMemo(
+    () => [...cards].sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 5),
+    [cards]
+  );
+
+  async function refreshCards() {
+    const res = await fetch("/api/cards");
+    if (res.ok) {
+      const data = (await res.json()) as { cards: CardRow[] };
+      setCards(data.cards);
+    }
+    router.refresh();
+  }
+
+  const gainPositive = summary.unrealizedGainLossCents >= 0;
+
+  return (
+    <AppShell
+      actions={
+        <>
+          <button
+            type="button"
+            onClick={() => setShowCsvModal(true)}
+            className="inline-flex items-center gap-2 rounded-xl border border-zinc-700/90 bg-zinc-950/85 px-3.5 py-2 text-sm font-medium text-zinc-100 shadow-lg backdrop-blur-md transition hover:border-zinc-500 hover:bg-zinc-900"
+          >
+            <Upload className="h-4 w-4 text-zinc-300" />
+            Import CSV
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowScannerModal(true)}
+            className="inline-flex items-center gap-2 rounded-xl border border-amber-400/40 bg-zinc-950/85 px-3.5 py-2 text-sm font-medium text-amber-300 shadow-lg backdrop-blur-md transition hover:border-amber-400 hover:bg-zinc-900"
+          >
+            <Camera className="h-4 w-4" />
+            Scan Card
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setScannedDraft(null);
+              setShowAddModal(true);
+            }}
+            className="inline-flex items-center gap-2 rounded-xl bg-amber-400 px-4 py-2 text-sm font-semibold text-zinc-950 shadow-lg shadow-amber-500/10 transition hover:bg-amber-300"
+          >
+            <Plus className="h-4 w-4" />
+            Add Card
+          </button>
+        </>
+      }
+    >
+      {/* Portfolio KPI Cards */}
+      <section
+        aria-label="Portfolio summary"
+        className="mb-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
+      >
+        <div className="rounded-2xl border border-zinc-800/90 bg-zinc-900/60 p-5 backdrop-blur">
+          <p className="text-xs font-medium uppercase tracking-wider text-zinc-400">Market Value</p>
+          <p className="mt-2 text-2xl font-bold tabular-nums text-white">
+            {formatCents(summary.totalMarketValueCents)}
+          </p>
+        </div>
+
+        <div className="rounded-2xl border border-zinc-800/90 bg-zinc-900/60 p-5 backdrop-blur">
+          <p className="text-xs font-medium uppercase tracking-wider text-zinc-400">Cost Basis</p>
+          <p className="mt-2 text-2xl font-bold tabular-nums text-zinc-200">
+            {formatCents(summary.totalCostBasisCents)}
+          </p>
+        </div>
+
+        <div className="rounded-2xl border border-zinc-800/90 bg-zinc-900/60 p-5 backdrop-blur">
+          <p className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wider text-zinc-400">
+            Unrealized Gain / Loss
+            {gainPositive ? (
+              <TrendingUp className="h-3.5 w-3.5 text-emerald-400" />
+            ) : (
+              <TrendingDown className="h-3.5 w-3.5 text-rose-400" />
+            )}
+          </p>
+          <p
+            className={`mt-2 text-2xl font-bold tabular-nums ${
+              gainPositive ? "text-emerald-400" : "text-rose-400"
+            }`}
+          >
+            {gainPositive ? "+" : ""}
+            {formatCents(summary.unrealizedGainLossCents)}
+            {summary.roiPercent !== null ? (
+              <span className="ml-1.5 text-sm font-medium opacity-80">
+                ({summary.roiPercent}%)
+              </span>
+            ) : (
+              ""
+            )}
+          </p>
+        </div>
+
+        <div className="rounded-2xl border border-zinc-800/90 bg-zinc-900/60 p-5 backdrop-blur">
+          <p className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wider text-zinc-400">
+            <Layers className="h-3.5 w-3.5 text-amber-400" />
+            Total Cards
+          </p>
+          <p className="mt-2 text-2xl font-bold tabular-nums text-white">
+            {summary.totalQuantity}{" "}
+            <span className="text-sm font-normal text-zinc-400">
+              ({summary.uniqueCards} unique • {collections.length} binders)
+            </span>
+          </p>
+        </div>
+      </section>
+
+      {/* Category Breakdown */}
+      <section
+        aria-label="Category breakdown"
+        className="mb-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4"
+      >
+        {CATEGORIES.map((cat) => {
+          const b = summary.byCategory[cat];
+          const catPositive = b.gainLossCents >= 0;
+          const share =
+            summary.totalMarketValueCents > 0
+              ? Math.round((b.marketValueCents / summary.totalMarketValueCents) * 100)
+              : 0;
+          return (
+            <Link
+              key={cat}
+              href={`/collection?category=${cat}`}
+              className="rounded-xl border border-zinc-800/80 bg-zinc-900/40 px-4 py-3.5 text-sm transition hover:border-amber-400/40 hover:bg-zinc-900/70"
+            >
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="font-medium text-zinc-200">{CATEGORY_LABELS[cat]}</p>
+                  <p className="text-xs text-zinc-500">{b.totalQuantity} cards</p>
+                </div>
+                <div className="text-right tabular-nums">
+                  <p className="font-semibold text-white">{formatCents(b.marketValueCents)}</p>
+                  <p className={`text-xs ${catPositive ? "text-emerald-400" : "text-rose-400"}`}>
+                    {catPositive ? "+" : ""}
+                    {formatCents(b.gainLossCents)}
+                  </p>
+                </div>
+              </div>
+              <div className="mt-2.5 h-1 w-full overflow-hidden rounded-full bg-zinc-800">
+                <div
+                  className="h-full rounded-full bg-amber-400/80 transition-all"
+                  style={{ width: `${share}%` }}
+                />
+              </div>
+            </Link>
+          );
+        })}
+      </section>
+
+      {/* Top Value & Recent Activity */}
+      <div className="grid gap-6 lg:grid-cols-2">
+        <section className="rounded-2xl border border-zinc-800/90 bg-zinc-900/40 p-5">
+          <div className="mb-4 flex items-center justify-between">
+            <h2 className="flex items-center gap-2 text-base font-semibold text-white">
+              <Trophy className="h-4 w-4 text-amber-400" />
+              Highest Value Cards
+            </h2>
+            <Link
+              href="/collection?sort=value"
+              className="inline-flex items-center gap-1 text-xs font-medium text-amber-300 hover:text-amber-200"
+            >
+              View all <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+          {topCards.length === 0 ? (
+            <p className="py-6 text-center text-sm text-zinc-500">
+              No cards yet. Add or scan your first card above.
+            </p>
+          ) : (
+            <ul className="divide-y divide-zinc-800/60">
+              {topCards.map((card) => (
+                <li key={card.id} className="flex items-center justify-between py-2.5 text-sm">
+                  <div>
+                    <p className="font-medium text-zinc-100">{card.name}</p>
+                    <p className="text-xs text-zinc-500">
+                      {CATEGORY_LABELS[card.category]} • {card.setName || "Unlisted set"}
+                    </p>
+                  </div>
+                  <span className="font-semibold tabular-nums text-white">
+                    {formatCents(card.marketValueCents)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        <section className="rounded-2xl border border-zinc-800/90 bg-zinc-900/40 p-5">
+          <div className="mb-4 flex items-center justify-between">
+            <h2 className="text-base font-semibold text-white">Recently Updated</h2>
+            <Link
+              href="/collection"
+              className="inline-flex items-center gap-1 text-xs font-medium text-amber-300 hover:text-amber-200"
+            >
+              Open collection <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+          {recentCards.length === 0 ? (
+            <p className="py-6 text-center text-sm text-zinc-500">No recent activity.</p>
+          ) : (
+            <ul className="divide-y divide-zinc-800/60">
+              {recentCards.map((card) => (
+                <li key={card.id} className="flex items-center justify-between py-2.5 text-sm">
+                  <div>
+                    <p className="font-medium text-zinc-100">{card.name}</p>
+                    <p className="text-xs text-zinc-500">
+                      {card.condition} • Qty {card.quantity}
+                    </p>
+                  </div>
+                  <span className="tabular-nums text-zinc-300">
+                    {formatCents(card.marketValueCents)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </div>
+
+      {showAddModal && (
+        <AddEditCardModal
+          card={null}
+          initialDraft={scannedDraft}
+          collections={collections}
+          onClose={() => {
+            setShowAddModal(false);
+            setScannedDraft(null);
+          }}
+          onSaved={async () => {
+            setShowAddModal(false);
+            setScannedDraft(null);
+            await refreshCards();
+          }}
+        />
+      )}
+
+      {showScannerModal && (
+        <WebcamScannerModal
+          onClose={() => setShowScannerModal(false)}
+          onScanned={(draft) => {
+            setShowScannerModal(false);
+            setScannedDraft(draft);
+            setShowAddModal(true);
+          }}
+        />
+      )}
+
+      {showCsvModal && (
+        <CsvImportModal
+          onClose={() => setShowCsvModal(false)}
+          onImported={async () => {
+            setShowCsvModal(false);
+            await refreshCards();
+          }}
+        />
+      )}
+    </AppShell>
+  );
+}

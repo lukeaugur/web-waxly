@@ -1,0 +1,14 @@
+import { asc, desc } from "drizzle-orm";
+import { BindersView } from "@/components/BindersView";
+import { getDb } from "@/db";
+import { cards, collections } from "@/db/schema";
+
+export const dynamic = "force-dynamic";
+
+export default function BindersPage() {
+  const db = getDb();
+  const allCollections = db.select().from(collections).orderBy(asc(collections.name)).all();
+  const allCards = db.select().from(cards).orderBy(desc(cards.updatedAt)).all();
+
+  return <BindersView initialCollections={allCollections} cards={allCards} />;
+}

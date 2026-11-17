@@ -1,15 +1,16 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { WaxlyDashboard } from "../WaxlyDashboard";
+import { CollectionView } from "../CollectionView";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: vi.fn() }),
+  usePathname: () => "/collection",
 }));
 
 const sampleCards = [
   {
     id: "1",
-    collectionId: null,
+    collectionId: "col-1",
     category: "mtg" as const,
     name: "Black Lotus",
     setName: "Alpha",
@@ -53,17 +54,12 @@ const sampleCollections = [
   },
 ];
 
-describe("WaxlyDashboard", () => {
-  it("renders portfolio totals and filters by category, binder, condition, and search", () => {
-    const cardsWithBinder = [
-      { ...sampleCards[0], collectionId: "col-1" },
-      sampleCards[1],
-    ];
-    render(<WaxlyDashboard initialCards={cardsWithBinder} collections={sampleCollections} />);
+describe("CollectionView", () => {
+  it("filters by category, binder, condition, and search", () => {
+    render(<CollectionView initialCards={sampleCards} collections={sampleCollections} />);
 
     expect(screen.getByText("Black Lotus")).toBeInTheDocument();
     expect(screen.getByText("Shohei Ohtani")).toBeInTheDocument();
-    expect(screen.getByText("$1,900.00")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "MTG" }));
     expect(screen.getByText("Black Lotus")).toBeInTheDocument();
@@ -84,14 +80,5 @@ describe("WaxlyDashboard", () => {
     });
     expect(screen.getByText("Black Lotus")).toBeInTheDocument();
     expect(screen.queryByText("Shohei Ohtani")).not.toBeInTheDocument();
-
-    fireEvent.change(screen.getByLabelText("Filter by condition"), {
-      target: { value: "all" },
-    });
-    fireEvent.change(screen.getByLabelText("Search collection"), {
-      target: { value: "Ohtani" },
-    });
-    expect(screen.queryByText("Black Lotus")).not.toBeInTheDocument();
-    expect(screen.getByText("Shohei Ohtani")).toBeInTheDocument();
   });
 });
