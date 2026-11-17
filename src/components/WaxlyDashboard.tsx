@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
+  Camera,
   Download,
   ExternalLink,
   FolderPlus,
@@ -20,6 +21,7 @@ import type { CardRow, CollectionRow } from "@/db/schema";
 import { buildCardCompQuery, getEbaySoldUrl } from "@/lib/comps";
 import { cardsToCsv } from "@/lib/csv";
 import { calculatePortfolioSummary, formatCents } from "@/lib/portfolio";
+import type { ScannedCardDraft } from "@/lib/scanner";
 import {
   CATEGORIES,
   CONDITIONS,
@@ -29,6 +31,7 @@ import {
 import { AddEditCardModal } from "./AddEditCardModal";
 import { CollectionModal } from "./CollectionModal";
 import { CsvImportModal } from "./CsvImportModal";
+import { WebcamScannerModal } from "./WebcamScannerModal";
 
 interface WaxlyDashboardProps {
   initialCards: CardRow[];
@@ -78,7 +81,9 @@ export function WaxlyDashboard({
   const [collectionFilter, setCollectionFilter] = useState<string>("all");
 
   const [editingCard, setEditingCard] = useState<CardRow | null>(null);
+  const [scannedDraft, setScannedDraft] = useState<ScannedCardDraft | null>(null);
   const [showAddModal, setShowAddModal] = useState(false);
+  const [showScannerModal, setShowScannerModal] = useState(false);
   const [showCsvModal, setShowCsvModal] = useState(false);
   const [showCollectionModal, setShowCollectionModal] = useState(false);
 
@@ -211,8 +216,17 @@ export function WaxlyDashboard({
             </button>
             <button
               type="button"
+              onClick={() => setShowScannerModal(true)}
+              className="inline-flex items-center gap-2 rounded-xl border border-amber-400/40 bg-zinc-950/85 px-3.5 py-2 text-sm font-medium text-amber-300 shadow-lg backdrop-blur-md transition hover:border-amber-400 hover:bg-zinc-900"
+            >
+              <Camera className="h-4 w-4" />
+              Scan Card
+            </button>
+            <button
+              type="button"
               onClick={() => {
                 setEditingCard(null);
+                setScannedDraft(null);
                 setShowAddModal(true);
               }}
               className="inline-flex items-center gap-2 rounded-xl bg-amber-400 px-4 py-2 text-sm font-semibold text-zinc-950 shadow-lg shadow-amber-500/10 transition hover:bg-amber-300"
@@ -505,15 +519,30 @@ export function WaxlyDashboard({
       {showAddModal && (
         <AddEditCardModal
           card={editingCard}
+          initialDraft={scannedDraft}
           collections={collections}
           onClose={() => {
             setShowAddModal(false);
             setEditingCard(null);
+            setScannedDraft(null);
           }}
           onSaved={async () => {
             setShowAddModal(false);
             setEditingCard(null);
+            setScannedDraft(null);
             await refreshData();
+          }}
+        />
+      )}
+
+      {showScannerModal && (
+        <WebcamScannerModal
+          onClose={() => setShowScannerModal(false)}
+          onScanned={(draft) => {
+            setShowScannerModal(false);
+            setEditingCard(null);
+            setScannedDraft(draft);
+            setShowAddModal(true);
           }}
         />
       )}

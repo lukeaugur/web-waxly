@@ -5,6 +5,7 @@ import { ExternalLink, Search, X } from "lucide-react";
 import type { CardRow, CollectionRow } from "@/db/schema";
 import { buildCardCompQuery, getEbaySoldUrl } from "@/lib/comps";
 import { parseDollarsToCents } from "@/lib/portfolio";
+import type { ScannedCardDraft } from "@/lib/scanner";
 import type { ScryfallSearchMatch } from "@/lib/scryfall";
 import {
   CATEGORIES,
@@ -16,6 +17,7 @@ import {
 
 interface AddEditCardModalProps {
   card: CardRow | null;
+  initialDraft?: ScannedCardDraft | null;
   collections: CollectionRow[];
   onClose: () => void;
   onSaved: () => void;
@@ -23,27 +25,40 @@ interface AddEditCardModalProps {
 
 export function AddEditCardModal({
   card,
+  initialDraft,
   collections,
   onClose,
   onSaved,
 }: AddEditCardModalProps) {
   const attrs = card ? parseCardAttributes(card.attributes) : {};
 
-  const [category, setCategory] = useState<CardCategory>(card?.category ?? "mtg");
-  const [cardName, setCardName] = useState(card?.name ?? "");
-  const [setName, setSetName] = useState(card?.setName ?? "");
-  const [cardNumber, setCardNumber] = useState(card?.cardNumber ?? "");
-  const [year, setYear] = useState(card?.year ? String(card.year) : "");
-  const [condition, setCondition] = useState<CardCondition>(card?.condition ?? "NM");
+  const [category, setCategory] = useState<CardCategory>(
+    card?.category ?? initialDraft?.category ?? "mtg"
+  );
+  const [cardName, setCardName] = useState(card?.name ?? initialDraft?.name ?? "");
+  const [setName, setSetName] = useState(card?.setName ?? initialDraft?.setName ?? "");
+  const [cardNumber, setCardNumber] = useState(
+    card?.cardNumber ?? initialDraft?.cardNumber ?? ""
+  );
+  const [year, setYear] = useState(
+    card?.year ? String(card.year) : initialDraft?.year ? String(initialDraft.year) : ""
+  );
+  const [condition, setCondition] = useState<CardCondition>(
+    card?.condition ?? initialDraft?.condition ?? "NM"
+  );
   const [quantity, setQuantity] = useState(String(card?.quantity ?? 1));
   const [costBasis, setCostBasis] = useState(
     card ? (card.costBasisCents / 100).toFixed(2) : "0.00"
   );
   const [marketValue, setMarketValue] = useState(
-    card ? (card.marketValueCents / 100).toFixed(2) : "0.00"
+    card
+      ? (card.marketValueCents / 100).toFixed(2)
+      : initialDraft?.marketValueCents
+        ? (initialDraft.marketValueCents / 100).toFixed(2)
+        : "0.00"
   );
   const [collectionId, setCollectionId] = useState(card?.collectionId ?? "");
-  const [notes, setNotes] = useState(card?.notes ?? "");
+  const [notes, setNotes] = useState(card?.notes ?? initialDraft?.notes ?? "");
 
   // MTG specific
   const [finish, setFinish] = useState<string>(
@@ -54,17 +69,25 @@ export function AddEditCardModal({
   const [searchingScryfall, setSearchingScryfall] = useState(false);
 
   // Sports specific
-  const [player, setPlayer] = useState(typeof attrs.player === "string" ? attrs.player : "");
-  const [team, setTeam] = useState(typeof attrs.team === "string" ? attrs.team : "");
-  const [parallel, setParallel] = useState(
-    typeof attrs.parallel === "string" ? attrs.parallel : ""
+  const [player, setPlayer] = useState(
+    typeof attrs.player === "string" ? attrs.player : initialDraft?.player ?? ""
   );
-  const [isRookie, setIsRookie] = useState(Boolean(attrs.isRookie));
+  const [team, setTeam] = useState(
+    typeof attrs.team === "string" ? attrs.team : initialDraft?.team ?? ""
+  );
+  const [parallel, setParallel] = useState(
+    typeof attrs.parallel === "string" ? attrs.parallel : initialDraft?.parallel ?? ""
+  );
+  const [isRookie, setIsRookie] = useState(
+    Boolean(attrs.isRookie ?? initialDraft?.isRookie)
+  );
   const [gradeCompany, setGradeCompany] = useState(
-    typeof attrs.gradeCompany === "string" ? attrs.gradeCompany : ""
+    typeof attrs.gradeCompany === "string"
+      ? attrs.gradeCompany
+      : initialDraft?.gradeCompany ?? ""
   );
   const [gradeValue, setGradeValue] = useState(
-    typeof attrs.gradeValue === "string" ? attrs.gradeValue : ""
+    typeof attrs.gradeValue === "string" ? attrs.gradeValue : initialDraft?.gradeValue ?? ""
   );
 
   const [saving, setSaving] = useState(false);

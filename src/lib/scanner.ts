@@ -1,0 +1,83 @@
+import type { CardCategory, CardCondition } from "./validation";
+
+export interface ScannedCardDraft {
+  category?: CardCategory;
+  name: string;
+  setName?: string;
+  cardNumber?: string;
+  year?: number | null;
+  condition?: CardCondition;
+  player?: string;
+  team?: string;
+  parallel?: string;
+  isRookie?: boolean;
+  gradeCompany?: string;
+  gradeValue?: string;
+  marketValueCents?: number;
+  notes?: string;
+}
+
+const GRADE_REGEX = /\b(PSA|BGS|CGC|SGC)\s*(?:GEM\s*MT\s*|MINT\s*|NM-MT\s*)?(\d{1,2}(?:\.\d)?)\b/i;
+const YEAR_REGEX = /\b(19[5-9]\d|20[0-3]\d)\b/;
+const CARD_NUM_REGEX = /(?:#|NO\.?\s*)([A-Z0-9-]{1,10})\b/i;
+
+export function parseSlabBarcode(raw: string): { certNumber: string } | null {
+  const cleaned = raw.trim();
+  if (/^\d{7,12}$/.test(cleaned)) {
+    return { certNumber: cleaned };
+  }
+  return null;
+}
+
+export function parseOcrTextToCardDraft(
+  text: string,
+  categoryHint: CardCategory = "mtg"
+): ScannedCardDraft {
+  const lines = text
+    .split(/\r?\n/)
+    .map((l) => l.replace(/[^\w\s.,'/-]/g, " ").replace(/\s+/g, " ").trim())
+    .filter((l) => l.length >= 2);
+
+  const joined = lines.join(" ");
+
+  const gradeMatch = joined.match(GRADE_REGEX);
+  const gradeCompany = gradeMatch ? gradeMatch[1].toUpperCase() : undefined;
+  const gradeValue = gradeMatch ? gradeMatch[2] : undefined;
+  const condition: CardCondition = gradeCompany ? "GRADED" : "NM";
+
+  const yearMatch = joined.match(YEAR_REGEX);
+  const year = yearMatch ? Number(yearMatch[1]) : null;
+
+  const numMatch = text.match(CARD_NUM_REGEX);
+  const cardNumber = numMatch ? numMatch[1] : "";
+
+  const isRookie = /\b(RC|ROOKIE)\b/i.test(joined);
+
+  // Pick the best candidate line for card name (skip pure grade/year/number lines)
+  const nameLine =
+    lines.find((line) => {
+      if (GRADE_REGEX.test(line) && line.replace(GRADE_REGEX, "").trim().length < 3) {
+        return false;
+      }
+      if (/^\d+$/.test(line)) return false;
+      return /[a-zA-Z]{2,}/.test(line);
+    }) ?? "";
+
+  const cleanedName = nameLine
+    .replace(GRADE_REGEX, "")
+    .replace(YEAR_REGEX, "")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  return {
+    category: categoryHint,
+    name: cleanedName,
+    cardNumber,
+    year,
+    condition,
+    ...(categoryHint !== "mtg" && cleanedName ? { player: cleanedName } : {}),
+    ...(isRookie ? { isRookie: true } : {}),
+    ...(gradeCompany ? { gradeCompany } : {}),
+    ...(gradeValue ? { gradeValue } : {}),
+  };
+}

@@ -1,0 +1,40 @@
+import { describe, expect, it } from "vitest";
+import { parseOcrTextToCardDraft, parseSlabBarcode } from "../scanner";
+
+describe("scanner helpers", () => {
+  it("extracts year, grade, card number, rookie flag, and player from sports slab OCR", () => {
+    const ocr = `
+      PSA GEM MT 10
+      2018 TOPPS UPDATE
+      SHOHEI OHTANI
+      #US1 RC
+    `;
+
+    const draft = parseOcrTextToCardDraft(ocr, "baseball");
+    expect(draft.category).toBe("baseball");
+    expect(draft.condition).toBe("GRADED");
+    expect(draft.gradeCompany).toBe("PSA");
+    expect(draft.gradeValue).toBe("10");
+    expect(draft.year).toBe(2018);
+    expect(draft.cardNumber).toBe("US1");
+    expect(draft.isRookie).toBe(true);
+    expect(draft.name).toBe("TOPPS UPDATE");
+  });
+
+  it("extracts MTG card name cleanly", () => {
+    const ocr = `
+      Sheoldred, the Apocalypse
+      2BB
+      Legendary Creature — Phyrexian Praetor
+    `;
+    const draft = parseOcrTextToCardDraft(ocr, "mtg");
+    expect(draft.category).toBe("mtg");
+    expect(draft.condition).toBe("NM");
+    expect(draft.name).toBe("Sheoldred, the Apocalypse");
+  });
+
+  it("validates numeric slab barcodes", () => {
+    expect(parseSlabBarcode("84920144")).toEqual({ certNumber: "84920144" });
+    expect(parseSlabBarcode("not-a-cert")).toBeNull();
+  });
+});
