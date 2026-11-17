@@ -94,6 +94,22 @@ export function WebcamScannerModal({ onClose, onScanned }: WebcamScannerModalPro
   }
 
   async function trySlabBarcode(dataUrl: string): Promise<string | null> {
+    const origWarn = console.warn;
+    const origError = console.error;
+    const origDebug = console.debug;
+    const filter =
+      (fn: (...args: unknown[]) => void) =>
+      (...args: unknown[]) => {
+        if (typeof args[0] === "string" && args[0].includes("MultiFormatReader")) {
+          return;
+        }
+        fn(...args);
+      };
+
+    console.warn = filter(origWarn);
+    console.error = filter(origError);
+    console.debug = filter(origDebug);
+
     try {
       const { BrowserMultiFormatReader } = await import("@zxing/browser");
       const reader = new BrowserMultiFormatReader();
@@ -102,6 +118,10 @@ export function WebcamScannerModal({ onClose, onScanned }: WebcamScannerModalPro
       return parsed?.certNumber ?? null;
     } catch {
       return null;
+    } finally {
+      console.warn = origWarn;
+      console.error = origError;
+      console.debug = origDebug;
     }
   }
 
