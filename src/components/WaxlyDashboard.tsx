@@ -166,19 +166,19 @@ export function WaxlyDashboard({
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src="/waxly-banner.jpg"
-          alt="Waxly holographic lizard trading cards and graded slab banner"
-          className="pointer-events-none absolute inset-y-0 right-0 h-full w-full object-contain object-center opacity-90 sm:object-[62%_center]"
+          alt="Waxly holographic lizard trading cards banner"
+          className="pointer-events-none absolute inset-0 h-full w-full object-cover object-[center_45%] opacity-75"
         />
-        <div className="absolute inset-0 bg-gradient-to-r from-[#09090b] via-[#09090b]/60 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-r from-[#09090b]/85 via-[#09090b]/40 to-[#09090b]/70" />
 
         <div className="relative flex flex-wrap items-center justify-between gap-4 px-6 py-4 sm:px-7 sm:py-5">
-          <div className="max-w-lg">
-            <div className="mb-1.5 inline-flex items-center gap-1.5 rounded-full border border-amber-400/30 bg-amber-400/10 px-2.5 py-0.5 text-[11px] font-medium text-amber-300">
+          <div className="max-w-lg drop-shadow-[0_2px_10px_rgba(0,0,0,0.95)]">
+            <div className="mb-1.5 inline-flex items-center gap-1.5 rounded-full border border-amber-400/40 bg-zinc-950/80 px-2.5 py-0.5 text-[11px] font-medium text-amber-300 backdrop-blur-sm">
               <Sparkles className="h-3 w-3" />
               Collector Vault • Local-First
             </div>
             <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">Waxly</h1>
-            <p className="mt-0.5 text-xs text-zinc-300 sm:text-sm">
+            <p className="mt-0.5 text-xs text-zinc-200 sm:text-sm">
               MTG, Baseball, Basketball &amp; Football collection &amp; valuation
             </p>
           </div>
@@ -187,7 +187,7 @@ export function WaxlyDashboard({
             <button
               type="button"
               onClick={() => setShowCollectionModal(true)}
-              className="inline-flex items-center gap-2 rounded-xl border border-zinc-700/80 bg-zinc-900/90 px-3.5 py-2 text-sm font-medium text-zinc-200 backdrop-blur transition hover:border-zinc-600 hover:bg-zinc-800"
+              className="inline-flex items-center gap-2 rounded-xl border border-zinc-700/90 bg-zinc-950/85 px-3.5 py-2 text-sm font-medium text-zinc-100 shadow-lg backdrop-blur-md transition hover:border-zinc-500 hover:bg-zinc-900"
             >
               <FolderPlus className="h-4 w-4 text-amber-400" />
               New Binder
@@ -196,17 +196,17 @@ export function WaxlyDashboard({
               type="button"
               onClick={handleExportCsv}
               disabled={filteredCards.length === 0}
-              className="inline-flex items-center gap-2 rounded-xl border border-zinc-700/80 bg-zinc-900/90 px-3.5 py-2 text-sm font-medium text-zinc-200 backdrop-blur transition hover:border-zinc-600 hover:bg-zinc-800 disabled:opacity-40"
+              className="inline-flex items-center gap-2 rounded-xl border border-zinc-700/90 bg-zinc-950/85 px-3.5 py-2 text-sm font-medium text-zinc-100 shadow-lg backdrop-blur-md transition hover:border-zinc-500 hover:bg-zinc-900 disabled:opacity-40"
             >
-              <Download className="h-4 w-4 text-zinc-400" />
+              <Download className="h-4 w-4 text-zinc-300" />
               Export CSV
             </button>
             <button
               type="button"
               onClick={() => setShowCsvModal(true)}
-              className="inline-flex items-center gap-2 rounded-xl border border-zinc-700/80 bg-zinc-900/90 px-3.5 py-2 text-sm font-medium text-zinc-200 backdrop-blur transition hover:border-zinc-600 hover:bg-zinc-800"
+              className="inline-flex items-center gap-2 rounded-xl border border-zinc-700/90 bg-zinc-950/85 px-3.5 py-2 text-sm font-medium text-zinc-100 shadow-lg backdrop-blur-md transition hover:border-zinc-500 hover:bg-zinc-900"
             >
-              <Upload className="h-4 w-4 text-zinc-400" />
+              <Upload className="h-4 w-4 text-zinc-300" />
               Import CSV
             </button>
             <button
