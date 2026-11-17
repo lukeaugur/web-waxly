@@ -1,12 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { ExternalLink, Search, X } from "lucide-react";
+import Link from "next/link";
+import { DollarSign, ExternalLink, Loader2, Search, X } from "lucide-react";
 import type { CardRow, CollectionRow } from "@/db/schema";
 import { buildCardCompQuery, getEbaySoldUrl } from "@/lib/comps";
-import { parseDollarsToCents } from "@/lib/portfolio";
+import { formatCents, parseDollarsToCents } from "@/lib/portfolio";
 import type { ScannedCardDraft } from "@/lib/scanner";
 import type { ScryfallSearchMatch } from "@/lib/scryfall";
+import { buildTheCardApiQuery, type TheCardApiLookupResult } from "@/lib/thecardapi";
 import {
   CATEGORIES,
   CONDITIONS,
@@ -92,6 +94,44 @@ export function AddEditCardModal({
 
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [lookingUpPrice, setLookingUpPrice] = useState(false);
+  const [priceResult, setPriceResult] = useState<TheCardApiLookupResult | null>(null);
+  const [priceLookupError, setPriceLookupError] = useState<{
+    message: string;
+    missingKey?: boolean;
+  } | null>(null);
+
+  async function handlePriceLookup() {
+    const query = buildTheCardApiQuery({
+      name: cardName,
+      year: year.trim() ? Number(year.trim()) : null,
+      setName,
+      cardNumber,
+    });
+    if (!query) return;
+    setLookingUpPrice(true);
+    setPriceLookupError(null);
+    setPriceResult(null);
+    try {
+      const res = await fetch(`/api/pricing/thecardapi?q=${encodeURIComponent(query)}`);
+      const data = (await res.json()) as TheCardApiLookupResult & {
+        error?: string;
+        code?: string;
+      };
+      if (!res.ok) {
+        setPriceLookupError({
+          message: data.error || "Price lookup failed",
+          missingKey: data.code === "MISSING_API_KEY",
+        });
+        return;
+      }
+      setPriceResult(data);
+    } catch {
+      setPriceLookupError({ message: "Network error while fetching price." });
+    } finally {
+      setLookingUpPrice(false);
+    }
+  }
 
   async function handleScryfallSearch() {
     if (scryfallQuery.trim().length < 2) return;
@@ -387,32 +427,47 @@ export function AddEditCardModal({
               />
             </div>
             <div>
-              <div className="mb-1 flex items-center justify-between">
+              <div className="mb-1 flex items-center justify-between gap-2">
                 <label className="block text-xs font-medium text-zinc-300">
                   Market Value ($)
                 </label>
                 {cardName.trim() && (
-                  <a
-                    href={getEbaySoldUrl(
-                      buildCardCompQuery({
-                        category,
-                        name: cardName,
-                        setName,
-                        cardNumber,
-                        year: year.trim() ? Number(year.trim()) : null,
-                        attributes:
-                          category === "mtg"
-                            ? { finish }
-                            : { parallel, isRookie, gradeCompany, gradeValue },
-                      })
-                    )}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 text-xs font-medium text-amber-300 hover:text-amber-200"
-                  >
-                    eBay Sold
-                    <ExternalLink className="h-3 w-3" />
-                  </a>
+                  <div className="flex items-center gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => void handlePriceLookup()}
+                      disabled={lookingUpPrice}
+                      className="inline-flex items-center gap-1 text-xs font-medium text-emerald-400 hover:text-emerald-300 disabled:opacity-50"
+                    >
+                      {lookingUpPrice ? (
+                        <Loader2 className="h-3 w-3 animate-spin" />
+                      ) : (
+                        <DollarSign className="h-3 w-3" />
+                      )}
+                      Lookup Price
+                    </button>
+                    <a
+                      href={getEbaySoldUrl(
+                        buildCardCompQuery({
+                          category,
+                          name: cardName,
+                          setName,
+                          cardNumber,
+                          year: year.trim() ? Number(year.trim()) : null,
+                          attributes:
+                            category === "mtg"
+                              ? { finish }
+                              : { parallel, isRookie, gradeCompany, gradeValue },
+                        })
+                      )}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-xs font-medium text-amber-300 hover:text-amber-200"
+                    >
+                      eBay Sold
+                      <ExternalLink className="h-3 w-3" />
+                    </a>
+                  </div>
                 )}
               </div>
               <input
@@ -423,6 +478,56 @@ export function AddEditCardModal({
               />
             </div>
           </div>
+
+          {priceLookupError && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-400/30 bg-amber-400/10 px-3 py-2 text-xs text-amber-200">
+              <span>{priceLookupError.message}</span>
+              {priceLookupError.missingKey && (
+                <Link
+                  href="/settings"
+                  onClick={onClose}
+                  className="font-semibold text-amber-300 underline hover:text-amber-200"
+                >
+                  Open Configuration →
+                </Link>
+              )}
+            </div>
+          )}
+
+          {priceResult && (
+            <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-3 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <span className="font-semibold text-emerald-300">
+                    The Card API ({priceResult.summary.sampleCount} sales):
+                  </span>{" "}
+                  {priceResult.summary.sampleCount > 0 ? (
+                    <span className="text-zinc-200">
+                      Median{" "}
+                      <strong className="text-white">
+                        {formatCents(priceResult.summary.medianCents)}
+                      </strong>{" "}
+                      • Range {formatCents(priceResult.summary.lowCents)}–
+                      {formatCents(priceResult.summary.highCents)}
+                    </span>
+                  ) : (
+                    <span className="text-zinc-400">No recent sales found for &ldquo;{priceResult.query}&rdquo;.</span>
+                  )}
+                </div>
+                {priceResult.summary.medianCents > 0 && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setMarketValue((priceResult.summary.medianCents / 100).toFixed(2))
+                    }
+                    className="rounded-lg bg-emerald-500/20 px-2.5 py-1 font-semibold text-emerald-300 transition hover:bg-emerald-500/30"
+                  >
+                    Apply Median ({formatCents(priceResult.summary.medianCents)})
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
 
           {category === "mtg" ? (
             <div>

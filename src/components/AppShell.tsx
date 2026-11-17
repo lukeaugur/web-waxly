@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { FolderKanban, LayoutDashboard, Library, Sparkles } from "lucide-react";
+import { FolderKanban, LayoutDashboard, Library, Settings, Sparkles } from "lucide-react";
 
 interface AppShellProps {
   children: React.ReactNode;
@@ -13,6 +13,7 @@ const NAV_ITEMS = [
   { href: "/", label: "Overview", icon: LayoutDashboard },
   { href: "/collection", label: "Collection", icon: Library },
   { href: "/binders", label: "Binders & Vaults", icon: FolderKanban },
+  { href: "/settings", label: "Configuration", icon: Settings },
 ] as const;
 
 export function AppShell({ children, actions }: AppShellProps) {

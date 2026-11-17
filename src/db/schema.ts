@@ -60,8 +60,15 @@ export const priceSnapshots = sqliteTable(
   (table) => [index("price_snapshots_card_idx").on(table.cardId)]
 );
 
+export const appSettings = sqliteTable("app_settings", {
+  key: text("key").primaryKey(),
+  value: text("value").notNull().default(""),
+  updatedAt: integer("updated_at", { mode: "number" }).notNull(),
+});
+
 export type CollectionRow = typeof collections.$inferSelect;
 export type NewCollectionRow = typeof collections.$inferInsert;
 export type CardRow = typeof cards.$inferSelect;
 export type NewCardRow = typeof cards.$inferInsert;
 export type PriceSnapshotRow = typeof priceSnapshots.$inferSelect;
+export type AppSettingRow = typeof appSettings.$inferSelect;

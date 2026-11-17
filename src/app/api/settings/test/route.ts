@@ -1,0 +1,54 @@
+import { NextResponse } from "next/server";
+import { getDb } from "@/db";
+import { logger } from "@/lib/logger";
+import { getEffectiveSetting } from "@/lib/settings";
+import { lookupTheCardApiPricing, TheCardApiError } from "@/lib/thecardapi";
+import { testApiKeySchema } from "@/lib/validation";
+
+export async function POST(request: Request) {
+  try {
+    const body = await request.json();
+    const parsed = testApiKeySchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: "Invalid test request", details: parsed.error.flatten() },
+        { status: 400 }
+      );
+    }
+
+    const db = getDb();
+    const apiKey =
+      parsed.data.apiKey?.trim() || getEffectiveSetting(db, "thecardapi_api_key").value;
+
+    if (!apiKey) {
+      return NextResponse.json(
+        { ok: false, error: "No TheCardAPI key provided or saved." },
+        { status: 400 }
+      );
+    }
+
+    const result = await lookupTheCardApiPricing({
+      apiKey,
+      query: "Shohei Ohtani",
+      limit: 1,
+    });
+
+    return NextResponse.json({
+      ok: true,
+      message: "Connected to TheCardAPI successfully.",
+      rateLimitRemaining: result.rateLimitRemaining,
+    });
+  } catch (error) {
+    if (error instanceof TheCardApiError) {
+      return NextResponse.json(
+        { ok: false, error: error.message },
+        { status: error.status >= 400 && error.status < 500 ? error.status : 502 }
+      );
+    }
+    logger.error("api/settings/test", "POST failed", error);
+    return NextResponse.json(
+      { ok: false, error: "Failed to reach TheCardAPI." },
+      { status: 502 }
+    );
+  }
+}

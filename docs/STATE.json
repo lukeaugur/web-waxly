@@ -17,8 +17,8 @@
   "v1_scope": {
     "deployment": "Local-first SQLite + Docker",
     "categories": ["mtg", "baseball", "basketball", "football"],
-    "views": ["Overview (/)", "Collection (/collection)", "Binders & Vaults (/binders)"],
-    "ingestion": "Manual entry, Scryfall MTG lookup, CSV import/export, Hybrid Webcam Scanner, eBay Sold Comps"
+    "views": ["Overview (/)", "Collection (/collection)", "Binders & Vaults (/binders)", "Configuration (/settings)"],
+    "ingestion": "Manual entry, Scryfall MTG lookup, TheCardAPI pricing lookup, CSV import/export, Hybrid Webcam Scanner, eBay Sold Comps"
   },
   "active_tasks": [
     "Phase 6: Portfolio value history chart (price_snapshots) & automated Sports pricing API"

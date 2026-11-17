@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { getDb } from "@/db";
+import { getEffectiveSetting } from "@/lib/settings";
 import { CATEGORIES, CONDITIONS } from "@/lib/validation";
 
 const analyzeRequestSchema = z.object({
@@ -22,23 +24,26 @@ const aiCardResponseSchema = z.object({
   gradeValue: z.string().optional(),
 });
 
-function getProvider() {
-  if (process.env.GEMINI_API_KEY) return "gemini" as const;
-  if (process.env.OPENAI_API_KEY) return "openai" as const;
+function getProviderConfig(): { provider: "gemini" | "openai"; apiKey: string } | null {
+  const db = getDb();
+  const gemini = getEffectiveSetting(db, "gemini_api_key").value;
+  if (gemini) return { provider: "gemini", apiKey: gemini };
+  const openai = getEffectiveSetting(db, "openai_api_key").value;
+  if (openai) return { provider: "openai", apiKey: openai };
   return null;
 }
 
 export async function GET() {
-  const provider = getProvider();
+  const config = getProviderConfig();
   return NextResponse.json({
-    aiEnabled: provider !== null,
-    provider,
+    aiEnabled: config !== null,
+    provider: config?.provider ?? null,
   });
 }
 
 export async function POST(request: Request) {
-  const provider = getProvider();
-  if (!provider) {
+  const config = getProviderConfig();
+  if (!config) {
     return NextResponse.json(
       { error: "No GEMINI_API_KEY or OPENAI_API_KEY configured; use local OCR." },
       { status: 501 }
@@ -57,9 +62,9 @@ export async function POST(request: Request) {
 
     let rawJsonText = "";
 
-    if (provider === "gemini") {
+    if (config.provider === "gemini") {
       const res = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${process.env.GEMINI_API_KEY}`,
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${config.apiKey}`,
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -86,7 +91,7 @@ export async function POST(request: Request) {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${process.env.OPENAI_API_KEY}`,
+          Authorization: `Bearer ${config.apiKey}`,
         },
         body: JSON.stringify({
           model: "gpt-4o-mini",

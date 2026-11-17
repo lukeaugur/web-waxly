@@ -66,3 +66,29 @@ export function parseCardAttributes(raw: string): Record<string, unknown> {
     return {};
   }
 }
+
+export const SETTING_KEYS = [
+  "thecardapi_api_key",
+  "gemini_api_key",
+  "openai_api_key",
+  "thecardapi_platform",
+  "auto_price_snapshot",
+] as const;
+
+export type SettingKey = (typeof SETTING_KEYS)[number];
+
+export const updateSettingsSchema = z
+  .object({
+    thecardapi_api_key: z.string().trim().max(300).optional(),
+    gemini_api_key: z.string().trim().max(300).optional(),
+    openai_api_key: z.string().trim().max(300).optional(),
+    thecardapi_platform: z.enum(["all", "ebay", "tcgplayer"]).optional(),
+    auto_price_snapshot: z.enum(["true", "false"]).optional(),
+  })
+  .strict();
+
+export const testApiKeySchema = z.object({
+  provider: z.enum(["thecardapi"]),
+  apiKey: z.string().trim().max(300).optional(),
+});
+

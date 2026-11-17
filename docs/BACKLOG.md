@@ -39,7 +39,8 @@
 - [x] Error-first file logger (`src/lib/logger.ts` -> `data/waxly.log`) & suppressed non-error browser/ZXing terminal logs
 - [x] Multi-page App Router layout (`AppShell`): `/` (`OverviewView`), `/collection` (`CollectionView`), `/binders` (`BindersView`)
 
-## Phase 6: Analytics & Automated Pricing (Next)
+## Phase 6: Configuration, Automated Pricing & Analytics
+- [x] Configuration page (`/settings`, `SettingsView`, `app_settings` SQLite table) for API keys (`The Card API`, `Gemini`, `OpenAI`) & lookup preferences
+- [x] TheCardAPI live sold-comps pricing lookup (`/api/pricing/thecardapi`, `src/lib/thecardapi.ts`) with 1-click Median apply in Add/Edit modal
 - [ ] Portfolio value history chart backed by `price_snapshots`
-- [ ] Automated Sports card pricing API integration
 

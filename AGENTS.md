@@ -11,14 +11,14 @@
 ## Repo Map
 - `docs/STATE.json` — Current phase, stack, active tasks (read first)
 - `docs/BACKLOG.md` | `docs/DECISIONS.md` | `docs/IDEAS.md` — Plan, ADRs, parking lot
-- `src/db/schema.ts` — Drizzle SQLite tables (`collections`, `cards`, `price_snapshots`) & indexes
+- `src/db/schema.ts` — Drizzle SQLite tables (`collections`, `cards`, `price_snapshots`, `app_settings`) & indexes
 - `src/db/index.ts` — `createDb()` / `getDb()` + legacy DB migration bootstrap
-- `src/lib/validation.ts` — Zod schemas (`createCardSchema`, `createCollectionSchema`) & `parseCardAttributes`
+- `src/lib/validation.ts` — Zod schemas (`createCardSchema`, `createCollectionSchema`, `updateSettingsSchema`) & `parseCardAttributes`
 - `src/lib/portfolio.ts` — Integer-cent math (`parseDollarsToCents`, `formatCents`, `calculatePortfolioSummary`)
 - `src/lib/csv.ts` — RFC-4180 `parseCardsCsv` & `cardsToCsv`
 - `src/lib/scryfall.ts` — Scryfall API client & `mapScryfallCardToMatch`
-- `src/app/api/` — `cards/`, `cards/[id]/`, `collections/`, `collections/[id]/`, `import/csv/`, `catalog/scryfall/`, `scan/analyze/`, `health/`
-- `src/components/` — `AppShell.tsx`, `OverviewView.tsx`, `CollectionView.tsx`, `BindersView.tsx`, `AddEditCardModal.tsx`, `CsvImportModal.tsx`, `CollectionModal.tsx`, `WebcamScannerModal.tsx`
+- `src/app/api/` — `cards/`, `cards/[id]/`, `collections/`, `collections/[id]/`, `import/csv/`, `catalog/scryfall/`, `pricing/thecardapi/`, `settings/`, `scan/analyze/`, `health/`
+- `src/components/` — `AppShell.tsx`, `OverviewView.tsx`, `CollectionView.tsx`, `BindersView.tsx`, `SettingsView.tsx`, `AddEditCardModal.tsx`, `CsvImportModal.tsx`, `CollectionModal.tsx`, `WebcamScannerModal.tsx`
 
 ## Non-Negotiable Invariants
 1. **Money is integer cents** (`costBasisCents`, `marketValueCents`). Never store floats in SQLite.

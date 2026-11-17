@@ -1,0 +1,121 @@
+import { eq } from "drizzle-orm";
+import type { WaxlyDb } from "@/db";
+import { appSettings } from "@/db/schema";
+import type { SettingKey } from "./validation";
+
+export interface SecretSettingStatus {
+  configured: boolean;
+  masked: string;
+  source: "db" | "env" | "none";
+}
+
+export interface PublicSettingsSnapshot {
+  thecardapi_api_key: SecretSettingStatus;
+  gemini_api_key: SecretSettingStatus;
+  openai_api_key: SecretSettingStatus;
+  thecardapi_platform: "all" | "ebay" | "tcgplayer";
+  auto_price_snapshot: "true" | "false";
+}
+
+interface SettingMeta {
+  secret: boolean;
+  envVar?: string;
+  defaultValue: string;
+}
+
+const SETTING_META: Record<SettingKey, SettingMeta> = {
+  thecardapi_api_key: { secret: true, envVar: "THECARDAPI_API_KEY", defaultValue: "" },
+  gemini_api_key: { secret: true, envVar: "GEMINI_API_KEY", defaultValue: "" },
+  openai_api_key: { secret: true, envVar: "OPENAI_API_KEY", defaultValue: "" },
+  thecardapi_platform: { secret: false, defaultValue: "all" },
+  auto_price_snapshot: { secret: false, defaultValue: "true" },
+};
+
+export function maskSecret(value: string): string {
+  const trimmed = value.trim();
+  if (!trimmed) return "";
+  if (trimmed.length <= 8) {
+    return `••••${trimmed.slice(-2)}`;
+  }
+  return `${trimmed.slice(0, 4)}••••${trimmed.slice(-4)}`;
+}
+
+export function getEffectiveSetting(db: WaxlyDb, key: SettingKey): {
+  value: string;
+  source: "db" | "env" | "none";
+} {
+  const row = db.select().from(appSettings).where(eq(appSettings.key, key)).get();
+  if (row && row.value.trim().length > 0) {
+    return { value: row.value.trim(), source: "db" };
+  }
+
+  const meta = SETTING_META[key];
+  if (meta.envVar) {
+    const envVal = process.env[meta.envVar]?.trim();
+    if (envVal) {
+      return { value: envVal, source: "env" };
+    }
+  }
+
+  return { value: meta.defaultValue, source: "none" };
+}
+
+export function getPublicSettingsSnapshot(db: WaxlyDb): PublicSettingsSnapshot {
+  const rows = db.select().from(appSettings).all();
+  const byKey = new Map(rows.map((r) => [r.key, r.value]));
+
+  function secretStatus(key: "thecardapi_api_key" | "gemini_api_key" | "openai_api_key"): SecretSettingStatus {
+    const dbVal = byKey.get(key)?.trim();
+    if (dbVal) {
+      return { configured: true, masked: maskSecret(dbVal), source: "db" };
+    }
+    const envVar = SETTING_META[key].envVar;
+    const envVal = envVar ? process.env[envVar]?.trim() : undefined;
+    if (envVal) {
+      return { configured: true, masked: maskSecret(envVal), source: "env" };
+    }
+    return { configured: false, masked: "", source: "none" };
+  }
+
+  const platform = byKey.get("thecardapi_platform");
+  const validPlatform =
+    platform === "ebay" || platform === "tcgplayer" || platform === "all" ? platform : "all";
+
+  const autoSnapshot = byKey.get("auto_price_snapshot");
+  const validAutoSnapshot = autoSnapshot === "false" ? "false" : "true";
+
+  return {
+    thecardapi_api_key: secretStatus("thecardapi_api_key"),
+    gemini_api_key: secretStatus("gemini_api_key"),
+    openai_api_key: secretStatus("openai_api_key"),
+    thecardapi_platform: validPlatform,
+    auto_price_snapshot: validAutoSnapshot,
+  };
+}
+
+export function upsertSettings(
+  db: WaxlyDb,
+  updates: Partial<Record<SettingKey, string>>
+): PublicSettingsSnapshot {
+  const now = Date.now();
+
+  db.transaction((tx) => {
+    for (const [key, rawValue] of Object.entries(updates)) {
+      if (rawValue === undefined) continue;
+      const trimmed = rawValue.trim();
+      if (trimmed === "") {
+        tx.delete(appSettings).where(eq(appSettings.key, key)).run();
+      } else {
+        tx.insert(appSettings)
+          .values({ key, value: trimmed, updatedAt: now })
+          .onConflictDoUpdate({
+            target: appSettings.key,
+            set: { value: trimmed, updatedAt: now },
+          })
+          .run();
+      }
+    }
+  });
+
+  return getPublicSettingsSnapshot(db);
+}
