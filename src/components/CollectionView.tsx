@@ -17,6 +17,7 @@ import { buildCardCompQuery, getEbaySoldUrl } from "@/lib/comps";
 import { cardsToCsv } from "@/lib/csv";
 import { formatCents } from "@/lib/portfolio";
 import type { ScannedCardDraft } from "@/lib/scanner";
+import { getPriceSyncDisplay } from "@/lib/syncStatus";
 import {
   CATEGORIES,
   CONDITIONS,
@@ -310,10 +311,33 @@ export function CollectionView({
                     CONDITION_BADGE_STYLES[card.condition] ??
                     "border-zinc-700 bg-zinc-800 text-zinc-300";
 
+                  const syncInfo = getPriceSyncDisplay(
+                    card.lastPriceSyncAt,
+                    card.lastPriceSyncStatus
+                  );
+                  const syncToneClass =
+                    syncInfo.tone === "emerald"
+                      ? "text-emerald-400"
+                      : syncInfo.tone === "amber"
+                        ? "text-amber-300"
+                        : syncInfo.tone === "rose"
+                          ? "text-rose-400"
+                          : "text-zinc-500";
+
                   return (
                     <tr key={card.id} className="transition hover:bg-zinc-800/35">
                       <td className="px-5 py-3.5">
-                        <div className="font-medium text-white">{card.name}</div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingCard(card);
+                            setScannedDraft(null);
+                            setShowAddModal(true);
+                          }}
+                          className="text-left font-medium text-white transition hover:text-amber-300 hover:underline"
+                        >
+                          {card.name}
+                        </button>
                         {(subtitle || colName) && (
                           <div className="mt-0.5 text-xs text-zinc-400">
                             {[subtitle, colName].filter(Boolean).join(" • ")}
@@ -341,8 +365,16 @@ export function CollectionView({
                       <td className="px-5 py-3.5 text-right tabular-nums text-zinc-400">
                         {formatCents(card.costBasisCents)}
                       </td>
-                      <td className="px-5 py-3.5 text-right font-semibold tabular-nums text-white">
-                        {formatCents(card.marketValueCents)}
+                      <td className="px-5 py-3.5 text-right tabular-nums">
+                        <div className="font-semibold text-white">
+                          {formatCents(card.marketValueCents)}
+                        </div>
+                        <div
+                          title={syncInfo.detailText}
+                          className={`mt-0.5 text-[11px] font-medium ${syncToneClass}`}
+                        >
+                          {syncInfo.shortLabel}
+                        </div>
                       </td>
                       <td className="px-5 py-3.5 text-right">
                         <div className="inline-flex items-center gap-1">

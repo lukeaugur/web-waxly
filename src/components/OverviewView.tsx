@@ -37,6 +37,7 @@ const CATEGORY_LABELS: Record<CardCategory, string> = {
 export function OverviewView({ initialCards, collections }: OverviewViewProps) {
   const router = useRouter();
   const [cards, setCards] = useState<CardRow[]>(initialCards);
+  const [editingCard, setEditingCard] = useState<CardRow | null>(null);
   const [scannedDraft, setScannedDraft] = useState<ScannedCardDraft | null>(null);
   const [showAddModal, setShowAddModal] = useState(false);
   const [showScannerModal, setShowScannerModal] = useState(false);
@@ -235,7 +236,17 @@ export function OverviewView({ initialCards, collections }: OverviewViewProps) {
               {topCards.map((card) => (
                 <li key={card.id} className="flex items-center justify-between py-2.5 text-sm">
                   <div>
-                    <p className="font-medium text-zinc-100">{card.name}</p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingCard(card);
+                        setScannedDraft(null);
+                        setShowAddModal(true);
+                      }}
+                      className="text-left font-medium text-zinc-100 transition hover:text-amber-300 hover:underline"
+                    >
+                      {card.name}
+                    </button>
                     <p className="text-xs text-zinc-500">
                       {CATEGORY_LABELS[card.category]} • {card.setName || "Unlisted set"}
                     </p>
@@ -266,7 +277,17 @@ export function OverviewView({ initialCards, collections }: OverviewViewProps) {
               {recentCards.map((card) => (
                 <li key={card.id} className="flex items-center justify-between py-2.5 text-sm">
                   <div>
-                    <p className="font-medium text-zinc-100">{card.name}</p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingCard(card);
+                        setScannedDraft(null);
+                        setShowAddModal(true);
+                      }}
+                      className="text-left font-medium text-zinc-100 transition hover:text-amber-300 hover:underline"
+                    >
+                      {card.name}
+                    </button>
                     <p className="text-xs text-zinc-500">
                       {card.condition} • Qty {card.quantity}
                     </p>
@@ -283,11 +304,12 @@ export function OverviewView({ initialCards, collections }: OverviewViewProps) {
 
       {showAddModal && (
         <AddEditCardModal
-          card={null}
+          card={editingCard}
           initialDraft={scannedDraft}
           collections={collections}
           onClose={() => {
             setShowAddModal(false);
+            setEditingCard(null);
             setScannedDraft(null);
           }}
           onSaved={async () => {

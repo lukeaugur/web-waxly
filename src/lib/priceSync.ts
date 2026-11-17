@@ -88,7 +88,7 @@ export async function runDailyPriceSync(
   const priceCache = new Map<string, number | null>();
 
   for (const card of allCards) {
-    const lastPriced = lastPricedByCardId.get(card.id);
+    const lastPriced = card.lastPriceSyncAt ?? lastPricedByCardId.get(card.id);
     if (!force && lastPriced && now - lastPriced < staleAfterMs) {
       skipped++;
       continue;
@@ -152,7 +152,12 @@ export async function runDailyPriceSync(
         const resolvedCents = newPriceCents;
         db.transaction((tx) => {
           tx.update(cards)
-            .set({ marketValueCents: resolvedCents, updatedAt: now })
+            .set({
+              marketValueCents: resolvedCents,
+              lastPriceSyncAt: now,
+              lastPriceSyncStatus: "updated",
+              updatedAt: now,
+            })
             .where(eq(cards.id, card.id))
             .run();
 
@@ -168,10 +173,24 @@ export async function runDailyPriceSync(
         });
         updated++;
       } else {
+        db.update(cards)
+          .set({
+            lastPriceSyncAt: now,
+            lastPriceSyncStatus: "no_data",
+          })
+          .where(eq(cards.id, card.id))
+          .run();
         skipped++;
       }
     } catch (err) {
       failed++;
+      db.update(cards)
+        .set({
+          lastPriceSyncAt: now,
+          lastPriceSyncStatus: "error",
+        })
+        .where(eq(cards.id, card.id))
+        .run();
       const msg = `${card.name}: ${err instanceof Error ? err.message : "Lookup failed"}`;
       errors.push(msg);
       logger.error("priceSync", msg);

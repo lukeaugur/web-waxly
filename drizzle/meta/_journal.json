@@ -15,6 +15,13 @@
       "when": 1794876685054,
       "tag": "0001_motionless_slipstream",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1794929054312,
+      "tag": "0002_magical_stryfe",
+      "breakpoints": true
     }
   ]
 }

@@ -20,6 +20,8 @@ const sampleCards = [
     quantity: 1,
     costBasisCents: 100000,
     marketValueCents: 150000,
+    lastPriceSyncAt: Date.now() - 3_600_000,
+    lastPriceSyncStatus: "updated" as const,
     attributes: JSON.stringify({ finish: "nonfoil" }),
     notes: "",
     createdAt: 1,
@@ -37,6 +39,8 @@ const sampleCards = [
     quantity: 2,
     costBasisCents: 10000,
     marketValueCents: 20000,
+    lastPriceSyncAt: Date.now() - 120_000,
+    lastPriceSyncStatus: "no_data" as const,
     attributes: JSON.stringify({ player: "Shohei Ohtani", isRookie: true }),
     notes: "",
     createdAt: 2,
@@ -80,5 +84,16 @@ describe("CollectionView", () => {
     });
     expect(screen.getByText("Black Lotus")).toBeInTheDocument();
     expect(screen.queryByText("Shohei Ohtani")).not.toBeInTheDocument();
+  });
+
+  it("shows market value sync status and opens card details when clicking card name", () => {
+    render(<CollectionView initialCards={sampleCards} collections={sampleCollections} />);
+
+    expect(screen.getByText(/Synced • 1h ago/)).toBeInTheDocument();
+    expect(screen.getByText(/No new sales • 2m ago/)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Black Lotus" }));
+    expect(screen.getByRole("dialog", { name: "Edit Card" })).toBeInTheDocument();
+    expect(screen.getByText(/Market value last synced on/i)).toBeInTheDocument();
   });
 });
