@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { Search, X } from "lucide-react";
+import { ExternalLink, Search, X } from "lucide-react";
 import type { CardRow, CollectionRow } from "@/db/schema";
+import { buildCardCompQuery, getEbaySoldUrl } from "@/lib/comps";
 import { parseDollarsToCents } from "@/lib/portfolio";
 import type { ScryfallSearchMatch } from "@/lib/scryfall";
 import {
@@ -363,9 +364,34 @@ export function AddEditCardModal({
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-zinc-300">
-                Market Value ($)
-              </label>
+              <div className="mb-1 flex items-center justify-between">
+                <label className="block text-xs font-medium text-zinc-300">
+                  Market Value ($)
+                </label>
+                {cardName.trim() && (
+                  <a
+                    href={getEbaySoldUrl(
+                      buildCardCompQuery({
+                        category,
+                        name: cardName,
+                        setName,
+                        cardNumber,
+                        year: year.trim() ? Number(year.trim()) : null,
+                        attributes:
+                          category === "mtg"
+                            ? { finish }
+                            : { parallel, isRookie, gradeCompany, gradeValue },
+                      })
+                    )}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 text-xs font-medium text-amber-300 hover:text-amber-200"
+                  >
+                    eBay Sold
+                    <ExternalLink className="h-3 w-3" />
+                  </a>
+                )}
+              </div>
               <input
                 value={marketValue}
                 onChange={(e) => setMarketValue(e.target.value)}

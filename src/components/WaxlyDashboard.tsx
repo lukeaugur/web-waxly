@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   Download,
+  ExternalLink,
   FolderPlus,
   Layers,
   Pencil,
@@ -16,6 +17,7 @@ import {
   Upload,
 } from "lucide-react";
 import type { CardRow, CollectionRow } from "@/db/schema";
+import { buildCardCompQuery, getEbaySoldUrl } from "@/lib/comps";
 import { cardsToCsv } from "@/lib/csv";
 import { calculatePortfolioSummary, formatCents } from "@/lib/portfolio";
 import {
@@ -461,6 +463,16 @@ export function WaxlyDashboard({
                       </td>
                       <td className="px-5 py-3.5 text-right">
                         <div className="inline-flex items-center gap-1">
+                          <a
+                            href={getEbaySoldUrl(buildCardCompQuery(card))}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            title="Check eBay Sold Comps"
+                            aria-label={`Check sold comps for ${card.name}`}
+                            className="rounded-lg p-1.5 text-zinc-400 transition hover:bg-zinc-800 hover:text-amber-300"
+                          >
+                            <ExternalLink className="h-4 w-4" />
+                          </a>
                           <button
                             type="button"
                             onClick={() => {
