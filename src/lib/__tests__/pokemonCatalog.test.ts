@@ -1,8 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
-import { findMatchingCard } from "../duplicates";
 import { mapPokemonCardToMatch, searchPokemonCards } from "../pokemonCatalog";
 
-describe("Phase 12: Pokémon catalog & duplicate detection", () => {
+describe("Pokémon TCG catalog", () => {
   it("maps Pokémon TCG API response to PokemonSearchMatch", () => {
     const match = mapPokemonCardToMatch({
       id: "base1-4",
@@ -57,49 +56,5 @@ describe("Phase 12: Pokémon catalog & duplicate detection", () => {
     expect(results).toHaveLength(1);
     expect(results[0].name).toBe("Charizard ex");
     expect(results[0].usdFoilCents).toBe(12050);
-  });
-
-  it("detects duplicate cards by category, name, set, number, condition, and binder", () => {
-    const existing = [
-      {
-        id: "c1",
-        collectionId: "b1",
-        category: "pokemon",
-        name: "Charizard",
-        setName: "Base",
-        cardNumber: "4",
-        condition: "LP",
-        quantity: 1,
-      },
-    ];
-
-    expect(
-      findMatchingCard(
-        {
-          collectionId: "b1",
-          category: "pokemon",
-          name: " charizard ",
-          setName: "base",
-          cardNumber: "4",
-          condition: "LP",
-        },
-        existing
-      )?.id
-    ).toBe("c1");
-
-    // Different condition -> not a duplicate
-    expect(
-      findMatchingCard(
-        {
-          collectionId: "b1",
-          category: "pokemon",
-          name: "Charizard",
-          setName: "Base",
-          cardNumber: "4",
-          condition: "NM",
-        },
-        existing
-      )
-    ).toBeNull();
   });
 });

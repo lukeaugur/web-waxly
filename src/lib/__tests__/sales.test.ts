@@ -3,10 +3,9 @@ import { eq } from "drizzle-orm";
 import { createDb } from "@/db";
 import { cards, sales } from "@/db/schema";
 import { seedDatabase } from "@/db/seed";
-import { calculateSalesSummary } from "@/lib/portfolio";
-import { bulkCardsSchema, sellCardSchema } from "@/lib/validation";
+import { calculateSalesSummary } from "../portfolio";
 
-describe("Phase 8: sales summary, validation & SQLite schema", () => {
+describe("Sales ledger & realized gains", () => {
   const handles: Array<{ close: () => void }> = [];
 
   afterEach(() => {
@@ -28,31 +27,6 @@ describe("Phase 8: sales summary, validation & SQLite schema", () => {
       totalCostBasisCents: 7000,
       realizedGainLossCents: 200,
     });
-  });
-
-  it("validates bulkCardsSchema and sellCardSchema", () => {
-    expect(
-      bulkCardsSchema.safeParse({
-        cardIds: ["c1", "c2"],
-        action: "status",
-        status: "for_trade",
-      }).success
-    ).toBe(true);
-
-    expect(
-      bulkCardsSchema.safeParse({
-        cardIds: [],
-        action: "delete",
-      }).success
-    ).toBe(false);
-
-    expect(
-      sellCardSchema.safeParse({
-        quantity: 1,
-        salePriceCents: 2500,
-        platform: "eBay",
-      }).success
-    ).toBe(true);
   });
 
   it("persists card status and sales ledger rows in SQLite", () => {

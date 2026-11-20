@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildWeeklyDigest, calculateThesisRoi, getIsoWeekKey } from "../digest";
 
-describe("Phase 16: Collector Journal & Weekly Digest", () => {
+describe("Weekly digest & collector journal", () => {
   it("builds weekly digest with 7D change, top gainer/loser, and counts", () => {
     const now = Date.parse("2026-11-19T12:00:00Z");
     const d8 = now - 8 * 86_400_000;

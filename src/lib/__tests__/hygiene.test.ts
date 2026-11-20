@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { auditVaultHygiene, calculateCardMomentum } from "../hygiene";
 
-describe("Phase 15: Vault Hygiene & Trend Momentum", () => {
+describe("Vault hygiene & card momentum", () => {
   it("calculates rising, cooling, and flat card momentum from snapshots", () => {
     const now = Date.parse("2026-11-19T12:00:00Z");
     const d20 = now - 20 * 86_400_000;

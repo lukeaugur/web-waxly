@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { createCardSchema, createCollectionSchema } from "../validation";
+import {
+  bulkCardsSchema,
+  createCardSchema,
+  createCollectionSchema,
+  sellCardSchema,
+} from "../validation";
 
 describe("validation schemas", () => {
   it("validates a minimal MTG card with defaults", () => {
@@ -47,5 +52,43 @@ describe("validation schemas", () => {
     });
     expect(col.description).toBe("");
     expect(() => createCollectionSchema.parse({ name: "  " })).toThrow();
+  });
+
+  it("validates pokemon category cards, bulkCardsSchema, and sellCardSchema", () => {
+    expect(
+      createCardSchema.safeParse({
+        category: "pokemon",
+        name: "Charizard",
+        setName: "Base Set",
+        cardNumber: "4",
+        condition: "LP",
+        quantity: 1,
+        costBasisCents: 20000,
+        marketValueCents: 35000,
+      }).success
+    ).toBe(true);
+
+    expect(
+      bulkCardsSchema.safeParse({
+        cardIds: ["c1", "c2"],
+        action: "status",
+        status: "for_trade",
+      }).success
+    ).toBe(true);
+
+    expect(
+      bulkCardsSchema.safeParse({
+        cardIds: [],
+        action: "delete",
+      }).success
+    ).toBe(false);
+
+    expect(
+      sellCardSchema.safeParse({
+        quantity: 1,
+        salePriceCents: 2500,
+        platform: "eBay",
+      }).success
+    ).toBe(true);
   });
 });

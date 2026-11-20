@@ -1,22 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { calculateBinderRoi, calculateTopMovers } from "@/lib/analytics";
-import { calculatePortfolioSummary } from "@/lib/portfolio";
-import { createCardSchema } from "@/lib/validation";
+import { calculateBinderRoi, calculateTopMovers } from "../analytics";
+import { calculatePortfolioSummary } from "../portfolio";
 
-describe("Phase 9: Pokémon & Analytics", () => {
-  it("supports pokemon category in validation and portfolio summary", () => {
-    const parsed = createCardSchema.safeParse({
-      category: "pokemon",
-      name: "Charizard",
-      setName: "Base Set",
-      cardNumber: "4",
-      condition: "LP",
-      quantity: 1,
-      costBasisCents: 20000,
-      marketValueCents: 35000,
-    });
-    expect(parsed.success).toBe(true);
-
+describe("Portfolio analytics & movers", () => {
+  it("breaks down pokemon category in portfolio summary", () => {
     const summary = calculatePortfolioSummary([
       {
         category: "pokemon",

@@ -2,6 +2,8 @@ import { describe, expect, it, vi } from "vitest";
 import {
   buildTheCardApiQuery,
   calculateMedianCents,
+  calculatePlatformArbitrage,
+  filterOutlierCents,
   lookupTheCardApiPricing,
   TheCardApiError,
 } from "../thecardapi";
@@ -104,5 +106,26 @@ describe("thecardapi helper", () => {
         fetchFn: mockFetch,
       })
     ).rejects.toBeInstanceOf(TheCardApiError);
+  });
+
+  it("filters IQR outlier comps and classifies comp confidence", () => {
+    const { cleaned, outliersRemoved, confidence } = filterOutlierCents([
+      9500, 9800, 10000, 10200, 10500, 90000,
+    ]);
+    expect(outliersRemoved).toBe(1);
+    expect(cleaned).toEqual([9500, 9800, 10000, 10200, 10500]);
+    expect(confidence).toBe("tight");
+  });
+
+  it("computes eBay vs TCGplayer platform arbitrage", () => {
+    const arb = calculatePlatformArbitrage([
+      { platform: "ebay", currency: "USD", priceCents: 12000 },
+      { platform: "tcgplayer", currency: "USD", priceCents: 9500 },
+    ]);
+
+    expect(arb).not.toBeNull();
+    expect(arb!.recommendedPlatform).toBe("ebay");
+    expect(arb!.ebayNetCents).toBeGreaterThan(arb!.tcgplayerNetCents);
+    expect(arb!.advantagePercent).toBeGreaterThan(20);
   });
 });

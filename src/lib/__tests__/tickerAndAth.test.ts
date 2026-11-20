@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildPriceTickerItems, calculateCardAth } from "../tickerAndAth";
 
-describe("Phase 17: Price Ticker & ATH Tracking", () => {
+describe("24h Price Ticker & Card ATH Tracking", () => {
   it("builds top 10 gainers and top 10 losers of the day", () => {
     const nowMs = 10_000_000_000;
     const hour = 3_600_000;
