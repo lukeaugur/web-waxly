@@ -1,3 +1,5 @@
+import { groupSnapshotsByCard } from "./snapshots";
+
 export interface MoverCardInput {
   id: string;
   name: string;
@@ -33,13 +35,7 @@ export function calculateTopMovers(
   nowMs: number = Date.now()
 ): TopMoversResult {
   const cutoff = nowMs - windowDays * 86_400_000;
-  const snapsByCard = new Map<string, MoverSnapshotInput[]>();
-
-  for (const snap of snapshots) {
-    const arr = snapsByCard.get(snap.cardId);
-    if (arr) arr.push(snap);
-    else snapsByCard.set(snap.cardId, [snap]);
-  }
+  const snapsByCard = groupSnapshotsByCard(snapshots);
 
   const movers: CardMover[] = [];
 

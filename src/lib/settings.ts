@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import type { WaxlyDb } from "@/db";
 import { appSettings } from "@/db/schema";
+import { DEFAULT_LIQUIDATION_CONFIG, type LiquidationFeeConfig } from "./intelligence";
 import type { SettingKey } from "./validation";
 
 export interface SecretSettingStatus {
@@ -141,4 +142,21 @@ export function upsertSettings(
   });
 
   return getPublicSettingsSnapshot(db);
+}
+
+/**
+ * Reads the user's configured liquidation fee rate and shipping cost per card,
+ * falling back to `DEFAULT_LIQUIDATION_CONFIG` when unset or invalid.
+ */
+export function getLiquidationFeeConfig(db: WaxlyDb): LiquidationFeeConfig {
+  const feePercentRaw = Number(getEffectiveSetting(db, "liquidation_fee_percent").value);
+  const shippingCentsRaw = Number(getEffectiveSetting(db, "liquidation_shipping_cents").value);
+  return {
+    feeRatePercent: Number.isFinite(feePercentRaw)
+      ? feePercentRaw
+      : DEFAULT_LIQUIDATION_CONFIG.feeRatePercent,
+    shippingPerCardCents: Number.isFinite(shippingCentsRaw)
+      ? shippingCentsRaw
+      : DEFAULT_LIQUIDATION_CONFIG.shippingPerCardCents,
+  };
 }

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { createDb } from "@/db";
 import {
   getEffectiveSetting,
+  getLiquidationFeeConfig,
   getPublicSettingsSnapshot,
   maskSecret,
   upsertSettings,
@@ -42,6 +43,19 @@ describe("settings helper", () => {
       const cleared = upsertSettings(db, { thecardapi_api_key: "" });
       expect(cleared.thecardapi_api_key.configured).toBe(false);
       expect(cleared.thecardapi_api_key.masked).toBe("");
+
+      expect(getLiquidationFeeConfig(db)).toEqual({
+        feeRatePercent: 13.25,
+        shippingPerCardCents: 150,
+      });
+      upsertSettings(db, {
+        liquidation_fee_percent: "10.5",
+        liquidation_shipping_cents: "250",
+      });
+      expect(getLiquidationFeeConfig(db)).toEqual({
+        feeRatePercent: 10.5,
+        shippingPerCardCents: 250,
+      });
     } finally {
       sqlite.close();
     }

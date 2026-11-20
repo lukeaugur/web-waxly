@@ -1,3 +1,5 @@
+import { groupSnapshotsByCard } from "./snapshots";
+
 export interface SellSignalCardInput {
   id: string;
   name: string;
@@ -32,12 +34,7 @@ export function detectSellSignals(
   const minMultiple = options.minCostMultiple ?? 2;
   const sevenDaysAgo = nowMs - 7 * 86_400_000;
 
-  const snapsByCard = new Map<string, SellSignalSnapshotInput[]>();
-  for (const s of snapshots) {
-    const arr = snapsByCard.get(s.cardId);
-    if (arr) arr.push(s);
-    else snapsByCard.set(s.cardId, [s]);
-  }
+  const snapsByCard = groupSnapshotsByCard(snapshots);
 
   const signals: SellSignal[] = [];
 

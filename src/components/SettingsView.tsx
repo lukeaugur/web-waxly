@@ -25,6 +25,46 @@ interface SettingsViewProps {
   initialSettings: PublicSettingsSnapshot;
 }
 
+function SecretKeyInput({
+  label,
+  toggleAriaLabel,
+  value,
+  onChange,
+  placeholder,
+  compact = false,
+}: {
+  label: string;
+  toggleAriaLabel?: string;
+  value: string;
+  onChange: (value: string) => void;
+  placeholder: string;
+  compact?: boolean;
+}) {
+  const [visible, setVisible] = useState(false);
+  return (
+    <div className="relative flex-1">
+      <input
+        type={visible ? "text" : "password"}
+        aria-label={label}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={placeholder}
+        className={`w-full rounded-xl border border-zinc-800 bg-zinc-900 ${
+          compact ? "px-3 py-2 pr-9" : "px-3.5 py-2 pr-10"
+        } text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-amber-400/60 focus:outline-none`}
+      />
+      <button
+        type="button"
+        aria-label={toggleAriaLabel ?? (visible ? `Hide ${label}` : `Show ${label}`)}
+        onClick={() => setVisible((v) => !v)}
+        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-200"
+      >
+        {visible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+      </button>
+    </div>
+  );
+}
+
 export function SettingsView({ initialSettings }: SettingsViewProps) {
   const [settings, setSettings] = useState<PublicSettingsSnapshot>(initialSettings);
 
@@ -33,9 +73,6 @@ export function SettingsView({ initialSettings }: SettingsViewProps) {
   const [justTcgApiKey, setJustTcgApiKey] = useState("");
   const [geminiApiKey, setGeminiApiKey] = useState("");
   const [openaiApiKey, setOpenaiApiKey] = useState("");
-
-  const [showTheCardKey, setShowTheCardKey] = useState(false);
-  const [showJustTcgKey, setShowJustTcgKey] = useState(false);
 
   const backupInputRef = useRef<HTMLInputElement | null>(null);
   const [restoreMode, setRestoreMode] = useState<"merge" | "replace">("merge");
@@ -82,9 +119,6 @@ export function SettingsView({ initialSettings }: SettingsViewProps) {
       if (backupInputRef.current) backupInputRef.current.value = "";
     }
   }
-  const [showGeminiKey, setShowGeminiKey] = useState(false);
-  const [showOpenaiKey, setShowOpenaiKey] = useState(false);
-
   const [platform, setPlatform] = useState<"all" | "ebay" | "tcgplayer">(
     initialSettings.thecardapi_platform
   );
@@ -323,28 +357,16 @@ export function SettingsView({ initialSettings }: SettingsViewProps) {
               </div>
 
               <div className="mt-4 flex flex-col gap-2.5 sm:flex-row sm:items-center">
-                <div className="relative flex-1">
-                  <input
-                    type={showTheCardKey ? "text" : "password"}
-                    aria-label="The Card API Key"
-                    value={theCardApiKey}
-                    onChange={(e) => setTheCardApiKey(e.target.value)}
-                    placeholder={
-                      settings.thecardapi_api_key.configured
-                        ? `Saved: ${settings.thecardapi_api_key.masked} — paste new key to replace`
-                        : "Paste your The Card API key (e.g. tca_...)"
-                    }
-                    className="w-full rounded-xl border border-zinc-800 bg-zinc-900 px-3.5 py-2 pr-10 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-amber-400/60 focus:outline-none"
-                  />
-                  <button
-                    type="button"
-                    aria-label={showTheCardKey ? "Hide The Card API key" : "Show The Card API key"}
-                    onClick={() => setShowTheCardKey((v) => !v)}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-200"
-                  >
-                    {showTheCardKey ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                  </button>
-                </div>
+                <SecretKeyInput
+                  label="The Card API Key"
+                  value={theCardApiKey}
+                  onChange={setTheCardApiKey}
+                  placeholder={
+                    settings.thecardapi_api_key.configured
+                      ? `Saved: ${settings.thecardapi_api_key.masked} — paste new key to replace`
+                      : "Paste your The Card API key (e.g. tca_...)"
+                  }
+                />
 
                 <div className="flex flex-wrap items-center gap-2">
                   <button
@@ -444,28 +466,16 @@ export function SettingsView({ initialSettings }: SettingsViewProps) {
               </div>
 
               <div className="mt-4 flex flex-col gap-2.5 sm:flex-row sm:items-center">
-                <div className="relative flex-1">
-                  <input
-                    type={showJustTcgKey ? "text" : "password"}
-                    aria-label="JustTCG API Key"
-                    value={justTcgApiKey}
-                    onChange={(e) => setJustTcgApiKey(e.target.value)}
-                    placeholder={
-                      settings.justtcg_api_key.configured
-                        ? `Saved: ${settings.justtcg_api_key.masked} — paste new key to replace`
-                        : "Paste your JustTCG API key..."
-                    }
-                    className="w-full rounded-xl border border-zinc-800 bg-zinc-900 px-3.5 py-2 pr-10 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-amber-400/60 focus:outline-none"
-                  />
-                  <button
-                    type="button"
-                    aria-label={showJustTcgKey ? "Hide JustTCG API key" : "Show JustTCG API key"}
-                    onClick={() => setShowJustTcgKey((v) => !v)}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-200"
-                  >
-                    {showJustTcgKey ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                  </button>
-                </div>
+                <SecretKeyInput
+                  label="JustTCG API Key"
+                  value={justTcgApiKey}
+                  onChange={setJustTcgApiKey}
+                  placeholder={
+                    settings.justtcg_api_key.configured
+                      ? `Saved: ${settings.justtcg_api_key.masked} — paste new key to replace`
+                      : "Paste your JustTCG API key..."
+                  }
+                />
 
                 <div className="flex flex-wrap items-center gap-2">
                   <button
@@ -571,24 +581,14 @@ export function SettingsView({ initialSettings }: SettingsViewProps) {
                     </span>
                   </div>
                   <div className="flex gap-2">
-                    <div className="relative flex-1">
-                      <input
-                        type={showGeminiKey ? "text" : "password"}
-                        aria-label="Gemini API Key"
-                        value={geminiApiKey}
-                        onChange={(e) => setGeminiApiKey(e.target.value)}
-                        placeholder="AIza..."
-                        className="w-full rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2 pr-9 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-amber-400/60 focus:outline-none"
-                      />
-                      <button
-                        type="button"
-                        aria-label="Toggle Gemini key visibility"
-                        onClick={() => setShowGeminiKey((v) => !v)}
-                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-200"
-                      >
-                        {showGeminiKey ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                      </button>
-                    </div>
+                    <SecretKeyInput
+                      label="Gemini API Key"
+                      toggleAriaLabel="Toggle Gemini key visibility"
+                      value={geminiApiKey}
+                      onChange={setGeminiApiKey}
+                      placeholder="AIza..."
+                      compact
+                    />
                     <button
                       type="button"
                       disabled={!geminiApiKey.trim() || savingKey !== null}
@@ -625,24 +625,14 @@ export function SettingsView({ initialSettings }: SettingsViewProps) {
                     </span>
                   </div>
                   <div className="flex gap-2">
-                    <div className="relative flex-1">
-                      <input
-                        type={showOpenaiKey ? "text" : "password"}
-                        aria-label="OpenAI API Key"
-                        value={openaiApiKey}
-                        onChange={(e) => setOpenaiApiKey(e.target.value)}
-                        placeholder="sk-..."
-                        className="w-full rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2 pr-9 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-amber-400/60 focus:outline-none"
-                      />
-                      <button
-                        type="button"
-                        aria-label="Toggle OpenAI key visibility"
-                        onClick={() => setShowOpenaiKey((v) => !v)}
-                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-200"
-                      >
-                        {showOpenaiKey ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                      </button>
-                    </div>
+                    <SecretKeyInput
+                      label="OpenAI API Key"
+                      toggleAriaLabel="Toggle OpenAI key visibility"
+                      value={openaiApiKey}
+                      onChange={setOpenaiApiKey}
+                      placeholder="sk-..."
+                      compact
+                    />
                     <button
                       type="button"
                       disabled={!openaiApiKey.trim() || savingKey !== null}

@@ -5,11 +5,10 @@ import { cards, collections, priceSnapshots, sales } from "@/db/schema";
 import { calculateTopMovers } from "@/lib/analytics";
 import { buildWeeklyDigest } from "@/lib/digest";
 import { auditVaultHygiene } from "@/lib/hygiene";
-import { DEFAULT_LIQUIDATION_CONFIG } from "@/lib/intelligence";
 import { calculateSalesSummary } from "@/lib/portfolio";
 import { buildPortfolioHistory } from "@/lib/portfolioHistory";
 import { detectSellSignals } from "@/lib/sellSignals";
-import { getEffectiveSetting } from "@/lib/settings";
+import { getLiquidationFeeConfig } from "@/lib/settings";
 
 export const dynamic = "force-dynamic";
 
@@ -49,18 +48,7 @@ export default function HomePage() {
     staleSyncCount: initialHygiene.staleSyncCount,
   });
 
-  const feePercentRaw = Number(getEffectiveSetting(db, "liquidation_fee_percent").value);
-  const shippingCentsRaw = Number(
-    getEffectiveSetting(db, "liquidation_shipping_cents").value
-  );
-  const feeConfig = {
-    feeRatePercent: Number.isFinite(feePercentRaw)
-      ? feePercentRaw
-      : DEFAULT_LIQUIDATION_CONFIG.feeRatePercent,
-    shippingPerCardCents: Number.isFinite(shippingCentsRaw)
-      ? shippingCentsRaw
-      : DEFAULT_LIQUIDATION_CONFIG.shippingPerCardCents,
-  };
+  const feeConfig = getLiquidationFeeConfig(db);
 
   return (
     <OverviewView

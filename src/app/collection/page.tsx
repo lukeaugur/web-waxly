@@ -3,8 +3,8 @@ import { CollectionView } from "@/components/CollectionView";
 import { getDb } from "@/db";
 import { cards, collections, priceSnapshots } from "@/db/schema";
 import { calculateCardMomentum, type CardMomentum } from "@/lib/hygiene";
-import { DEFAULT_LIQUIDATION_CONFIG } from "@/lib/intelligence";
-import { getEffectiveSetting } from "@/lib/settings";
+import { getLiquidationFeeConfig } from "@/lib/settings";
+import { groupSnapshotsByCard } from "@/lib/snapshots";
 import { calculateCardAth, type CardAthInfo } from "@/lib/tickerAndAth";
 
 export const dynamic = "force-dynamic";
@@ -28,12 +28,7 @@ export default async function CollectionPage({
     .orderBy(asc(priceSnapshots.recordedAt))
     .all();
 
-  const snapsByCard = new Map<string, Array<{ marketValueCents: number; recordedAt: number }>>();
-  for (const s of allSnapshots) {
-    const arr = snapsByCard.get(s.cardId);
-    if (arr) arr.push(s);
-    else snapsByCard.set(s.cardId, [s]);
-  }
+  const snapsByCard = groupSnapshotsByCard(allSnapshots);
   const momentumByCardId: Record<string, CardMomentum> = {};
   const athByCardId: Record<string, CardAthInfo> = {};
   for (const [cardId, snaps] of snapsByCard.entries()) {
@@ -45,18 +40,7 @@ export default async function CollectionPage({
     if (ath) athByCardId[card.id] = ath;
   }
 
-  const feePercentRaw = Number(getEffectiveSetting(db, "liquidation_fee_percent").value);
-  const shippingCentsRaw = Number(
-    getEffectiveSetting(db, "liquidation_shipping_cents").value
-  );
-  const feeConfig = {
-    feeRatePercent: Number.isFinite(feePercentRaw)
-      ? feePercentRaw
-      : DEFAULT_LIQUIDATION_CONFIG.feeRatePercent,
-    shippingPerCardCents: Number.isFinite(shippingCentsRaw)
-      ? shippingCentsRaw
-      : DEFAULT_LIQUIDATION_CONFIG.shippingPerCardCents,
-  };
+  const feeConfig = getLiquidationFeeConfig(db);
 
   return (
     <CollectionView
