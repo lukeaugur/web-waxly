@@ -6,6 +6,7 @@ import { calculateTopMovers } from "@/lib/analytics";
 import { DEFAULT_LIQUIDATION_CONFIG } from "@/lib/intelligence";
 import { calculateSalesSummary } from "@/lib/portfolio";
 import { buildPortfolioHistory } from "@/lib/portfolioHistory";
+import { detectSellSignals } from "@/lib/sellSignals";
 import { getEffectiveSetting } from "@/lib/settings";
 
 export const dynamic = "force-dynamic";
@@ -36,6 +37,7 @@ export default function HomePage() {
   const initialHistory = buildPortfolioHistory(allCards, allSnapshots);
   const initialSalesSummary = calculateSalesSummary(allSales);
   const initialTopMovers = calculateTopMovers(allCards, allSnapshots, 30);
+  const initialSellSignals = detectSellSignals(allCards, allSnapshots);
 
   const feePercentRaw = Number(getEffectiveSetting(db, "liquidation_fee_percent").value);
   const shippingCentsRaw = Number(
@@ -57,6 +59,7 @@ export default function HomePage() {
       initialHistory={initialHistory}
       initialSalesSummary={initialSalesSummary}
       initialTopMovers={initialTopMovers}
+      initialSellSignals={initialSellSignals}
       feeConfig={feeConfig}
     />
   );

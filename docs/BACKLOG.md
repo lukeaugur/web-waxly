@@ -81,9 +81,9 @@
 - [x] **Liquidity / Days-to-Sell Score:** `calculateLiquidityScore` badges cards as Liquid / Moderate / Illiquid using recent sold-listing velocity from TheCardAPI comps & `priceSync`
 
 ## Phase 14: Pricing Accuracy, Sell Signals & Arbitrage
-- [ ] **Outlier / Shill-Bid Comp Filter:** Trimmed/IQR median & Comp Confidence spread (`Tight` / `Wide`) in TheCardAPI pricing summary so outlier sales don't skew valuations
-- [ ] **Price-Spike Sell Alerts ("Take Profit"):** Configurable rules (e.g., `>25%` 7D spike or `>2x` cost basis) surfaced as a Sell Signals panel on `/`
-- [ ] **Platform-Arbitrage Pricing Hint (eBay vs. TCGplayer):** Compare eBay vs. TCGplayer medians and net-after-fee payouts to recommend the best selling venue per card
+- [x] **Outlier / Shill-Bid Comp Filter:** `filterOutlierCents` (IQR outlier filter + `tight`/`moderate`/`wide` confidence) in `src/lib/thecardapi.ts` & `AddEditCardModal`
+- [x] **Price-Spike Sell Alerts ("Take Profit"):** `detectSellSignals` (`src/lib/sellSignals.ts`) surfacing `>=25%` 7D spikes and `>=2.0×` cost basis on `/` (`OverviewView`)
+- [x] **Platform-Arbitrage Pricing Hint (eBay vs. TCGplayer):** `calculatePlatformArbitrage` comparing net payouts in `src/lib/thecardapi.ts` & `AddEditCardModal`
 
 ## Phase 15: Vault Hygiene & Trend Momentum
 - [ ] **Price-Trend Momentum Badge:** Compare 7D vs. 30D averages from `price_snapshots` to show `Rising` / `Cooling` / `Flat` momentum indicators

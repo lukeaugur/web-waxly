@@ -23,6 +23,7 @@ import {
 import { calculatePortfolioSummary, formatCents, type SalesSummary } from "@/lib/portfolio";
 import type { PortfolioHistoryPoint } from "@/lib/portfolioHistory";
 import type { ScannedCardDraft } from "@/lib/scanner";
+import type { SellSignal } from "@/lib/sellSignals";
 import { CATEGORIES, CATEGORY_LABELS } from "@/lib/validation";
 import { AddEditCardModal } from "./AddEditCardModal";
 import { AppShell } from "./AppShell";
@@ -37,6 +38,7 @@ interface OverviewViewProps {
   initialHistory?: PortfolioHistoryPoint[];
   initialSalesSummary?: SalesSummary | null;
   initialTopMovers?: TopMoversResult | null;
+  initialSellSignals?: SellSignal[];
   feeConfig?: LiquidationFeeConfig;
 }
 
@@ -46,6 +48,7 @@ export function OverviewView({
   initialHistory = [],
   initialSalesSummary = null,
   initialTopMovers = null,
+  initialSellSignals = [],
   feeConfig = DEFAULT_LIQUIDATION_CONFIG,
 }: OverviewViewProps) {
   const router = useRouter();
@@ -332,6 +335,56 @@ export function OverviewView({
 
       {/* Portfolio Value History Chart */}
       <PortfolioHistoryChart history={history} />
+
+      {/* Take-Profit Sell Signals */}
+      {initialSellSignals.length > 0 && (
+        <section
+          aria-label="Sell signals"
+          className="mb-8 rounded-2xl border border-emerald-500/30 bg-emerald-500/5 p-5"
+        >
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <h2 className="flex items-center gap-2 text-base font-semibold text-emerald-300">
+              <TrendingUp className="h-4 w-4" />
+              Sell Signals (&ldquo;Take Profit&rdquo;)
+            </h2>
+            <span className="text-xs text-zinc-400">
+              Cards up ≥25% (7D) or ≥2.0× cost basis
+            </span>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {initialSellSignals.map((sig) => {
+              const matchedCard = cards.find((c) => c.id === sig.cardId);
+              return (
+                <div
+                  key={sig.cardId}
+                  className="flex items-center justify-between rounded-xl border border-zinc-800/90 bg-zinc-950/70 px-3.5 py-2.5 text-sm"
+                >
+                  <div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (matchedCard) setDetailCard(matchedCard);
+                      }}
+                      className="text-left font-medium text-white hover:text-amber-300 hover:underline"
+                    >
+                      {sig.name}
+                    </button>
+                    <p className="text-xs text-emerald-400">{sig.reasons.join(" · ")}</p>
+                  </div>
+                  <div className="text-right tabular-nums">
+                    <p className="font-semibold text-white">
+                      {formatCents(sig.marketValueCents)}
+                    </p>
+                    <p className="text-[11px] text-emerald-400">
+                      +{formatCents(sig.totalGainCents)}
+                    </p>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
 
       {/* Top Value & Recent Activity */}
       <div className="grid gap-6 lg:grid-cols-2">

@@ -17,9 +17,21 @@ export interface TheCardApiSale {
 export interface TheCardApiPricingSummary {
   sampleCount: number;
   medianCents: number;
+  rawMedianCents?: number;
+  outliersRemoved?: number;
+  confidence?: "tight" | "moderate" | "wide";
   averageCents: number;
   lowCents: number;
   highCents: number;
+}
+
+export interface PlatformArbitrage {
+  ebayMedianCents: number;
+  tcgplayerMedianCents: number;
+  ebayNetCents: number;
+  tcgplayerNetCents: number;
+  recommendedPlatform: "ebay" | "tcgplayer" | "even";
+  advantagePercent: number;
 }
 
 export interface TheCardApiLookupResult {
@@ -27,6 +39,7 @@ export interface TheCardApiLookupResult {
   platform: string;
   summary: TheCardApiPricingSummary;
   liquidity?: LiquidityScore;
+  arbitrage?: PlatformArbitrage | null;
   sales: TheCardApiSale[];
   rateLimitRemaining: number | null;
 }
@@ -61,6 +74,83 @@ export function calculateMedianCents(sortedCents: number[]): number {
     return sortedCents[mid];
   }
   return Math.round((sortedCents[mid - 1] + sortedCents[mid]) / 2);
+}
+
+export function filterOutlierCents(sortedCents: number[]): {
+  cleaned: number[];
+  outliersRemoved: number;
+  confidence: "tight" | "moderate" | "wide";
+} {
+  if (sortedCents.length < 4) {
+    const med = calculateMedianCents(sortedCents);
+    const spread =
+      med > 0 && sortedCents.length >= 2
+        ? (sortedCents[sortedCents.length - 1] - sortedCents[0]) / med
+        : 0;
+    return {
+      cleaned: sortedCents,
+      outliersRemoved: 0,
+      confidence: spread <= 0.25 ? "tight" : spread <= 0.6 ? "moderate" : "wide",
+    };
+  }
+
+  const q1 = sortedCents[Math.floor(sortedCents.length * 0.25)];
+  const q3 = sortedCents[Math.floor(sortedCents.length * 0.75)];
+  const iqr = q3 - q1;
+  const lower = q1 - 1.5 * iqr;
+  const upper = q3 + 1.5 * iqr;
+
+  const filtered = sortedCents.filter((v) => v >= lower && v <= upper);
+  const cleaned = filtered.length >= 2 ? filtered : sortedCents;
+  const outliersRemoved = sortedCents.length - cleaned.length;
+
+  const med = calculateMedianCents(cleaned);
+  const spread = med > 0 ? (cleaned[cleaned.length - 1] - cleaned[0]) / med : 0;
+  const confidence = spread <= 0.3 ? "tight" : spread <= 0.65 ? "moderate" : "wide";
+
+  return { cleaned, outliersRemoved, confidence };
+}
+
+export function calculatePlatformArbitrage(
+  sales: Array<{ platform: string; currency: string; priceCents: number }>,
+  ebayFeePct = 13.25,
+  tcgFeePct = 12.75
+): PlatformArbitrage | null {
+  const ebayPrices = sales
+    .filter((s) => s.platform.toLowerCase().includes("ebay") && s.priceCents > 0)
+    .map((s) => s.priceCents)
+    .sort((a, b) => a - b);
+  const tcgPrices = sales
+    .filter((s) => s.platform.toLowerCase().includes("tcgplayer") && s.priceCents > 0)
+    .map((s) => s.priceCents)
+    .sort((a, b) => a - b);
+
+  if (ebayPrices.length === 0 || tcgPrices.length === 0) return null;
+
+  const ebayMedianCents = calculateMedianCents(ebayPrices);
+  const tcgplayerMedianCents = calculateMedianCents(tcgPrices);
+  const ebayNetCents = Math.round(ebayMedianCents * (1 - ebayFeePct / 100));
+  const tcgplayerNetCents = Math.round(tcgplayerMedianCents * (1 - tcgFeePct / 100));
+
+  const diff = Math.abs(ebayNetCents - tcgplayerNetCents);
+  const base = Math.min(ebayNetCents, tcgplayerNetCents);
+  const advantagePercent = base > 0 ? Number(((diff / base) * 100).toFixed(1)) : 0;
+
+  const recommendedPlatform: "ebay" | "tcgplayer" | "even" =
+    advantagePercent < 2
+      ? "even"
+      : ebayNetCents > tcgplayerNetCents
+        ? "ebay"
+        : "tcgplayer";
+
+  return {
+    ebayMedianCents,
+    tcgplayerMedianCents,
+    ebayNetCents,
+    tcgplayerNetCents,
+    recommendedPlatform,
+    advantagePercent,
+  };
 }
 
 interface RawSaleRecord {
@@ -182,15 +272,21 @@ export async function lookupTheCardApiPricing(options: {
     .sort((a, b) => a - b);
   const pricePool = usdPrices.length > 0 ? usdPrices : sales.map((s) => s.priceCents).sort((a, b) => a - b);
 
+  const { cleaned, outliersRemoved, confidence } = filterOutlierCents(pricePool);
+  const rawMedianCents = calculateMedianCents(pricePool);
+
   const summary: TheCardApiPricingSummary =
     pricePool.length === 0
       ? { sampleCount: 0, medianCents: 0, averageCents: 0, lowCents: 0, highCents: 0 }
       : {
           sampleCount: pricePool.length,
-          medianCents: calculateMedianCents(pricePool),
-          averageCents: Math.round(pricePool.reduce((acc, v) => acc + v, 0) / pricePool.length),
-          lowCents: pricePool[0],
-          highCents: pricePool[pricePool.length - 1],
+          medianCents: calculateMedianCents(cleaned),
+          rawMedianCents,
+          outliersRemoved,
+          confidence,
+          averageCents: Math.round(cleaned.reduce((acc, v) => acc + v, 0) / cleaned.length),
+          lowCents: cleaned[0],
+          highCents: cleaned[cleaned.length - 1],
         };
 
   return {
@@ -198,6 +294,7 @@ export async function lookupTheCardApiPricing(options: {
     platform,
     summary,
     liquidity: calculateLiquidityScore(sales),
+    arbitrage: calculatePlatformArbitrage(sales),
     sales: sales.slice(0, 10),
     rateLimitRemaining,
   };

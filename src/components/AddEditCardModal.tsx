@@ -564,6 +564,32 @@ export function AddEditCardModal({
                   </button>
                 )}
               </div>
+              {priceResult.summary.sampleCount > 0 && (
+                <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px] text-zinc-400">
+                  {priceResult.summary.confidence && (
+                    <span className="rounded bg-zinc-900 px-1.5 py-0.5 capitalize text-zinc-300">
+                      Confidence: {priceResult.summary.confidence}
+                    </span>
+                  )}
+                  {(priceResult.summary.outliersRemoved ?? 0) > 0 && (
+                    <span className="rounded bg-amber-400/10 px-1.5 py-0.5 text-amber-300">
+                      {priceResult.summary.outliersRemoved} outlier(s) filtered
+                    </span>
+                  )}
+                  {priceResult.liquidity && (
+                    <span className="rounded bg-zinc-900 px-1.5 py-0.5 text-zinc-300">
+                      Liquidity: {priceResult.liquidity.label}
+                    </span>
+                  )}
+                  {priceResult.arbitrage &&
+                    priceResult.arbitrage.recommendedPlatform !== "even" && (
+                      <span className="rounded bg-emerald-500/10 px-1.5 py-0.5 text-emerald-300">
+                        Best net: {priceResult.arbitrage.recommendedPlatform.toUpperCase()} (+
+                        {priceResult.arbitrage.advantagePercent}%)
+                      </span>
+                    )}
+                </div>
+              )}
             </div>
           )}
 
