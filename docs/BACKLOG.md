@@ -77,4 +77,6 @@
 
 ## Phase 13: Net Liquidation Value & Collector Intelligence
 - [ ] **Net-Proceeds / "True Walk-Away Value" Toggle:** Global/view toggle on `/` and `/collection` showing estimated net payout after configurable marketplace fees (eBay ~13.25%, TCGplayer ~12.75%) and shipping/supplies cost
+- [ ] **Reprint / Banlist & Season-Peak Risk Alerts:** Flag MTG/Pokémon cards with high reprint risk and Sports cards entering/exiting active season windows
+- [ ] **Liquidity / Days-to-Sell Score:** Badge cards as Liquid / Moderate / Illiquid using recent sold-listing velocity from TheCardAPI comps
 
