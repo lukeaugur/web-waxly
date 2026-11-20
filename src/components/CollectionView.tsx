@@ -130,10 +130,13 @@ export function CollectionView({
     });
 
     return [...list].sort((a, b) => {
-      if (sortBy === "value") return b.marketValueCents - a.marketValueCents;
+      if (sortBy === "value") {
+        return b.marketValueCents * b.quantity - a.marketValueCents * a.quantity;
+      }
       if (sortBy === "gain") {
         return (
-          b.marketValueCents - b.costBasisCents - (a.marketValueCents - a.costBasisCents)
+          (b.marketValueCents - b.costBasisCents) * b.quantity -
+          (a.marketValueCents - a.costBasisCents) * a.quantity
         );
       }
       if (sortBy === "name") return a.name.localeCompare(b.name);
@@ -233,6 +236,29 @@ export function CollectionView({
       setCards(data.cards);
     }
     router.refresh();
+  }
+
+  async function handleQuantityStep(card: CardRow, delta: number) {
+    const nextQty = Math.max(1, card.quantity + delta);
+    if (nextQty === card.quantity) return;
+
+    setCards((prev) =>
+      prev.map((c) => (c.id === card.id ? { ...c, quantity: nextQty } : c))
+    );
+    const res = await fetch(`/api/cards/${card.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ quantity: nextQty }),
+    });
+    if (res.ok) {
+      const data = (await res.json()) as { card?: CardRow };
+      if (data.card) {
+        setCards((prev) => prev.map((c) => (c.id === card.id ? data.card! : c)));
+      }
+      router.refresh();
+    } else {
+      await refreshCards();
+    }
   }
 
   async function handleDelete(id: string) {
@@ -747,15 +773,46 @@ export function CollectionView({
                         </span>
                       </td>
                       <td className="px-5 py-3.5 text-right tabular-nums text-zinc-300">
-                        {card.quantity}
+                        <div className="inline-flex items-center gap-1 rounded-lg border border-zinc-800 bg-zinc-950/70 px-1 py-0.5">
+                          <button
+                            type="button"
+                            disabled={card.quantity <= 1}
+                            onClick={() => void handleQuantityStep(card, -1)}
+                            aria-label={`Decrease quantity for ${card.name}`}
+                            className="rounded px-1.5 py-0.5 text-xs text-zinc-400 transition hover:bg-zinc-800 hover:text-white disabled:opacity-30"
+                          >
+                            −
+                          </button>
+                          <span className="min-w-[1.5rem] text-center font-medium text-zinc-200">
+                            {card.quantity}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => void handleQuantityStep(card, 1)}
+                            aria-label={`Increase quantity for ${card.name}`}
+                            className="rounded px-1.5 py-0.5 text-xs text-zinc-400 transition hover:bg-zinc-800 hover:text-amber-300"
+                          >
+                            +
+                          </button>
+                        </div>
                       </td>
                       <td className="px-5 py-3.5 text-right tabular-nums text-zinc-400">
-                        {formatCents(card.costBasisCents)}
+                        <div>{formatCents(card.costBasisCents * card.quantity)}</div>
+                        {card.quantity > 1 && (
+                          <div className="text-[11px] text-zinc-500">
+                            {formatCents(card.costBasisCents)} ea
+                          </div>
+                        )}
                       </td>
                       <td className="px-5 py-3.5 text-right tabular-nums">
                         <div className="font-semibold text-white">
-                          {formatCents(card.marketValueCents)}
+                          {formatCents(card.marketValueCents * card.quantity)}
                         </div>
+                        {card.quantity > 1 && (
+                          <div className="text-[11px] text-zinc-400">
+                            {formatCents(card.marketValueCents)} ea
+                          </div>
+                        )}
                         <div
                           title={syncInfo.detailText}
                           className={`mt-0.5 text-[11px] font-medium ${syncToneClass}`}

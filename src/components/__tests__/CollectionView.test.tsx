@@ -110,4 +110,27 @@ describe("CollectionView", () => {
 
     vi.unstubAllGlobals();
   });
+
+  it("displays quantity-adjusted totals and supports inline quantity stepping", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        new Response(
+          JSON.stringify({ card: { ...sampleCards[1], quantity: 3 } }),
+          { status: 200 }
+        )
+      )
+    );
+
+    render(<CollectionView initialCards={sampleCards} collections={sampleCollections} />);
+
+    // Shohei Ohtani has Qty 2, cost $100 ea ($200 total), market $200 ea ($400 total)
+    expect(screen.getByText("$400.00")).toBeInTheDocument();
+    expect(screen.getByText("$200.00 ea")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Increase quantity for Shohei Ohtani" }));
+    expect(await screen.findByText("$600.00")).toBeInTheDocument();
+
+    vi.unstubAllGlobals();
+  });
 });

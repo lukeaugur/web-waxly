@@ -66,7 +66,13 @@ export function OverviewView({
   );
 
   const topCards = useMemo(
-    () => [...cards].sort((a, b) => b.marketValueCents - a.marketValueCents).slice(0, 5),
+    () =>
+      [...cards]
+        .sort(
+          (a, b) =>
+            b.marketValueCents * b.quantity - a.marketValueCents * a.quantity
+        )
+        .slice(0, 5),
     [cards]
   );
 
@@ -283,20 +289,34 @@ export function OverviewView({
               {topCards.map((card) => (
                 <li key={card.id} className="flex items-center justify-between py-2.5 text-sm">
                   <div>
-                    <button
-                      type="button"
-                      onClick={() => setDetailCard(card)}
-                      className="text-left font-medium text-zinc-100 transition hover:text-amber-300 hover:underline"
-                    >
-                      {card.name}
-                    </button>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setDetailCard(card)}
+                        className="text-left font-medium text-zinc-100 transition hover:text-amber-300 hover:underline"
+                      >
+                        {card.name}
+                      </button>
+                      {card.quantity > 1 && (
+                        <span className="rounded bg-zinc-800 px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-amber-300">
+                          ×{card.quantity}
+                        </span>
+                      )}
+                    </div>
                     <p className="text-xs text-zinc-500">
                       {CATEGORY_LABELS[card.category]} • {card.setName || "Unlisted set"}
                     </p>
                   </div>
-                  <span className="font-semibold tabular-nums text-white">
-                    {formatCents(card.marketValueCents)}
-                  </span>
+                  <div className="text-right tabular-nums">
+                    <span className="font-semibold text-white">
+                      {formatCents(card.marketValueCents * card.quantity)}
+                    </span>
+                    {card.quantity > 1 && (
+                      <p className="text-[11px] text-zinc-500">
+                        {formatCents(card.marketValueCents)} ea
+                      </p>
+                    )}
+                  </div>
                 </li>
               ))}
             </ul>
@@ -331,9 +351,16 @@ export function OverviewView({
                       {card.condition} • Qty {card.quantity}
                     </p>
                   </div>
-                  <span className="tabular-nums text-zinc-300">
-                    {formatCents(card.marketValueCents)}
-                  </span>
+                  <div className="text-right tabular-nums">
+                    <span className="text-zinc-300">
+                      {formatCents(card.marketValueCents * card.quantity)}
+                    </span>
+                    {card.quantity > 1 && (
+                      <p className="text-[11px] text-zinc-500">
+                        {formatCents(card.marketValueCents)} ea
+                      </p>
+                    )}
+                  </div>
                 </li>
               ))}
             </ul>
