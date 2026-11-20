@@ -51,9 +51,9 @@
 - [x] Slab Cert Lookup (PSA / BGS / CGC) from scanned slab barcodes (`src/lib/certLookup.ts`, `GET /api/catalog/cert`)
 
 ## Phase 8: Collection Power Tools & Collector Workflows
-- [ ] Bulk selection & transactional actions in `/collection` (Move to Binder, Update Condition, Sync Prices, Delete)
-- [ ] Realized Gains & Sales Ledger (`sold_at` / `sold_price_cents` or `sales` table) for Realized vs. Unrealized P&L
-- [ ] Card status tags (`Vaulted`, `For Trade`, `In Deck`, `Listed`) with quick filters
+- [x] Bulk selection & transactional actions in `/collection` (Move to Binder, Update Condition, Update Status, Sync Prices, Delete via `POST /api/cards/bulk`)
+- [x] Realized Gains & Sales Ledger (`sales` table, `POST /api/cards/[id]/sell`, `GET /api/sales`, `DELETE /api/sales/[id]`, Realized P&L in Overview & Collection)
+- [x] Card status tags (`Vaulted`, `For Trade`, `In Deck`, `Listed`) with filters in `/collection` and selector in `AddEditCardModal`
 
 ## Phase 9: Set Completion, Pokémon Support & Deeper Analytics
 - [ ] Pokémon TCG category + pricing integration

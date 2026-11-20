@@ -6,6 +6,16 @@ export type CardCategory = (typeof CATEGORIES)[number];
 export const CONDITIONS = ["NM", "LP", "MP", "HP", "DMG", "GRADED"] as const;
 export type CardCondition = (typeof CONDITIONS)[number];
 
+export const CARD_STATUSES = ["vaulted", "for_trade", "in_deck", "listed"] as const;
+export type CardStatus = (typeof CARD_STATUSES)[number];
+
+export const CARD_STATUS_LABELS: Record<CardStatus, string> = {
+  vaulted: "Vaulted",
+  for_trade: "For Trade",
+  in_deck: "In Deck",
+  listed: "Listed",
+};
+
 export const COLLECTION_TYPES = ["binder", "box", "deck", "vault"] as const;
 export type CollectionType = (typeof COLLECTION_TYPES)[number];
 
@@ -49,6 +59,7 @@ export const createCardSchema = z.object({
   cardNumber: z.string().trim().max(40).default(""),
   year: z.number().int().min(1860).max(2100).nullable().optional(),
   condition: z.enum(CONDITIONS).default("NM"),
+  status: z.enum(CARD_STATUSES).default("vaulted"),
   quantity: z.number().int().min(1).max(100000).default(1),
   costBasisCents: z.number().int().min(0).default(0),
   marketValueCents: z.number().int().min(0).default(0),
@@ -99,5 +110,21 @@ export const updateSettingsSchema = z
 export const testApiKeySchema = z.object({
   provider: z.enum(["thecardapi", "justtcg"]),
   apiKey: z.string().trim().max(300).optional(),
+});
+
+export const bulkCardsSchema = z.object({
+  cardIds: z.array(z.string().trim().min(1)).min(1, "Select at least one card").max(500),
+  action: z.enum(["move", "condition", "status", "sync", "delete"]),
+  collectionId: z.string().trim().min(1).nullable().optional(),
+  condition: z.enum(CONDITIONS).optional(),
+  status: z.enum(CARD_STATUSES).optional(),
+});
+
+export const sellCardSchema = z.object({
+  quantity: z.number().int().min(1).max(100000),
+  salePriceCents: z.number().int().min(0),
+  platform: z.string().trim().max(80).default(""),
+  notes: z.string().trim().max(500).default(""),
+  soldAt: z.number().int().positive().optional(),
 });
 

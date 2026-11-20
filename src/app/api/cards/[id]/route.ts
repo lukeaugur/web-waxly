@@ -60,6 +60,7 @@ export async function PATCH(
       ...(data.cardNumber !== undefined ? { cardNumber: data.cardNumber } : {}),
       ...(data.year !== undefined ? { year: data.year } : {}),
       ...(data.condition !== undefined ? { condition: data.condition } : {}),
+      ...(data.status !== undefined ? { status: data.status } : {}),
       ...(data.quantity !== undefined ? { quantity: data.quantity } : {}),
       ...(data.costBasisCents !== undefined ? { costBasisCents: data.costBasisCents } : {}),
       ...(data.marketValueCents !== undefined ? { marketValueCents: data.marketValueCents } : {}),

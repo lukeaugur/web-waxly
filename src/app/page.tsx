@@ -1,7 +1,8 @@
 import { asc, desc } from "drizzle-orm";
 import { OverviewView } from "@/components/OverviewView";
 import { getDb } from "@/db";
-import { cards, collections, priceSnapshots } from "@/db/schema";
+import { cards, collections, priceSnapshots, sales } from "@/db/schema";
+import { calculateSalesSummary } from "@/lib/portfolio";
 import { buildPortfolioHistory } from "@/lib/portfolioHistory";
 
 export const dynamic = "force-dynamic";
@@ -20,13 +21,24 @@ export default function HomePage() {
     .orderBy(asc(priceSnapshots.recordedAt))
     .all();
 
+  const allSales = db
+    .select({
+      quantity: sales.quantity,
+      costBasisCents: sales.costBasisCents,
+      salePriceCents: sales.salePriceCents,
+    })
+    .from(sales)
+    .all();
+
   const initialHistory = buildPortfolioHistory(allCards, allSnapshots);
+  const initialSalesSummary = calculateSalesSummary(allSales);
 
   return (
     <OverviewView
       initialCards={allCards}
       collections={allCollections}
       initialHistory={initialHistory}
+      initialSalesSummary={initialSalesSummary}
     />
   );
 }

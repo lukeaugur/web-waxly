@@ -29,6 +29,11 @@ export const cards = sqliteTable(
     })
       .notNull()
       .default("NM"),
+    status: text("status", {
+      enum: ["vaulted", "for_trade", "in_deck", "listed"],
+    })
+      .notNull()
+      .default("vaulted"),
     quantity: integer("quantity").notNull().default(1),
     costBasisCents: integer("cost_basis_cents").notNull().default(0),
     marketValueCents: integer("market_value_cents").notNull().default(0),
@@ -45,6 +50,7 @@ export const cards = sqliteTable(
     index("cards_category_idx").on(table.category),
     index("cards_collection_idx").on(table.collectionId),
     index("cards_updated_idx").on(table.updatedAt),
+    index("cards_status_idx").on(table.status),
   ]
 );
 
@@ -70,9 +76,31 @@ export const appSettings = sqliteTable("app_settings", {
   updatedAt: integer("updated_at", { mode: "number" }).notNull(),
 });
 
+export const sales = sqliteTable(
+  "sales",
+  {
+    id: text("id").primaryKey(),
+    cardId: text("card_id"),
+    cardName: text("card_name").notNull(),
+    category: text("category", {
+      enum: ["mtg", "baseball", "basketball", "football"],
+    }).notNull(),
+    setName: text("set_name").notNull().default(""),
+    quantity: integer("quantity").notNull().default(1),
+    costBasisCents: integer("cost_basis_cents").notNull().default(0),
+    salePriceCents: integer("sale_price_cents").notNull(),
+    platform: text("platform").notNull().default(""),
+    notes: text("notes").notNull().default(""),
+    soldAt: integer("sold_at", { mode: "number" }).notNull(),
+  },
+  (table) => [index("sales_sold_at_idx").on(table.soldAt)]
+);
+
 export type CollectionRow = typeof collections.$inferSelect;
 export type NewCollectionRow = typeof collections.$inferInsert;
 export type CardRow = typeof cards.$inferSelect;
 export type NewCardRow = typeof cards.$inferInsert;
 export type PriceSnapshotRow = typeof priceSnapshots.$inferSelect;
 export type AppSettingRow = typeof appSettings.$inferSelect;
+export type SaleRow = typeof sales.$inferSelect;
+export type NewSaleRow = typeof sales.$inferInsert;

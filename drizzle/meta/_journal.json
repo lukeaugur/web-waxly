@@ -22,6 +22,13 @@
       "when": 1794929054312,
       "tag": "0002_magical_stryfe",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1795143790648,
+      "tag": "0003_steady_mercury",
+      "breakpoints": true
     }
   ]
 }

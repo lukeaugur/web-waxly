@@ -11,11 +11,14 @@ import type { ScryfallSearchMatch } from "@/lib/scryfall";
 import { getPriceSyncDisplay } from "@/lib/syncStatus";
 import { buildTheCardApiQuery, type TheCardApiLookupResult } from "@/lib/thecardapi";
 import {
+  CARD_STATUS_LABELS,
+  CARD_STATUSES,
   CATEGORIES,
   CONDITIONS,
   parseCardAttributes,
   type CardCategory,
   type CardCondition,
+  type CardStatus,
 } from "@/lib/validation";
 
 interface AddEditCardModalProps {
@@ -49,6 +52,7 @@ export function AddEditCardModal({
   const [condition, setCondition] = useState<CardCondition>(
     card?.condition ?? initialDraft?.condition ?? "NM"
   );
+  const [status, setStatus] = useState<CardStatus>(card?.status ?? "vaulted");
   const [quantity, setQuantity] = useState(String(card?.quantity ?? 1));
   const [costBasis, setCostBasis] = useState(
     card ? (card.costBasisCents / 100).toFixed(2) : "0.00"
@@ -208,6 +212,7 @@ export function AddEditCardModal({
         cardNumber: cardNumber.trim(),
         year: year.trim() ? Number(year.trim()) : null,
         condition,
+        status,
         quantity: Number(quantity) || 1,
         costBasisCents: parseDollarsToCents(costBasis),
         marketValueCents: parseDollarsToCents(marketValue),
@@ -413,6 +418,21 @@ export function AddEditCardModal({
                 {CONDITIONS.map((cond) => (
                   <option key={cond} value={cond}>
                     {cond}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-medium text-zinc-300">Status</label>
+              <select
+                value={status}
+                onChange={(e) => setStatus(e.target.value as CardStatus)}
+                aria-label="Status"
+                className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white"
+              >
+                {CARD_STATUSES.map((st) => (
+                  <option key={st} value={st}>
+                    {CARD_STATUS_LABELS[st]}
                   </option>
                 ))}
               </select>

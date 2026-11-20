@@ -52,6 +52,41 @@ export function formatCents(cents: number): string {
   return negative ? `-${formatted}` : formatted;
 }
 
+export interface SaleSummaryItem {
+  quantity: number;
+  costBasisCents: number;
+  salePriceCents: number;
+}
+
+export interface SalesSummary {
+  totalSalesCount: number;
+  totalQuantitySold: number;
+  totalProceedsCents: number;
+  totalCostBasisCents: number;
+  realizedGainLossCents: number;
+}
+
+export function calculateSalesSummary(items: SaleSummaryItem[]): SalesSummary {
+  let totalQuantitySold = 0;
+  let totalProceedsCents = 0;
+  let totalCostBasisCents = 0;
+
+  for (const item of items) {
+    const qty = Math.max(0, item.quantity);
+    totalQuantitySold += qty;
+    totalProceedsCents += item.salePriceCents * qty;
+    totalCostBasisCents += item.costBasisCents * qty;
+  }
+
+  return {
+    totalSalesCount: items.length,
+    totalQuantitySold,
+    totalProceedsCents,
+    totalCostBasisCents,
+    realizedGainLossCents: totalProceedsCents - totalCostBasisCents,
+  };
+}
+
 export function calculatePortfolioSummary(items: PortfolioCardItem[]): PortfolioSummary {
   const emptyBreakdown = (category: CardCategory): CategoryBreakdown => ({
     category,

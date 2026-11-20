@@ -12,6 +12,7 @@ const sampleCard: CardRow = {
   cardNumber: "136",
   year: 2023,
   condition: "GRADED",
+  status: "vaulted",
   quantity: 1,
   costBasisCents: 15000,
   marketValueCents: 22000,

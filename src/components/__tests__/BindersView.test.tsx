@@ -30,6 +30,7 @@ describe("BindersView", () => {
             cardNumber: "270",
             year: 1993,
             condition: "LP",
+            status: "vaulted",
             quantity: 2,
             costBasisCents: 1000,
             marketValueCents: 2500,

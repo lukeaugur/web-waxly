@@ -3,6 +3,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import {
   Camera,
+  DollarSign,
   ExternalLink,
   ImageOff,
   Pencil,
@@ -16,9 +17,9 @@ import {
 import type { CardRow, PriceSnapshotRow } from "@/db/schema";
 import { buildCertVerifyUrl } from "@/lib/certLookup";
 import { buildCardCompQuery, getEbaySoldUrl } from "@/lib/comps";
-import { formatCents } from "@/lib/portfolio";
+import { formatCents, parseDollarsToCents } from "@/lib/portfolio";
 import { getPriceSyncDisplay } from "@/lib/syncStatus";
-import { parseCardAttributes } from "@/lib/validation";
+import { CARD_STATUS_LABELS, parseCardAttributes } from "@/lib/validation";
 
 interface CardDetailDrawerProps {
   card: CardRow;
@@ -26,6 +27,7 @@ interface CardDetailDrawerProps {
   onClose: () => void;
   onEdit: (card: CardRow) => void;
   onCardUpdated: (card: CardRow) => void;
+  onCardSold?: () => void;
 }
 
 const SPARK_W = 360;
@@ -45,6 +47,7 @@ export function CardDetailDrawer({
   onClose,
   onEdit,
   onCardUpdated,
+  onCardSold,
 }: CardDetailDrawerProps) {
   const gradId = useId();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -56,6 +59,12 @@ export function CardDetailDrawer({
   const loadingSnapshots = loadedCardId !== card.id;
   const [syncing, setSyncing] = useState(false);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const [showSellForm, setShowSellForm] = useState(false);
+  const [sellQty, setSellQty] = useState("1");
+  const [sellPrice, setSellPrice] = useState((card.marketValueCents / 100).toFixed(2));
+  const [sellPlatform, setSellPlatform] = useState("eBay");
+  const [sellNotes, setSellNotes] = useState("");
+  const [selling, setSelling] = useState(false);
   const [actionMessage, setActionMessage] = useState<string | null>(null);
 
   useEffect(() => {
@@ -221,6 +230,52 @@ export function CardDetailDrawer({
     }
   }
 
+  async function handleLogSale(e: React.FormEvent) {
+    e.preventDefault();
+    setSelling(true);
+    setActionMessage(null);
+    try {
+      const qty = Math.max(1, Number(sellQty) || 1);
+      const salePriceCents = parseDollarsToCents(sellPrice);
+      const res = await fetch(`/api/cards/${encodeURIComponent(currentCard.id)}/sell`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          quantity: qty,
+          salePriceCents,
+          platform: sellPlatform.trim(),
+          notes: sellNotes.trim(),
+        }),
+      });
+      const data = (await res.json()) as {
+        error?: string;
+        remainingQuantity?: number;
+        deleted?: boolean;
+      };
+      if (!res.ok) {
+        throw new Error(data.error || "Failed to log sale");
+      }
+      setShowSellForm(false);
+      if (data.deleted) {
+        onCardSold?.();
+        onClose();
+      } else {
+        const updated = {
+          ...currentCard,
+          quantity: data.remainingQuantity ?? currentCard.quantity - qty,
+        };
+        setFetchedCard(updated);
+        onCardUpdated(updated);
+        onCardSold?.();
+        setActionMessage(`Logged sale of ${qty}.`);
+      }
+    } catch (err) {
+      setActionMessage(err instanceof Error ? err.message : "Failed to log sale");
+    } finally {
+      setSelling(false);
+    }
+  }
+
   return (
     <div
       role="dialog"
@@ -242,6 +297,9 @@ export function CardDetailDrawer({
               <span className="rounded-md border border-zinc-800 bg-zinc-900 px-2 py-0.5 text-xs text-zinc-300">
                 {currentCard.condition}
                 {gradeCompany && gradeValue ? ` · ${gradeCompany} ${gradeValue}` : ""}
+              </span>
+              <span className="rounded-md border border-amber-400/25 bg-amber-400/10 px-2 py-0.5 text-xs font-medium text-amber-300">
+                {CARD_STATUS_LABELS[currentCard.status] ?? "Vaulted"}
               </span>
               {collectionName && (
                 <span className="rounded-md border border-zinc-800 bg-zinc-900 px-2 py-0.5 text-xs text-zinc-400">
@@ -483,6 +541,67 @@ export function CardDetailDrawer({
           </p>
         )}
 
+        {showSellForm && (
+          <form
+            onSubmit={handleLogSale}
+            className="mb-4 space-y-3 rounded-2xl border border-emerald-500/30 bg-zinc-900/70 p-4"
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-semibold text-white">Log Card Sale</h3>
+              <button
+                type="button"
+                onClick={() => setShowSellForm(false)}
+                className="text-xs text-zinc-400 hover:text-white"
+              >
+                Cancel
+              </button>
+            </div>
+            <div className="grid grid-cols-3 gap-2">
+              <div>
+                <label className="mb-1 block text-[11px] text-zinc-400">Qty (max {currentCard.quantity})</label>
+                <input
+                  type="number"
+                  min={1}
+                  max={currentCard.quantity}
+                  value={sellQty}
+                  onChange={(e) => setSellQty(e.target.value)}
+                  className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-2.5 py-1.5 text-xs text-white"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-[11px] text-zinc-400">Sale Price / Unit ($)</label>
+                <input
+                  value={sellPrice}
+                  onChange={(e) => setSellPrice(e.target.value)}
+                  className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-2.5 py-1.5 text-xs text-white"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-[11px] text-zinc-400">Platform</label>
+                <input
+                  value={sellPlatform}
+                  onChange={(e) => setSellPlatform(e.target.value)}
+                  placeholder="eBay, Local..."
+                  className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-2.5 py-1.5 text-xs text-white"
+                />
+              </div>
+            </div>
+            <input
+              value={sellNotes}
+              onChange={(e) => setSellNotes(e.target.value)}
+              placeholder="Optional sale notes..."
+              className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-2.5 py-1.5 text-xs text-white"
+            />
+            <button
+              type="submit"
+              disabled={selling}
+              className="w-full rounded-xl bg-emerald-500 px-3 py-2 text-xs font-semibold text-zinc-950 transition hover:bg-emerald-400 disabled:opacity-50"
+            >
+              {selling ? "Recording Sale..." : "Confirm Sale & Update Inventory"}
+            </button>
+          </form>
+        )}
+
         {/* Quick Actions */}
         <div className="mt-auto flex flex-wrap items-center gap-2 border-t border-zinc-800 pt-4">
           <a
@@ -502,6 +621,14 @@ export function CardDetailDrawer({
           >
             <RefreshCw className={`h-3.5 w-3.5 ${syncing ? "animate-spin" : ""}`} />
             {syncing ? "Syncing..." : "Re-Sync Price"}
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowSellForm((prev) => !prev)}
+            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-emerald-500/40 bg-zinc-900 px-3 py-2 text-xs font-medium text-emerald-300 transition hover:border-emerald-400"
+          >
+            <DollarSign className="h-3.5 w-3.5" />
+            Log Sale
           </button>
           <button
             type="button"

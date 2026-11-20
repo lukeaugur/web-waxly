@@ -17,6 +17,7 @@ const sampleCards = [
     cardNumber: "232",
     year: 1993,
     condition: "MP" as const,
+    status: "vaulted" as const,
     quantity: 1,
     costBasisCents: 100000,
     marketValueCents: 150000,

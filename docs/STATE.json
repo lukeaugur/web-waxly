@@ -1,6 +1,6 @@
 {
   "project": "web-waxly",
-  "phase": "7-card-visuals-and-detail-drawer-complete",
+  "phase": "8-collection-power-tools-complete",
   "target_os": "macOS 27.2",
   "stack": {
     "framework": "Next.js 16 (App Router) + TypeScript 6",
@@ -21,6 +21,6 @@
     "ingestion": "Manual entry, Scryfall MTG lookup, TheCardAPI pricing lookup, CSV import/export, Hybrid Webcam Scanner, eBay Sold Comps"
   },
   "active_tasks": [
-    "Phase 8: Collection Power Tools & Collector Workflows"
+    "Phase 9: Set Completion, Pokémon Support & Deeper Analytics"
   ]
 }

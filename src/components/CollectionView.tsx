@@ -12,17 +12,21 @@ import {
   Trash2,
   Upload,
 } from "lucide-react";
-import type { CardRow, CollectionRow } from "@/db/schema";
+import type { CardRow, CollectionRow, SaleRow } from "@/db/schema";
 import { buildCardCompQuery, getEbaySoldUrl } from "@/lib/comps";
 import { cardsToCsv } from "@/lib/csv";
-import { formatCents } from "@/lib/portfolio";
+import { formatCents, type SalesSummary } from "@/lib/portfolio";
 import type { ScannedCardDraft } from "@/lib/scanner";
 import { getPriceSyncDisplay } from "@/lib/syncStatus";
 import {
+  CARD_STATUS_LABELS,
+  CARD_STATUSES,
   CATEGORIES,
   CONDITIONS,
   parseCardAttributes,
   type CardCategory,
+  type CardCondition,
+  type CardStatus,
 } from "@/lib/validation";
 import { AddEditCardModal } from "./AddEditCardModal";
 import { AppShell } from "./AppShell";
@@ -80,8 +84,21 @@ export function CollectionView({
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState(initialCategory);
   const [conditionFilter, setConditionFilter] = useState("all");
+  const [statusFilter, setStatusFilter] = useState("all");
   const [collectionFilter, setCollectionFilter] = useState(initialBinder);
   const [sortBy, setSortBy] = useState(initialSort);
+
+  const [viewMode, setViewMode] = useState<"inventory" | "sales">("inventory");
+  const [sales, setSales] = useState<SaleRow[]>([]);
+  const [salesSummary, setSalesSummary] = useState<SalesSummary | null>(null);
+  const [loadingSales, setLoadingSales] = useState(false);
+
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
+  const [bulkBinder, setBulkBinder] = useState("");
+  const [bulkCondition, setBulkCondition] = useState<CardCondition>("NM");
+  const [bulkStatus, setBulkStatus] = useState<CardStatus>("vaulted");
+  const [bulkBusy, setBulkBusy] = useState(false);
+  const [bulkMessage, setBulkMessage] = useState<string | null>(null);
 
   const [detailCard, setDetailCard] = useState<CardRow | null>(null);
   const [editingCard, setEditingCard] = useState<CardRow | null>(null);
@@ -101,6 +118,7 @@ export function CollectionView({
     const list = cards.filter((c) => {
       if (categoryFilter !== "all" && c.category !== categoryFilter) return false;
       if (conditionFilter !== "all" && c.condition !== conditionFilter) return false;
+      if (statusFilter !== "all" && c.status !== statusFilter) return false;
       if (collectionFilter === "unassigned" && c.collectionId !== null) return false;
       if (
         collectionFilter !== "all" &&
@@ -126,7 +144,84 @@ export function CollectionView({
       if (sortBy === "name") return a.name.localeCompare(b.name);
       return b.updatedAt - a.updatedAt;
     });
-  }, [cards, search, categoryFilter, conditionFilter, collectionFilter, sortBy]);
+  }, [cards, search, categoryFilter, conditionFilter, statusFilter, collectionFilter, sortBy]);
+
+  async function refreshSales() {
+    setLoadingSales(true);
+    try {
+      const res = await fetch("/api/sales");
+      if (res.ok) {
+        const data = (await res.json()) as { sales: SaleRow[]; summary: SalesSummary };
+        setSales(data.sales);
+        setSalesSummary(data.summary);
+      }
+    } finally {
+      setLoadingSales(false);
+    }
+  }
+
+  async function handleBulkAction(
+    action: "move" | "condition" | "status" | "sync" | "delete"
+  ) {
+    if (selectedIds.size === 0) return;
+    if (
+      action === "delete" &&
+      typeof window !== "undefined" &&
+      !window.confirm(`Delete ${selectedIds.size} selected card(s)?`)
+    ) {
+      return;
+    }
+
+    setBulkBusy(true);
+    setBulkMessage(null);
+    try {
+      const payload = {
+        cardIds: Array.from(selectedIds),
+        action,
+        ...(action === "move" ? { collectionId: bulkBinder || null } : {}),
+        ...(action === "condition" ? { condition: bulkCondition } : {}),
+        ...(action === "status" ? { status: bulkStatus } : {}),
+      };
+      const res = await fetch("/api/cards/bulk", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = (await res.json()) as {
+        affected?: number;
+        updated?: number;
+        noData?: number;
+        errors?: number;
+        error?: string;
+      };
+      if (!res.ok) {
+        throw new Error(data.error || "Bulk action failed");
+      }
+      if (action === "sync") {
+        setBulkMessage(
+          `Synced: ${data.updated ?? 0} updated, ${data.noData ?? 0} no data, ${data.errors ?? 0} errors.`
+        );
+      } else {
+        setBulkMessage(`Updated ${data.affected ?? selectedIds.size} card(s).`);
+      }
+      setSelectedIds(new Set());
+      await refreshCards();
+    } catch (err) {
+      setBulkMessage(err instanceof Error ? err.message : "Bulk action failed");
+    } finally {
+      setBulkBusy(false);
+    }
+  }
+
+  async function handleDeleteSale(saleId: string) {
+    const res = await fetch(`/api/sales/${encodeURIComponent(saleId)}`, {
+      method: "DELETE",
+    });
+    if (res.ok) {
+      await refreshSales();
+      router.refresh();
+    }
+  }
 
   async function refreshCards() {
     const res = await fetch("/api/cards");
@@ -272,6 +367,20 @@ export function CollectionView({
             </select>
 
             <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+              aria-label="Filter by status"
+              className="rounded-lg border border-zinc-700/80 bg-zinc-950 px-3 py-1.5 text-sm text-zinc-200 focus:border-amber-400/60 focus:outline-none"
+            >
+              <option value="all">All Statuses</option>
+              {CARD_STATUSES.map((st) => (
+                <option key={st} value={st}>
+                  {CARD_STATUS_LABELS[st]}
+                </option>
+              ))}
+            </select>
+
+            <select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value)}
               aria-label="Sort cards"
@@ -282,10 +391,246 @@ export function CollectionView({
               <option value="gain">Gain / Loss (High → Low)</option>
               <option value="name">Name (A → Z)</option>
             </select>
+
+            <div
+              role="group"
+              aria-label="Collection view mode"
+              className="inline-flex rounded-lg border border-zinc-800 bg-zinc-950 p-0.5"
+            >
+              <button
+                type="button"
+                onClick={() => setViewMode("inventory")}
+                aria-pressed={viewMode === "inventory"}
+                className={`rounded-md px-2.5 py-1 text-xs font-medium transition ${
+                  viewMode === "inventory"
+                    ? "bg-amber-400 text-zinc-950"
+                    : "text-zinc-400 hover:text-zinc-100"
+                }`}
+              >
+                Inventory
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setViewMode("sales");
+                  void refreshSales();
+                }}
+                aria-pressed={viewMode === "sales"}
+                className={`rounded-md px-2.5 py-1 text-xs font-medium transition ${
+                  viewMode === "sales"
+                    ? "bg-amber-400 text-zinc-950"
+                    : "text-zinc-400 hover:text-zinc-100"
+                }`}
+              >
+                Sales Ledger
+              </button>
+            </div>
           </div>
         </div>
 
-        {filteredCards.length === 0 ? (
+        {viewMode === "inventory" && selectedIds.size > 0 && (
+          <div className="flex flex-wrap items-center gap-2 border-b border-amber-400/20 bg-amber-400/5 px-5 py-3 text-xs">
+            <span className="font-semibold text-amber-300">{selectedIds.size} selected</span>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <select
+                value={bulkBinder}
+                onChange={(e) => setBulkBinder(e.target.value)}
+                aria-label="Bulk target binder"
+                className="rounded-lg border border-zinc-700 bg-zinc-950 px-2 py-1 text-xs text-zinc-200"
+              >
+                <option value="">Unassigned</option>
+                {collections.map((col) => (
+                  <option key={col.id} value={col.id}>
+                    {col.name}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                disabled={bulkBusy}
+                onClick={() => void handleBulkAction("move")}
+                className="rounded-lg border border-zinc-700 bg-zinc-900 px-2.5 py-1 font-medium text-zinc-200 hover:border-amber-400/50 disabled:opacity-50"
+              >
+                Move
+              </button>
+            </div>
+
+            <div className="flex items-center gap-1.5">
+              <select
+                value={bulkCondition}
+                onChange={(e) => setBulkCondition(e.target.value as CardCondition)}
+                aria-label="Bulk target condition"
+                className="rounded-lg border border-zinc-700 bg-zinc-950 px-2 py-1 text-xs text-zinc-200"
+              >
+                {CONDITIONS.map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                disabled={bulkBusy}
+                onClick={() => void handleBulkAction("condition")}
+                className="rounded-lg border border-zinc-700 bg-zinc-900 px-2.5 py-1 font-medium text-zinc-200 hover:border-amber-400/50 disabled:opacity-50"
+              >
+                Set Cond.
+              </button>
+            </div>
+
+            <div className="flex items-center gap-1.5">
+              <select
+                value={bulkStatus}
+                onChange={(e) => setBulkStatus(e.target.value as CardStatus)}
+                aria-label="Bulk target status"
+                className="rounded-lg border border-zinc-700 bg-zinc-950 px-2 py-1 text-xs text-zinc-200"
+              >
+                {CARD_STATUSES.map((st) => (
+                  <option key={st} value={st}>
+                    {CARD_STATUS_LABELS[st]}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                disabled={bulkBusy}
+                onClick={() => void handleBulkAction("status")}
+                className="rounded-lg border border-zinc-700 bg-zinc-900 px-2.5 py-1 font-medium text-zinc-200 hover:border-amber-400/50 disabled:opacity-50"
+              >
+                Set Status
+              </button>
+            </div>
+
+            <button
+              type="button"
+              disabled={bulkBusy}
+              onClick={() => void handleBulkAction("sync")}
+              className="rounded-lg border border-amber-400/40 bg-zinc-900 px-2.5 py-1 font-medium text-amber-300 hover:border-amber-400 disabled:opacity-50"
+            >
+              Sync Prices
+            </button>
+
+            <button
+              type="button"
+              disabled={bulkBusy}
+              onClick={() => void handleBulkAction("delete")}
+              className="rounded-lg border border-rose-500/40 bg-rose-500/10 px-2.5 py-1 font-medium text-rose-300 hover:bg-rose-500/20 disabled:opacity-50"
+            >
+              Delete
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setSelectedIds(new Set())}
+              className="ml-auto text-zinc-400 hover:text-zinc-200"
+            >
+              Clear
+            </button>
+          </div>
+        )}
+
+        {bulkMessage && (
+          <div className="border-b border-zinc-800/80 bg-zinc-950/60 px-5 py-2 text-xs text-amber-200">
+            {bulkMessage}
+          </div>
+        )}
+
+        {viewMode === "sales" ? (
+          <div className="p-5">
+            {salesSummary && (
+              <div className="mb-4 grid gap-3 sm:grid-cols-3">
+                <div className="rounded-xl border border-zinc-800 bg-zinc-950/60 p-3.5">
+                  <p className="text-xs text-zinc-400">Total Proceeds ({salesSummary.totalQuantitySold} sold)</p>
+                  <p className="mt-1 text-lg font-bold tabular-nums text-white">
+                    {formatCents(salesSummary.totalProceedsCents)}
+                  </p>
+                </div>
+                <div className="rounded-xl border border-zinc-800 bg-zinc-950/60 p-3.5">
+                  <p className="text-xs text-zinc-400">Sold Cost Basis</p>
+                  <p className="mt-1 text-lg font-bold tabular-nums text-zinc-200">
+                    {formatCents(salesSummary.totalCostBasisCents)}
+                  </p>
+                </div>
+                <div className="rounded-xl border border-zinc-800 bg-zinc-950/60 p-3.5">
+                  <p className="text-xs text-zinc-400">Realized Gain / Loss</p>
+                  <p
+                    className={`mt-1 text-lg font-bold tabular-nums ${
+                      salesSummary.realizedGainLossCents >= 0 ? "text-emerald-400" : "text-rose-400"
+                    }`}
+                  >
+                    {salesSummary.realizedGainLossCents >= 0 ? "+" : ""}
+                    {formatCents(salesSummary.realizedGainLossCents)}
+                  </p>
+                </div>
+              </div>
+            )}
+
+            {loadingSales ? (
+              <p className="py-10 text-center text-sm text-zinc-500">Loading sales ledger...</p>
+            ) : sales.length === 0 ? (
+              <p className="py-10 text-center text-sm text-zinc-500">
+                No sales logged yet. Open any card and click <strong>Log Sale</strong> to record a sale.
+              </p>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-sm">
+                  <thead className="border-b border-zinc-800/80 text-xs uppercase tracking-wider text-zinc-500">
+                    <tr>
+                      <th className="px-4 py-3">Card</th>
+                      <th className="px-4 py-3">Platform</th>
+                      <th className="px-4 py-3 text-right">Qty</th>
+                      <th className="px-4 py-3 text-right">Proceeds</th>
+                      <th className="px-4 py-3 text-right">Realized P&amp;L</th>
+                      <th className="px-4 py-3 text-right">Date</th>
+                      <th className="px-4 py-3 text-right">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-zinc-800/60">
+                    {sales.map((s) => {
+                      const proceeds = s.salePriceCents * s.quantity;
+                      const cost = s.costBasisCents * s.quantity;
+                      const pnl = proceeds - cost;
+                      return (
+                        <tr key={s.id} className="hover:bg-zinc-800/30">
+                          <td className="px-4 py-3">
+                            <p className="font-medium text-white">{s.cardName}</p>
+                            {s.setName && <p className="text-xs text-zinc-500">{s.setName}</p>}
+                          </td>
+                          <td className="px-4 py-3 text-zinc-300">{s.platform || "—"}</td>
+                          <td className="px-4 py-3 text-right tabular-nums text-zinc-300">{s.quantity}</td>
+                          <td className="px-4 py-3 text-right font-medium tabular-nums text-white">
+                            {formatCents(proceeds)}
+                          </td>
+                          <td
+                            className={`px-4 py-3 text-right font-medium tabular-nums ${
+                              pnl >= 0 ? "text-emerald-400" : "text-rose-400"
+                            }`}
+                          >
+                            {pnl >= 0 ? "+" : ""}
+                            {formatCents(pnl)}
+                          </td>
+                          <td className="px-4 py-3 text-right text-xs text-zinc-400">
+                            {new Date(s.soldAt).toLocaleDateString()}
+                          </td>
+                          <td className="px-4 py-3 text-right">
+                            <button
+                              type="button"
+                              onClick={() => void handleDeleteSale(s.id)}
+                              aria-label={`Delete sale for ${s.cardName}`}
+                              className="rounded-lg p-1.5 text-zinc-400 hover:bg-rose-500/10 hover:text-rose-400"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        ) : filteredCards.length === 0 ? (
           <div className="px-6 py-14 text-center text-sm text-zinc-400">
             No matching cards found. Click <strong className="text-zinc-200">Add Card</strong> or{" "}
             <strong className="text-zinc-200">Scan Card</strong> to add one.
@@ -295,6 +640,24 @@ export function CollectionView({
             <table className="w-full text-left text-sm">
               <thead className="border-b border-zinc-800/80 text-xs uppercase tracking-wider text-zinc-500">
                 <tr>
+                  <th className="w-10 px-4 py-3.5">
+                    <input
+                      type="checkbox"
+                      aria-label="Select all visible cards"
+                      checked={
+                        filteredCards.length > 0 &&
+                        filteredCards.every((c) => selectedIds.has(c.id))
+                      }
+                      onChange={(e) => {
+                        if (e.target.checked) {
+                          setSelectedIds(new Set(filteredCards.map((c) => c.id)));
+                        } else {
+                          setSelectedIds(new Set());
+                        }
+                      }}
+                      className="h-4 w-4 rounded border-zinc-700 bg-zinc-950 accent-amber-400"
+                    />
+                  </th>
                   <th className="px-5 py-3.5">Card</th>
                   <th className="px-5 py-3.5">Category</th>
                   <th className="px-5 py-3.5">Set</th>
@@ -328,14 +691,37 @@ export function CollectionView({
 
                   return (
                     <tr key={card.id} className="transition hover:bg-zinc-800/35">
+                      <td className="px-4 py-3.5">
+                        <input
+                          type="checkbox"
+                          aria-label={`Select ${card.name}`}
+                          checked={selectedIds.has(card.id)}
+                          onChange={(e) => {
+                            setSelectedIds((prev) => {
+                              const next = new Set(prev);
+                              if (e.target.checked) next.add(card.id);
+                              else next.delete(card.id);
+                              return next;
+                            });
+                          }}
+                          className="h-4 w-4 rounded border-zinc-700 bg-zinc-950 accent-amber-400"
+                        />
+                      </td>
                       <td className="px-5 py-3.5">
-                        <button
-                          type="button"
-                          onClick={() => setDetailCard(card)}
-                          className="text-left font-medium text-white transition hover:text-amber-300 hover:underline"
-                        >
-                          {card.name}
-                        </button>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setDetailCard(card)}
+                            className="text-left font-medium text-white transition hover:text-amber-300 hover:underline"
+                          >
+                            {card.name}
+                          </button>
+                          {card.status && card.status !== "vaulted" && (
+                            <span className="rounded-md border border-amber-400/25 bg-amber-400/10 px-1.5 py-0.5 text-[10px] font-medium text-amber-300">
+                              {CARD_STATUS_LABELS[card.status]}
+                            </span>
+                          )}
+                        </div>
                         {(subtitle || colName) && (
                           <div className="mt-0.5 text-xs text-zinc-400">
                             {[subtitle, colName].filter(Boolean).join(" • ")}
@@ -433,6 +819,12 @@ export function CollectionView({
           onCardUpdated={async (updated) => {
             setDetailCard(updated);
             await refreshCards();
+          }}
+          onCardSold={async () => {
+            await refreshCards();
+            if (viewMode === "sales") {
+              await refreshSales();
+            }
           }}
         />
       )}

@@ -14,7 +14,7 @@ import {
   Upload,
 } from "lucide-react";
 import type { CardRow, CollectionRow } from "@/db/schema";
-import { calculatePortfolioSummary, formatCents } from "@/lib/portfolio";
+import { calculatePortfolioSummary, formatCents, type SalesSummary } from "@/lib/portfolio";
 import type { PortfolioHistoryPoint } from "@/lib/portfolioHistory";
 import type { ScannedCardDraft } from "@/lib/scanner";
 import { CATEGORIES, type CardCategory } from "@/lib/validation";
@@ -29,6 +29,7 @@ interface OverviewViewProps {
   initialCards: CardRow[];
   collections: CollectionRow[];
   initialHistory?: PortfolioHistoryPoint[];
+  initialSalesSummary?: SalesSummary | null;
 }
 
 const CATEGORY_LABELS: Record<CardCategory, string> = {
@@ -42,10 +43,12 @@ export function OverviewView({
   initialCards,
   collections,
   initialHistory = [],
+  initialSalesSummary = null,
 }: OverviewViewProps) {
   const router = useRouter();
   const [cards, setCards] = useState<CardRow[]>(initialCards);
   const [history, setHistory] = useState<PortfolioHistoryPoint[]>(initialHistory);
+  const [salesSummary, setSalesSummary] = useState<SalesSummary | null>(initialSalesSummary);
   const [detailCard, setDetailCard] = useState<CardRow | null>(null);
   const [editingCard, setEditingCard] = useState<CardRow | null>(null);
   const [scannedDraft, setScannedDraft] = useState<ScannedCardDraft | null>(null);
@@ -77,9 +80,10 @@ export function OverviewView({
   );
 
   async function refreshCards() {
-    const [cardsRes, historyRes] = await Promise.all([
+    const [cardsRes, historyRes, salesRes] = await Promise.all([
       fetch("/api/cards"),
       fetch("/api/portfolio/history"),
+      fetch("/api/sales"),
     ]);
     if (cardsRes.ok) {
       const data = (await cardsRes.json()) as { cards: CardRow[] };
@@ -90,6 +94,10 @@ export function OverviewView({
         history: PortfolioHistoryPoint[];
       };
       setHistory(historyData.history);
+    }
+    if (salesRes.ok) {
+      const salesData = (await salesRes.json()) as { summary?: SalesSummary };
+      if (salesData.summary) setSalesSummary(salesData.summary);
     }
     router.refresh();
   }
@@ -173,6 +181,22 @@ export function OverviewView({
               ""
             )}
           </p>
+          {salesSummary && salesSummary.totalSalesCount > 0 && (
+            <p className="mt-1 text-xs tabular-nums text-zinc-400">
+              Realized:{" "}
+              <span
+                className={
+                  salesSummary.realizedGainLossCents >= 0
+                    ? "font-medium text-emerald-400"
+                    : "font-medium text-rose-400"
+                }
+              >
+                {salesSummary.realizedGainLossCents >= 0 ? "+" : ""}
+                {formatCents(salesSummary.realizedGainLossCents)}
+              </span>{" "}
+              ({salesSummary.totalQuantitySold} sold)
+            </p>
+          )}
         </div>
 
         <div className="rounded-2xl border border-zinc-800/90 bg-zinc-900/60 p-5 backdrop-blur">
@@ -333,6 +357,9 @@ export function OverviewView({
           }}
           onCardUpdated={async (updated) => {
             setDetailCard(updated);
+            await refreshCards();
+          }}
+          onCardSold={async () => {
             await refreshCards();
           }}
         />

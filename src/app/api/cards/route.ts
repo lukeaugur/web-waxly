@@ -5,11 +5,13 @@ import { z } from "zod";
 import { getDb } from "@/db";
 import { cards, priceSnapshots } from "@/db/schema";
 import {
+  CARD_STATUSES,
   CATEGORIES,
   CONDITIONS,
   createCardSchema,
   type CardCategory,
   type CardCondition,
+  type CardStatus,
 } from "@/lib/validation";
 
 export const dynamic = "force-dynamic";
@@ -19,6 +21,7 @@ export async function GET(request: Request) {
   const q = searchParams.get("q")?.trim() || "";
   const category = searchParams.get("category")?.trim() || "";
   const condition = searchParams.get("condition")?.trim() || "";
+  const status = searchParams.get("status")?.trim() || "";
   const collectionId = searchParams.get("collectionId")?.trim() || "";
 
   const filters: SQL[] = [];
@@ -28,6 +31,9 @@ export async function GET(request: Request) {
   }
   if (condition && condition !== "all" && (CONDITIONS as readonly string[]).includes(condition)) {
     filters.push(eq(cards.condition, condition as CardCondition));
+  }
+  if (status && status !== "all" && (CARD_STATUSES as readonly string[]).includes(status)) {
+    filters.push(eq(cards.status, status as CardStatus));
   }
   if (collectionId === "unassigned") {
     filters.push(isNull(cards.collectionId));
@@ -81,6 +87,7 @@ export async function POST(request: Request) {
       cardNumber: data.cardNumber,
       year: data.year ?? null,
       condition: data.condition,
+      status: data.status,
       quantity: data.quantity,
       costBasisCents: data.costBasisCents,
       marketValueCents: data.marketValueCents,
