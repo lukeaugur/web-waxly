@@ -96,6 +96,69 @@ describe("runDailyPriceSync", () => {
       const secondRun = await runDailyPriceSync(db, { force: false, fetchFn: mockFetch });
       expect(secondRun.updated).toBe(0);
       expect(secondRun.skipped).toBe(2);
+      expect(secondRun.remainingStale).toBe(0);
+    } finally {
+      sqlite.close();
+    }
+  });
+
+  it("syncs stalest cards first up to batchSize and reports remainingStale", async () => {
+    const { db, sqlite } = createDb(":memory:");
+    try {
+      const now = Date.now();
+      const day = 86_400_000;
+      db.insert(cards)
+        .values([
+          {
+            id: "old-card",
+            category: "mtg",
+            name: "Sol Ring",
+            setName: "C21",
+            cardNumber: "1",
+            condition: "NM",
+            quantity: 1,
+            costBasisCents: 100,
+            marketValueCents: 200,
+            lastPriceSyncAt: now - 10 * day,
+            attributes: "{}",
+            notes: "",
+            createdAt: now - 20 * day,
+            updatedAt: now - 10 * day,
+          },
+          {
+            id: "never-synced",
+            category: "mtg",
+            name: "Rhystic Study",
+            setName: "PCY",
+            cardNumber: "45",
+            condition: "NM",
+            quantity: 1,
+            costBasisCents: 1000,
+            marketValueCents: 4000,
+            lastPriceSyncAt: null,
+            attributes: "{}",
+            notes: "",
+            createdAt: now - 20 * day,
+            updatedAt: now - 20 * day,
+          },
+        ])
+        .run();
+
+      const syncedUrls: string[] = [];
+      const mockFetch = vi.fn(async (input: RequestInfo | URL) => {
+        syncedUrls.push(String(input));
+        return new Response(
+          JSON.stringify({ prices: { usd: "45.00" } }),
+          { status: 200 }
+        );
+      }) as unknown as typeof fetch;
+
+      const summary = await runDailyPriceSync(db, { batchSize: 1, fetchFn: mockFetch });
+      expect(summary.checked).toBe(1);
+      expect(summary.updated).toBe(1);
+      expect(summary.remainingStale).toBe(1);
+      // Never-synced card should be prioritized before the 10-day-old card
+      expect(syncedUrls[0]).toContain("Rhystic");
     } finally {
       sqlite.close();
     }

@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { desc, eq } from "drizzle-orm";
+import { eq, max } from "drizzle-orm";
 import type { WaxlyDb } from "@/db";
 import { cards, priceSnapshots } from "@/db/schema";
 import { lookupJustTcgPrice } from "./justtcg";
@@ -16,6 +16,7 @@ export interface DailySyncSummary {
   updated: number;
   skipped: number;
   failed: number;
+  remainingStale: number;
   errors: string[];
   ranAt: number;
 }
@@ -194,12 +195,14 @@ export async function runDailyPriceSync(
   options?: {
     force?: boolean;
     staleAfterMs?: number;
+    batchSize?: number;
     fetchFn?: typeof fetch;
   }
 ): Promise<DailySyncSummary> {
   const now = Date.now();
   const staleAfterMs = options?.staleAfterMs ?? ONE_DAY_MS;
   const force = options?.force ?? false;
+  const batchSize = options?.batchSize ?? 50;
   const fetchFn = options?.fetchFn ?? fetch;
 
   const theCardApiKey = getEffectiveSetting(db, "thecardapi_api_key").value;
@@ -209,17 +212,20 @@ export async function runDailyPriceSync(
     platformSetting === "ebay" || platformSetting === "tcgplayer" ? platformSetting : "all";
 
   const allCards = db.select().from(cards).all();
-  const latestApiSnapshots = db
-    .select()
+  const latestApiRows = db
+    .select({
+      cardId: priceSnapshots.cardId,
+      lastRecordedAt: max(priceSnapshots.recordedAt),
+    })
     .from(priceSnapshots)
     .where(eq(priceSnapshots.source, "api"))
-    .orderBy(desc(priceSnapshots.recordedAt))
+    .groupBy(priceSnapshots.cardId)
     .all();
 
   const lastPricedByCardId = new Map<string, number>();
-  for (const snap of latestApiSnapshots) {
-    if (!lastPricedByCardId.has(snap.cardId)) {
-      lastPricedByCardId.set(snap.cardId, snap.recordedAt);
+  for (const row of latestApiRows) {
+    if (typeof row.lastRecordedAt === "number") {
+      lastPricedByCardId.set(row.cardId, row.lastRecordedAt);
     }
   }
 
@@ -229,15 +235,31 @@ export async function runDailyPriceSync(
   let failed = 0;
   const errors: string[] = [];
 
-  // Cache identical card queries within one sync run to save API quota
-  const priceCache = new Map<string, number | null>();
-
+  // Partition fresh vs stale, then sort stale cards stalest-first (never-synced first, then highest value)
+  const staleQueue: typeof allCards = [];
   for (const card of allCards) {
     const lastPriced = card.lastPriceSyncAt ?? lastPricedByCardId.get(card.id);
     if (!force && lastPriced && now - lastPriced < staleAfterMs) {
       skipped++;
-      continue;
+    } else {
+      staleQueue.push(card);
     }
+  }
+
+  staleQueue.sort((a, b) => {
+    const aTs = a.lastPriceSyncAt ?? lastPricedByCardId.get(a.id) ?? 0;
+    const bTs = b.lastPriceSyncAt ?? lastPricedByCardId.get(b.id) ?? 0;
+    if (aTs !== bTs) return aTs - bTs;
+    return b.marketValueCents - a.marketValueCents;
+  });
+
+  const targetCards = batchSize > 0 ? staleQueue.slice(0, batchSize) : staleQueue;
+  const remainingStale = Math.max(0, staleQueue.length - targetCards.length);
+
+  // Cache identical card queries within one sync run to save API quota
+  const priceCache = new Map<string, number | null>();
+
+  for (const card of targetCards) {
 
     const attrs = parseCardAttributes(card.attributes);
     const finish = typeof attrs.finish === "string" ? attrs.finish : "nonfoil";
@@ -316,7 +338,7 @@ export async function runDailyPriceSync(
     }
   }
 
-  const summaryText = `${updated} updated, ${skipped} skipped${failed > 0 ? `, ${failed} failed` : ""}`;
+  const summaryText = `${updated} updated, ${skipped} skipped${failed > 0 ? `, ${failed} failed` : ""}${remainingStale > 0 ? ` (${remainingStale} queued)` : ""}`;
   upsertSettings(db, {
     last_price_sync_at: new Date(now).toISOString(),
     last_price_sync_summary: summaryText,
@@ -328,6 +350,7 @@ export async function runDailyPriceSync(
     updated,
     skipped,
     failed,
+    remainingStale,
     errors: errors.slice(0, 10),
     ranAt: now,
   };

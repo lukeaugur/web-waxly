@@ -8,15 +8,19 @@ import { compactOldPriceSnapshots } from "@/lib/snapshots";
 export async function POST(request: Request) {
   try {
     let force = false;
+    let batchSize: number | undefined;
     try {
-      const body = (await request.json()) as { force?: boolean };
+      const body = (await request.json()) as { force?: boolean; batchSize?: number };
       force = Boolean(body?.force);
+      if (typeof body?.batchSize === "number" && Number.isFinite(body.batchSize)) {
+        batchSize = Math.max(1, Math.min(200, Math.floor(body.batchSize)));
+      }
     } catch {
       // Empty body is fine
     }
 
     const db = getDb();
-    const summary = await runDailyPriceSync(db, { force });
+    const summary = await runDailyPriceSync(db, { force, batchSize });
     if (!summary.skipped) {
       compactOldPriceSnapshots(db);
     }
