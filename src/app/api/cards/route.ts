@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { and, desc, eq, isNull, like, or, type SQL } from "drizzle-orm";
+import { z } from "zod";
 import { getDb } from "@/db";
 import { cards, priceSnapshots } from "@/db/schema";
 import {
@@ -61,7 +62,7 @@ export async function POST(request: Request) {
     const parsed = createCardSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
-        { error: "Validation failed", issues: parsed.error.flatten() },
+        { error: "Validation failed", issues: z.flattenError(parsed.error) },
         { status: 400 }
       );
     }

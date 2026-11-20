@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { asc } from "drizzle-orm";
+import { z } from "zod";
 import { getDb } from "@/db";
 import { collections } from "@/db/schema";
 import { createCollectionSchema } from "@/lib/validation";
@@ -19,7 +20,7 @@ export async function POST(request: Request) {
     const parsed = createCollectionSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
-        { error: "Validation failed", issues: parsed.error.flatten() },
+        { error: "Validation failed", issues: z.flattenError(parsed.error) },
         { status: 400 }
       );
     }

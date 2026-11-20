@@ -86,14 +86,26 @@ describe("CollectionView", () => {
     expect(screen.queryByText("Shohei Ohtani")).not.toBeInTheDocument();
   });
 
-  it("shows market value sync status and opens card details when clicking card name", () => {
+  it("shows market value sync status and opens card details when clicking card name", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(JSON.stringify({ card: sampleCards[0], snapshots: [] }), { status: 200 }))
+    );
+
     render(<CollectionView initialCards={sampleCards} collections={sampleCollections} />);
 
     expect(screen.getByText(/Synced • 1h ago/)).toBeInTheDocument();
     expect(screen.getByText(/No new sales • 2m ago/)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Black Lotus" }));
+    expect(
+      await screen.findByRole("dialog", { name: "Card details for Black Lotus" })
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /Edit Card/i }));
     expect(screen.getByRole("dialog", { name: "Edit Card" })).toBeInTheDocument();
     expect(screen.getByText(/Market value last synced on/i)).toBeInTheDocument();
+
+    vi.unstubAllGlobals();
   });
 });

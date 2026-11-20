@@ -26,6 +26,7 @@ import {
 } from "@/lib/validation";
 import { AddEditCardModal } from "./AddEditCardModal";
 import { AppShell } from "./AppShell";
+import { CardDetailDrawer } from "./CardDetailDrawer";
 import { CsvImportModal } from "./CsvImportModal";
 import { WebcamScannerModal } from "./WebcamScannerModal";
 
@@ -82,6 +83,7 @@ export function CollectionView({
   const [collectionFilter, setCollectionFilter] = useState(initialBinder);
   const [sortBy, setSortBy] = useState(initialSort);
 
+  const [detailCard, setDetailCard] = useState<CardRow | null>(null);
   const [editingCard, setEditingCard] = useState<CardRow | null>(null);
   const [scannedDraft, setScannedDraft] = useState<ScannedCardDraft | null>(null);
   const [showAddModal, setShowAddModal] = useState(false);
@@ -329,11 +331,7 @@ export function CollectionView({
                       <td className="px-5 py-3.5">
                         <button
                           type="button"
-                          onClick={() => {
-                            setEditingCard(card);
-                            setScannedDraft(null);
-                            setShowAddModal(true);
-                          }}
+                          onClick={() => setDetailCard(card)}
                           className="text-left font-medium text-white transition hover:text-amber-300 hover:underline"
                         >
                           {card.name}
@@ -418,6 +416,26 @@ export function CollectionView({
           </div>
         )}
       </section>
+
+      {detailCard && (
+        <CardDetailDrawer
+          card={detailCard}
+          collectionName={
+            detailCard.collectionId ? collectionNamesById[detailCard.collectionId] ?? null : null
+          }
+          onClose={() => setDetailCard(null)}
+          onEdit={(card) => {
+            setDetailCard(null);
+            setEditingCard(card);
+            setScannedDraft(null);
+            setShowAddModal(true);
+          }}
+          onCardUpdated={async (updated) => {
+            setDetailCard(updated);
+            await refreshCards();
+          }}
+        />
+      )}
 
       {showAddModal && (
         <AddEditCardModal

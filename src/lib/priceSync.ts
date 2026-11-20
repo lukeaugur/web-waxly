@@ -6,7 +6,7 @@ import { lookupJustTcgPrice } from "./justtcg";
 import { logger } from "./logger";
 import { getEffectiveSetting, upsertSettings } from "./settings";
 import { buildTheCardApiQuery, lookupTheCardApiPricing } from "./thecardapi";
-import { parseCardAttributes } from "./validation";
+import { parseCardAttributes, type CardCondition } from "./validation";
 
 const ONE_DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -42,6 +42,137 @@ async function lookupScryfallNamedPriceCents(
   if (!raw) return null;
   const num = Number(raw);
   return Number.isFinite(num) && num > 0 ? Math.round(num * 100) : null;
+}
+
+async function fetchCardMarketPriceCents(params: {
+  card: {
+    category: string;
+    name: string;
+    setName: string;
+    cardNumber: string;
+    year: number | null;
+    condition: CardCondition;
+    attributes: string;
+  };
+  justTcgApiKey: string;
+  theCardApiKey: string;
+  platform: "all" | "ebay" | "tcgplayer";
+  fetchFn?: typeof fetch;
+}): Promise<{ priceCents: number | null; missingKey?: boolean }> {
+  const { card, justTcgApiKey, theCardApiKey, platform, fetchFn = fetch } = params;
+  const attrs = parseCardAttributes(card.attributes);
+  const finish = typeof attrs.finish === "string" ? attrs.finish : "nonfoil";
+
+  if (card.category === "mtg") {
+    let priceCents: number | null = null;
+    if (justTcgApiKey) {
+      const justResult = await lookupJustTcgPrice({
+        apiKey: justTcgApiKey,
+        name: card.name,
+        setName: card.setName,
+        cardNumber: card.cardNumber,
+        condition: card.condition,
+        finish,
+        fetchFn,
+      });
+      if (justResult) {
+        priceCents = justResult.priceCents;
+      }
+    }
+    if (priceCents === null) {
+      priceCents = await lookupScryfallNamedPriceCents(card.name, finish, fetchFn);
+    }
+    return { priceCents };
+  }
+
+  if (!theCardApiKey) {
+    return { priceCents: null, missingKey: true };
+  }
+
+  const query = buildTheCardApiQuery({
+    name: card.name,
+    year: card.year,
+    setName: card.setName,
+    cardNumber: card.cardNumber,
+  });
+  const res = await lookupTheCardApiPricing({
+    apiKey: theCardApiKey,
+    query,
+    platform,
+    limit: 10,
+    fetchFn,
+  });
+  return { priceCents: res.summary.medianCents > 0 ? res.summary.medianCents : null };
+}
+
+export async function syncSingleCardPrice(
+  db: WaxlyDb,
+  cardId: string,
+  options: { fetchFn?: typeof fetch; nowMs?: number } = {}
+): Promise<{ status: "updated" | "no_data" | "error"; marketValueCents: number | null }> {
+  const card = db.select().from(cards).where(eq(cards.id, cardId)).get();
+  if (!card) {
+    throw new Error("Card not found");
+  }
+
+  const now = options.nowMs ?? Date.now();
+  const justTcgApiKey = getEffectiveSetting(db, "justtcg_api_key").value;
+  const theCardApiKey = getEffectiveSetting(db, "thecardapi_api_key").value;
+  const platformRaw = getEffectiveSetting(db, "thecardapi_platform").value;
+  const platform =
+    platformRaw === "ebay" || platformRaw === "tcgplayer" ? platformRaw : "all";
+
+  try {
+    const { priceCents, missingKey } = await fetchCardMarketPriceCents({
+      card,
+      justTcgApiKey,
+      theCardApiKey,
+      platform,
+      fetchFn: options.fetchFn,
+    });
+
+    if (missingKey) {
+      return { status: "no_data", marketValueCents: null };
+    }
+
+    if (priceCents !== null && priceCents > 0) {
+      db.transaction((tx) => {
+        tx.update(cards)
+          .set({
+            marketValueCents: priceCents,
+            lastPriceSyncAt: now,
+            lastPriceSyncStatus: "updated",
+            updatedAt: now,
+          })
+          .where(eq(cards.id, card.id))
+          .run();
+
+        tx.insert(priceSnapshots)
+          .values({
+            id: crypto.randomUUID(),
+            cardId: card.id,
+            marketValueCents: priceCents,
+            source: "api",
+            recordedAt: now,
+          })
+          .run();
+      });
+      return { status: "updated", marketValueCents: priceCents };
+    }
+
+    db.update(cards)
+      .set({ lastPriceSyncAt: now, lastPriceSyncStatus: "no_data" })
+      .where(eq(cards.id, card.id))
+      .run();
+    return { status: "no_data", marketValueCents: null };
+  } catch (error) {
+    logger.error("priceSync", `Single card sync failed for "${card.name}"`, error);
+    db.update(cards)
+      .set({ lastPriceSyncAt: now, lastPriceSyncStatus: "error" })
+      .where(eq(cards.id, card.id))
+      .run();
+    return { status: "error", marketValueCents: null };
+  }
 }
 
 export async function runDailyPriceSync(
@@ -105,46 +236,20 @@ export async function runDailyPriceSync(
       if (priceCache.has(cacheKey)) {
         newPriceCents = priceCache.get(cacheKey) ?? null;
       } else {
-        if (card.category === "mtg") {
-          if (justTcgApiKey) {
-            const justResult = await lookupJustTcgPrice({
-              apiKey: justTcgApiKey,
-              name: card.name,
-              setName: card.setName,
-              cardNumber: card.cardNumber,
-              condition: card.condition,
-              finish,
-              fetchFn,
-            });
-            if (justResult) {
-              newPriceCents = justResult.priceCents;
-            }
-          }
-          if (newPriceCents === null) {
-            newPriceCents = await lookupScryfallNamedPriceCents(card.name, finish, fetchFn);
-          }
-        } else {
-          if (!theCardApiKey) {
-            priceCache.set(cacheKey, null);
-            skipped++;
-            checked--;
-            continue;
-          }
-          const query = buildTheCardApiQuery({
-            name: card.name,
-            year: card.year,
-            setName: card.setName,
-            cardNumber: card.cardNumber,
-          });
-          const res = await lookupTheCardApiPricing({
-            apiKey: theCardApiKey,
-            query,
-            platform,
-            limit: 10,
-            fetchFn,
-          });
-          newPriceCents = res.summary.medianCents > 0 ? res.summary.medianCents : null;
+        const fetched = await fetchCardMarketPriceCents({
+          card,
+          justTcgApiKey,
+          theCardApiKey,
+          platform,
+          fetchFn,
+        });
+        if (fetched.missingKey) {
+          priceCache.set(cacheKey, null);
+          skipped++;
+          checked--;
+          continue;
         }
+        newPriceCents = fetched.priceCents;
         priceCache.set(cacheKey, newPriceCents);
       }
 

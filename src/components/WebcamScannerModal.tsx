@@ -93,7 +93,9 @@ export function WebcamScannerModal({ onClose, onScanned }: WebcamScannerModalPro
     return canvas.toDataURL("image/jpeg", 0.9);
   }
 
-  async function trySlabBarcode(dataUrl: string): Promise<string | null> {
+  async function trySlabBarcode(
+    dataUrl: string
+  ): Promise<{ certNumber: string; company?: "PSA" | "BGS" | "CGC" } | null> {
     const origWarn = console.warn;
     const origError = console.error;
     const origDebug = console.debug;
@@ -114,8 +116,7 @@ export function WebcamScannerModal({ onClose, onScanned }: WebcamScannerModalPro
       const { BrowserMultiFormatReader } = await import("@zxing/browser");
       const reader = new BrowserMultiFormatReader();
       const result = await reader.decodeFromImageUrl(dataUrl);
-      const parsed = parseSlabBarcode(result.getText());
-      return parsed?.certNumber ?? null;
+      return parseSlabBarcode(result.getText());
     } catch {
       return null;
     } finally {
@@ -132,7 +133,7 @@ export function WebcamScannerModal({ onClose, onScanned }: WebcamScannerModalPro
 
     try {
       const dataUrl = captureFrameDataUrl();
-      const certNumber = await trySlabBarcode(dataUrl);
+      const certInfo = await trySlabBarcode(dataUrl);
 
       const { createWorker } = await import("tesseract.js");
       const worker = await createWorker("eng");
@@ -142,8 +143,40 @@ export function WebcamScannerModal({ onClose, onScanned }: WebcamScannerModalPro
       await worker.terminate();
 
       const draft = parseOcrTextToCardDraft(text, categoryHint);
-      if (certNumber) {
-        draft.notes = `Cert #${certNumber}`;
+      if (certInfo) {
+        draft.certNumber = certInfo.certNumber;
+        draft.condition = "GRADED";
+        if (certInfo.company) {
+          draft.gradeCompany = certInfo.company;
+        }
+        draft.notes = `Cert #${certInfo.certNumber}`;
+
+        setStatus(`Looking up slab cert #${certInfo.certNumber}...`);
+        const certRes = await fetch(
+          `/api/catalog/cert?cert=${encodeURIComponent(certInfo.certNumber)}&company=${encodeURIComponent(
+            certInfo.company ?? draft.gradeCompany ?? ""
+          )}`
+        ).catch(() => null);
+
+        if (certRes?.ok) {
+          const certData = (await certRes.json()) as {
+            matched?: boolean;
+            company?: string;
+            name?: string;
+            setName?: string;
+            cardNumber?: string;
+            year?: number | null;
+            gradeValue?: string;
+          };
+          if (certData.matched) {
+            if (certData.name) draft.name = certData.name;
+            if (certData.setName) draft.setName = certData.setName;
+            if (certData.cardNumber) draft.cardNumber = certData.cardNumber;
+            if (certData.year) draft.year = certData.year;
+            if (certData.company) draft.gradeCompany = certData.company;
+            if (certData.gradeValue) draft.gradeValue = certData.gradeValue;
+          }
+        }
       }
 
       if (categoryHint === "mtg" && draft.name.length >= 2) {

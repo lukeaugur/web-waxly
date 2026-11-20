@@ -1,0 +1,146 @@
+export interface SnapshotInput {
+  cardId: string;
+  marketValueCents: number;
+  recordedAt: number;
+}
+
+export interface CardHistoryInput {
+  id: string;
+  quantity: number;
+  costBasisCents: number;
+  marketValueCents: number;
+}
+
+export interface PortfolioHistoryPoint {
+  date: string; // YYYY-MM-DD (UTC)
+  timestamp: number; // UTC midnight ms for the date
+  marketValueCents: number;
+  costBasisCents: number;
+  cardCount: number;
+}
+
+export type HistoryRange = "7d" | "30d" | "90d" | "all";
+
+const DAY_MS = 86_400_000;
+
+export function toUtcDateKey(timestampMs: number): string {
+  return new Date(timestampMs).toISOString().slice(0, 10);
+}
+
+function utcDateKeyToMs(dateKey: string): number {
+  return Date.parse(`${dateKey}T00:00:00.000Z`);
+}
+
+/**
+ * Aggregates per-card price_snapshots into a daily portfolio market-value time series
+ * using last-observation-carried-forward (LOCF) per card.
+ */
+export function buildPortfolioHistory(
+  cards: CardHistoryInput[],
+  snapshots: SnapshotInput[],
+  nowMs: number = Date.now()
+): PortfolioHistoryPoint[] {
+  if (cards.length === 0) return [];
+
+  const cardMap = new Map<string, CardHistoryInput>();
+  for (const card of cards) {
+    cardMap.set(card.id, card);
+  }
+
+  const sortedSnapshots = snapshots
+    .filter((s) => cardMap.has(s.cardId))
+    .sort((a, b) => a.recordedAt - b.recordedAt);
+
+  // Group latest snapshot per card within each UTC calendar day
+  const dayBuckets = new Map<string, Map<string, number>>();
+  for (const snap of sortedSnapshots) {
+    const day = toUtcDateKey(snap.recordedAt);
+    let bucket = dayBuckets.get(day);
+    if (!bucket) {
+      bucket = new Map<string, number>();
+      dayBuckets.set(day, bucket);
+    }
+    bucket.set(snap.cardId, snap.marketValueCents);
+  }
+
+  const sortedDays = Array.from(dayBuckets.keys()).sort();
+  const latestCardValues = new Map<string, number>();
+  const points: PortfolioHistoryPoint[] = [];
+
+  for (const day of sortedDays) {
+    const bucket = dayBuckets.get(day)!;
+    for (const [cardId, valueCents] of bucket.entries()) {
+      latestCardValues.set(cardId, valueCents);
+    }
+
+    let marketValueCents = 0;
+    let costBasisCents = 0;
+    for (const [cardId, valueCents] of latestCardValues.entries()) {
+      const card = cardMap.get(cardId);
+      if (!card) continue;
+      const qty = Math.max(0, card.quantity);
+      marketValueCents += valueCents * qty;
+      costBasisCents += card.costBasisCents * qty;
+    }
+
+    points.push({
+      date: day,
+      timestamp: utcDateKeyToMs(day),
+      marketValueCents,
+      costBasisCents,
+      cardCount: latestCardValues.size,
+    });
+  }
+
+  // Ensure today's current portfolio valuation is represented if any card lacks snapshots
+  // or if no snapshot was recorded today yet.
+  const todayKey = toUtcDateKey(nowMs);
+  const currentTotalMarket = cards.reduce(
+    (sum, c) => sum + c.marketValueCents * Math.max(0, c.quantity),
+    0
+  );
+  const currentTotalCost = cards.reduce(
+    (sum, c) => sum + c.costBasisCents * Math.max(0, c.quantity),
+    0
+  );
+
+  if (points.length === 0) {
+    points.push({
+      date: todayKey,
+      timestamp: utcDateKeyToMs(todayKey),
+      marketValueCents: currentTotalMarket,
+      costBasisCents: currentTotalCost,
+      cardCount: cards.length,
+    });
+  } else {
+    const last = points[points.length - 1];
+    if (last.date !== todayKey && last.marketValueCents !== currentTotalMarket) {
+      points.push({
+        date: todayKey,
+        timestamp: utcDateKeyToMs(todayKey),
+        marketValueCents: currentTotalMarket,
+        costBasisCents: currentTotalCost,
+        cardCount: cards.length,
+      });
+    }
+  }
+
+  return points;
+}
+
+export function filterPortfolioHistoryByRange(
+  points: PortfolioHistoryPoint[],
+  range: HistoryRange,
+  nowMs: number = Date.now()
+): PortfolioHistoryPoint[] {
+  if (range === "all" || points.length <= 1) return points;
+
+  const days = range === "7d" ? 7 : range === "30d" ? 30 : 90;
+  const cutoff = utcDateKeyToMs(toUtcDateKey(nowMs)) - days * DAY_MS;
+  const inRange = points.filter((p) => p.timestamp >= cutoff);
+
+  if (inRange.length === 0) {
+    return points.slice(-1);
+  }
+  return inRange;
+}

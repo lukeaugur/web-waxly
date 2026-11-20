@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { z } from "zod";
 import { getDb } from "@/db";
 import { JustTcgError, lookupJustTcgPrice } from "@/lib/justtcg";
 import { logger } from "@/lib/logger";
@@ -12,7 +13,7 @@ export async function POST(request: Request) {
     const parsed = testApiKeySchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
-        { error: "Invalid test request", details: parsed.error.flatten() },
+        { error: "Invalid test request", details: z.flattenError(parsed.error) },
         { status: 400 }
       );
     }

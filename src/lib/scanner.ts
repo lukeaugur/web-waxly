@@ -13,6 +13,7 @@ export interface ScannedCardDraft {
   isRookie?: boolean;
   gradeCompany?: string;
   gradeValue?: string;
+  certNumber?: string;
   marketValueCents?: number;
   notes?: string;
 }
@@ -21,11 +22,29 @@ const GRADE_REGEX = /\b(PSA|BGS|CGC|SGC)\s*(?:GEM\s*MT\s*|MINT\s*|NM-MT\s*)?(\d{
 const YEAR_REGEX = /\b(19[5-9]\d|20[0-3]\d)\b/;
 const CARD_NUM_REGEX = /(?:#|NO\.?\s*)([A-Z0-9-]{1,10})\b/i;
 
-export function parseSlabBarcode(raw: string): { certNumber: string } | null {
+export function parseSlabBarcode(
+  raw: string
+): { certNumber: string; company?: "PSA" | "BGS" | "CGC" } | null {
   const cleaned = raw.trim();
   if (/^\d{7,12}$/.test(cleaned)) {
     return { certNumber: cleaned };
   }
+
+  const psaMatch = cleaned.match(/psacard\.com\/cert\/(\d{6,12})/i);
+  if (psaMatch) {
+    return { certNumber: psaMatch[1], company: "PSA" };
+  }
+
+  const cgcMatch = cleaned.match(/cgccards\.com\/certlookup\/(\d{6,12})/i);
+  if (cgcMatch) {
+    return { certNumber: cgcMatch[1], company: "CGC" };
+  }
+
+  const bgsMatch = cleaned.match(/beckett\.com\/.*?(?:item_id|cert)=?(\d{6,12})/i);
+  if (bgsMatch) {
+    return { certNumber: bgsMatch[1], company: "BGS" };
+  }
+
   return null;
 }
 

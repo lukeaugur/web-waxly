@@ -1,11 +1,33 @@
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
-import { eq } from "drizzle-orm";
+import { asc, eq } from "drizzle-orm";
+import { z } from "zod";
 import { getDb } from "@/db";
 import { cards, priceSnapshots } from "@/db/schema";
 import { createCardSchema } from "@/lib/validation";
 
 const updateCardSchema = createCardSchema.partial();
+
+export async function GET(
+  _request: Request,
+  context: { params: Promise<{ id: string }> }
+) {
+  const { id } = await context.params;
+  const db = getDb();
+  const card = db.select().from(cards).where(eq(cards.id, id)).get();
+  if (!card) {
+    return NextResponse.json({ error: "Card not found" }, { status: 404 });
+  }
+
+  const snapshots = db
+    .select()
+    .from(priceSnapshots)
+    .where(eq(priceSnapshots.cardId, id))
+    .orderBy(asc(priceSnapshots.recordedAt))
+    .all();
+
+  return NextResponse.json({ card, snapshots });
+}
 
 export async function PATCH(
   request: Request,
@@ -23,7 +45,7 @@ export async function PATCH(
     const parsed = updateCardSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
-        { error: "Validation failed", issues: parsed.error.flatten() },
+        { error: "Validation failed", issues: z.flattenError(parsed.error) },
         { status: 400 }
       );
     }

@@ -37,8 +37,9 @@ export interface ScryfallSearchMatch {
 export function mapScryfallCardToMatch(card: ScryfallApiCard): ScryfallSearchMatch {
   const year = card.released_at ? Number(card.released_at.slice(0, 4)) : null;
   const imageUrl =
-    card.image_uris?.small ??
     card.image_uris?.normal ??
+    card.image_uris?.small ??
+    card.card_faces?.[0]?.image_uris?.normal ??
     card.card_faces?.[0]?.image_uris?.small ??
     null;
 

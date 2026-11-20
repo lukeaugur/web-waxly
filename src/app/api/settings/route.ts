@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { z } from "zod";
 import { getDb } from "@/db";
 import { logger } from "@/lib/logger";
 import { getPublicSettingsSnapshot, upsertSettings } from "@/lib/settings";
@@ -20,7 +21,7 @@ export async function PUT(request: Request) {
     const parsed = updateSettingsSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
-        { error: "Invalid settings payload", details: parsed.error.flatten() },
+        { error: "Invalid settings payload", details: z.flattenError(parsed.error) },
         { status: 400 }
       );
     }

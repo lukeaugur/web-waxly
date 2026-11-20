@@ -92,6 +92,12 @@ export function AddEditCardModal({
   const [gradeValue, setGradeValue] = useState(
     typeof attrs.gradeValue === "string" ? attrs.gradeValue : initialDraft?.gradeValue ?? ""
   );
+  const [certNumber] = useState(
+    typeof attrs.certNumber === "string" ? attrs.certNumber : initialDraft?.certNumber ?? ""
+  );
+  const [imageUrl, setImageUrl] = useState(
+    typeof attrs.imageUrl === "string" ? attrs.imageUrl : ""
+  );
 
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -165,6 +171,9 @@ export function AddEditCardModal({
         ? match.usdFoilCents ?? match.usdCents ?? 0
         : match.usdCents ?? match.usdFoilCents ?? 0;
     setMarketValue((priceCents / 100).toFixed(2));
+    if (match.imageUrl) {
+      setImageUrl(match.imageUrl);
+    }
     setScryfallResults([]);
   }
 
@@ -176,7 +185,10 @@ export function AddEditCardModal({
     try {
       const attributes =
         category === "mtg"
-          ? { finish }
+          ? {
+              finish,
+              ...(imageUrl ? { imageUrl } : {}),
+            }
           : {
               ...(player.trim() ? { player: player.trim() } : {}),
               ...(team.trim() ? { team: team.trim() } : {}),
@@ -184,6 +196,8 @@ export function AddEditCardModal({
               ...(isRookie ? { isRookie: true } : {}),
               ...(gradeCompany.trim() ? { gradeCompany: gradeCompany.trim() } : {}),
               ...(gradeValue.trim() ? { gradeValue: gradeValue.trim() } : {}),
+              ...(certNumber.trim() ? { certNumber: certNumber.trim() } : {}),
+              ...(imageUrl ? { imageUrl } : {}),
             };
 
       const payload = {

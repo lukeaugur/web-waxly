@@ -38,5 +38,6 @@ describe("OverviewView", () => {
     expect(screen.getByRole("link", { name: "Binders & Vaults" })).toBeInTheDocument();
     expect(screen.getAllByText("$1,500.00").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Black Lotus").length).toBeGreaterThan(0);
+    expect(screen.getByText("Portfolio Value History")).toBeInTheDocument();
   });
 });

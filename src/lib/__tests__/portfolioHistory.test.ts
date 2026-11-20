@@ -1,0 +1,104 @@
+import { describe, expect, it } from "vitest";
+import {
+  buildPortfolioHistory,
+  filterPortfolioHistoryByRange,
+} from "../portfolioHistory";
+
+const day = (isoDate: string, hour = 12) =>
+  Date.parse(`${isoDate}T${String(hour).padStart(2, "0")}:00:00.000Z`);
+
+describe("buildPortfolioHistory", () => {
+  it("returns empty array when there are no cards", () => {
+    expect(buildPortfolioHistory([], [])).toEqual([]);
+  });
+
+  it("carries forward latest card prices across days and multiplies by quantity", () => {
+    const cards = [
+      { id: "c1", quantity: 2, costBasisCents: 1000, marketValueCents: 1500 },
+      { id: "c2", quantity: 1, costBasisCents: 5000, marketValueCents: 6000 },
+    ];
+    const snapshots = [
+      // Day 1: c1 added at $10.00, then updated same day to $12.00 -> qty 2 = $24.00
+      { cardId: "c1", marketValueCents: 1000, recordedAt: day("2026-11-01", 9) },
+      { cardId: "c1", marketValueCents: 1200, recordedAt: day("2026-11-01", 18) },
+      // Day 3: c2 added at $55.00 -> total = $24.00 + $55.00 = $79.00
+      { cardId: "c2", marketValueCents: 5500, recordedAt: day("2026-11-03", 10) },
+      // Day 5: c1 synced to $15.00, c2 synced to $60.00 -> total = $30.00 + $60.00 = $90.00
+      { cardId: "c1", marketValueCents: 1500, recordedAt: day("2026-11-05", 10) },
+      { cardId: "c2", marketValueCents: 6000, recordedAt: day("2026-11-05", 10) },
+    ];
+
+    const history = buildPortfolioHistory(cards, snapshots, day("2026-11-05", 15));
+
+    expect(history).toEqual([
+      {
+        date: "2026-11-01",
+        timestamp: Date.parse("2026-11-01T00:00:00.000Z"),
+        marketValueCents: 2400,
+        costBasisCents: 2000,
+        cardCount: 1,
+      },
+      {
+        date: "2026-11-03",
+        timestamp: Date.parse("2026-11-03T00:00:00.000Z"),
+        marketValueCents: 7900,
+        costBasisCents: 7000,
+        cardCount: 2,
+      },
+      {
+        date: "2026-11-05",
+        timestamp: Date.parse("2026-11-05T00:00:00.000Z"),
+        marketValueCents: 9000,
+        costBasisCents: 7000,
+        cardCount: 2,
+      },
+    ]);
+  });
+
+  it("appends today's current valuation if cards have no snapshots or changed since last snapshot", () => {
+    const cards = [
+      { id: "c1", quantity: 1, costBasisCents: 1000, marketValueCents: 2500 },
+    ];
+    const historyNoSnaps = buildPortfolioHistory(cards, [], day("2026-11-10", 12));
+    expect(historyNoSnaps).toHaveLength(1);
+    expect(historyNoSnaps[0].date).toBe("2026-11-10");
+    expect(historyNoSnaps[0].marketValueCents).toBe(2500);
+
+    const historyStaleSnap = buildPortfolioHistory(
+      cards,
+      [{ cardId: "c1", marketValueCents: 2000, recordedAt: day("2026-11-08", 12) }],
+      day("2026-11-10", 12)
+    );
+    expect(historyStaleSnap.map((p) => [p.date, p.marketValueCents])).toEqual([
+      ["2026-11-08", 2000],
+      ["2026-11-10", 2500],
+    ]);
+  });
+});
+
+describe("filterPortfolioHistoryByRange", () => {
+  const points = [
+    { date: "2026-08-01", timestamp: Date.parse("2026-08-01T00:00:00.000Z"), marketValueCents: 1000, costBasisCents: 800, cardCount: 1 },
+    { date: "2026-10-25", timestamp: Date.parse("2026-10-25T00:00:00.000Z"), marketValueCents: 1200, costBasisCents: 800, cardCount: 1 },
+    { date: "2026-11-15", timestamp: Date.parse("2026-11-15T00:00:00.000Z"), marketValueCents: 1500, costBasisCents: 800, cardCount: 1 },
+    { date: "2026-11-19", timestamp: Date.parse("2026-11-19T00:00:00.000Z"), marketValueCents: 1600, costBasisCents: 800, cardCount: 1 },
+  ];
+
+  const now = day("2026-11-19", 18);
+
+  it("returns all points for 'all'", () => {
+    expect(filterPortfolioHistoryByRange(points, "all", now)).toHaveLength(4);
+  });
+
+  it("filters to 7d and 30d windows", () => {
+    expect(filterPortfolioHistoryByRange(points, "7d", now).map((p) => p.date)).toEqual([
+      "2026-11-15",
+      "2026-11-19",
+    ]);
+    expect(filterPortfolioHistoryByRange(points, "30d", now).map((p) => p.date)).toEqual([
+      "2026-10-25",
+      "2026-11-15",
+      "2026-11-19",
+    ]);
+  });
+});

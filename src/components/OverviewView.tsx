@@ -15,16 +15,20 @@ import {
 } from "lucide-react";
 import type { CardRow, CollectionRow } from "@/db/schema";
 import { calculatePortfolioSummary, formatCents } from "@/lib/portfolio";
+import type { PortfolioHistoryPoint } from "@/lib/portfolioHistory";
 import type { ScannedCardDraft } from "@/lib/scanner";
 import { CATEGORIES, type CardCategory } from "@/lib/validation";
 import { AddEditCardModal } from "./AddEditCardModal";
 import { AppShell } from "./AppShell";
+import { CardDetailDrawer } from "./CardDetailDrawer";
 import { CsvImportModal } from "./CsvImportModal";
+import { PortfolioHistoryChart } from "./PortfolioHistoryChart";
 import { WebcamScannerModal } from "./WebcamScannerModal";
 
 interface OverviewViewProps {
   initialCards: CardRow[];
   collections: CollectionRow[];
+  initialHistory?: PortfolioHistoryPoint[];
 }
 
 const CATEGORY_LABELS: Record<CardCategory, string> = {
@@ -34,9 +38,15 @@ const CATEGORY_LABELS: Record<CardCategory, string> = {
   football: "Football",
 };
 
-export function OverviewView({ initialCards, collections }: OverviewViewProps) {
+export function OverviewView({
+  initialCards,
+  collections,
+  initialHistory = [],
+}: OverviewViewProps) {
   const router = useRouter();
   const [cards, setCards] = useState<CardRow[]>(initialCards);
+  const [history, setHistory] = useState<PortfolioHistoryPoint[]>(initialHistory);
+  const [detailCard, setDetailCard] = useState<CardRow | null>(null);
   const [editingCard, setEditingCard] = useState<CardRow | null>(null);
   const [scannedDraft, setScannedDraft] = useState<ScannedCardDraft | null>(null);
   const [showAddModal, setShowAddModal] = useState(false);
@@ -67,10 +77,19 @@ export function OverviewView({ initialCards, collections }: OverviewViewProps) {
   );
 
   async function refreshCards() {
-    const res = await fetch("/api/cards");
-    if (res.ok) {
-      const data = (await res.json()) as { cards: CardRow[] };
+    const [cardsRes, historyRes] = await Promise.all([
+      fetch("/api/cards"),
+      fetch("/api/portfolio/history"),
+    ]);
+    if (cardsRes.ok) {
+      const data = (await cardsRes.json()) as { cards: CardRow[] };
       setCards(data.cards);
+    }
+    if (historyRes.ok) {
+      const historyData = (await historyRes.json()) as {
+        history: PortfolioHistoryPoint[];
+      };
+      setHistory(historyData.history);
     }
     router.refresh();
   }
@@ -212,6 +231,9 @@ export function OverviewView({ initialCards, collections }: OverviewViewProps) {
         })}
       </section>
 
+      {/* Portfolio Value History Chart */}
+      <PortfolioHistoryChart history={history} />
+
       {/* Top Value & Recent Activity */}
       <div className="grid gap-6 lg:grid-cols-2">
         <section className="rounded-2xl border border-zinc-800/90 bg-zinc-900/40 p-5">
@@ -238,11 +260,7 @@ export function OverviewView({ initialCards, collections }: OverviewViewProps) {
                   <div>
                     <button
                       type="button"
-                      onClick={() => {
-                        setEditingCard(card);
-                        setScannedDraft(null);
-                        setShowAddModal(true);
-                      }}
+                      onClick={() => setDetailCard(card)}
                       className="text-left font-medium text-zinc-100 transition hover:text-amber-300 hover:underline"
                     >
                       {card.name}
@@ -279,11 +297,7 @@ export function OverviewView({ initialCards, collections }: OverviewViewProps) {
                   <div>
                     <button
                       type="button"
-                      onClick={() => {
-                        setEditingCard(card);
-                        setScannedDraft(null);
-                        setShowAddModal(true);
-                      }}
+                      onClick={() => setDetailCard(card)}
                       className="text-left font-medium text-zinc-100 transition hover:text-amber-300 hover:underline"
                     >
                       {card.name}
@@ -301,6 +315,28 @@ export function OverviewView({ initialCards, collections }: OverviewViewProps) {
           )}
         </section>
       </div>
+
+      {detailCard && (
+        <CardDetailDrawer
+          card={detailCard}
+          collectionName={
+            detailCard.collectionId
+              ? collections.find((c) => c.id === detailCard.collectionId)?.name ?? null
+              : null
+          }
+          onClose={() => setDetailCard(null)}
+          onEdit={(card) => {
+            setDetailCard(null);
+            setEditingCard(card);
+            setScannedDraft(null);
+            setShowAddModal(true);
+          }}
+          onCardUpdated={async (updated) => {
+            setDetailCard(updated);
+            await refreshCards();
+          }}
+        />
+      )}
 
       {showAddModal && (
         <AddEditCardModal

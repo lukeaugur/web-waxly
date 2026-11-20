@@ -13,6 +13,7 @@ export const mtgAttributesSchema = z
   .object({
     finish: z.enum(["nonfoil", "foil", "etched"]).optional(),
     language: z.string().trim().min(1).optional(),
+    imageUrl: z.string().trim().max(1000).optional(),
   })
   .strict();
 
@@ -25,6 +26,8 @@ export const sportsAttributesSchema = z
     serialNumber: z.string().trim().min(1).optional(),
     gradeCompany: z.string().trim().min(1).optional(),
     gradeValue: z.string().trim().min(1).optional(),
+    certNumber: z.string().trim().max(40).optional(),
+    imageUrl: z.string().trim().max(1000).optional(),
   })
   .strict();
 

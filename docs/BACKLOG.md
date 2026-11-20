@@ -43,5 +43,25 @@
 - [x] Configuration page (`/settings`, `SettingsView`, `app_settings` SQLite table) for API keys (`The Card API`, `JustTCG`, `Gemini`, `OpenAI`) & lookup preferences
 - [x] TheCardAPI live sold-comps pricing lookup (`/api/pricing/thecardapi`, `src/lib/thecardapi.ts`) with 1-click Median apply in Add/Edit modal
 - [x] JustTCG condition-specific MTG pricing (`src/lib/justtcg.ts`) & Daily Price Database Sync (`src/lib/priceSync.ts`, `POST /api/pricing/sync`, `src/instrumentation.ts`) recording `price_snapshots`
-- [ ] Portfolio value history chart backed by `price_snapshots`
+- [x] Portfolio value history chart backed by `price_snapshots` (`src/lib/portfolioHistory.ts`, `GET /api/portfolio/history`, `PortfolioHistoryChart`)
+
+## Phase 7: Card Visuals, Detail Drawer & Per-Card Price History
+- [x] Card Detail Drawer / View with cached artwork or local card photos (`data/uploads/`, `/api/cards/[id]/photo`)
+- [x] Per-card `price_snapshots` sparkline, sync status details, and quick actions (comps, re-sync via `POST /api/cards/[id]/sync`, edit)
+- [x] Slab Cert Lookup (PSA / BGS / CGC) from scanned slab barcodes (`src/lib/certLookup.ts`, `GET /api/catalog/cert`)
+
+## Phase 8: Collection Power Tools & Collector Workflows
+- [ ] Bulk selection & transactional actions in `/collection` (Move to Binder, Update Condition, Sync Prices, Delete)
+- [ ] Realized Gains & Sales Ledger (`sold_at` / `sold_price_cents` or `sales` table) for Realized vs. Unrealized P&L
+- [ ] Card status tags (`Vaulted`, `For Trade`, `In Deck`, `Listed`) with quick filters
+
+## Phase 9: Set Completion, Pokémon Support & Deeper Analytics
+- [ ] Pokémon TCG category + pricing integration
+- [ ] MTG Set Completion Tracker (`% complete`, missing cards, estimated cost to finish)
+- [ ] Analytics: Top Movers (7D/30D gainers & losers) and Set/Binder ROI breakdown
+
+## Phase 10: Data Safety, Portability & Quality-of-Life
+- [ ] One-click full-vault Backup & Restore (`.sqlite` / `.json`) in `/settings`
+- [ ] Expanded Playwright E2E coverage (`/settings`, `/binders`, `PortfolioHistoryChart`)
+- [ ] Batch Scan Mode in `WebcamScannerModal` (scan queue before committing to binder)
 
