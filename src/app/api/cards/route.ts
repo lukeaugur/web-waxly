@@ -52,13 +52,19 @@ export async function GET(request: Request) {
     if (searchCond) filters.push(searchCond);
   }
 
+  const limitParam = Number(searchParams.get("limit") || 0);
+  const offsetParam = Math.max(0, Number(searchParams.get("offset") || 0));
+
   const db = getDb();
   const query = db.select().from(cards);
-  const rows = (
+  const baseQuery = (
     filters.length > 0 ? query.where(and(...filters)) : query
-  )
-    .orderBy(desc(cards.updatedAt))
-    .all();
+  ).orderBy(desc(cards.updatedAt));
+
+  const rows =
+    Number.isFinite(limitParam) && limitParam > 0
+      ? baseQuery.limit(Math.min(500, limitParam)).offset(offsetParam).all()
+      : baseQuery.all();
 
   return NextResponse.json({ cards: rows });
 }

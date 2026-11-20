@@ -472,6 +472,7 @@ export function OverviewView({
           card={editingCard}
           initialDraft={scannedDraft}
           collections={collections}
+          existingCards={cards}
           onClose={() => {
             setShowAddModal(false);
             setEditingCard(null);

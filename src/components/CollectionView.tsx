@@ -80,6 +80,8 @@ export function CollectionView({
   const [statusFilter, setStatusFilter] = useState("all");
   const [collectionFilter, setCollectionFilter] = useState(initialBinder);
   const [sortBy, setSortBy] = useState(initialSort);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState<number>(50);
 
   const [viewMode, setViewMode] = useState<"inventory" | "sales">("inventory");
   const [sales, setSales] = useState<SaleRow[]>([]);
@@ -215,6 +217,14 @@ export function CollectionView({
       router.refresh();
     }
   }
+
+  const totalPages = pageSize === 0 ? 1 : Math.max(1, Math.ceil(filteredCards.length / pageSize));
+  const safePage = Math.min(page, totalPages);
+  const pagedCards = useMemo(() => {
+    if (pageSize === 0) return filteredCards;
+    const start = (safePage - 1) * pageSize;
+    return filteredCards.slice(start, start + pageSize);
+  }, [filteredCards, pageSize, safePage]);
 
   async function refreshCards() {
     const res = await fetch("/api/cards");
@@ -638,12 +648,12 @@ export function CollectionView({
                       type="checkbox"
                       aria-label="Select all visible cards"
                       checked={
-                        filteredCards.length > 0 &&
-                        filteredCards.every((c) => selectedIds.has(c.id))
+                        pagedCards.length > 0 &&
+                        pagedCards.every((c) => selectedIds.has(c.id))
                       }
                       onChange={(e) => {
                         if (e.target.checked) {
-                          setSelectedIds(new Set(filteredCards.map((c) => c.id)));
+                          setSelectedIds(new Set(pagedCards.map((c) => c.id)));
                         } else {
                           setSelectedIds(new Set());
                         }
@@ -662,7 +672,7 @@ export function CollectionView({
                 </tr>
               </thead>
               <tbody className="divide-y divide-zinc-800/60">
-                {filteredCards.map((card) => {
+                {pagedCards.map((card) => {
                   const subtitle = formatCardSubtitle(card);
                   const colName = card.collectionId ? collectionNamesById[card.collectionId] : null;
                   const condStyle =
@@ -792,6 +802,57 @@ export function CollectionView({
                 })}
               </tbody>
             </table>
+            {filteredCards.length > 0 && (
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-zinc-800/80 px-5 py-3 text-xs text-zinc-400">
+                <span className="tabular-nums">
+                  Showing{" "}
+                  {pageSize === 0 ? 1 : (safePage - 1) * pageSize + 1}–
+                  {pageSize === 0
+                    ? filteredCards.length
+                    : Math.min(safePage * pageSize, filteredCards.length)}{" "}
+                  of {filteredCards.length} cards
+                </span>
+                <div className="flex items-center gap-2">
+                  <select
+                    value={String(pageSize)}
+                    onChange={(e) => {
+                      setPageSize(Number(e.target.value));
+                      setPage(1);
+                    }}
+                    aria-label="Rows per page"
+                    className="rounded-lg border border-zinc-700 bg-zinc-950 px-2 py-1 text-xs text-zinc-200"
+                  >
+                    <option value="25">25 / page</option>
+                    <option value="50">50 / page</option>
+                    <option value="100">100 / page</option>
+                    <option value="0">All</option>
+                  </select>
+                  {totalPages > 1 && (
+                    <>
+                      <button
+                        type="button"
+                        disabled={safePage <= 1}
+                        onClick={() => setPage((p) => Math.max(1, p - 1))}
+                        className="rounded-lg border border-zinc-700 bg-zinc-900 px-2.5 py-1 text-zinc-200 hover:border-amber-400/50 disabled:opacity-40"
+                      >
+                        Prev
+                      </button>
+                      <span className="tabular-nums text-zinc-300">
+                        {safePage} / {totalPages}
+                      </span>
+                      <button
+                        type="button"
+                        disabled={safePage >= totalPages}
+                        onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                        className="rounded-lg border border-zinc-700 bg-zinc-900 px-2.5 py-1 text-zinc-200 hover:border-amber-400/50 disabled:opacity-40"
+                      >
+                        Next
+                      </button>
+                    </>
+                  )}
+                </div>
+              </div>
+            )}
           </div>
         )}
       </section>
@@ -827,6 +888,7 @@ export function CollectionView({
           card={editingCard}
           initialDraft={scannedDraft}
           collections={collections}
+          existingCards={cards}
           onClose={() => {
             setShowAddModal(false);
             setEditingCard(null);

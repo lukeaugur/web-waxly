@@ -15,8 +15,10 @@ baseball,"Ken Griffey Jr.",Upper Deck,1,1989,GRADED,1,120.00,195.00,Ken Griffey 
 export function CsvImportModal({ onClose, onImported }: CsvImportModalProps) {
   const [csv, setCsv] = useState(SAMPLE_CSV);
   const [importing, setImporting] = useState(false);
+  const [mergeDuplicates, setMergeDuplicates] = useState(true);
   const [result, setResult] = useState<{
     imported: number;
+    merged: number;
     errors: Array<{ line: number; message: string }>;
   } | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -38,10 +40,11 @@ export function CsvImportModal({ onClose, onImported }: CsvImportModalProps) {
       const res = await fetch("/api/import/csv", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ csv }),
+        body: JSON.stringify({ csv, mergeDuplicates }),
       });
       const data = (await res.json()) as {
         imported?: number;
+        merged?: number;
         errors?: Array<{ line: number; message: string }>;
         error?: string;
       };
@@ -50,9 +53,13 @@ export function CsvImportModal({ onClose, onImported }: CsvImportModalProps) {
       }
       setResult({
         imported: data.imported ?? 0,
+        merged: data.merged ?? 0,
         errors: data.errors ?? [],
       });
-      if ((data.imported ?? 0) > 0 && (data.errors ?? []).length === 0) {
+      if (
+        ((data.imported ?? 0) > 0 || (data.merged ?? 0) > 0) &&
+        (data.errors ?? []).length === 0
+      ) {
         onImported();
       }
     } catch (err) {
@@ -102,6 +109,16 @@ export function CsvImportModal({ onClose, onImported }: CsvImportModalProps) {
             className="w-full rounded-lg border border-zinc-700 bg-zinc-950 p-3 font-mono text-xs text-zinc-200 focus:border-amber-400/60 focus:outline-none"
           />
 
+          <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-zinc-300">
+            <input
+              type="checkbox"
+              checked={mergeDuplicates}
+              onChange={(e) => setMergeDuplicates(e.target.checked)}
+              className="h-3.5 w-3.5 rounded border-zinc-700 bg-zinc-950 accent-amber-400"
+            />
+            Merge duplicate cards (increment quantity if matching card exists)
+          </label>
+
           {error && (
             <div className="rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-sm text-rose-300">
               {error}
@@ -111,7 +128,8 @@ export function CsvImportModal({ onClose, onImported }: CsvImportModalProps) {
           {result && (
             <div className="rounded-lg border border-zinc-700 bg-zinc-950 p-3 text-sm">
               <p className="font-medium text-emerald-400">
-                Imported {result.imported} card(s).
+                Imported {result.imported} card(s)
+                {result.merged > 0 ? ` (merged ${result.merged} duplicate(s))` : ""}.
               </p>
               {result.errors.length > 0 && (
                 <ul className="mt-2 list-disc pl-5 text-xs text-amber-300">

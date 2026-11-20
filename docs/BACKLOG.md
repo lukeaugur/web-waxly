@@ -71,7 +71,7 @@
 - [x] Add consistent `logger.error` reporting across remaining API routes (`cards`, `cards/bulk`, `cards/[id]/sell`, `cards/[id]/photo`, `backup`, `import/csv`)
 
 ## Phase 12: Pokémon Catalog Auto-Fill & Large-Vault Scale
-- [ ] Pokémon TCG catalog lookup proxy (`/api/catalog/pokemon`) & 1-click auto-fill in `AddEditCardModal` (name, set, #, artwork, price)
-- [ ] Pagination & server-backed filtering in `CollectionView` (`GET /api/cards`) for 1,000+ card vaults
-- [ ] Duplicate card detection / quantity merge prompt on manual add & CSV import
+- [x] Pokémon TCG catalog lookup proxy (`/api/catalog/pokemon`, `src/lib/pokemonCatalog.ts`) & 1-click auto-fill in `AddEditCardModal` (name, set, #, year, artwork, price)
+- [x] Pagination in `CollectionView` (25/50/100/All) & `limit`/`offset` support in `GET /api/cards`
+- [x] Duplicate card detection / quantity merge prompt on manual add (`AddEditCardModal`) & CSV import (`src/lib/duplicates.ts`, `/api/import/csv`, `CsvImportModal`)
 

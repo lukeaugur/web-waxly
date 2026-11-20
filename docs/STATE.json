@@ -1,6 +1,6 @@
 {
   "project": "web-waxly",
-  "phase": "11-build-polish-csv-logging-complete",
+  "phase": "12-pokemon-catalog-pagination-duplicates-complete",
   "target_os": "macOS 27.2",
   "stack": {
     "framework": "Next.js 16 (App Router) + TypeScript 6",
@@ -20,7 +20,5 @@
     "views": ["Overview (/)", "Collection (/collection)", "Binders & Vaults (/binders)", "Configuration (/settings)"],
     "ingestion": "Manual entry, Scryfall MTG lookup, TheCardAPI pricing lookup, CSV import/export, Hybrid Webcam Scanner, eBay Sold Comps"
   },
-  "active_tasks": [
-    "Phase 12: Pokémon Catalog Auto-Fill & Large-Vault Scale"
-  ]
+  "active_tasks": []
 }

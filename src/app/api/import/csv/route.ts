@@ -4,22 +4,41 @@ import { eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { cards, collections, priceSnapshots } from "@/db/schema";
 import { parseCardsCsv } from "@/lib/csv";
+import { buildCardIdentityKey, findMatchingCard } from "@/lib/duplicates";
 import { logger } from "@/lib/logger";
 
 export async function POST(request: Request) {
   try {
-    const body = (await request.json()) as { csv?: string };
+    const body = (await request.json()) as { csv?: string; mergeDuplicates?: boolean };
     if (!body.csv || typeof body.csv !== "string") {
       return NextResponse.json({ error: "Missing csv string" }, { status: 400 });
     }
 
+    const mergeDuplicates = Boolean(body.mergeDuplicates);
     const { rows, errors } = parseCardsCsv(body.csv);
     const db = getDb();
     const now = Date.now();
     const collectionCache = new Map<string, string>();
 
-    const insertedIds = db.transaction((tx) => {
-      const ids: string[] = [];
+    const existingCards = mergeDuplicates
+      ? db
+          .select({
+            id: cards.id,
+            collectionId: cards.collectionId,
+            category: cards.category,
+            name: cards.name,
+            setName: cards.setName,
+            cardNumber: cards.cardNumber,
+            condition: cards.condition,
+            quantity: cards.quantity,
+          })
+          .from(cards)
+          .all()
+      : [];
+
+    const summary = db.transaction((tx) => {
+      let imported = 0;
+      let merged = 0;
 
       for (const row of rows) {
         let collectionId: string | null = null;
@@ -51,6 +70,37 @@ export async function POST(request: Request) {
           }
         }
 
+        if (mergeDuplicates) {
+          const match = findMatchingCard(
+            {
+              collectionId,
+              category: row.card.category,
+              name: row.card.name,
+              setName: row.card.setName,
+              cardNumber: row.card.cardNumber,
+              condition: row.card.condition,
+            },
+            existingCards
+          );
+
+          if (match) {
+            const nextQty = match.quantity + row.card.quantity;
+            match.quantity = nextQty;
+            tx.update(cards)
+              .set({
+                quantity: nextQty,
+                ...(row.card.marketValueCents > 0
+                  ? { marketValueCents: row.card.marketValueCents }
+                  : {}),
+                updatedAt: now,
+              })
+              .where(eq(cards.id, match.id))
+              .run();
+            merged++;
+            continue;
+          }
+        }
+
         const cardId = randomUUID();
         tx.insert(cards)
           .values({
@@ -73,6 +123,20 @@ export async function POST(request: Request) {
           })
           .run();
 
+        if (mergeDuplicates) {
+          existingCards.push({
+            id: cardId,
+            collectionId,
+            category: row.card.category,
+            name: row.card.name,
+            setName: row.card.setName,
+            cardNumber: row.card.cardNumber,
+            condition: row.card.condition,
+            quantity: row.card.quantity,
+          });
+          void buildCardIdentityKey;
+        }
+
         tx.insert(priceSnapshots)
           .values({
             id: randomUUID(),
@@ -83,14 +147,15 @@ export async function POST(request: Request) {
           })
           .run();
 
-        ids.push(cardId);
+        imported++;
       }
 
-      return ids;
+      return { imported, merged };
     });
 
     return NextResponse.json({
-      imported: insertedIds.length,
+      imported: summary.imported,
+      merged: summary.merged,
       errors,
     });
   } catch (error) {
