@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { cards } from "@/db/schema";
+import { logger } from "@/lib/logger";
 import { parseCardAttributes } from "@/lib/validation";
 
 const UPLOAD_DIR = path.join(process.cwd(), "data", "uploads");
@@ -71,59 +72,64 @@ export async function POST(
   request: Request,
   context: { params: Promise<{ id: string }> }
 ) {
-  const { id } = await context.params;
-  const safeId = sanitizeCardId(id);
-  if (!safeId) {
-    return NextResponse.json({ error: "Invalid card id" }, { status: 400 });
+  try {
+    const { id } = await context.params;
+    const safeId = sanitizeCardId(id);
+    if (!safeId) {
+      return NextResponse.json({ error: "Invalid card id" }, { status: 400 });
+    }
+
+    const db = getDb();
+    const existing = db.select().from(cards).where(eq(cards.id, id)).get();
+    if (!existing) {
+      return NextResponse.json({ error: "Card not found" }, { status: 404 });
+    }
+
+    const formData = await request.formData();
+    const file = formData.get("file");
+    if (!(file instanceof File)) {
+      return NextResponse.json({ error: "Missing image file" }, { status: 400 });
+    }
+
+    const ext = MIME_TO_EXT[file.type];
+    if (!ext) {
+      return NextResponse.json(
+        { error: "Unsupported image type. Use JPEG, PNG, or WebP." },
+        { status: 400 }
+      );
+    }
+
+    if (file.size > MAX_BYTES) {
+      return NextResponse.json(
+        { error: "Image exceeds 5 MB limit." },
+        { status: 400 }
+      );
+    }
+
+    if (!fs.existsSync(UPLOAD_DIR)) {
+      fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+    }
+    removeExistingCardPhotos(safeId);
+
+    const bytes = Buffer.from(await file.arrayBuffer());
+    const filePath = path.join(UPLOAD_DIR, `${safeId}.${ext}`);
+    fs.writeFileSync(filePath, bytes);
+
+    const imageUrl = `/api/cards/${encodeURIComponent(id)}/photo?v=${Date.now()}`;
+    const attrs = parseCardAttributes(existing.attributes);
+    const nextAttrs = { ...attrs, imageUrl };
+
+    db.update(cards)
+      .set({ attributes: JSON.stringify(nextAttrs), updatedAt: Date.now() })
+      .where(eq(cards.id, id))
+      .run();
+
+    const updated = db.select().from(cards).where(eq(cards.id, id)).get();
+    return NextResponse.json({ imageUrl, card: updated });
+  } catch (error) {
+    logger.error("api/cards/[id]/photo", "POST failed", error);
+    return NextResponse.json({ error: "Failed to upload photo" }, { status: 500 });
   }
-
-  const db = getDb();
-  const existing = db.select().from(cards).where(eq(cards.id, id)).get();
-  if (!existing) {
-    return NextResponse.json({ error: "Card not found" }, { status: 404 });
-  }
-
-  const formData = await request.formData();
-  const file = formData.get("file");
-  if (!(file instanceof File)) {
-    return NextResponse.json({ error: "Missing image file" }, { status: 400 });
-  }
-
-  const ext = MIME_TO_EXT[file.type];
-  if (!ext) {
-    return NextResponse.json(
-      { error: "Unsupported image type. Use JPEG, PNG, or WebP." },
-      { status: 400 }
-    );
-  }
-
-  if (file.size > MAX_BYTES) {
-    return NextResponse.json(
-      { error: "Image exceeds 5 MB limit." },
-      { status: 400 }
-    );
-  }
-
-  if (!fs.existsSync(UPLOAD_DIR)) {
-    fs.mkdirSync(UPLOAD_DIR, { recursive: true });
-  }
-  removeExistingCardPhotos(safeId);
-
-  const bytes = Buffer.from(await file.arrayBuffer());
-  const filePath = path.join(UPLOAD_DIR, `${safeId}.${ext}`);
-  fs.writeFileSync(filePath, bytes);
-
-  const imageUrl = `/api/cards/${encodeURIComponent(id)}/photo?v=${Date.now()}`;
-  const attrs = parseCardAttributes(existing.attributes);
-  const nextAttrs = { ...attrs, imageUrl };
-
-  db.update(cards)
-    .set({ attributes: JSON.stringify(nextAttrs), updatedAt: Date.now() })
-    .where(eq(cards.id, id))
-    .run();
-
-  const updated = db.select().from(cards).where(eq(cards.id, id)).get();
-  return NextResponse.json({ imageUrl, card: updated });
 }
 
 export async function DELETE(

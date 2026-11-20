@@ -2,14 +2,12 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { DollarSign, ExternalLink, Loader2, Search, X } from "lucide-react";
+import { DollarSign, ExternalLink, Loader2, X } from "lucide-react";
 import type { CardRow, CollectionRow } from "@/db/schema";
 import { buildCardCompQuery, getEbaySoldUrl } from "@/lib/comps";
 import { findMatchingCard } from "@/lib/duplicates";
 import { formatCents, parseDollarsToCents } from "@/lib/portfolio";
-import type { PokemonSearchMatch } from "@/lib/pokemonCatalog";
 import type { ScannedCardDraft } from "@/lib/scanner";
-import type { ScryfallSearchMatch } from "@/lib/scryfall";
 import { getPriceSyncDisplay } from "@/lib/syncStatus";
 import { buildTheCardApiQuery, type TheCardApiLookupResult } from "@/lib/thecardapi";
 import {
@@ -22,6 +20,7 @@ import {
   type CardCondition,
   type CardStatus,
 } from "@/lib/validation";
+import { CatalogSearchBox, type CatalogMatch } from "./CatalogSearchBox";
 
 interface AddEditCardModalProps {
   card: CardRow | null;
@@ -71,13 +70,10 @@ export function AddEditCardModal({
   const [collectionId, setCollectionId] = useState(card?.collectionId ?? "");
   const [notes, setNotes] = useState(card?.notes ?? initialDraft?.notes ?? "");
 
-  // MTG specific
+  // MTG / Pokémon specific
   const [finish, setFinish] = useState<string>(
     typeof attrs.finish === "string" ? attrs.finish : "nonfoil"
   );
-  const [scryfallQuery, setScryfallQuery] = useState("");
-  const [scryfallResults, setScryfallResults] = useState<ScryfallSearchMatch[]>([]);
-  const [searchingScryfall, setSearchingScryfall] = useState(false);
 
   // Sports specific
   const [player, setPlayer] = useState(
@@ -110,9 +106,6 @@ export function AddEditCardModal({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [duplicateMatch, setDuplicateMatch] = useState<CardRow | null>(null);
-  const [pokemonQuery, setPokemonQuery] = useState("");
-  const [pokemonResults, setPokemonResults] = useState<PokemonSearchMatch[]>([]);
-  const [searchingPokemon, setSearchingPokemon] = useState(false);
   const [lookingUpPrice, setLookingUpPrice] = useState(false);
   const [priceResult, setPriceResult] = useState<TheCardApiLookupResult | null>(null);
   const [priceLookupError, setPriceLookupError] = useState<{
@@ -152,78 +145,15 @@ export function AddEditCardModal({
     }
   }
 
-  async function handleScryfallSearch() {
-    if (scryfallQuery.trim().length < 2) return;
-    setSearchingScryfall(true);
-    setError(null);
-    try {
-      const res = await fetch(
-        `/api/catalog/scryfall?q=${encodeURIComponent(scryfallQuery.trim())}`
-      );
-      const data = (await res.json()) as {
-        results?: ScryfallSearchMatch[];
-        error?: string;
-      };
-      if (!res.ok) throw new Error(data.error || "Scryfall search failed");
-      setScryfallResults(data.results ?? []);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Scryfall search failed");
-    } finally {
-      setSearchingScryfall(false);
-    }
-  }
-
-  function applyScryfallMatch(match: ScryfallSearchMatch) {
+  function applyCatalogMatch(match: CatalogMatch, priceCents: number) {
     setCardName(match.name);
     setSetName(match.setName);
     setCardNumber(match.cardNumber);
     setYear(match.year ? String(match.year) : "");
-    const priceCents =
-      finish === "foil"
-        ? match.usdFoilCents ?? match.usdCents ?? 0
-        : match.usdCents ?? match.usdFoilCents ?? 0;
     setMarketValue((priceCents / 100).toFixed(2));
     if (match.imageUrl) {
       setImageUrl(match.imageUrl);
     }
-    setScryfallResults([]);
-  }
-
-  async function handlePokemonSearch() {
-    if (pokemonQuery.trim().length < 2) return;
-    setSearchingPokemon(true);
-    setError(null);
-    try {
-      const res = await fetch(
-        `/api/catalog/pokemon?q=${encodeURIComponent(pokemonQuery.trim())}`
-      );
-      const data = (await res.json()) as {
-        results?: PokemonSearchMatch[];
-        error?: string;
-      };
-      if (!res.ok) throw new Error(data.error || "Pokémon search failed");
-      setPokemonResults(data.results ?? []);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Pokémon search failed");
-    } finally {
-      setSearchingPokemon(false);
-    }
-  }
-
-  function applyPokemonMatch(match: PokemonSearchMatch) {
-    setCardName(match.name);
-    setSetName(match.setName);
-    setCardNumber(match.cardNumber);
-    setYear(match.year ? String(match.year) : "");
-    const priceCents =
-      finish === "foil"
-        ? match.usdFoilCents ?? match.usdCents ?? 0
-        : match.usdCents ?? match.usdFoilCents ?? 0;
-    setMarketValue((priceCents / 100).toFixed(2));
-    if (match.imageUrl) {
-      setImageUrl(match.imageUrl);
-    }
-    setPokemonResults([]);
   }
 
   async function saveCard(skipDuplicateCheck = false) {
@@ -388,60 +318,6 @@ export function AddEditCardModal({
         )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          {category === "pokemon" && (
-            <div className="rounded-xl border border-zinc-800 bg-zinc-950/60 p-3">
-              <label className="mb-1.5 block text-xs font-medium text-amber-300">
-                Auto-fill from Pokémon TCG
-              </label>
-              <div className="flex gap-2">
-                <input
-                  value={pokemonQuery}
-                  onChange={(e) => setPokemonQuery(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") {
-                      e.preventDefault();
-                      void handlePokemonSearch();
-                    }
-                  }}
-                  placeholder="Search Pokémon card name (e.g. Charizard)..."
-                  className="flex-1 rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-1.5 text-sm text-white"
-                />
-                <button
-                  type="button"
-                  onClick={() => void handlePokemonSearch()}
-                  disabled={searchingPokemon}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-800 px-3 py-1.5 text-xs font-medium text-zinc-200 hover:bg-zinc-700 disabled:opacity-50"
-                >
-                  <Search className="h-3.5 w-3.5" />
-                  {searchingPokemon ? "..." : "Lookup"}
-                </button>
-              </div>
-              {pokemonResults.length > 0 && (
-                <ul className="mt-2 max-h-40 divide-y divide-zinc-800 overflow-y-auto rounded-lg border border-zinc-800 bg-zinc-900">
-                  {pokemonResults.map((match) => (
-                    <li key={match.pokemonId}>
-                      <button
-                        type="button"
-                        onClick={() => applyPokemonMatch(match)}
-                        className="flex w-full items-center justify-between px-3 py-2 text-left text-xs hover:bg-zinc-800"
-                      >
-                        <span>
-                          <strong className="text-white">{match.name}</strong>{" "}
-                          <span className="text-zinc-400">
-                            — {match.setName} #{match.cardNumber}
-                          </span>
-                        </span>
-                        <span className="font-medium text-amber-300">
-                          {match.usdCents !== null ? formatCents(match.usdCents) : "—"}
-                        </span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          )}
-
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label className="mb-1 block text-xs font-medium text-zinc-300">
@@ -481,60 +357,13 @@ export function AddEditCardModal({
             </div>
           </div>
 
-          {category === "mtg" && (
-            <div className="rounded-xl border border-zinc-800 bg-zinc-950/60 p-3">
-              <label className="mb-1.5 block text-xs font-medium text-amber-300">
-                Auto-fill from Scryfall (MTG)
-              </label>
-              <div className="flex gap-2">
-                <input
-                  value={scryfallQuery}
-                  onChange={(e) => setScryfallQuery(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") {
-                      e.preventDefault();
-                      void handleScryfallSearch();
-                    }
-                  }}
-                  placeholder="Search Magic card name (e.g. Black Lotus)..."
-                  className="flex-1 rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-1.5 text-sm text-white"
-                />
-                <button
-                  type="button"
-                  onClick={() => void handleScryfallSearch()}
-                  disabled={searchingScryfall}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-800 px-3 py-1.5 text-xs font-medium text-zinc-200 hover:bg-zinc-700 disabled:opacity-50"
-                >
-                  <Search className="h-3.5 w-3.5" />
-                  {searchingScryfall ? "..." : "Lookup"}
-                </button>
-              </div>
-              {scryfallResults.length > 0 && (
-                <ul className="mt-2 max-h-40 divide-y divide-zinc-800 overflow-y-auto rounded-lg border border-zinc-800 bg-zinc-900">
-                  {scryfallResults.map((match) => (
-                    <li key={match.scryfallId}>
-                      <button
-                        type="button"
-                        onClick={() => applyScryfallMatch(match)}
-                        className="flex w-full items-center justify-between px-3 py-2 text-left text-xs hover:bg-zinc-800"
-                      >
-                        <span>
-                          <strong className="text-white">{match.name}</strong>{" "}
-                          <span className="text-zinc-400">
-                            — {match.setName} #{match.cardNumber}
-                          </span>
-                        </span>
-                        <span className="font-medium text-emerald-400">
-                          {match.usdCents !== null
-                            ? `$${(match.usdCents / 100).toFixed(2)}`
-                            : "N/A"}
-                        </span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
+          {(category === "mtg" || category === "pokemon") && (
+            <CatalogSearchBox
+              category={category}
+              finish={finish}
+              onSelectMatch={applyCatalogMatch}
+              onError={setError}
+            />
           )}
 
           <div>
@@ -622,60 +451,6 @@ export function AddEditCardModal({
               />
             </div>
           </div>
-
-          {category === "pokemon" && (
-            <div className="rounded-xl border border-zinc-800 bg-zinc-950/60 p-3">
-              <label className="mb-1.5 block text-xs font-medium text-amber-300">
-                Auto-fill from Pokémon TCG
-              </label>
-              <div className="flex gap-2">
-                <input
-                  value={pokemonQuery}
-                  onChange={(e) => setPokemonQuery(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") {
-                      e.preventDefault();
-                      void handlePokemonSearch();
-                    }
-                  }}
-                  placeholder="Search Pokémon card name (e.g. Charizard)..."
-                  className="flex-1 rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-1.5 text-sm text-white"
-                />
-                <button
-                  type="button"
-                  onClick={() => void handlePokemonSearch()}
-                  disabled={searchingPokemon}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-800 px-3 py-1.5 text-xs font-medium text-zinc-200 hover:bg-zinc-700 disabled:opacity-50"
-                >
-                  <Search className="h-3.5 w-3.5" />
-                  {searchingPokemon ? "..." : "Lookup"}
-                </button>
-              </div>
-              {pokemonResults.length > 0 && (
-                <ul className="mt-2 max-h-40 divide-y divide-zinc-800 overflow-y-auto rounded-lg border border-zinc-800 bg-zinc-900">
-                  {pokemonResults.map((match) => (
-                    <li key={match.pokemonId}>
-                      <button
-                        type="button"
-                        onClick={() => applyPokemonMatch(match)}
-                        className="flex w-full items-center justify-between px-3 py-2 text-left text-xs hover:bg-zinc-800"
-                      >
-                        <span>
-                          <strong className="text-white">{match.name}</strong>{" "}
-                          <span className="text-zinc-400">
-                            — {match.setName} #{match.cardNumber}
-                          </span>
-                        </span>
-                        <span className="font-medium text-amber-300">
-                          {match.usdCents !== null ? formatCents(match.usdCents) : "—"}
-                        </span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          )}
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div>

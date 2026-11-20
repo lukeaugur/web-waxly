@@ -4,7 +4,7 @@ import { eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { cards, collections, priceSnapshots } from "@/db/schema";
 import { parseCardsCsv } from "@/lib/csv";
-import { buildCardIdentityKey, findMatchingCard } from "@/lib/duplicates";
+import { findMatchingCard } from "@/lib/duplicates";
 import { logger } from "@/lib/logger";
 
 export async function POST(request: Request) {
@@ -134,7 +134,6 @@ export async function POST(request: Request) {
             condition: row.card.condition,
             quantity: row.card.quantity,
           });
-          void buildCardIdentityKey;
         }
 
         tx.insert(priceSnapshots)

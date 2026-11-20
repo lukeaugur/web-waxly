@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/db";
 import { collections } from "@/db/schema";
+import { logger } from "@/lib/logger";
 import { createCollectionSchema } from "@/lib/validation";
 
 const updateCollectionSchema = createCollectionSchema.partial();
@@ -31,7 +32,8 @@ export async function PATCH(
     db.update(collections).set(parsed.data).where(eq(collections.id, id)).run();
     const updated = db.select().from(collections).where(eq(collections.id, id)).get();
     return NextResponse.json({ collection: updated });
-  } catch {
+  } catch (error) {
+    logger.error("api/collections/[id]", "PATCH failed", error);
     return NextResponse.json({ error: "Invalid request" }, { status: 400 });
   }
 }

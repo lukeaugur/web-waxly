@@ -4,6 +4,7 @@ import { asc } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/db";
 import { collections } from "@/db/schema";
+import { logger } from "@/lib/logger";
 import { createCollectionSchema } from "@/lib/validation";
 
 export const dynamic = "force-dynamic";
@@ -37,7 +38,8 @@ export async function POST(request: Request) {
     const db = getDb();
     db.insert(collections).values(newCol).run();
     return NextResponse.json({ collection: newCol }, { status: 201 });
-  } catch {
+  } catch (error) {
+    logger.error("api/collections", "POST failed", error);
     return NextResponse.json({ error: "Invalid JSON payload" }, { status: 400 });
   }
 }
