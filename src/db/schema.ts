@@ -18,7 +18,7 @@ export const cards = sqliteTable(
       onDelete: "set null",
     }),
     category: text("category", {
-      enum: ["mtg", "baseball", "basketball", "football"],
+      enum: ["mtg", "pokemon", "baseball", "basketball", "football"],
     }).notNull(),
     name: text("name").notNull(),
     setName: text("set_name").notNull().default(""),
@@ -83,7 +83,7 @@ export const sales = sqliteTable(
     cardId: text("card_id"),
     cardName: text("card_name").notNull(),
     category: text("category", {
-      enum: ["mtg", "baseball", "basketball", "football"],
+      enum: ["mtg", "pokemon", "baseball", "basketball", "football"],
     }).notNull(),
     setName: text("set_name").notNull().default(""),
     quantity: integer("quantity").notNull().default(1),

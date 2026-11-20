@@ -58,7 +58,7 @@ export async function POST(request: Request) {
     }
 
     const cleanBase64 = parsed.data.imageBase64.replace(/^data:image\/\w+;base64,/, "");
-    const prompt = `Identify this trading card or graded slab. Return ONLY valid JSON with keys: category ("mtg"|"baseball"|"basketball"|"football"), name, setName, cardNumber, year (number or null), condition ("NM"|"LP"|"MP"|"HP"|"DMG"|"GRADED"), player, team, parallel, isRookie (boolean), gradeCompany, gradeValue.`;
+    const prompt = `Identify this trading card or graded slab. Return ONLY valid JSON with keys: category ("mtg"|"pokemon"|"baseball"|"basketball"|"football"), name, setName, cardNumber, year (number or null), condition ("NM"|"LP"|"MP"|"HP"|"DMG"|"GRADED"), player, team, parallel, isRookie (boolean), gradeCompany, gradeValue.`;
 
     let rawJsonText = "";
 

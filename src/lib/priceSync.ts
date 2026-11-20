@@ -63,12 +63,13 @@ async function fetchCardMarketPriceCents(params: {
   const attrs = parseCardAttributes(card.attributes);
   const finish = typeof attrs.finish === "string" ? attrs.finish : "nonfoil";
 
-  if (card.category === "mtg") {
+  if (card.category === "mtg" || card.category === "pokemon") {
     let priceCents: number | null = null;
     if (justTcgApiKey) {
       const justResult = await lookupJustTcgPrice({
         apiKey: justTcgApiKey,
         name: card.name,
+        game: card.category,
         setName: card.setName,
         cardNumber: card.cardNumber,
         condition: card.condition,
@@ -79,10 +80,12 @@ async function fetchCardMarketPriceCents(params: {
         priceCents = justResult.priceCents;
       }
     }
-    if (priceCents === null) {
+    if (priceCents === null && card.category === "mtg") {
       priceCents = await lookupScryfallNamedPriceCents(card.name, finish, fetchFn);
     }
-    return { priceCents };
+    if (priceCents !== null || !theCardApiKey) {
+      return { priceCents };
+    }
   }
 
   if (!theCardApiKey) {

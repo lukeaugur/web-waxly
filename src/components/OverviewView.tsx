@@ -14,10 +14,11 @@ import {
   Upload,
 } from "lucide-react";
 import type { CardRow, CollectionRow } from "@/db/schema";
+import { calculateBinderRoi, type TopMoversResult } from "@/lib/analytics";
 import { calculatePortfolioSummary, formatCents, type SalesSummary } from "@/lib/portfolio";
 import type { PortfolioHistoryPoint } from "@/lib/portfolioHistory";
 import type { ScannedCardDraft } from "@/lib/scanner";
-import { CATEGORIES, type CardCategory } from "@/lib/validation";
+import { CATEGORIES, CATEGORY_LABELS } from "@/lib/validation";
 import { AddEditCardModal } from "./AddEditCardModal";
 import { AppShell } from "./AppShell";
 import { CardDetailDrawer } from "./CardDetailDrawer";
@@ -30,20 +31,15 @@ interface OverviewViewProps {
   collections: CollectionRow[];
   initialHistory?: PortfolioHistoryPoint[];
   initialSalesSummary?: SalesSummary | null;
+  initialTopMovers?: TopMoversResult | null;
 }
-
-const CATEGORY_LABELS: Record<CardCategory, string> = {
-  mtg: "MTG",
-  baseball: "Baseball",
-  basketball: "Basketball",
-  football: "Football",
-};
 
 export function OverviewView({
   initialCards,
   collections,
   initialHistory = [],
   initialSalesSummary = null,
+  initialTopMovers = null,
 }: OverviewViewProps) {
   const router = useRouter();
   const [cards, setCards] = useState<CardRow[]>(initialCards);
@@ -77,6 +73,11 @@ export function OverviewView({
   const recentCards = useMemo(
     () => [...cards].sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 5),
     [cards]
+  );
+
+  const binderRoi = useMemo(
+    () => calculateBinderRoi(cards, collections),
+    [cards, collections]
   );
 
   async function refreshCards() {
@@ -216,7 +217,7 @@ export function OverviewView({
       {/* Category Breakdown */}
       <section
         aria-label="Category breakdown"
-        className="mb-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4"
+        className="mb-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-5"
       >
         {CATEGORIES.map((cat) => {
           const b = summary.byCategory[cat];
@@ -335,6 +336,107 @@ export function OverviewView({
                   </span>
                 </li>
               ))}
+            </ul>
+          )}
+        </section>
+      </div>
+
+      {/* Top Movers & Binder ROI */}
+      <div className="mt-6 grid gap-6 lg:grid-cols-2">
+        <section className="rounded-2xl border border-zinc-800/90 bg-zinc-900/40 p-5">
+          <div className="mb-4 flex items-center justify-between">
+            <h2 className="text-base font-semibold text-white">Top Movers (30D)</h2>
+            <span className="text-xs text-zinc-500">Based on price snapshots</span>
+          </div>
+          {!initialTopMovers ||
+          (initialTopMovers.gainers.length === 0 && initialTopMovers.losers.length === 0) ? (
+            <p className="py-6 text-center text-sm text-zinc-500">
+              Not enough price history yet. Daily syncs and price updates will surface movers here.
+            </p>
+          ) : (
+            <div className="space-y-4">
+              {initialTopMovers.gainers.length > 0 && (
+                <div>
+                  <p className="mb-2 text-xs font-medium uppercase tracking-wider text-emerald-400">
+                    Top Gainers
+                  </p>
+                  <ul className="divide-y divide-zinc-800/60">
+                    {initialTopMovers.gainers.map((m) => (
+                      <li key={m.cardId} className="flex items-center justify-between py-2 text-sm">
+                        <div>
+                          <p className="font-medium text-zinc-100">{m.name}</p>
+                          <p className="text-xs text-zinc-500">{m.setName || "Unlisted set"}</p>
+                        </div>
+                        <span className="font-semibold tabular-nums text-emerald-400">
+                          +{formatCents(m.deltaCents)}
+                          {m.deltaPercent !== null ? ` (+${m.deltaPercent}%)` : ""}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              {initialTopMovers.losers.length > 0 && (
+                <div>
+                  <p className="mb-2 text-xs font-medium uppercase tracking-wider text-rose-400">
+                    Top Losers
+                  </p>
+                  <ul className="divide-y divide-zinc-800/60">
+                    {initialTopMovers.losers.map((m) => (
+                      <li key={m.cardId} className="flex items-center justify-between py-2 text-sm">
+                        <div>
+                          <p className="font-medium text-zinc-100">{m.name}</p>
+                          <p className="text-xs text-zinc-500">{m.setName || "Unlisted set"}</p>
+                        </div>
+                        <span className="font-semibold tabular-nums text-rose-400">
+                          {formatCents(m.deltaCents)}
+                          {m.deltaPercent !== null ? ` (${m.deltaPercent}%)` : ""}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </div>
+          )}
+        </section>
+
+        <section className="rounded-2xl border border-zinc-800/90 bg-zinc-900/40 p-5">
+          <div className="mb-4 flex items-center justify-between">
+            <h2 className="text-base font-semibold text-white">Binder &amp; Vault ROI</h2>
+            <Link
+              href="/binders"
+              className="inline-flex items-center gap-1 text-xs font-medium text-amber-300 hover:text-amber-200"
+            >
+              Manage binders <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+          {binderRoi.length === 0 ? (
+            <p className="py-6 text-center text-sm text-zinc-500">No binder data yet.</p>
+          ) : (
+            <ul className="divide-y divide-zinc-800/60">
+              {binderRoi.slice(0, 6).map((b) => {
+                const pos = b.gainLossCents >= 0;
+                return (
+                  <li
+                    key={b.collectionId ?? "unassigned"}
+                    className="flex items-center justify-between py-2.5 text-sm"
+                  >
+                    <div>
+                      <p className="font-medium text-zinc-100">{b.name}</p>
+                      <p className="text-xs text-zinc-500">{b.totalQuantity} cards</p>
+                    </div>
+                    <div className="text-right tabular-nums">
+                      <p className="font-semibold text-white">{formatCents(b.marketValueCents)}</p>
+                      <p className={`text-xs ${pos ? "text-emerald-400" : "text-rose-400"}`}>
+                        {pos ? "+" : ""}
+                        {formatCents(b.gainLossCents)}
+                        {b.roiPercent !== null ? ` (${pos ? "+" : ""}${b.roiPercent}%)` : ""}
+                      </p>
+                    </div>
+                  </li>
+                );
+              })}
             </ul>
           )}
         </section>

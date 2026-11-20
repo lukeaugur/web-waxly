@@ -1,6 +1,6 @@
 {
   "project": "web-waxly",
-  "phase": "8-collection-power-tools-complete",
+  "phase": "9-set-completion-pokemon-analytics-complete",
   "target_os": "macOS 27.2",
   "stack": {
     "framework": "Next.js 16 (App Router) + TypeScript 6",
@@ -16,11 +16,11 @@
   },
   "v1_scope": {
     "deployment": "Local-first SQLite + Docker",
-    "categories": ["mtg", "baseball", "basketball", "football"],
+    "categories": ["mtg", "pokemon", "baseball", "basketball", "football"],
     "views": ["Overview (/)", "Collection (/collection)", "Binders & Vaults (/binders)", "Configuration (/settings)"],
     "ingestion": "Manual entry, Scryfall MTG lookup, TheCardAPI pricing lookup, CSV import/export, Hybrid Webcam Scanner, eBay Sold Comps"
   },
   "active_tasks": [
-    "Phase 9: Set Completion, Pokémon Support & Deeper Analytics"
+    "Phase 10: Data Safety, Portability & Quality-of-Life"
   ]
 }

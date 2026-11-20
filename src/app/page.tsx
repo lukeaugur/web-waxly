@@ -2,6 +2,7 @@ import { asc, desc } from "drizzle-orm";
 import { OverviewView } from "@/components/OverviewView";
 import { getDb } from "@/db";
 import { cards, collections, priceSnapshots, sales } from "@/db/schema";
+import { calculateTopMovers } from "@/lib/analytics";
 import { calculateSalesSummary } from "@/lib/portfolio";
 import { buildPortfolioHistory } from "@/lib/portfolioHistory";
 
@@ -32,6 +33,7 @@ export default function HomePage() {
 
   const initialHistory = buildPortfolioHistory(allCards, allSnapshots);
   const initialSalesSummary = calculateSalesSummary(allSales);
+  const initialTopMovers = calculateTopMovers(allCards, allSnapshots, 30);
 
   return (
     <OverviewView
@@ -39,6 +41,7 @@ export default function HomePage() {
       collections={allCollections}
       initialHistory={initialHistory}
       initialSalesSummary={initialSalesSummary}
+      initialTopMovers={initialTopMovers}
     />
   );
 }

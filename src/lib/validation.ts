@@ -1,7 +1,15 @@
 import { z } from "zod";
 
-export const CATEGORIES = ["mtg", "baseball", "basketball", "football"] as const;
+export const CATEGORIES = ["mtg", "pokemon", "baseball", "basketball", "football"] as const;
 export type CardCategory = (typeof CATEGORIES)[number];
+
+export const CATEGORY_LABELS: Record<CardCategory, string> = {
+  mtg: "MTG",
+  pokemon: "Pokémon",
+  baseball: "Baseball",
+  basketball: "Basketball",
+  football: "Football",
+};
 
 export const CONDITIONS = ["NM", "LP", "MP", "HP", "DMG", "GRADED"] as const;
 export type CardCondition = (typeof CONDITIONS)[number];

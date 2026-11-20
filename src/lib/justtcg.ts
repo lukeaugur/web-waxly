@@ -47,6 +47,7 @@ export interface JustTcgPriceResult {
 export async function lookupJustTcgPrice(options: {
   apiKey: string;
   name: string;
+  game?: "mtg" | "pokemon";
   setName?: string;
   cardNumber?: string;
   condition?: CardCondition;
@@ -55,7 +56,7 @@ export async function lookupJustTcgPrice(options: {
 }): Promise<JustTcgPriceResult | null> {
   const url = new URL(JUSTTCG_CARDS_URL);
   url.searchParams.set("q", options.name.trim());
-  url.searchParams.set("game", "mtg");
+  url.searchParams.set("game", options.game ?? "mtg");
   url.searchParams.set("limit", "5");
   if (options.cardNumber?.trim()) {
     url.searchParams.set("number", options.cardNumber.trim());

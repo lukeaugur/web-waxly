@@ -188,7 +188,7 @@ export function AddEditCardModal({
 
     try {
       const attributes =
-        category === "mtg"
+        category === "mtg" || category === "pokemon"
           ? {
               finish,
               ...(imageUrl ? { imageUrl } : {}),

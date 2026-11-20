@@ -56,9 +56,9 @@
 - [x] Card status tags (`Vaulted`, `For Trade`, `In Deck`, `Listed`) with filters in `/collection` and selector in `AddEditCardModal`
 
 ## Phase 9: Set Completion, Pokémon Support & Deeper Analytics
-- [ ] Pokémon TCG category + pricing integration
-- [ ] MTG Set Completion Tracker (`% complete`, missing cards, estimated cost to finish)
-- [ ] Analytics: Top Movers (7D/30D gainers & losers) and Set/Binder ROI breakdown
+- [x] Pokémon TCG category + JustTCG/TheCardAPI pricing integration (`CATEGORIES`, `CATEGORY_LABELS`, `justtcg.ts`, `priceSync.ts`)
+- [x] MTG Set Completion Tracker (`% complete`, missing cards, estimated cost to finish via `src/lib/setCompletion.ts`, `GET /api/catalog/set-completion`, `BindersView`)
+- [x] Analytics: Top Movers (30D gainers & losers) and Binder/Vault ROI breakdown (`src/lib/analytics.ts`, `OverviewView`)
 
 ## Phase 10: Data Safety, Portability & Quality-of-Life
 - [ ] One-click full-vault Backup & Restore (`.sqlite` / `.json`) in `/settings`

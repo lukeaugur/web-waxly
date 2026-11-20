@@ -99,6 +99,7 @@ export function calculatePortfolioSummary(items: PortfolioCardItem[]): Portfolio
 
   const byCategory: Record<CardCategory, CategoryBreakdown> = {
     mtg: emptyBreakdown("mtg"),
+    pokemon: emptyBreakdown("pokemon"),
     baseball: emptyBreakdown("baseball"),
     basketball: emptyBreakdown("basketball"),
     football: emptyBreakdown("football"),

@@ -22,9 +22,9 @@ import {
   CARD_STATUS_LABELS,
   CARD_STATUSES,
   CATEGORIES,
+  CATEGORY_LABELS,
   CONDITIONS,
   parseCardAttributes,
-  type CardCategory,
   type CardCondition,
   type CardStatus,
 } from "@/lib/validation";
@@ -41,13 +41,6 @@ interface CollectionViewProps {
   initialBinder?: string;
   initialSort?: string;
 }
-
-const CATEGORY_LABELS: Record<CardCategory, string> = {
-  mtg: "MTG",
-  baseball: "Baseball",
-  basketball: "Basketball",
-  football: "Football",
-};
 
 const CONDITION_BADGE_STYLES: Record<string, string> = {
   GRADED: "border-amber-400/40 bg-amber-400/10 text-amber-300",
