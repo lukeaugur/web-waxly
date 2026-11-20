@@ -1,6 +1,6 @@
 {
   "project": "web-waxly",
-  "phase": "15-vault-hygiene-trend-momentum-complete",
+  "phase": "16-collector-journal-weekly-digest-complete",
   "target_os": "macOS 27.2",
   "stack": {
     "framework": "Next.js 16 (App Router) + TypeScript 6",
@@ -21,6 +21,6 @@
     "ingestion": "Manual entry, Scryfall MTG lookup, TheCardAPI pricing lookup, CSV import/export, Hybrid Webcam Scanner, eBay Sold Comps"
   },
   "active_tasks": [
-    "Phase 16: Collector Journal & Weekly Digest"
+    "Phase 17: Price Ticker Banner & ATH Tracking"
   ]
 }

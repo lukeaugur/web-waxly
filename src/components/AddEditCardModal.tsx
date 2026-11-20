@@ -11,11 +11,14 @@ import type { ScannedCardDraft } from "@/lib/scanner";
 import { getPriceSyncDisplay } from "@/lib/syncStatus";
 import { buildTheCardApiQuery, type TheCardApiLookupResult } from "@/lib/thecardapi";
 import {
+  BUY_THESES,
+  BUY_THESIS_LABELS,
   CARD_STATUS_LABELS,
   CARD_STATUSES,
   CATEGORIES,
   CONDITIONS,
   parseCardAttributes,
+  type BuyThesis,
   type CardCategory,
   type CardCondition,
   type CardStatus,
@@ -102,6 +105,9 @@ export function AddEditCardModal({
   const [imageUrl, setImageUrl] = useState(
     typeof attrs.imageUrl === "string" ? attrs.imageUrl : ""
   );
+  const [buyThesis, setBuyThesis] = useState<string>(
+    typeof attrs.buyThesis === "string" ? attrs.buyThesis : ""
+  );
 
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -186,6 +192,7 @@ export function AddEditCardModal({
           ? {
               finish,
               ...(imageUrl ? { imageUrl } : {}),
+              ...(buyThesis ? { buyThesis: buyThesis as BuyThesis } : {}),
             }
           : {
               ...(player.trim() ? { player: player.trim() } : {}),
@@ -196,6 +203,7 @@ export function AddEditCardModal({
               ...(gradeValue.trim() ? { gradeValue: gradeValue.trim() } : {}),
               ...(certNumber.trim() ? { certNumber: certNumber.trim() } : {}),
               ...(imageUrl ? { imageUrl } : {}),
+              ...(buyThesis ? { buyThesis: buyThesis as BuyThesis } : {}),
             };
 
       const payload = {
@@ -612,6 +620,27 @@ export function AddEditCardModal({
               </div>
             );
           })()}
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label className="mb-1 block text-xs font-medium text-zinc-300">
+                Buy Thesis (Journal)
+              </label>
+              <select
+                value={buyThesis}
+                onChange={(e) => setBuyThesis(e.target.value)}
+                aria-label="Buy Thesis"
+                className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white"
+              >
+                <option value="">None</option>
+                {BUY_THESES.map((t) => (
+                  <option key={t} value={t}>
+                    {BUY_THESIS_LABELS[t]}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
 
           {category === "mtg" || category === "pokemon" ? (
             <div>

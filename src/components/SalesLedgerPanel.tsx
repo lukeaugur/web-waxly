@@ -2,7 +2,9 @@
 
 import { Trash2 } from "lucide-react";
 import type { SaleRow } from "@/db/schema";
+import { calculateThesisRoi } from "@/lib/digest";
 import { formatCents, type SalesSummary } from "@/lib/portfolio";
+import { BUY_THESIS_LABELS, type BuyThesis } from "@/lib/validation";
 
 interface SalesLedgerPanelProps {
   sales: SaleRow[];
@@ -17,6 +19,8 @@ export function SalesLedgerPanel({
   loading,
   onDeleteSale,
 }: SalesLedgerPanelProps) {
+  const thesisRoi = calculateThesisRoi(sales);
+
   return (
     <div className="p-5">
       {summary && (
@@ -49,6 +53,33 @@ export function SalesLedgerPanel({
         </div>
       )}
 
+      {thesisRoi.length > 0 && (
+        <div className="mb-4 rounded-xl border border-zinc-800 bg-zinc-950/50 p-3.5">
+          <p className="mb-2 text-xs font-medium uppercase tracking-wider text-zinc-400">
+            Realized ROI by Buy Thesis
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {thesisRoi.map((t) => {
+              const pos = t.realizedGainLossCents >= 0;
+              return (
+                <div
+                  key={t.thesis}
+                  className="rounded-lg border border-zinc-800 bg-zinc-900/80 px-3 py-1.5 text-xs"
+                >
+                  <span className="font-medium text-zinc-200">{t.label}</span>{" "}
+                  <span className="text-zinc-500">({t.count} sold)</span>:{" "}
+                  <span className={pos ? "font-semibold text-emerald-400" : "font-semibold text-rose-400"}>
+                    {pos ? "+" : ""}
+                    {formatCents(t.realizedGainLossCents)}
+                    {t.roiPercent !== null ? ` (${pos ? "+" : ""}${t.roiPercent}%)` : ""}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       {loading ? (
         <p className="py-10 text-center text-sm text-zinc-500">Loading sales ledger...</p>
       ) : sales.length === 0 ? (
@@ -77,7 +108,14 @@ export function SalesLedgerPanel({
                 return (
                   <tr key={s.id} className="hover:bg-zinc-800/30">
                     <td className="px-4 py-3">
-                      <p className="font-medium text-white">{s.cardName}</p>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="font-medium text-white">{s.cardName}</p>
+                        {s.buyThesis && (
+                          <span className="rounded bg-zinc-800 px-1.5 py-0.5 text-[10px] text-amber-200">
+                            {BUY_THESIS_LABELS[s.buyThesis as BuyThesis] ?? s.buyThesis}
+                          </span>
+                        )}
+                      </div>
                       {s.setName && <p className="text-xs text-zinc-500">{s.setName}</p>}
                     </td>
                     <td className="px-4 py-3 text-zinc-300">{s.platform || "—"}</td>

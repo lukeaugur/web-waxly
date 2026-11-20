@@ -5,7 +5,7 @@ import { z } from "zod";
 import { getDb } from "@/db";
 import { cards, sales } from "@/db/schema";
 import { logger } from "@/lib/logger";
-import { sellCardSchema } from "@/lib/validation";
+import { parseCardAttributes, sellCardSchema } from "@/lib/validation";
 
 export async function POST(
   request: Request,
@@ -37,6 +37,8 @@ export async function POST(
     }
 
     const now = Date.now();
+    const attrs = parseCardAttributes(existing.attributes);
+    const buyThesis = typeof attrs.buyThesis === "string" ? attrs.buyThesis : "";
     const saleRow = {
       id: randomUUID(),
       cardId: existing.id,
@@ -47,6 +49,7 @@ export async function POST(
       costBasisCents: existing.costBasisCents,
       salePriceCents,
       platform,
+      buyThesis,
       notes,
       soldAt: soldAt ?? now,
     };

@@ -21,7 +21,12 @@ import { calculateCardMomentum } from "@/lib/hygiene";
 import { calculateNetProceedsCents, evaluateCardRisk } from "@/lib/intelligence";
 import { formatCents, parseDollarsToCents } from "@/lib/portfolio";
 import { getPriceSyncDisplay } from "@/lib/syncStatus";
-import { CARD_STATUS_LABELS, parseCardAttributes } from "@/lib/validation";
+import {
+  BUY_THESIS_LABELS,
+  CARD_STATUS_LABELS,
+  parseCardAttributes,
+  type BuyThesis,
+} from "@/lib/validation";
 
 interface CardDetailDrawerProps {
   card: CardRow;
@@ -118,6 +123,8 @@ export function CardDetailDrawer({
   });
   const liquidityTier =
     typeof attrs.liquidityTier === "string" ? attrs.liquidityTier : null;
+  const buyThesis =
+    typeof attrs.buyThesis === "string" ? (attrs.buyThesis as BuyThesis) : null;
 
   const syncDisplay = getPriceSyncDisplay(
     currentCard.lastPriceSyncAt,
@@ -335,6 +342,11 @@ export function CardDetailDrawer({
               {liquidityTier && (
                 <span className="rounded-md border border-zinc-700 bg-zinc-900 px-2 py-0.5 text-xs capitalize text-zinc-300">
                   {liquidityTier}
+                </span>
+              )}
+              {buyThesis && (
+                <span className="rounded-md border border-zinc-700 bg-zinc-900 px-2 py-0.5 text-xs text-amber-200">
+                  {BUY_THESIS_LABELS[buyThesis] ?? buyThesis}
                 </span>
               )}
               {collectionName && (

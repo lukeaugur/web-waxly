@@ -12,9 +12,11 @@ import {
   TrendingUp,
   Trophy,
   Upload,
+  X,
 } from "lucide-react";
 import type { CardRow, CollectionRow } from "@/db/schema";
 import { calculateBinderRoi, type TopMoversResult } from "@/lib/analytics";
+import type { WeeklyVaultDigest } from "@/lib/digest";
 import type { VaultHygieneReport } from "@/lib/hygiene";
 import {
   calculateNetProceedsCents,
@@ -41,6 +43,7 @@ interface OverviewViewProps {
   initialTopMovers?: TopMoversResult | null;
   initialSellSignals?: SellSignal[];
   initialHygiene?: VaultHygieneReport | null;
+  initialWeeklyDigest?: WeeklyVaultDigest | null;
   feeConfig?: LiquidationFeeConfig;
 }
 
@@ -52,6 +55,7 @@ export function OverviewView({
   initialTopMovers = null,
   initialSellSignals = [],
   initialHygiene = null,
+  initialWeeklyDigest = null,
   feeConfig = DEFAULT_LIQUIDATION_CONFIG,
 }: OverviewViewProps) {
   const router = useRouter();
@@ -59,6 +63,7 @@ export function OverviewView({
   const [history, setHistory] = useState<PortfolioHistoryPoint[]>(initialHistory);
   const [salesSummary, setSalesSummary] = useState<SalesSummary | null>(initialSalesSummary);
   const [valuationMode, setValuationMode] = useState<"gross" | "net">("gross");
+  const [digestDismissed, setDigestDismissed] = useState(false);
   const [detailCard, setDetailCard] = useState<CardRow | null>(null);
   const [editingCard, setEditingCard] = useState<CardRow | null>(null);
   const [scannedDraft, setScannedDraft] = useState<ScannedCardDraft | null>(null);
@@ -177,6 +182,66 @@ export function OverviewView({
         </>
       }
     >
+      {/* Weekly Vault Digest */}
+      {initialWeeklyDigest && !digestDismissed && (
+        <section
+          aria-label="Weekly vault digest"
+          className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-400/25 bg-amber-400/5 px-5 py-3.5 text-xs"
+        >
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+            <span className="font-semibold text-amber-300">
+              This Week ({initialWeeklyDigest.weekKey})
+            </span>
+            <span className="tabular-nums text-zinc-200">
+              7D Change:{" "}
+              <strong
+                className={
+                  initialWeeklyDigest.sevenDayDeltaCents >= 0
+                    ? "text-emerald-400"
+                    : "text-rose-400"
+                }
+              >
+                {initialWeeklyDigest.sevenDayDeltaCents >= 0 ? "+" : ""}
+                {formatCents(initialWeeklyDigest.sevenDayDeltaCents)}
+                {initialWeeklyDigest.sevenDayDeltaPercent !== null
+                  ? ` (${initialWeeklyDigest.sevenDayDeltaPercent >= 0 ? "+" : ""}${initialWeeklyDigest.sevenDayDeltaPercent}%)`
+                  : ""}
+              </strong>
+            </span>
+            {initialWeeklyDigest.topGainer && (
+              <span className="text-zinc-300">
+                Top Gainer:{" "}
+                <strong className="text-emerald-400">
+                  {initialWeeklyDigest.topGainer.name} (+
+                  {formatCents(initialWeeklyDigest.topGainer.deltaCents)})
+                </strong>
+              </span>
+            )}
+            {initialWeeklyDigest.topLoser && (
+              <span className="text-zinc-300">
+                Top Loser:{" "}
+                <strong className="text-rose-400">
+                  {initialWeeklyDigest.topLoser.name} (
+                  {formatCents(initialWeeklyDigest.topLoser.deltaCents)})
+                </strong>
+              </span>
+            )}
+            <span className="text-zinc-400">
+              {initialWeeklyDigest.sellSignalsCount} sell signal(s) ·{" "}
+              {initialWeeklyDigest.staleSyncCount} stale card(s)
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setDigestDismissed(true)}
+            aria-label="Dismiss weekly digest"
+            className="rounded-lg p-1 text-zinc-400 hover:bg-zinc-800 hover:text-white"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </section>
+      )}
+
       {/* Valuation Mode Toggle */}
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div

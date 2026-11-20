@@ -1,0 +1,1 @@
+ALTER TABLE `sales` ADD `buy_thesis` text DEFAULT '' NOT NULL;

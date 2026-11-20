@@ -90,8 +90,8 @@
 - [x] **Stale-Valuation & Zero-Basis Audit ("Vault Hygiene"):** `auditVaultHygiene` surfacing `$0` cost basis, `$0` market value, and `>30D` stale syncs on `/` (`OverviewView`)
 
 ## Phase 16: Collector Journal & Weekly Digest
-- [ ] **Buy/Sell Journal & Thesis Notes:** Structured buy-thesis tags (`Long-term PC`, `Playoff Hold`, `Reserve List`, `Flip`) and thesis ROI tracking in the Sales Ledger
-- [ ] **Automated Weekly Vault Digest:** Dismissible "This Week in Your Vault" summary card on `/` showing 7D change, top gainer/loser, triggered sell signals, and stale cards
+- [x] **Buy/Sell Journal & Thesis Notes:** Structured buy-thesis tags (`Long-Term PC`, `Playoff Hold`, `Reserve List`, `Quick Flip`, `Deck / Play`) on cards & `sales.buy_thesis` (`0004_neat_terror.sql`) with Thesis ROI breakdown in `SalesLedgerPanel`
+- [x] **Automated Weekly Vault Digest:** Dismissible "This Week in Your Vault" summary card on `/` showing 7D change, top gainer/loser, triggered sell signals, and stale cards (`src/lib/digest.ts`)
 
 ## Phase 17: Price Ticker Banner & ATH Tracking
 - [ ] **Scrolling Price-Sync Ticker Banner:** Stock-ticker style marquee at the top of `AppShell` (pause-on-hover) showing the latest price sync diffs (`Card: +$X.XX / -$X.XX`)

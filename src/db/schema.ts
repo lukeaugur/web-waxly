@@ -90,6 +90,7 @@ export const sales = sqliteTable(
     costBasisCents: integer("cost_basis_cents").notNull().default(0),
     salePriceCents: integer("sale_price_cents").notNull(),
     platform: text("platform").notNull().default(""),
+    buyThesis: text("buy_thesis").notNull().default(""),
     notes: text("notes").notNull().default(""),
     soldAt: integer("sold_at", { mode: "number" }).notNull(),
   },

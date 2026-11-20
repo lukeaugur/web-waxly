@@ -24,6 +24,23 @@ export const CARD_STATUS_LABELS: Record<CardStatus, string> = {
   listed: "Listed",
 };
 
+export const BUY_THESES = [
+  "long_term_pc",
+  "playoff_hold",
+  "reserve_list",
+  "flip",
+  "deck_play",
+] as const;
+export type BuyThesis = (typeof BUY_THESES)[number];
+
+export const BUY_THESIS_LABELS: Record<BuyThesis, string> = {
+  long_term_pc: "Long-Term PC",
+  playoff_hold: "Playoff Hold",
+  reserve_list: "Reserve List",
+  flip: "Quick Flip",
+  deck_play: "Deck / Play",
+};
+
 export const COLLECTION_TYPES = ["binder", "box", "deck", "vault"] as const;
 export type CollectionType = (typeof COLLECTION_TYPES)[number];
 
@@ -33,6 +50,7 @@ export const mtgAttributesSchema = z
     language: z.string().trim().min(1).optional(),
     imageUrl: z.string().trim().max(1000).optional(),
     liquidityTier: z.enum(["liquid", "moderate", "illiquid"]).optional(),
+    buyThesis: z.enum(BUY_THESES).optional(),
   })
   .strict();
 
@@ -48,6 +66,7 @@ export const sportsAttributesSchema = z
     certNumber: z.string().trim().max(40).optional(),
     imageUrl: z.string().trim().max(1000).optional(),
     liquidityTier: z.enum(["liquid", "moderate", "illiquid"]).optional(),
+    buyThesis: z.enum(BUY_THESES).optional(),
   })
   .strict();
 
