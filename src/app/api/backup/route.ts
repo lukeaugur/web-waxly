@@ -1,0 +1,44 @@
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { getDb } from "@/db";
+import { exportVaultBackup, restoreVaultBackup, vaultBackupSchema } from "@/lib/backup";
+
+export const dynamic = "force-dynamic";
+
+const restoreRequestSchema = z.object({
+  mode: z.enum(["merge", "replace"]).default("merge"),
+  backup: vaultBackupSchema,
+});
+
+export async function GET() {
+  const db = getDb();
+  const backup = exportVaultBackup(db);
+  const dateStr = new Date().toISOString().slice(0, 10);
+
+  return new NextResponse(JSON.stringify(backup, null, 2), {
+    status: 200,
+    headers: {
+      "Content-Type": "application/json; charset=utf-8",
+      "Content-Disposition": `attachment; filename="waxly-vault-${dateStr}.json"`,
+    },
+  });
+}
+
+export async function POST(request: Request) {
+  try {
+    const body = await request.json();
+    const parsed = restoreRequestSchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: "Invalid vault backup file", issues: z.flattenError(parsed.error) },
+        { status: 400 }
+      );
+    }
+
+    const db = getDb();
+    const counts = restoreVaultBackup(db, parsed.data.backup, parsed.data.mode);
+    return NextResponse.json({ ok: true, ...counts });
+  } catch {
+    return NextResponse.json({ error: "Failed to restore backup" }, { status: 400 });
+  }
+}

@@ -1,21 +1,29 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Camera, Sparkles, X } from "lucide-react";
+import { Camera, Layers, Sparkles, Trash2, X } from "lucide-react";
+import type { CollectionRow } from "@/db/schema";
 import {
   parseOcrTextToCardDraft,
   parseSlabBarcode,
   type ScannedCardDraft,
 } from "@/lib/scanner";
 import type { ScryfallSearchMatch } from "@/lib/scryfall";
-import { CATEGORIES, type CardCategory } from "@/lib/validation";
+import { CATEGORIES, CATEGORY_LABELS, type CardCategory } from "@/lib/validation";
 
 interface WebcamScannerModalProps {
+  collections?: CollectionRow[];
   onClose: () => void;
   onScanned: (draft: ScannedCardDraft) => void;
+  onBatchCommitted?: () => void | Promise<void>;
 }
 
-export function WebcamScannerModal({ onClose, onScanned }: WebcamScannerModalProps) {
+export function WebcamScannerModal({
+  collections = [],
+  onClose,
+  onScanned,
+  onBatchCommitted,
+}: WebcamScannerModalProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
 
@@ -23,6 +31,10 @@ export function WebcamScannerModal({ onClose, onScanned }: WebcamScannerModalPro
   const [cameraReady, setCameraReady] = useState(false);
   const [aiEnabled, setAiEnabled] = useState(false);
   const [scanning, setScanning] = useState(false);
+  const [batchMode, setBatchMode] = useState(false);
+  const [scanQueue, setScanQueue] = useState<ScannedCardDraft[]>([]);
+  const [batchBinderId, setBatchBinderId] = useState("");
+  const [committingBatch, setCommittingBatch] = useState(false);
   const [status, setStatus] = useState<string>("Initializing camera...");
   const [error, setError] = useState<string | null>(null);
 
@@ -197,12 +209,78 @@ export function WebcamScannerModal({ onClose, onScanned }: WebcamScannerModalPro
         }
       }
 
-      onScanned(draft);
+      deliverScannedDraft(draft);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Local scan failed");
       setStatus("Try adjusting lighting or angle.");
     } finally {
       setScanning(false);
+    }
+  }
+
+  function deliverScannedDraft(draft: ScannedCardDraft) {
+    if (batchMode) {
+      setScanQueue((prev) => [...prev, draft]);
+      setStatus(`Queued "${draft.name || "Untitled Card"}" (${scanQueue.length + 1} in batch)`);
+    } else {
+      onScanned(draft);
+    }
+  }
+
+  async function handleCommitBatch() {
+    if (scanQueue.length === 0) return;
+    setCommittingBatch(true);
+    setError(null);
+    try {
+      for (const draft of scanQueue) {
+        const cat = draft.category ?? categoryHint;
+        const attributes =
+          cat === "mtg" || cat === "pokemon"
+            ? {}
+            : {
+                ...(draft.player ? { player: draft.player } : {}),
+                ...(draft.team ? { team: draft.team } : {}),
+                ...(draft.parallel ? { parallel: draft.parallel } : {}),
+                ...(draft.isRookie ? { isRookie: true } : {}),
+                ...(draft.gradeCompany ? { gradeCompany: draft.gradeCompany } : {}),
+                ...(draft.gradeValue ? { gradeValue: draft.gradeValue } : {}),
+                ...(draft.certNumber ? { certNumber: draft.certNumber } : {}),
+              };
+
+        const res = await fetch("/api/cards", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            collectionId: batchBinderId || null,
+            category: cat,
+            name: draft.name.trim() || "Scanned Card",
+            setName: draft.setName ?? "",
+            cardNumber: draft.cardNumber ?? "",
+            year: draft.year ?? null,
+            condition: draft.condition ?? "NM",
+            status: "vaulted",
+            quantity: 1,
+            costBasisCents: 0,
+            marketValueCents: draft.marketValueCents ?? 0,
+            attributes,
+            notes: draft.notes ?? "",
+          }),
+        });
+        if (!res.ok) {
+          throw new Error(`Failed to save "${draft.name || "Scanned Card"}"`);
+        }
+      }
+
+      setScanQueue([]);
+      if (onBatchCommitted) {
+        await onBatchCommitted();
+      } else {
+        onClose();
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to commit batch");
+    } finally {
+      setCommittingBatch(false);
     }
   }
 
@@ -222,7 +300,7 @@ export function WebcamScannerModal({ onClose, onScanned }: WebcamScannerModalPro
       if (!res.ok || !data.draft) {
         throw new Error(data.error || "Vision AI scan failed");
       }
-      onScanned(data.draft);
+      deliverScannedDraft(data.draft);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Vision AI scan failed");
       setStatus("");
@@ -264,12 +342,19 @@ export function WebcamScannerModal({ onClose, onScanned }: WebcamScannerModalPro
             >
               {CATEGORIES.map((c) => (
                 <option key={c} value={c}>
-                  {c === "mtg"
-                    ? "Magic: The Gathering"
-                    : c.charAt(0).toUpperCase() + c.slice(1)}
+                  {CATEGORY_LABELS[c]}
                 </option>
               ))}
             </select>
+            <label className="ml-2 inline-flex cursor-pointer items-center gap-1.5 text-xs text-zinc-300">
+              <input
+                type="checkbox"
+                checked={batchMode}
+                onChange={(e) => setBatchMode(e.target.checked)}
+                className="h-3.5 w-3.5 rounded border-zinc-700 bg-zinc-950 accent-amber-400"
+              />
+              Batch Mode
+            </label>
           </div>
           {status && <span className="text-xs text-zinc-400">{status}</span>}
         </div>
@@ -289,6 +374,64 @@ export function WebcamScannerModal({ onClose, onScanned }: WebcamScannerModalPro
         {error && (
           <div className="mb-4 rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-sm text-rose-300">
             {error}
+          </div>
+        )}
+
+        {batchMode && scanQueue.length > 0 && (
+          <div className="mb-4 rounded-xl border border-zinc-800 bg-zinc-950/70 p-3">
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-300">
+                <Layers className="h-3.5 w-3.5" />
+                Batch Queue ({scanQueue.length})
+              </span>
+              {collections.length > 0 && (
+                <select
+                  value={batchBinderId}
+                  onChange={(e) => setBatchBinderId(e.target.value)}
+                  aria-label="Batch target binder"
+                  className="rounded-lg border border-zinc-700 bg-zinc-900 px-2.5 py-1 text-xs text-zinc-200"
+                >
+                  <option value="">Unassigned</option>
+                  {collections.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </div>
+            <ul className="max-h-32 divide-y divide-zinc-800/60 overflow-y-auto text-xs">
+              {scanQueue.map((item, idx) => (
+                <li key={idx} className="flex items-center justify-between py-1.5">
+                  <span className="text-zinc-200">
+                    {item.name || "Untitled Card"}{" "}
+                    <span className="text-zinc-500">
+                      ({item.setName || item.category || categoryHint})
+                    </span>
+                  </span>
+                  <button
+                    type="button"
+                    aria-label={`Remove queued card ${idx + 1}`}
+                    onClick={() =>
+                      setScanQueue((prev) => prev.filter((_, i) => i !== idx))
+                    }
+                    className="rounded p-1 text-zinc-500 hover:text-rose-400"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+            <button
+              type="button"
+              disabled={committingBatch}
+              onClick={() => void handleCommitBatch()}
+              className="mt-2.5 w-full rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-zinc-950 hover:bg-emerald-400 disabled:opacity-50"
+            >
+              {committingBatch
+                ? "Committing..."
+                : `Commit All (${scanQueue.length}) to Vault`}
+            </button>
           </div>
         )}
 

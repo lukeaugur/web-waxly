@@ -487,11 +487,16 @@ export function OverviewView({
 
       {showScannerModal && (
         <WebcamScannerModal
+          collections={collections}
           onClose={() => setShowScannerModal(false)}
           onScanned={(draft) => {
             setShowScannerModal(false);
             setScannedDraft(draft);
             setShowAddModal(true);
+          }}
+          onBatchCommitted={async () => {
+            setShowScannerModal(false);
+            await refreshCards();
           }}
         />
       )}

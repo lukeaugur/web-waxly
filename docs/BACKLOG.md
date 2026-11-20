@@ -60,7 +60,7 @@
 - [x] Analytics: Top Movers (30D gainers & losers) and Binder/Vault ROI breakdown (`src/lib/analytics.ts`, `OverviewView`)
 
 ## Phase 10: Data Safety, Portability & Quality-of-Life
-- [ ] One-click full-vault Backup & Restore (`.sqlite` / `.json`) in `/settings`
-- [ ] Expanded Playwright E2E coverage (`/settings`, `/binders`, `PortfolioHistoryChart`)
-- [ ] Batch Scan Mode in `WebcamScannerModal` (scan queue before committing to binder)
+- [x] One-click full-vault Backup & Restore (`.json` export + merge/replace restore via `src/lib/backup.ts`, `/api/backup`, `SettingsView`)
+- [x] Expanded Playwright E2E coverage (`/settings`, `/binders`, `PortfolioHistoryChart` in `e2e/smoke.spec.ts`)
+- [x] Batch Scan Mode in `WebcamScannerModal` (scan queue & target binder before committing to vault)
 

@@ -1,0 +1,137 @@
+import { z } from "zod";
+import type { WaxlyDb } from "@/db";
+import { cards, collections, priceSnapshots, sales } from "@/db/schema";
+import { CARD_STATUSES, CATEGORIES, CONDITIONS, COLLECTION_TYPES } from "./validation";
+
+export const vaultBackupSchema = z.object({
+  version: z.literal(1),
+  exportedAt: z.string(),
+  collections: z.array(
+    z.object({
+      id: z.string().min(1),
+      name: z.string().min(1),
+      type: z.enum(COLLECTION_TYPES),
+      description: z.string(),
+      createdAt: z.number().int(),
+    })
+  ),
+  cards: z.array(
+    z.object({
+      id: z.string().min(1),
+      collectionId: z.string().nullable(),
+      category: z.enum(CATEGORIES),
+      name: z.string().min(1),
+      setName: z.string(),
+      cardNumber: z.string(),
+      year: z.number().int().nullable(),
+      condition: z.enum(CONDITIONS),
+      status: z.enum(CARD_STATUSES).default("vaulted"),
+      quantity: z.number().int().min(1),
+      costBasisCents: z.number().int().min(0),
+      marketValueCents: z.number().int().min(0),
+      lastPriceSyncAt: z.number().int().nullable().optional(),
+      lastPriceSyncStatus: z.enum(["updated", "no_data", "error"]).nullable().optional(),
+      attributes: z.string(),
+      notes: z.string(),
+      createdAt: z.number().int(),
+      updatedAt: z.number().int(),
+    })
+  ),
+  priceSnapshots: z.array(
+    z.object({
+      id: z.string().min(1),
+      cardId: z.string().min(1),
+      marketValueCents: z.number().int().min(0),
+      source: z.enum(["manual", "csv", "api"]),
+      recordedAt: z.number().int(),
+    })
+  ),
+  sales: z
+    .array(
+      z.object({
+        id: z.string().min(1),
+        cardId: z.string().nullable(),
+        cardName: z.string().min(1),
+        category: z.enum(CATEGORIES),
+        setName: z.string(),
+        quantity: z.number().int().min(1),
+        costBasisCents: z.number().int().min(0),
+        salePriceCents: z.number().int().min(0),
+        platform: z.string(),
+        notes: z.string(),
+        soldAt: z.number().int(),
+      })
+    )
+    .default([]),
+});
+
+export type VaultBackup = z.infer<typeof vaultBackupSchema>;
+
+export function exportVaultBackup(db: WaxlyDb): VaultBackup {
+  return {
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    collections: db.select().from(collections).all(),
+    cards: db.select().from(cards).all(),
+    priceSnapshots: db.select().from(priceSnapshots).all(),
+    sales: db.select().from(sales).all(),
+  };
+}
+
+export function restoreVaultBackup(
+  db: WaxlyDb,
+  backup: VaultBackup,
+  mode: "merge" | "replace" = "merge"
+): {
+  collectionsCount: number;
+  cardsCount: number;
+  snapshotsCount: number;
+  salesCount: number;
+} {
+  db.transaction((tx) => {
+    if (mode === "replace") {
+      tx.delete(sales).run();
+      tx.delete(priceSnapshots).run();
+      tx.delete(cards).run();
+      tx.delete(collections).run();
+    }
+
+    if (backup.collections.length > 0) {
+      for (const col of backup.collections) {
+        tx.insert(collections).values(col).onConflictDoNothing().run();
+      }
+    }
+
+    if (backup.cards.length > 0) {
+      for (const card of backup.cards) {
+        tx.insert(cards)
+          .values({
+            ...card,
+            lastPriceSyncAt: card.lastPriceSyncAt ?? null,
+            lastPriceSyncStatus: card.lastPriceSyncStatus ?? null,
+          })
+          .onConflictDoNothing()
+          .run();
+      }
+    }
+
+    if (backup.priceSnapshots.length > 0) {
+      for (const snap of backup.priceSnapshots) {
+        tx.insert(priceSnapshots).values(snap).onConflictDoNothing().run();
+      }
+    }
+
+    if (backup.sales.length > 0) {
+      for (const sale of backup.sales) {
+        tx.insert(sales).values(sale).onConflictDoNothing().run();
+      }
+    }
+  });
+
+  return {
+    collectionsCount: backup.collections.length,
+    cardsCount: backup.cards.length,
+    snapshotsCount: backup.priceSnapshots.length,
+    salesCount: backup.sales.length,
+  };
+}

@@ -25,3 +25,29 @@ test("can add, filter, and delete a card through the UI", async ({ page, request
   await page.getByRole("button", { name: "Delete Playwright Test Card" }).click();
   await expect(page.getByText("Playwright Test Card")).not.toBeVisible();
 });
+
+test("navigates overview chart ranges, binders, and settings backup", async ({
+  page,
+  request,
+}) => {
+  await page.goto("/");
+  await expect(page.getByText("Portfolio Value History")).toBeVisible();
+  await page.getByRole("button", { name: "All" }).click();
+  await expect(page.getByRole("button", { name: "All" })).toHaveAttribute(
+    "aria-pressed",
+    "true"
+  );
+
+  await page.getByRole("link", { name: "Binders & Vaults", exact: true }).click();
+  await expect(page).toHaveURL(/\/binders/);
+  await expect(page.getByRole("button", { name: /New Binder/i })).toBeVisible();
+
+  await page.getByRole("link", { name: "Configuration", exact: true }).click();
+  await expect(page).toHaveURL(/\/settings/);
+  await expect(page.getByText("Vault Backup & Restore")).toBeVisible();
+
+  const backupRes = await request.get("/api/backup");
+  expect(backupRes.ok()).toBeTruthy();
+  const backupJson = (await backupRes.json()) as { version?: number };
+  expect(backupJson.version).toBe(1);
+});
