@@ -1,6 +1,7 @@
 import { and, asc, gte, inArray, lt, max, sql } from "drizzle-orm";
 import type { WaxlyDb } from "@/db";
 import { priceSnapshots } from "@/db/schema";
+import { getIsoWeekKey } from "./digest";
 import { calculateCardAth, type CardAthInfo, type TickerSnapshotInput } from "./tickerAndAth";
 
 const ONE_DAY_MS = 24 * 60 * 60 * 1000;
@@ -118,4 +119,76 @@ export function getCardAthMapFromDb(
   }
 
   return athByCardId;
+}
+
+export interface CompactSnapshotsResult {
+  scanned: number;
+  deleted: number;
+}
+
+/**
+ * Downsamples `price_snapshots` older than `retainFullDays` (default 90 days)
+ * to weekly granularity per card while preserving both the latest snapshot and
+ * the peak-value snapshot in each week so ATH tracking remains lossless.
+ */
+export function compactOldPriceSnapshots(
+  db: WaxlyDb,
+  options: { retainFullDays?: number; nowMs?: number } = {}
+): CompactSnapshotsResult {
+  const { retainFullDays = 90, nowMs = Date.now() } = options;
+  const cutoff = nowMs - retainFullDays * ONE_DAY_MS;
+
+  const oldRows = db
+    .select({
+      id: priceSnapshots.id,
+      cardId: priceSnapshots.cardId,
+      marketValueCents: priceSnapshots.marketValueCents,
+      recordedAt: priceSnapshots.recordedAt,
+    })
+    .from(priceSnapshots)
+    .where(lt(priceSnapshots.recordedAt, cutoff))
+    .orderBy(asc(priceSnapshots.recordedAt))
+    .all();
+
+  if (oldRows.length <= 1) {
+    return { scanned: oldRows.length, deleted: 0 };
+  }
+
+  const buckets = new Map<string, typeof oldRows>();
+  for (const row of oldRows) {
+    const key = `${row.cardId}::${getIsoWeekKey(row.recordedAt)}`;
+    const arr = buckets.get(key);
+    if (arr) arr.push(row);
+    else buckets.set(key, [row]);
+  }
+
+  const idsToDelete: string[] = [];
+  for (const group of buckets.values()) {
+    if (group.length <= 1) continue;
+    // `oldRows` is sorted oldest-first, so the last element is the latest in the week
+    const latest = group[group.length - 1];
+    let peak = latest;
+    for (const row of group) {
+      if (row.marketValueCents > peak.marketValueCents) {
+        peak = row;
+      }
+    }
+    for (const row of group) {
+      if (row.id !== latest.id && row.id !== peak.id) {
+        idsToDelete.push(row.id);
+      }
+    }
+  }
+
+  if (idsToDelete.length > 0) {
+    const CHUNK_SIZE = 500;
+    db.transaction((tx) => {
+      for (let i = 0; i < idsToDelete.length; i += CHUNK_SIZE) {
+        const chunk = idsToDelete.slice(i, i + CHUNK_SIZE);
+        tx.delete(priceSnapshots).where(inArray(priceSnapshots.id, chunk)).run();
+      }
+    });
+  }
+
+  return { scanned: oldRows.length, deleted: idsToDelete.length };
 }

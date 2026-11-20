@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { createDb } from "@/db";
 import { cards, priceSnapshots } from "@/db/schema";
 import {
+  compactOldPriceSnapshots,
   getCardAthMapFromDb,
   getRecentSnapshotsForTicker,
   getSnapshotsSince,
@@ -74,6 +75,53 @@ describe("Snapshot grouping & scoped SQL queries", () => {
       ]);
       expect(athMap.c1).toEqual({ athCents: 3000, offPeakPercent: -50, atAth: false });
       expect(athMap.c2).toEqual({ athCents: 2500, offPeakPercent: -20, atAth: false });
+    } finally {
+      sqlite.close();
+    }
+  });
+
+  it("compacts >90d snapshots to weekly while preserving weekly peak (ATH) and latest", () => {
+    const { db, sqlite } = createDb(":memory:");
+    try {
+      const now = Date.parse("2026-11-20T12:00:00Z");
+      const day = 86_400_000;
+      // 3 snapshots in the same old ISO week (>120 days ago) + 2 recent snapshots (<10 days ago)
+      const oldMon = Date.parse("2026-07-06T12:00:00Z");
+      const oldWed = oldMon + 2 * day;
+      const oldFri = oldMon + 4 * day;
+
+      db.insert(cards)
+        .values({
+          id: "c1",
+          category: "mtg",
+          name: "Old Card",
+          costBasisCents: 1000,
+          marketValueCents: 2200,
+          createdAt: oldMon,
+          updatedAt: now,
+        })
+        .run();
+
+      db.insert(priceSnapshots)
+        .values([
+          { id: "o1", cardId: "c1", marketValueCents: 1000, source: "api", recordedAt: oldMon },
+          { id: "o2", cardId: "c1", marketValueCents: 5000, source: "api", recordedAt: oldWed }, // peak
+          { id: "o3", cardId: "c1", marketValueCents: 2000, source: "api", recordedAt: oldFri }, // latest in week
+          { id: "r1", cardId: "c1", marketValueCents: 2100, source: "api", recordedAt: now - 5 * day },
+          { id: "r2", cardId: "c1", marketValueCents: 2200, source: "api", recordedAt: now - 1 * day },
+        ])
+        .run();
+
+      const result = compactOldPriceSnapshots(db, { retainFullDays: 90, nowMs: now });
+      expect(result).toEqual({ scanned: 3, deleted: 1 });
+
+      const remaining = db
+        .select({ id: priceSnapshots.id, marketValueCents: priceSnapshots.marketValueCents })
+        .from(priceSnapshots)
+        .all()
+        .map((r) => r.id);
+      // o1 deleted; peak (o2), weekly latest (o3), and recent (r1, r2) kept
+      expect(remaining.sort()).toEqual(["o2", "o3", "r1", "r2"]);
     } finally {
       sqlite.close();
     }

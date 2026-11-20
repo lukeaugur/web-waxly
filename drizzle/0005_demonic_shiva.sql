@@ -1,0 +1,2 @@
+CREATE INDEX `price_snapshots_recorded_at_idx` ON `price_snapshots` (`recorded_at`);--> statement-breakpoint
+CREATE INDEX `price_snapshots_card_recorded_idx` ON `price_snapshots` (`card_id`,`recorded_at`);

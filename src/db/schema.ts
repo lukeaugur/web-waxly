@@ -67,7 +67,11 @@ export const priceSnapshots = sqliteTable(
       .default("manual"),
     recordedAt: integer("recorded_at", { mode: "number" }).notNull(),
   },
-  (table) => [index("price_snapshots_card_idx").on(table.cardId)]
+  (table) => [
+    index("price_snapshots_card_idx").on(table.cardId),
+    index("price_snapshots_recorded_at_idx").on(table.recordedAt),
+    index("price_snapshots_card_recorded_idx").on(table.cardId, table.recordedAt),
+  ]
 );
 
 export const appSettings = sqliteTable("app_settings", {
