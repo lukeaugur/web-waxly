@@ -93,3 +93,7 @@
 - [ ] **Buy/Sell Journal & Thesis Notes:** Structured buy-thesis tags (`Long-term PC`, `Playoff Hold`, `Reserve List`, `Flip`) and thesis ROI tracking in the Sales Ledger
 - [ ] **Automated Weekly Vault Digest:** Dismissible "This Week in Your Vault" summary card on `/` showing 7D change, top gainer/loser, triggered sell signals, and stale cards
 
+## Phase 17: Price Ticker Banner & ATH Tracking
+- [ ] **Scrolling Price-Sync Ticker Banner:** Stock-ticker style marquee at the top of `AppShell` (pause-on-hover) showing the latest price sync diffs (`Card: +$X.XX / -$X.XX`)
+- [ ] **All-Time High (ATH) & "Off-Peak %" Indicator:** Track each card's highest recorded `price_snapshots` value and display `% from peak` / `At ATH!` in `CardDetailDrawer` and `/collection`
+
