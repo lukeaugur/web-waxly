@@ -89,3 +89,7 @@
 - [ ] **Price-Trend Momentum Badge:** Compare 7D vs. 30D averages from `price_snapshots` to show `Rising` / `Cooling` / `Flat` momentum indicators
 - [ ] **Stale-Valuation & Zero-Basis Audit ("Vault Hygiene"):** Surface cards with `$0` cost basis, `$0` market value, or >30-day stale syncs for quick cleanup
 
+## Phase 16: Collector Journal & Weekly Digest
+- [ ] **Buy/Sell Journal & Thesis Notes:** Structured buy-thesis tags (`Long-term PC`, `Playoff Hold`, `Reserve List`, `Flip`) and thesis ROI tracking in the Sales Ledger
+- [ ] **Automated Weekly Vault Digest:** Dismissible "This Week in Your Vault" summary card on `/` showing 7D change, top gainer/loser, triggered sell signals, and stale cards
+
