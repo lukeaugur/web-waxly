@@ -19,50 +19,93 @@ export interface PriceTickerItem {
   recordedAt: number;
 }
 
+export interface BuildPriceTickerOptions {
+  limitPerSide?: number;
+  windowMs?: number;
+  nowMs?: number;
+}
+
+const ONE_DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Computes the day's Top Gainers and Top Losers (up to `limitPerSide` each,
+ * default 10) from card price snapshots within the trailing 24-hour window.
+ */
 export function buildPriceTickerItems(
   cards: TickerCardInput[],
   snapshots: TickerSnapshotInput[],
-  limit = 15
+  options: BuildPriceTickerOptions = {}
 ): PriceTickerItem[] {
+  const {
+    limitPerSide = 10,
+    windowMs = ONE_DAY_MS,
+    nowMs = Date.now(),
+  } = options;
+  const cutoff = nowMs - windowMs;
+
   const cardById = new Map<string, TickerCardInput>();
   for (const c of cards) cardById.set(c.id, c);
 
   const snapsByCard = new Map<string, TickerSnapshotInput[]>();
   for (const s of snapshots) {
-    if (!cardById.has(s.cardId)) continue;
+    if (!cardById.has(s.cardId) || s.recordedAt > nowMs) continue;
     const arr = snapsByCard.get(s.cardId);
     if (arr) arr.push(s);
     else snapsByCard.set(s.cardId, [s]);
   }
 
-  const items: PriceTickerItem[] = [];
+  const gainers: PriceTickerItem[] = [];
+  const losers: PriceTickerItem[] = [];
 
   for (const [cardId, list] of snapsByCard.entries()) {
-    if (list.length < 2) continue;
     const sorted = [...list].sort((a, b) => a.recordedAt - b.recordedAt);
     const latest = sorted[sorted.length - 1];
-    const previous = sorted[sorted.length - 2];
+    // Only include cards with activity within the daily window
+    if (!latest || latest.recordedAt < cutoff) continue;
+
+    // Baseline is the latest snapshot before the 24h window, or the earliest in-window snapshot
+    const priorBeforeWindow = [...sorted]
+      .reverse()
+      .find((s) => s.recordedAt < cutoff);
+    const baseline = priorBeforeWindow ?? sorted[0];
+    if (!baseline || baseline === latest) continue;
 
     const currentCents = latest.marketValueCents;
-    const deltaCents = currentCents - previous.marketValueCents;
+    const deltaCents = currentCents - baseline.marketValueCents;
     if (deltaCents === 0) continue;
 
     const deltaPercent =
-      previous.marketValueCents > 0
-        ? Number(((deltaCents / previous.marketValueCents) * 100).toFixed(1))
+      baseline.marketValueCents > 0
+        ? Number(((deltaCents / baseline.marketValueCents) * 100).toFixed(1))
         : null;
 
-    items.push({
+    const item: PriceTickerItem = {
       cardId,
       name: cardById.get(cardId)!.name,
       currentCents,
       deltaCents,
       deltaPercent,
       recordedAt: latest.recordedAt,
-    });
+    };
+
+    if (deltaCents > 0) gainers.push(item);
+    else losers.push(item);
   }
 
-  return items.sort((a, b) => b.recordedAt - a.recordedAt).slice(0, limit);
+  gainers.sort((a, b) => {
+    const pctDiff = (b.deltaPercent ?? -Infinity) - (a.deltaPercent ?? -Infinity);
+    return pctDiff !== 0 ? pctDiff : b.deltaCents - a.deltaCents;
+  });
+
+  losers.sort((a, b) => {
+    const pctDiff = (a.deltaPercent ?? Infinity) - (b.deltaPercent ?? Infinity);
+    return pctDiff !== 0 ? pctDiff : a.deltaCents - b.deltaCents;
+  });
+
+  return [
+    ...gainers.slice(0, limitPerSide),
+    ...losers.slice(0, limitPerSide),
+  ];
 }
 
 export interface CardAthInfo {

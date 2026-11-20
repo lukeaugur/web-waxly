@@ -38,7 +38,7 @@ export function PriceTickerBanner() {
     >
       <div className="z-10 flex shrink-0 items-center gap-1.5 border-r border-zinc-800 bg-zinc-950 px-3 py-1.5 font-semibold uppercase tracking-wider text-amber-300">
         <Activity className="h-3.5 w-3.5" />
-        <span>Vault Ticker</span>
+        <span>24h Movers</span>
       </div>
 
       <div className="relative flex flex-1 overflow-hidden py-1.5">
