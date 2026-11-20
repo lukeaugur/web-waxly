@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
-import { asc } from "drizzle-orm";
 import { getDb } from "@/db";
-import { cards, priceSnapshots } from "@/db/schema";
+import { cards } from "@/db/schema";
+import { getRecentSnapshotsForTicker } from "@/lib/snapshots";
 import { buildPriceTickerItems } from "@/lib/tickerAndAth";
 
 export const dynamic = "force-dynamic";
@@ -17,16 +17,7 @@ export async function GET() {
     .from(cards)
     .all();
 
-  const allSnapshots = db
-    .select({
-      cardId: priceSnapshots.cardId,
-      marketValueCents: priceSnapshots.marketValueCents,
-      recordedAt: priceSnapshots.recordedAt,
-    })
-    .from(priceSnapshots)
-    .orderBy(asc(priceSnapshots.recordedAt))
-    .all();
-
-  const items = buildPriceTickerItems(allCards, allSnapshots);
+  const recentSnapshots = getRecentSnapshotsForTicker(db);
+  const items = buildPriceTickerItems(allCards, recentSnapshots);
   return NextResponse.json({ items });
 }

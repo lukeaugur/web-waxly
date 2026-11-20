@@ -1,11 +1,14 @@
 import { asc, desc } from "drizzle-orm";
 import { CollectionView } from "@/components/CollectionView";
 import { getDb } from "@/db";
-import { cards, collections, priceSnapshots } from "@/db/schema";
+import { cards, collections } from "@/db/schema";
 import { calculateCardMomentum, type CardMomentum } from "@/lib/hygiene";
 import { getLiquidationFeeConfig } from "@/lib/settings";
-import { groupSnapshotsByCard } from "@/lib/snapshots";
-import { calculateCardAth, type CardAthInfo } from "@/lib/tickerAndAth";
+import {
+  getCardAthMapFromDb,
+  getRecentSnapshotsDays,
+  groupSnapshotsByCard,
+} from "@/lib/snapshots";
 
 export const dynamic = "force-dynamic";
 
@@ -18,27 +21,15 @@ export default async function CollectionPage({
   const db = getDb();
   const allCards = db.select().from(cards).orderBy(desc(cards.updatedAt)).all();
   const allCollections = db.select().from(collections).orderBy(asc(collections.name)).all();
-  const allSnapshots = db
-    .select({
-      cardId: priceSnapshots.cardId,
-      marketValueCents: priceSnapshots.marketValueCents,
-      recordedAt: priceSnapshots.recordedAt,
-    })
-    .from(priceSnapshots)
-    .orderBy(asc(priceSnapshots.recordedAt))
-    .all();
 
-  const snapsByCard = groupSnapshotsByCard(allSnapshots);
+  const recentSnapshots = getRecentSnapshotsDays(db, 30);
+  const snapsByCard = groupSnapshotsByCard(recentSnapshots);
   const momentumByCardId: Record<string, CardMomentum> = {};
-  const athByCardId: Record<string, CardAthInfo> = {};
   for (const [cardId, snaps] of snapsByCard.entries()) {
     const m = calculateCardMomentum(snaps);
     if (m) momentumByCardId[cardId] = m;
   }
-  for (const card of allCards) {
-    const ath = calculateCardAth(card.marketValueCents, snapsByCard.get(card.id) ?? []);
-    if (ath) athByCardId[card.id] = ath;
-  }
+  const athByCardId = getCardAthMapFromDb(db, allCards);
 
   const feeConfig = getLiquidationFeeConfig(db);
 

@@ -24,6 +24,6 @@
 1. **Money is integer cents** (`costBasisCents`, `marketValueCents`). Never store floats in SQLite.
 2. **Validate all API inputs with Zod** (`src/lib/validation.ts`) and wrap multi-row writes in `db.transaction(...)`.
 3. **Theme:** Deep obsidian (`#09090b`, `zinc-900/950`) with warm gold/amber (`amber-400`) and emerald/rose gain/loss. **No `slate-*` or blue accents.**
-4. **Tests:** Every new lib helper, API route, or component must include a Vitest test (`*.test.ts(x)`) and pass `pnpm check`.
+4. **Tests:** Every new lib helper, API route, or component must include a **feature-scoped** Vitest test (`*.test.ts(x)` — never phase-wide test files) and pass `pnpm check`.
 5. **Docs & Best Practices:** Always use the Context7 MCP (when available) to validate up-to-date library APIs and modern coding best practices.
 6. **Git Commits:** Update `docs/BACKLOG.md` and `docs/STATE.json` and commit changes at the end of every phase.
