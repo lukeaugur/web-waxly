@@ -58,7 +58,11 @@ async function fetchCardMarketPriceCents(params: {
   theCardApiKey: string;
   platform: "all" | "ebay" | "tcgplayer";
   fetchFn?: typeof fetch;
-}): Promise<{ priceCents: number | null; missingKey?: boolean }> {
+}): Promise<{
+  priceCents: number | null;
+  missingKey?: boolean;
+  liquidityTier?: "liquid" | "moderate" | "illiquid";
+}> {
   const { card, justTcgApiKey, theCardApiKey, platform, fetchFn = fetch } = params;
   const attrs = parseCardAttributes(card.attributes);
   const finish = typeof attrs.finish === "string" ? attrs.finish : "nonfoil";
@@ -105,7 +109,10 @@ async function fetchCardMarketPriceCents(params: {
     limit: 10,
     fetchFn,
   });
-  return { priceCents: res.summary.medianCents > 0 ? res.summary.medianCents : null };
+  return {
+    priceCents: res.summary.medianCents > 0 ? res.summary.medianCents : null,
+    liquidityTier: res.liquidity?.tier,
+  };
 }
 
 export async function syncSingleCardPrice(
@@ -126,7 +133,7 @@ export async function syncSingleCardPrice(
     platformRaw === "ebay" || platformRaw === "tcgplayer" ? platformRaw : "all";
 
   try {
-    const { priceCents, missingKey } = await fetchCardMarketPriceCents({
+    const { priceCents, missingKey, liquidityTier } = await fetchCardMarketPriceCents({
       card,
       justTcgApiKey,
       theCardApiKey,
@@ -139,10 +146,14 @@ export async function syncSingleCardPrice(
     }
 
     if (priceCents !== null && priceCents > 0) {
+      const nextAttrs = liquidityTier
+        ? JSON.stringify({ ...parseCardAttributes(card.attributes), liquidityTier })
+        : card.attributes;
       db.transaction((tx) => {
         tx.update(cards)
           .set({
             marketValueCents: priceCents,
+            attributes: nextAttrs,
             lastPriceSyncAt: now,
             lastPriceSyncStatus: "updated",
             updatedAt: now,

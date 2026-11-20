@@ -32,6 +32,7 @@ export const mtgAttributesSchema = z
     finish: z.enum(["nonfoil", "foil", "etched"]).optional(),
     language: z.string().trim().min(1).optional(),
     imageUrl: z.string().trim().max(1000).optional(),
+    liquidityTier: z.enum(["liquid", "moderate", "illiquid"]).optional(),
   })
   .strict();
 
@@ -46,6 +47,7 @@ export const sportsAttributesSchema = z
     gradeValue: z.string().trim().min(1).optional(),
     certNumber: z.string().trim().max(40).optional(),
     imageUrl: z.string().trim().max(1000).optional(),
+    liquidityTier: z.enum(["liquid", "moderate", "illiquid"]).optional(),
   })
   .strict();
 
@@ -97,6 +99,8 @@ export const SETTING_KEYS = [
   "thecardapi_platform",
   "auto_price_snapshot",
   "daily_price_sync_enabled",
+  "liquidation_fee_percent",
+  "liquidation_shipping_cents",
   "last_price_sync_at",
   "last_price_sync_summary",
 ] as const;
@@ -112,6 +116,16 @@ export const updateSettingsSchema = z
     thecardapi_platform: z.enum(["all", "ebay", "tcgplayer"]).optional(),
     auto_price_snapshot: z.enum(["true", "false"]).optional(),
     daily_price_sync_enabled: z.enum(["true", "false"]).optional(),
+    liquidation_fee_percent: z
+      .string()
+      .trim()
+      .regex(/^\d{1,2}(\.\d{1,2})?$/, "Enter a valid fee percentage (e.g. 13.25)")
+      .optional(),
+    liquidation_shipping_cents: z
+      .string()
+      .trim()
+      .regex(/^\d{1,5}$/, "Enter shipping cost in integer cents (e.g. 150)")
+      .optional(),
   })
   .strict();
 

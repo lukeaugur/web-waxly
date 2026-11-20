@@ -1,3 +1,5 @@
+import { calculateLiquidityScore, type LiquidityScore } from "./intelligence";
+
 export const THECARDAPI_SALES_URL = "https://www.thecardapi.com/api/v1/market/sales";
 
 export interface TheCardApiSale {
@@ -24,6 +26,7 @@ export interface TheCardApiLookupResult {
   query: string;
   platform: string;
   summary: TheCardApiPricingSummary;
+  liquidity?: LiquidityScore;
   sales: TheCardApiSale[];
   rateLimitRemaining: number | null;
 }
@@ -194,6 +197,7 @@ export async function lookupTheCardApiPricing(options: {
     query,
     platform,
     summary,
+    liquidity: calculateLiquidityScore(sales),
     sales: sales.slice(0, 10),
     rateLimitRemaining,
   };

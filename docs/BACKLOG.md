@@ -76,9 +76,9 @@
 - [x] Duplicate card detection / quantity merge prompt on manual add (`AddEditCardModal`) & CSV import (`src/lib/duplicates.ts`, `/api/import/csv`, `CsvImportModal`)
 
 ## Phase 13: Net Liquidation Value & Collector Intelligence
-- [ ] **Net-Proceeds / "True Walk-Away Value" Toggle:** Global/view toggle on `/` and `/collection` showing estimated net payout after configurable marketplace fees (eBay ~13.25%, TCGplayer ~12.75%) and shipping/supplies cost
-- [ ] **Reprint / Banlist & Season-Peak Risk Alerts:** Flag MTG/Pokémon cards with high reprint risk and Sports cards entering/exiting active season windows
-- [ ] **Liquidity / Days-to-Sell Score:** Badge cards as Liquid / Moderate / Illiquid using recent sold-listing velocity from TheCardAPI comps
+- [x] **Net-Proceeds / "True Walk-Away Value" Toggle:** Global/view toggle on `/` (`OverviewView`) and `/collection` (`CollectionView`) with configurable fee % and shipping cents in `/settings` (`src/lib/intelligence.ts`)
+- [x] **Reprint / Banlist & Season-Peak Risk Alerts:** `evaluateCardRisk` flags MTG/Pokémon reprint risk and Sports Peak/In-Season/Off-Season windows in `/collection` & `CardDetailDrawer`
+- [x] **Liquidity / Days-to-Sell Score:** `calculateLiquidityScore` badges cards as Liquid / Moderate / Illiquid using recent sold-listing velocity from TheCardAPI comps & `priceSync`
 
 ## Phase 14: Pricing Accuracy, Sell Signals & Arbitrage
 - [ ] **Outlier / Shill-Bid Comp Filter:** Trimmed/IQR median & Comp Confidence spread (`Tight` / `Wide`) in TheCardAPI pricing summary so outlier sales don't skew valuations

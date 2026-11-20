@@ -15,6 +15,12 @@ import {
 import type { CardRow, CollectionRow, SaleRow } from "@/db/schema";
 import { buildCardCompQuery, getEbaySoldUrl } from "@/lib/comps";
 import { cardsToCsv } from "@/lib/csv";
+import {
+  calculateNetProceedsCents,
+  DEFAULT_LIQUIDATION_CONFIG,
+  evaluateCardRisk,
+  type LiquidationFeeConfig,
+} from "@/lib/intelligence";
 import { formatCents, type SalesSummary } from "@/lib/portfolio";
 import type { ScannedCardDraft } from "@/lib/scanner";
 import { getPriceSyncDisplay } from "@/lib/syncStatus";
@@ -42,6 +48,7 @@ interface CollectionViewProps {
   initialCategory?: string;
   initialBinder?: string;
   initialSort?: string;
+  feeConfig?: LiquidationFeeConfig;
 }
 
 const CONDITION_BADGE_STYLES: Record<string, string> = {
@@ -73,6 +80,7 @@ export function CollectionView({
   initialCategory = "all",
   initialBinder = "all",
   initialSort = "recent",
+  feeConfig = DEFAULT_LIQUIDATION_CONFIG,
 }: CollectionViewProps) {
   const router = useRouter();
   const [cards, setCards] = useState<CardRow[]>(initialCards);
@@ -82,6 +90,7 @@ export function CollectionView({
   const [statusFilter, setStatusFilter] = useState("all");
   const [collectionFilter, setCollectionFilter] = useState(initialBinder);
   const [sortBy, setSortBy] = useState(initialSort);
+  const [valuationMode, setValuationMode] = useState<"gross" | "net">("gross");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState<number>(50);
 
@@ -425,6 +434,37 @@ export function CollectionView({
 
             <div
               role="group"
+              aria-label="Collection valuation mode"
+              className="inline-flex rounded-lg border border-zinc-800 bg-zinc-950 p-0.5"
+            >
+              <button
+                type="button"
+                onClick={() => setValuationMode("gross")}
+                aria-pressed={valuationMode === "gross"}
+                className={`rounded-md px-2.5 py-1 text-xs font-medium transition ${
+                  valuationMode === "gross"
+                    ? "bg-amber-400 text-zinc-950"
+                    : "text-zinc-400 hover:text-zinc-100"
+                }`}
+              >
+                Gross
+              </button>
+              <button
+                type="button"
+                onClick={() => setValuationMode("net")}
+                aria-pressed={valuationMode === "net"}
+                className={`rounded-md px-2.5 py-1 text-xs font-medium transition ${
+                  valuationMode === "net"
+                    ? "bg-amber-400 text-zinc-950"
+                    : "text-zinc-400 hover:text-zinc-100"
+                }`}
+              >
+                Net Walk-Away
+              </button>
+            </div>
+
+            <div
+              role="group"
               aria-label="Collection view mode"
               className="inline-flex rounded-lg border border-zinc-800 bg-zinc-950 p-0.5"
             >
@@ -547,6 +587,24 @@ export function CollectionView({
                           ? "text-rose-400"
                           : "text-zinc-500";
 
+                  const risk = evaluateCardRisk({
+                    category: card.category,
+                    year: card.year,
+                    condition: card.condition,
+                    marketValueCents: card.marketValueCents,
+                  });
+                  const attrs = parseCardAttributes(card.attributes);
+                  const liquidityTier =
+                    typeof attrs.liquidityTier === "string" ? attrs.liquidityTier : null;
+                  const displayMarketCents =
+                    valuationMode === "net"
+                      ? calculateNetProceedsCents(
+                          card.marketValueCents,
+                          card.quantity,
+                          feeConfig
+                        )
+                      : card.marketValueCents * card.quantity;
+
                   return (
                     <tr key={card.id} className="transition hover:bg-zinc-800/35">
                       <td className="px-4 py-3.5">
@@ -577,6 +635,31 @@ export function CollectionView({
                           {card.status && card.status !== "vaulted" && (
                             <span className="rounded-md border border-amber-400/25 bg-amber-400/10 px-1.5 py-0.5 text-[10px] font-medium text-amber-300">
                               {CARD_STATUS_LABELS[card.status]}
+                            </span>
+                          )}
+                          {risk && risk.level !== "muted" && (
+                            <span
+                              title={risk.detail}
+                              className={`rounded-md border px-1.5 py-0.5 text-[10px] font-medium ${
+                                risk.level === "amber"
+                                  ? "border-amber-400/30 bg-amber-400/10 text-amber-300"
+                                  : "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
+                              }`}
+                            >
+                              {risk.label}
+                            </span>
+                          )}
+                          {liquidityTier && (
+                            <span
+                              className={`rounded-md border px-1.5 py-0.5 text-[10px] font-medium capitalize ${
+                                liquidityTier === "liquid"
+                                  ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
+                                  : liquidityTier === "moderate"
+                                    ? "border-amber-400/30 bg-amber-400/10 text-amber-300"
+                                    : "border-zinc-700 bg-zinc-800/80 text-zinc-400"
+                              }`}
+                            >
+                              {liquidityTier}
                             </span>
                           )}
                         </div>
@@ -635,12 +718,18 @@ export function CollectionView({
                       </td>
                       <td className="px-5 py-3.5 text-right tabular-nums">
                         <div className="font-semibold text-white">
-                          {formatCents(card.marketValueCents * card.quantity)}
+                          {formatCents(displayMarketCents)}
                         </div>
-                        {card.quantity > 1 && (
-                          <div className="text-[11px] text-zinc-400">
-                            {formatCents(card.marketValueCents)} ea
+                        {valuationMode === "net" ? (
+                          <div className="text-[11px] text-amber-300/80">
+                            Net ({formatCents(card.marketValueCents * card.quantity)} gross)
                           </div>
+                        ) : (
+                          card.quantity > 1 && (
+                            <div className="text-[11px] text-zinc-400">
+                              {formatCents(card.marketValueCents)} ea
+                            </div>
+                          )
                         )}
                         <div
                           title={syncInfo.detailText}

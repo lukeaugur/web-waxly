@@ -15,6 +15,11 @@ import {
 } from "lucide-react";
 import type { CardRow, CollectionRow } from "@/db/schema";
 import { calculateBinderRoi, type TopMoversResult } from "@/lib/analytics";
+import {
+  calculateNetProceedsCents,
+  DEFAULT_LIQUIDATION_CONFIG,
+  type LiquidationFeeConfig,
+} from "@/lib/intelligence";
 import { calculatePortfolioSummary, formatCents, type SalesSummary } from "@/lib/portfolio";
 import type { PortfolioHistoryPoint } from "@/lib/portfolioHistory";
 import type { ScannedCardDraft } from "@/lib/scanner";
@@ -32,6 +37,7 @@ interface OverviewViewProps {
   initialHistory?: PortfolioHistoryPoint[];
   initialSalesSummary?: SalesSummary | null;
   initialTopMovers?: TopMoversResult | null;
+  feeConfig?: LiquidationFeeConfig;
 }
 
 export function OverviewView({
@@ -40,11 +46,13 @@ export function OverviewView({
   initialHistory = [],
   initialSalesSummary = null,
   initialTopMovers = null,
+  feeConfig = DEFAULT_LIQUIDATION_CONFIG,
 }: OverviewViewProps) {
   const router = useRouter();
   const [cards, setCards] = useState<CardRow[]>(initialCards);
   const [history, setHistory] = useState<PortfolioHistoryPoint[]>(initialHistory);
   const [salesSummary, setSalesSummary] = useState<SalesSummary | null>(initialSalesSummary);
+  const [valuationMode, setValuationMode] = useState<"gross" | "net">("gross");
   const [detailCard, setDetailCard] = useState<CardRow | null>(null);
   const [editingCard, setEditingCard] = useState<CardRow | null>(null);
   const [scannedDraft, setScannedDraft] = useState<ScannedCardDraft | null>(null);
@@ -109,7 +117,25 @@ export function OverviewView({
     router.refresh();
   }
 
-  const gainPositive = summary.unrealizedGainLossCents >= 0;
+  const totalNetMarketValueCents = useMemo(
+    () =>
+      cards.reduce(
+        (sum, c) =>
+          sum + calculateNetProceedsCents(c.marketValueCents, c.quantity, feeConfig),
+        0
+      ),
+    [cards, feeConfig]
+  );
+
+  const displayMarketValueCents =
+    valuationMode === "net" ? totalNetMarketValueCents : summary.totalMarketValueCents;
+  const displayGainLossCents = displayMarketValueCents - summary.totalCostBasisCents;
+  const displayRoiPercent =
+    summary.totalCostBasisCents > 0
+      ? Number(((displayGainLossCents / summary.totalCostBasisCents) * 100).toFixed(2))
+      : null;
+
+  const gainPositive = displayGainLossCents >= 0;
 
   return (
     <AppShell
@@ -145,15 +171,57 @@ export function OverviewView({
         </>
       }
     >
+      {/* Valuation Mode Toggle */}
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <div
+          role="group"
+          aria-label="Valuation mode"
+          className="inline-flex rounded-xl border border-zinc-800 bg-zinc-900/70 p-1"
+        >
+          <button
+            type="button"
+            onClick={() => setValuationMode("gross")}
+            aria-pressed={valuationMode === "gross"}
+            className={`rounded-lg px-3 py-1 text-xs font-medium transition ${
+              valuationMode === "gross"
+                ? "bg-amber-400 text-zinc-950"
+                : "text-zinc-400 hover:text-zinc-100"
+            }`}
+          >
+            Gross Market
+          </button>
+          <button
+            type="button"
+            onClick={() => setValuationMode("net")}
+            aria-pressed={valuationMode === "net"}
+            className={`rounded-lg px-3 py-1 text-xs font-medium transition ${
+              valuationMode === "net"
+                ? "bg-amber-400 text-zinc-950"
+                : "text-zinc-400 hover:text-zinc-100"
+            }`}
+          >
+            Net Walk-Away
+          </button>
+        </div>
+        {valuationMode === "net" && (
+          <span className="text-xs text-amber-300/90">
+            Estimated payout after {feeConfig.feeRatePercent}% fees +{" "}
+            {formatCents(feeConfig.shippingPerCardCents)}/lot shipping
+          </span>
+        )}
+      </div>
+
       {/* Portfolio KPI Cards */}
       <section
         aria-label="Portfolio summary"
         className="mb-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
       >
         <div className="rounded-2xl border border-zinc-800/90 bg-zinc-900/60 p-5 backdrop-blur">
-          <p className="text-xs font-medium uppercase tracking-wider text-zinc-400">Market Value</p>
+          <p className="text-xs font-medium uppercase tracking-wider text-zinc-400">
+            {valuationMode === "net" ? "Net Walk-Away Value" : "Market Value"}
+          </p>
           <p className="mt-2 text-2xl font-bold tabular-nums text-white">
-            {formatCents(summary.totalMarketValueCents)}
+            {formatCents(displayMarketValueCents)}
           </p>
         </div>
 
@@ -179,10 +247,10 @@ export function OverviewView({
             }`}
           >
             {gainPositive ? "+" : ""}
-            {formatCents(summary.unrealizedGainLossCents)}
-            {summary.roiPercent !== null ? (
+            {formatCents(displayGainLossCents)}
+            {displayRoiPercent !== null ? (
               <span className="ml-1.5 text-sm font-medium opacity-80">
-                ({summary.roiPercent}%)
+                ({displayRoiPercent}%)
               </span>
             ) : (
               ""

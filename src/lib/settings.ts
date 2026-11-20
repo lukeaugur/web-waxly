@@ -17,6 +17,8 @@ export interface PublicSettingsSnapshot {
   thecardapi_platform: "all" | "ebay" | "tcgplayer";
   auto_price_snapshot: "true" | "false";
   daily_price_sync_enabled: "true" | "false";
+  liquidation_fee_percent: string;
+  liquidation_shipping_cents: string;
   last_price_sync_at: string;
   last_price_sync_summary: string;
 }
@@ -35,6 +37,8 @@ const SETTING_META: Record<SettingKey, SettingMeta> = {
   thecardapi_platform: { secret: false, defaultValue: "all" },
   auto_price_snapshot: { secret: false, defaultValue: "true" },
   daily_price_sync_enabled: { secret: false, defaultValue: "true" },
+  liquidation_fee_percent: { secret: false, defaultValue: "13.25" },
+  liquidation_shipping_cents: { secret: false, defaultValue: "150" },
   last_price_sync_at: { secret: false, defaultValue: "" },
   last_price_sync_summary: { secret: false, defaultValue: "" },
 };
@@ -105,6 +109,8 @@ export function getPublicSettingsSnapshot(db: WaxlyDb): PublicSettingsSnapshot {
     thecardapi_platform: validPlatform,
     auto_price_snapshot: validAutoSnapshot,
     daily_price_sync_enabled: validDailySync,
+    liquidation_fee_percent: byKey.get("liquidation_fee_percent") ?? "13.25",
+    liquidation_shipping_cents: byKey.get("liquidation_shipping_cents") ?? "150",
     last_price_sync_at: byKey.get("last_price_sync_at") ?? "",
     last_price_sync_summary: byKey.get("last_price_sync_summary") ?? "",
   };

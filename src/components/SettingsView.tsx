@@ -94,6 +94,12 @@ export function SettingsView({ initialSettings }: SettingsViewProps) {
   const [dailySyncEnabled, setDailySyncEnabled] = useState<"true" | "false">(
     initialSettings.daily_price_sync_enabled
   );
+  const [feePercent, setFeePercent] = useState<string>(
+    initialSettings.liquidation_fee_percent ?? "13.25"
+  );
+  const [shippingCents, setShippingCents] = useState<string>(
+    initialSettings.liquidation_shipping_cents ?? "150"
+  );
 
   const [savingKey, setSavingKey] = useState<string | null>(null);
   const [testing, setTesting] = useState(false);
@@ -756,6 +762,39 @@ export function SettingsView({ initialSettings }: SettingsViewProps) {
               )}
             </div>
 
+            <div className="grid gap-4 border-t border-zinc-800/80 pt-4 sm:grid-cols-2">
+              <div>
+                <label className="mb-1 block text-xs font-medium text-zinc-300">
+                  Net Liquidation Fee (%)
+                </label>
+                <input
+                  value={feePercent}
+                  onChange={(e) => setFeePercent(e.target.value)}
+                  aria-label="Net Liquidation Fee Percent"
+                  placeholder="13.25"
+                  className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-zinc-100"
+                />
+                <p className="mt-1 text-[11px] text-zinc-500">
+                  Marketplace fee % (e.g., eBay ~13.25%, TCGplayer ~12.75%).
+                </p>
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-zinc-300">
+                  Shipping &amp; Supplies per Sale (cents)
+                </label>
+                <input
+                  value={shippingCents}
+                  onChange={(e) => setShippingCents(e.target.value)}
+                  aria-label="Shipping Cost Cents"
+                  placeholder="150"
+                  className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-zinc-100"
+                />
+                <p className="mt-1 text-[11px] text-zinc-500">
+                  Default 150 cents ($1.50) per card/lot sold.
+                </p>
+              </div>
+            </div>
+
             <div className="flex flex-wrap items-center gap-2.5">
               <button
                 type="button"
@@ -780,6 +819,8 @@ export function SettingsView({ initialSettings }: SettingsViewProps) {
                       thecardapi_platform: platform,
                       auto_price_snapshot: autoSnapshot,
                       daily_price_sync_enabled: dailySyncEnabled,
+                      liquidation_fee_percent: feePercent.trim() || "13.25",
+                      liquidation_shipping_cents: shippingCents.trim() || "150",
                     },
                     "Preferences"
                   )
@@ -817,6 +858,39 @@ export function SettingsView({ initialSettings }: SettingsViewProps) {
               <Download className="h-4 w-4" />
               Download JSON Backup
             </a>
+
+            <div className="grid gap-4 border-t border-zinc-800/80 pt-4 sm:grid-cols-2">
+              <div>
+                <label className="mb-1 block text-xs font-medium text-zinc-300">
+                  Net Liquidation Fee (%)
+                </label>
+                <input
+                  value={feePercent}
+                  onChange={(e) => setFeePercent(e.target.value)}
+                  aria-label="Net Liquidation Fee Percent"
+                  placeholder="13.25"
+                  className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-zinc-100"
+                />
+                <p className="mt-1 text-[11px] text-zinc-500">
+                  Marketplace fee % (e.g., eBay ~13.25%, TCGplayer ~12.75%).
+                </p>
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-zinc-300">
+                  Shipping &amp; Supplies per Sale (cents)
+                </label>
+                <input
+                  value={shippingCents}
+                  onChange={(e) => setShippingCents(e.target.value)}
+                  aria-label="Shipping Cost Cents"
+                  placeholder="150"
+                  className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-zinc-100"
+                />
+                <p className="mt-1 text-[11px] text-zinc-500">
+                  Default 150 cents ($1.50) per card/lot sold.
+                </p>
+              </div>
+            </div>
 
             <div className="flex flex-wrap items-center gap-2.5">
               <select

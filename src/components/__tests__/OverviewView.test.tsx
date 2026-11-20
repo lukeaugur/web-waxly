@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { OverviewView } from "../OverviewView";
 
@@ -40,5 +40,8 @@ describe("OverviewView", () => {
     expect(screen.getAllByText("$1,500.00").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Black Lotus").length).toBeGreaterThan(0);
     expect(screen.getByText("Portfolio Value History")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Net Walk-Away" }));
+    expect(screen.getByText("Net Walk-Away Value")).toBeInTheDocument();
   });
 });

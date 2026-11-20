@@ -17,6 +17,7 @@ import {
 import type { CardRow, PriceSnapshotRow } from "@/db/schema";
 import { buildCertVerifyUrl } from "@/lib/certLookup";
 import { buildCardCompQuery, getEbaySoldUrl } from "@/lib/comps";
+import { calculateNetProceedsCents, evaluateCardRisk } from "@/lib/intelligence";
 import { formatCents, parseDollarsToCents } from "@/lib/portfolio";
 import { getPriceSyncDisplay } from "@/lib/syncStatus";
 import { CARD_STATUS_LABELS, parseCardAttributes } from "@/lib/validation";
@@ -100,9 +101,22 @@ export function CardDetailDrawer({
   const gradeValue = typeof attrs.gradeValue === "string" ? attrs.gradeValue : null;
 
   const totalMarket = currentCard.marketValueCents * Math.max(0, currentCard.quantity);
+  const totalNet = calculateNetProceedsCents(
+    currentCard.marketValueCents,
+    currentCard.quantity
+  );
   const totalCost = currentCard.costBasisCents * Math.max(0, currentCard.quantity);
   const gainLoss = totalMarket - totalCost;
   const gainPositive = gainLoss >= 0;
+
+  const riskAlert = evaluateCardRisk({
+    category: currentCard.category,
+    year: currentCard.year,
+    condition: currentCard.condition,
+    marketValueCents: currentCard.marketValueCents,
+  });
+  const liquidityTier =
+    typeof attrs.liquidityTier === "string" ? attrs.liquidityTier : null;
 
   const syncDisplay = getPriceSyncDisplay(
     currentCard.lastPriceSyncAt,
@@ -301,6 +315,25 @@ export function CardDetailDrawer({
               <span className="rounded-md border border-amber-400/25 bg-amber-400/10 px-2 py-0.5 text-xs font-medium text-amber-300">
                 {CARD_STATUS_LABELS[currentCard.status] ?? "Vaulted"}
               </span>
+              {riskAlert && (
+                <span
+                  title={riskAlert.detail}
+                  className={`rounded-md border px-2 py-0.5 text-xs font-medium ${
+                    riskAlert.level === "amber"
+                      ? "border-amber-400/30 bg-amber-400/10 text-amber-300"
+                      : riskAlert.level === "emerald"
+                        ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
+                        : "border-zinc-700 bg-zinc-900 text-zinc-400"
+                  }`}
+                >
+                  {riskAlert.label}
+                </span>
+              )}
+              {liquidityTier && (
+                <span className="rounded-md border border-zinc-700 bg-zinc-900 px-2 py-0.5 text-xs capitalize text-zinc-300">
+                  {liquidityTier}
+                </span>
+              )}
               {collectionName && (
                 <span className="rounded-md border border-zinc-800 bg-zinc-900 px-2 py-0.5 text-xs text-zinc-400">
                   {collectionName}
@@ -390,7 +423,8 @@ export function CardDetailDrawer({
               {formatCents(totalMarket)}
             </p>
             <p className="text-xs tabular-nums text-zinc-500">
-              {formatCents(currentCard.marketValueCents)} each
+              {formatCents(currentCard.marketValueCents)} ea · Net:{" "}
+              <span className="text-amber-300">{formatCents(totalNet)}</span>
             </p>
           </div>
           <div className="rounded-xl border border-zinc-800/80 bg-zinc-900/50 p-3.5">

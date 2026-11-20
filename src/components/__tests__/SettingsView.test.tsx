@@ -19,6 +19,8 @@ describe("SettingsView", () => {
           thecardapi_platform: "all",
           auto_price_snapshot: "true",
           daily_price_sync_enabled: "true",
+          liquidation_fee_percent: "13.25",
+          liquidation_shipping_cents: "150",
           last_price_sync_at: "",
           last_price_sync_summary: "",
         }}
