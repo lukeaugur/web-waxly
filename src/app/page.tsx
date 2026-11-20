@@ -3,6 +3,7 @@ import { OverviewView } from "@/components/OverviewView";
 import { getDb } from "@/db";
 import { cards, collections, priceSnapshots, sales } from "@/db/schema";
 import { calculateTopMovers } from "@/lib/analytics";
+import { auditVaultHygiene } from "@/lib/hygiene";
 import { DEFAULT_LIQUIDATION_CONFIG } from "@/lib/intelligence";
 import { calculateSalesSummary } from "@/lib/portfolio";
 import { buildPortfolioHistory } from "@/lib/portfolioHistory";
@@ -38,6 +39,7 @@ export default function HomePage() {
   const initialSalesSummary = calculateSalesSummary(allSales);
   const initialTopMovers = calculateTopMovers(allCards, allSnapshots, 30);
   const initialSellSignals = detectSellSignals(allCards, allSnapshots);
+  const initialHygiene = auditVaultHygiene(allCards);
 
   const feePercentRaw = Number(getEffectiveSetting(db, "liquidation_fee_percent").value);
   const shippingCentsRaw = Number(
@@ -60,6 +62,7 @@ export default function HomePage() {
       initialSalesSummary={initialSalesSummary}
       initialTopMovers={initialTopMovers}
       initialSellSignals={initialSellSignals}
+      initialHygiene={initialHygiene}
       feeConfig={feeConfig}
     />
   );

@@ -17,6 +17,7 @@ import {
 import type { CardRow, PriceSnapshotRow } from "@/db/schema";
 import { buildCertVerifyUrl } from "@/lib/certLookup";
 import { buildCardCompQuery, getEbaySoldUrl } from "@/lib/comps";
+import { calculateCardMomentum } from "@/lib/hygiene";
 import { calculateNetProceedsCents, evaluateCardRisk } from "@/lib/intelligence";
 import { formatCents, parseDollarsToCents } from "@/lib/portfolio";
 import { getPriceSyncDisplay } from "@/lib/syncStatus";
@@ -133,6 +134,8 @@ export function CardDetailDrawer({
       attributes: attrs,
     })
   );
+
+  const momentum = useMemo(() => calculateCardMomentum(snapshots), [snapshots]);
 
   const sparkline = useMemo(() => {
     if (snapshots.length < 2) return null;
@@ -485,7 +488,26 @@ export function CardDetailDrawer({
         {/* Per-Card Price History Sparkline */}
         <div className="mb-5 rounded-2xl border border-zinc-800/90 bg-zinc-900/50 p-4">
           <div className="mb-2 flex items-center justify-between">
-            <h3 className="text-sm font-semibold text-white">Price History</h3>
+            <div className="flex items-center gap-2">
+              <h3 className="text-sm font-semibold text-white">Price History</h3>
+              {momentum && (
+                <span
+                  className={`rounded-full px-2 py-0.5 text-[10px] font-medium tabular-nums ${
+                    momentum.direction === "rising"
+                      ? "bg-emerald-500/15 text-emerald-300"
+                      : momentum.direction === "cooling"
+                        ? "bg-rose-500/15 text-rose-300"
+                        : "bg-zinc-800 text-zinc-400"
+                  }`}
+                >
+                  {momentum.direction === "rising"
+                    ? `↗ ${momentum.label} (+${momentum.deltaPercent}%)`
+                    : momentum.direction === "cooling"
+                      ? `↘ ${momentum.label} (${momentum.deltaPercent}%)`
+                      : `→ ${momentum.label}`}
+                </span>
+              )}
+            </div>
             <span className="text-xs text-zinc-500">{snapshots.length} snapshots</span>
           </div>
 

@@ -86,8 +86,8 @@
 - [x] **Platform-Arbitrage Pricing Hint (eBay vs. TCGplayer):** `calculatePlatformArbitrage` comparing net payouts in `src/lib/thecardapi.ts` & `AddEditCardModal`
 
 ## Phase 15: Vault Hygiene & Trend Momentum
-- [ ] **Price-Trend Momentum Badge:** Compare 7D vs. 30D averages from `price_snapshots` to show `Rising` / `Cooling` / `Flat` momentum indicators
-- [ ] **Stale-Valuation & Zero-Basis Audit ("Vault Hygiene"):** Surface cards with `$0` cost basis, `$0` market value, or >30-day stale syncs for quick cleanup
+- [x] **Price-Trend Momentum Badge:** `calculateCardMomentum` (7D vs. 30D averages from `price_snapshots`) displayed in `CardDetailDrawer` and `/collection` (`src/lib/hygiene.ts`)
+- [x] **Stale-Valuation & Zero-Basis Audit ("Vault Hygiene"):** `auditVaultHygiene` surfacing `$0` cost basis, `$0` market value, and `>30D` stale syncs on `/` (`OverviewView`)
 
 ## Phase 16: Collector Journal & Weekly Digest
 - [ ] **Buy/Sell Journal & Thesis Notes:** Structured buy-thesis tags (`Long-term PC`, `Playoff Hold`, `Reserve List`, `Flip`) and thesis ROI tracking in the Sales Ledger

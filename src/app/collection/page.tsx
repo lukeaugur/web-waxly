@@ -1,7 +1,8 @@
 import { asc, desc } from "drizzle-orm";
 import { CollectionView } from "@/components/CollectionView";
 import { getDb } from "@/db";
-import { cards, collections } from "@/db/schema";
+import { cards, collections, priceSnapshots } from "@/db/schema";
+import { calculateCardMomentum, type CardMomentum } from "@/lib/hygiene";
 import { DEFAULT_LIQUIDATION_CONFIG } from "@/lib/intelligence";
 import { getEffectiveSetting } from "@/lib/settings";
 
@@ -16,6 +17,27 @@ export default async function CollectionPage({
   const db = getDb();
   const allCards = db.select().from(cards).orderBy(desc(cards.updatedAt)).all();
   const allCollections = db.select().from(collections).orderBy(asc(collections.name)).all();
+  const allSnapshots = db
+    .select({
+      cardId: priceSnapshots.cardId,
+      marketValueCents: priceSnapshots.marketValueCents,
+      recordedAt: priceSnapshots.recordedAt,
+    })
+    .from(priceSnapshots)
+    .orderBy(asc(priceSnapshots.recordedAt))
+    .all();
+
+  const snapsByCard = new Map<string, Array<{ marketValueCents: number; recordedAt: number }>>();
+  for (const s of allSnapshots) {
+    const arr = snapsByCard.get(s.cardId);
+    if (arr) arr.push(s);
+    else snapsByCard.set(s.cardId, [s]);
+  }
+  const momentumByCardId: Record<string, CardMomentum> = {};
+  for (const [cardId, snaps] of snapsByCard.entries()) {
+    const m = calculateCardMomentum(snaps);
+    if (m) momentumByCardId[cardId] = m;
+  }
 
   const feePercentRaw = Number(getEffectiveSetting(db, "liquidation_fee_percent").value);
   const shippingCentsRaw = Number(
@@ -38,6 +60,7 @@ export default async function CollectionPage({
       initialBinder={params.binder ?? "all"}
       initialSort={params.sort ?? "recent"}
       feeConfig={feeConfig}
+      momentumByCardId={momentumByCardId}
     />
   );
 }

@@ -15,6 +15,7 @@ import {
 import type { CardRow, CollectionRow, SaleRow } from "@/db/schema";
 import { buildCardCompQuery, getEbaySoldUrl } from "@/lib/comps";
 import { cardsToCsv } from "@/lib/csv";
+import type { CardMomentum } from "@/lib/hygiene";
 import {
   calculateNetProceedsCents,
   DEFAULT_LIQUIDATION_CONFIG,
@@ -49,6 +50,7 @@ interface CollectionViewProps {
   initialBinder?: string;
   initialSort?: string;
   feeConfig?: LiquidationFeeConfig;
+  momentumByCardId?: Record<string, CardMomentum>;
 }
 
 const CONDITION_BADGE_STYLES: Record<string, string> = {
@@ -81,6 +83,7 @@ export function CollectionView({
   initialBinder = "all",
   initialSort = "recent",
   feeConfig = DEFAULT_LIQUIDATION_CONFIG,
+  momentumByCardId = {},
 }: CollectionViewProps) {
   const router = useRouter();
   const [cards, setCards] = useState<CardRow[]>(initialCards);
@@ -731,6 +734,20 @@ export function CollectionView({
                             </div>
                           )
                         )}
+                        {momentumByCardId[card.id] &&
+                          momentumByCardId[card.id].direction !== "flat" && (
+                            <div
+                              className={`mt-0.5 text-[11px] font-medium ${
+                                momentumByCardId[card.id].direction === "rising"
+                                  ? "text-emerald-400"
+                                  : "text-rose-400"
+                              }`}
+                            >
+                              {momentumByCardId[card.id].direction === "rising"
+                                ? `↗ +${momentumByCardId[card.id].deltaPercent}%`
+                                : `↘ ${momentumByCardId[card.id].deltaPercent}%`}
+                            </div>
+                          )}
                         <div
                           title={syncInfo.detailText}
                           className={`mt-0.5 text-[11px] font-medium ${syncToneClass}`}
