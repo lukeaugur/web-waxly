@@ -4,6 +4,8 @@ test("can add, filter, and delete a card through the UI", async ({ page, request
   const health = await request.get("/api/health");
   expect(health.ok()).toBeTruthy();
 
+  const cardName = `Playwright Test Card ${Date.now()}`;
+
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Waxly" })).toBeVisible();
 
@@ -12,18 +14,18 @@ test("can add, filter, and delete a card through the UI", async ({ page, request
   await expect(dialog).toBeVisible();
 
   await dialog.locator('input[placeholder*="Sheoldred"], input[placeholder*="Ohtani"]').fill(
-    "Playwright Test Card"
+    cardName
   );
   await dialog.getByRole("button", { name: "Add Card" }).click();
 
-  await expect(page.getByText("Playwright Test Card")).toBeVisible();
+  await expect(page.getByText(cardName).first()).toBeVisible();
 
   await page.getByRole("link", { name: "Collection", exact: true }).click();
   await expect(page).toHaveURL(/\/collection/);
-  await expect(page.getByText("Playwright Test Card")).toBeVisible();
+  await expect(page.getByText(cardName).first()).toBeVisible();
 
-  await page.getByRole("button", { name: "Delete Playwright Test Card" }).click();
-  await expect(page.getByText("Playwright Test Card")).not.toBeVisible();
+  await page.getByRole("button", { name: `Delete ${cardName}` }).click();
+  await expect(page.getByText(cardName)).not.toBeVisible();
 });
 
 test("navigates overview chart ranges, binders, and settings backup", async ({
