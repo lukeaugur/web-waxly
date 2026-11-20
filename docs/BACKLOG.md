@@ -64,3 +64,14 @@
 - [x] Expanded Playwright E2E coverage (`/settings`, `/binders`, `PortfolioHistoryChart` in `e2e/smoke.spec.ts`)
 - [x] Batch Scan Mode in `WebcamScannerModal` (scan queue & target binder before committing to vault)
 
+## Phase 11: Build Polish, CSV Parity & Error Logging
+- [ ] Silence Turbopack dynamic-fs tracing warning in `src/app/api/cards/[id]/photo/route.ts`
+- [ ] Align `playwright.config.ts` `webServer` with Next.js `output: "standalone"`
+- [ ] Add `status` (`vaulted`/`for_trade`/`in_deck`/`listed`) and `"pokémon"`/`"pkmn"` aliases to `src/lib/csv.ts`
+- [ ] Add consistent `logger.error` reporting across remaining API routes (`cards`, `cards/bulk`, `cards/[id]/sell`, `cards/[id]/photo`, `backup`, `import/csv`)
+
+## Phase 12: Pokémon Catalog Auto-Fill & Large-Vault Scale
+- [ ] Pokémon TCG catalog lookup proxy (`/api/catalog/pokemon`) & 1-click auto-fill in `AddEditCardModal` (name, set, #, artwork, price)
+- [ ] Pagination & server-backed filtering in `CollectionView` (`GET /api/cards`) for 1,000+ card vaults
+- [ ] Duplicate card detection / quantity merge prompt on manual add & CSV import
+
