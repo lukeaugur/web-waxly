@@ -85,3 +85,7 @@
 - [ ] **Price-Spike Sell Alerts ("Take Profit"):** Configurable rules (e.g., `>25%` 7D spike or `>2x` cost basis) surfaced as a Sell Signals panel on `/`
 - [ ] **Platform-Arbitrage Pricing Hint (eBay vs. TCGplayer):** Compare eBay vs. TCGplayer medians and net-after-fee payouts to recommend the best selling venue per card
 
+## Phase 15: Vault Hygiene & Trend Momentum
+- [ ] **Price-Trend Momentum Badge:** Compare 7D vs. 30D averages from `price_snapshots` to show `Rising` / `Cooling` / `Flat` momentum indicators
+- [ ] **Stale-Valuation & Zero-Basis Audit ("Vault Hygiene"):** Surface cards with `$0` cost basis, `$0` market value, or >30-day stale syncs for quick cleanup
+
