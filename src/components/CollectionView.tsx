@@ -16,6 +16,7 @@ import type { CardRow, CollectionRow, SaleRow } from "@/db/schema";
 import { buildCardCompQuery, getEbaySoldUrl } from "@/lib/comps";
 import { cardsToCsv } from "@/lib/csv";
 import type { CardMomentum } from "@/lib/hygiene";
+import type { CardAthInfo } from "@/lib/tickerAndAth";
 import {
   calculateNetProceedsCents,
   DEFAULT_LIQUIDATION_CONFIG,
@@ -51,6 +52,7 @@ interface CollectionViewProps {
   initialSort?: string;
   feeConfig?: LiquidationFeeConfig;
   momentumByCardId?: Record<string, CardMomentum>;
+  athByCardId?: Record<string, CardAthInfo>;
 }
 
 const CONDITION_BADGE_STYLES: Record<string, string> = {
@@ -84,6 +86,7 @@ export function CollectionView({
   initialSort = "recent",
   feeConfig = DEFAULT_LIQUIDATION_CONFIG,
   momentumByCardId = {},
+  athByCardId = {},
 }: CollectionViewProps) {
   const router = useRouter();
   const [cards, setCards] = useState<CardRow[]>(initialCards);
@@ -748,6 +751,19 @@ export function CollectionView({
                                 : `↘ ${momentumByCardId[card.id].deltaPercent}%`}
                             </div>
                           )}
+                        {athByCardId[card.id] && (
+                          <div
+                            className={`mt-0.5 text-[10px] font-medium ${
+                              athByCardId[card.id].atAth
+                                ? "text-emerald-400"
+                                : "text-zinc-500"
+                            }`}
+                          >
+                            {athByCardId[card.id].atAth
+                              ? "At ATH!"
+                              : `${athByCardId[card.id].offPeakPercent}% from peak`}
+                          </div>
+                        )}
                         <div
                           title={syncInfo.detailText}
                           className={`mt-0.5 text-[11px] font-medium ${syncToneClass}`}

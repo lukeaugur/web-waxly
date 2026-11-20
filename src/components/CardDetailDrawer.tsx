@@ -21,6 +21,7 @@ import { calculateCardMomentum } from "@/lib/hygiene";
 import { calculateNetProceedsCents, evaluateCardRisk } from "@/lib/intelligence";
 import { formatCents, parseDollarsToCents } from "@/lib/portfolio";
 import { getPriceSyncDisplay } from "@/lib/syncStatus";
+import { calculateCardAth } from "@/lib/tickerAndAth";
 import {
   BUY_THESIS_LABELS,
   CARD_STATUS_LABELS,
@@ -143,6 +144,10 @@ export function CardDetailDrawer({
   );
 
   const momentum = useMemo(() => calculateCardMomentum(snapshots), [snapshots]);
+  const ath = useMemo(
+    () => calculateCardAth(currentCard.marketValueCents, snapshots),
+    [currentCard.marketValueCents, snapshots]
+  );
 
   const sparkline = useMemo(() => {
     if (snapshots.length < 2) return null;
@@ -574,6 +579,13 @@ export function CardDetailDrawer({
               </svg>
               <div className="mt-2 flex items-center justify-between text-[11px] text-zinc-500 tabular-nums">
                 <span>Low: {formatCents(sparkline.min)}</span>
+                {ath && (
+                  <span className={ath.atAth ? "font-semibold text-emerald-400" : "text-zinc-400"}>
+                    {ath.atAth
+                      ? "At All-Time High!"
+                      : `ATH: ${formatCents(ath.athCents)} (${ath.offPeakPercent}%)`}
+                  </span>
+                )}
                 <span>High: {formatCents(sparkline.max)}</span>
               </div>
               <ul className="mt-3 max-h-28 divide-y divide-zinc-800/60 overflow-y-auto text-xs">

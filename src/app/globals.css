@@ -1,1 +1,18 @@
 @import "tailwindcss";
+
+@keyframes waxly-marquee {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-waxly-marquee {
+  animation: waxly-marquee 32s linear infinite;
+}
+
+.group:hover .animate-waxly-marquee {
+  animation-play-state: paused;
+}

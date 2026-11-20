@@ -5,6 +5,7 @@ import { cards, collections, priceSnapshots } from "@/db/schema";
 import { calculateCardMomentum, type CardMomentum } from "@/lib/hygiene";
 import { DEFAULT_LIQUIDATION_CONFIG } from "@/lib/intelligence";
 import { getEffectiveSetting } from "@/lib/settings";
+import { calculateCardAth, type CardAthInfo } from "@/lib/tickerAndAth";
 
 export const dynamic = "force-dynamic";
 
@@ -34,9 +35,14 @@ export default async function CollectionPage({
     else snapsByCard.set(s.cardId, [s]);
   }
   const momentumByCardId: Record<string, CardMomentum> = {};
+  const athByCardId: Record<string, CardAthInfo> = {};
   for (const [cardId, snaps] of snapsByCard.entries()) {
     const m = calculateCardMomentum(snaps);
     if (m) momentumByCardId[cardId] = m;
+  }
+  for (const card of allCards) {
+    const ath = calculateCardAth(card.marketValueCents, snapsByCard.get(card.id) ?? []);
+    if (ath) athByCardId[card.id] = ath;
   }
 
   const feePercentRaw = Number(getEffectiveSetting(db, "liquidation_fee_percent").value);
@@ -61,6 +67,7 @@ export default async function CollectionPage({
       initialSort={params.sort ?? "recent"}
       feeConfig={feeConfig}
       momentumByCardId={momentumByCardId}
+      athByCardId={athByCardId}
     />
   );
 }

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { FolderKanban, LayoutDashboard, Library, Settings, Sparkles } from "lucide-react";
+import { PriceTickerBanner } from "./PriceTickerBanner";
 
 interface AppShellProps {
   children: React.ReactNode;
@@ -21,6 +22,8 @@ export function AppShell({ children, actions }: AppShellProps) {
 
   return (
     <div className="mx-auto max-w-6xl px-5 py-6 sm:px-6">
+      <PriceTickerBanner />
+
       {/* Compact Holographic Lizard Header */}
       <header className="relative mb-6 overflow-hidden rounded-2xl border border-zinc-800/90 bg-[#09090b] shadow-2xl">
         {/* eslint-disable-next-line @next/next/no-img-element */}

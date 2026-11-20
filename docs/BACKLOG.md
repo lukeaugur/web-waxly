@@ -94,6 +94,6 @@
 - [x] **Automated Weekly Vault Digest:** Dismissible "This Week in Your Vault" summary card on `/` showing 7D change, top gainer/loser, triggered sell signals, and stale cards (`src/lib/digest.ts`)
 
 ## Phase 17: Price Ticker Banner & ATH Tracking
-- [ ] **Scrolling Price-Sync Ticker Banner:** Stock-ticker style marquee at the top of `AppShell` (pause-on-hover) showing the latest price sync diffs (`Card: +$X.XX / -$X.XX`)
-- [ ] **All-Time High (ATH) & "Off-Peak %" Indicator:** Track each card's highest recorded `price_snapshots` value and display `% from peak` / `At ATH!` in `CardDetailDrawer` and `/collection`
+- [x] **Scrolling Price-Sync Ticker Banner:** Stock-ticker style marquee at the top of `AppShell` (`PriceTickerBanner`, `GET /api/portfolio/ticker`, pause-on-hover CSS animation) showing latest price sync diffs
+- [x] **All-Time High (ATH) & "Off-Peak %" Indicator:** `calculateCardAth` (`src/lib/tickerAndAth.ts`) displaying `At ATH!` / `% from peak` in `CardDetailDrawer` and `/collection`
 
