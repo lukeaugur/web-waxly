@@ -74,6 +74,37 @@ describe("buildPortfolioHistory", () => {
       ["2026-11-10", 2500],
     ]);
   });
+
+  it("scales linearly over 1,000+ cards and 365 days using incremental running totals", () => {
+    const cardCount = 1000;
+    const days = 365;
+    const startMs = Date.parse("2025-11-20T12:00:00.000Z");
+    const cards = Array.from({ length: cardCount }, (_, i) => ({
+      id: `c-${i}`,
+      quantity: 1,
+      costBasisCents: 1000,
+      marketValueCents: 1500,
+    }));
+
+    const snapshots: Array<{ cardId: string; marketValueCents: number; recordedAt: number }> = [];
+    // Initial snapshot for all 1,000 cards on day 0, then 5 card updates per day across 365 days
+    for (let i = 0; i < cardCount; i++) {
+      snapshots.push({ cardId: `c-${i}`, marketValueCents: 1000, recordedAt: startMs });
+    }
+    for (let d = 1; d < days; d++) {
+      const ts = startMs + d * 86_400_000;
+      for (let k = 0; k < 5; k++) {
+        const idx = (d * 5 + k) % cardCount;
+        snapshots.push({ cardId: `c-${idx}`, marketValueCents: 1500, recordedAt: ts });
+      }
+    }
+
+    const history = buildPortfolioHistory(cards, snapshots, startMs + days * 86_400_000);
+    expect(history.length).toBeGreaterThanOrEqual(days);
+    expect(history[0].marketValueCents).toBe(1_000_000);
+    expect(history[0].costBasisCents).toBe(1_000_000);
+    expect(history[history.length - 1].marketValueCents).toBe(1_500_000);
+  });
 });
 
 describe("filterPortfolioHistoryByRange", () => {

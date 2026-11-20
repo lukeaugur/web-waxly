@@ -66,28 +66,30 @@ export function buildPortfolioHistory(
   const sortedDays = Array.from(dayBuckets.keys()).sort();
   const latestCardValues = new Map<string, number>();
   const points: PortfolioHistoryPoint[] = [];
+  let runningMarketValueCents = 0;
+  let runningCostBasisCents = 0;
 
   for (const day of sortedDays) {
     const bucket = dayBuckets.get(day)!;
     for (const [cardId, valueCents] of bucket.entries()) {
-      latestCardValues.set(cardId, valueCents);
-    }
-
-    let marketValueCents = 0;
-    let costBasisCents = 0;
-    for (const [cardId, valueCents] of latestCardValues.entries()) {
       const card = cardMap.get(cardId);
       if (!card) continue;
       const qty = Math.max(0, card.quantity);
-      marketValueCents += valueCents * qty;
-      costBasisCents += card.costBasisCents * qty;
+      const prevValue = latestCardValues.get(cardId);
+      if (prevValue === undefined) {
+        runningMarketValueCents += valueCents * qty;
+        runningCostBasisCents += card.costBasisCents * qty;
+      } else {
+        runningMarketValueCents += (valueCents - prevValue) * qty;
+      }
+      latestCardValues.set(cardId, valueCents);
     }
 
     points.push({
       date: day,
       timestamp: utcDateKeyToMs(day),
-      marketValueCents,
-      costBasisCents,
+      marketValueCents: runningMarketValueCents,
+      costBasisCents: runningCostBasisCents,
       cardCount: latestCardValues.size,
     });
   }
