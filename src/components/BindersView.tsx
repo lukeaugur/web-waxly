@@ -3,10 +3,9 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight, CheckCircle2, FolderPlus, Search, Trash2 } from "lucide-react";
+import { ArrowRight, FolderPlus, Trash2 } from "lucide-react";
 import type { CardRow, CollectionRow } from "@/db/schema";
 import { formatCents } from "@/lib/portfolio";
-import type { SetCompletionReport } from "@/lib/setCompletion";
 import { AppShell } from "./AppShell";
 import { CollectionModal } from "./CollectionModal";
 
@@ -19,46 +18,6 @@ export function BindersView({ initialCollections, cards }: BindersViewProps) {
   const router = useRouter();
   const [collections, setCollections] = useState<CollectionRow[]>(initialCollections);
   const [showModal, setShowModal] = useState(false);
-
-  const ownedMtgSets = useMemo(() => {
-    const setNames = new Set<string>();
-    for (const c of cards) {
-      if (c.category === "mtg" && c.setName.trim()) {
-        setNames.add(c.setName.trim());
-      }
-    }
-    return Array.from(setNames).sort();
-  }, [cards]);
-
-  const [setQuery, setSetQuery] = useState(ownedMtgSets[0] ?? "");
-  const [checkingSet, setCheckingSet] = useState(false);
-  const [setReport, setSetReport] = useState<SetCompletionReport | null>(null);
-  const [setError, setSetError] = useState<string | null>(null);
-
-  async function handleCheckSetCompletion(e?: React.FormEvent) {
-    e?.preventDefault();
-    if (!setQuery.trim()) return;
-    setCheckingSet(true);
-    setSetError(null);
-    try {
-      const res = await fetch(
-        `/api/catalog/set-completion?setName=${encodeURIComponent(setQuery.trim())}`
-      );
-      const data = (await res.json()) as {
-        report?: SetCompletionReport;
-        error?: string;
-      };
-      if (!res.ok || !data.report) {
-        throw new Error(data.error || "Failed to check set completion");
-      }
-      setSetReport(data.report);
-    } catch (err) {
-      setSetReport(null);
-      setSetError(err instanceof Error ? err.message : "Failed to check set completion");
-    } finally {
-      setCheckingSet(false);
-    }
-  }
 
   const statsByCollection = useMemo(() => {
     const map: Record<string, { qty: number; marketCents: number; costCents: number }> = {};
@@ -187,111 +146,6 @@ export function BindersView({ initialCollections, cards }: BindersViewProps) {
           </div>
         </div>
       </div>
-
-      {/* MTG Set Completion Tracker */}
-      <section
-        aria-label="MTG Set Completion Tracker"
-        className="mt-8 rounded-2xl border border-zinc-800/90 bg-zinc-900/50 p-5"
-      >
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="flex items-center gap-2 text-base font-semibold text-white">
-              <CheckCircle2 className="h-4 w-4 text-amber-400" />
-              MTG Set Completion Tracker
-            </h2>
-            <p className="text-xs text-zinc-400">
-              Compare your MTG inventory against Scryfall checklists to see missing cards &amp; estimated cost.
-            </p>
-          </div>
-          <form onSubmit={handleCheckSetCompletion} className="flex flex-wrap items-center gap-2">
-            {ownedMtgSets.length > 0 && (
-              <select
-                value={ownedMtgSets.includes(setQuery) ? setQuery : ""}
-                onChange={(e) => {
-                  if (e.target.value) setSetQuery(e.target.value);
-                }}
-                aria-label="Select owned MTG set"
-                className="rounded-lg border border-zinc-700 bg-zinc-950 px-2.5 py-1.5 text-xs text-zinc-200"
-              >
-                <option value="">Owned MTG Sets...</option>
-                {ownedMtgSets.map((s) => (
-                  <option key={s} value={s}>
-                    {s}
-                  </option>
-                ))}
-              </select>
-            )}
-            <input
-              value={setQuery}
-              onChange={(e) => setSetQuery(e.target.value)}
-              placeholder="Set name or code (e.g. Alpha, DMU)"
-              aria-label="MTG set name or code"
-              className="rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-1.5 text-xs text-white"
-            />
-            <button
-              type="submit"
-              disabled={checkingSet || !setQuery.trim()}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-amber-400 px-3 py-1.5 text-xs font-semibold text-zinc-950 hover:bg-amber-300 disabled:opacity-50"
-            >
-              <Search className="h-3.5 w-3.5" />
-              {checkingSet ? "Checking..." : "Check Set"}
-            </button>
-          </form>
-        </div>
-
-        {setError && (
-          <p className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-300">
-            {setError}
-          </p>
-        )}
-
-        {setReport && (
-          <div className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-              <div>
-                <span className="font-semibold text-white">{setReport.setName}</span>{" "}
-                <span className="uppercase text-zinc-500">({setReport.setCode})</span>
-              </div>
-              <div className="tabular-nums text-zinc-300">
-                <strong className="text-amber-300">{setReport.ownedCount}</strong> /{" "}
-                {setReport.totalCards} cards ({setReport.completionPercent}%) · Est. missing:{" "}
-                <strong className="text-white">
-                  {formatCents(setReport.estimatedMissingCostCents)}
-                </strong>
-              </div>
-            </div>
-            <div className="h-2 w-full overflow-hidden rounded-full bg-zinc-800">
-              <div
-                className="h-full rounded-full bg-amber-400 transition-all"
-                style={{ width: `${setReport.completionPercent}%` }}
-              />
-            </div>
-
-            {setReport.missingCards.length > 0 && (
-              <div>
-                <p className="mb-2 text-xs font-medium uppercase tracking-wider text-zinc-400">
-                  Missing Cards ({setReport.missingCards.length})
-                </p>
-                <ul className="max-h-48 divide-y divide-zinc-800/60 overflow-y-auto rounded-xl border border-zinc-800 bg-zinc-950/60 px-3 text-xs">
-                  {setReport.missingCards.slice(0, 50).map((mc) => (
-                    <li
-                      key={`${mc.cardNumber}-${mc.name}`}
-                      className="flex items-center justify-between py-2"
-                    >
-                      <span className="text-zinc-200">
-                        <span className="text-zinc-500">#{mc.cardNumber}</span> {mc.name}
-                      </span>
-                      <span className="tabular-nums text-zinc-400">
-                        {mc.usdCents ? formatCents(mc.usdCents) : "—"}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-          </div>
-        )}
-      </section>
 
       {showModal && (
         <CollectionModal

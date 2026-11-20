@@ -55,9 +55,8 @@
 - [x] Realized Gains & Sales Ledger (`sales` table, `POST /api/cards/[id]/sell`, `GET /api/sales`, `DELETE /api/sales/[id]`, Realized P&L in Overview & Collection)
 - [x] Card status tags (`Vaulted`, `For Trade`, `In Deck`, `Listed`) with filters in `/collection` and selector in `AddEditCardModal`
 
-## Phase 9: Set Completion, Pokémon Support & Deeper Analytics
+## Phase 9: Pokémon Support & Deeper Analytics
 - [x] Pokémon TCG category + JustTCG/TheCardAPI pricing integration (`CATEGORIES`, `CATEGORY_LABELS`, `justtcg.ts`, `priceSync.ts`)
-- [x] MTG Set Completion Tracker (`% complete`, missing cards, estimated cost to finish via `src/lib/setCompletion.ts`, `GET /api/catalog/set-completion`, `BindersView`)
 - [x] Analytics: Top Movers (30D gainers & losers) and Binder/Vault ROI breakdown (`src/lib/analytics.ts`, `OverviewView`)
 
 ## Phase 10: Data Safety, Portability & Quality-of-Life

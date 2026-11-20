@@ -1,10 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { calculateBinderRoi, calculateTopMovers } from "@/lib/analytics";
 import { calculatePortfolioSummary } from "@/lib/portfolio";
-import { computeSetCompletion } from "@/lib/setCompletion";
 import { createCardSchema } from "@/lib/validation";
 
-describe("Phase 9: Pokémon, Set Completion & Analytics", () => {
+describe("Phase 9: Pokémon & Analytics", () => {
   it("supports pokemon category in validation and portfolio summary", () => {
     const parsed = createCardSchema.safeParse({
       category: "pokemon",
@@ -28,29 +27,6 @@ describe("Phase 9: Pokémon, Set Completion & Analytics", () => {
     ]);
     expect(summary.byCategory.pokemon.cardCount).toBe(1);
     expect(summary.byCategory.pokemon.gainLossCents).toBe(15000);
-  });
-
-  it("computes MTG set completion percentage and missing card cost", () => {
-    const setCards = [
-      { name: "Black Lotus", cardNumber: "232", usdCents: 1000000, imageUrl: null },
-      { name: "Sol Ring", cardNumber: "270", usdCents: 5000, imageUrl: null },
-      { name: "Ancestral Recall", cardNumber: "47", usdCents: 400000, imageUrl: null },
-      { name: "Lightning Bolt", cardNumber: "161", usdCents: 2500, imageUrl: null },
-    ];
-    const owned = [
-      { name: "Sol Ring", cardNumber: "270" },
-      { name: "Lightning Bolt", cardNumber: "" },
-    ];
-
-    const report = computeSetCompletion("Alpha", "lea", setCards, owned);
-    expect(report.totalCards).toBe(4);
-    expect(report.ownedCount).toBe(2);
-    expect(report.completionPercent).toBe(50);
-    expect(report.estimatedMissingCostCents).toBe(1400000);
-    expect(report.missingCards.map((c) => c.name)).toEqual([
-      "Black Lotus",
-      "Ancestral Recall",
-    ]);
   });
 
   it("calculates top movers and binder ROI", () => {
