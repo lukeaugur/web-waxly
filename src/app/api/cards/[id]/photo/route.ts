@@ -57,7 +57,7 @@ export async function GET(
     return NextResponse.json({ error: "Photo not found" }, { status: 404 });
   }
 
-  const buffer = fs.readFileSync(found.filePath);
+  const buffer = fs.readFileSync(/*turbopackIgnore: true*/ found.filePath);
   return new NextResponse(buffer, {
     status: 200,
     headers: {

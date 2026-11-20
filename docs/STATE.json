@@ -1,6 +1,6 @@
 {
   "project": "web-waxly",
-  "phase": "10-data-safety-portability-qol-complete",
+  "phase": "11-build-polish-csv-logging-complete",
   "target_os": "macOS 27.2",
   "stack": {
     "framework": "Next.js 16 (App Router) + TypeScript 6",
@@ -21,6 +21,6 @@
     "ingestion": "Manual entry, Scryfall MTG lookup, TheCardAPI pricing lookup, CSV import/export, Hybrid Webcam Scanner, eBay Sold Comps"
   },
   "active_tasks": [
-    "Phase 11: Build Polish, CSV Parity & Error Logging"
+    "Phase 12: Pokémon Catalog Auto-Fill & Large-Vault Scale"
   ]
 }

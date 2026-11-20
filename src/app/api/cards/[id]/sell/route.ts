@@ -4,6 +4,7 @@ import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/db";
 import { cards, sales } from "@/db/schema";
+import { logger } from "@/lib/logger";
 import { sellCardSchema } from "@/lib/validation";
 
 export async function POST(
@@ -66,7 +67,8 @@ export async function POST(
     });
 
     return NextResponse.json({ sale: saleRow, remainingQuantity, deleted }, { status: 201 });
-  } catch {
+  } catch (error) {
+    logger.error("api/cards/[id]/sell", "POST failed", error);
     return NextResponse.json({ error: "Invalid request" }, { status: 400 });
   }
 }

@@ -4,6 +4,7 @@ import { asc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/db";
 import { cards, priceSnapshots } from "@/db/schema";
+import { logger } from "@/lib/logger";
 import { createCardSchema } from "@/lib/validation";
 
 const updateCardSchema = createCardSchema.partial();
@@ -88,7 +89,8 @@ export async function PATCH(
 
     const updated = db.select().from(cards).where(eq(cards.id, id)).get();
     return NextResponse.json({ card: updated });
-  } catch {
+  } catch (error) {
+    logger.error("api/cards/[id]", "PATCH failed", error);
     return NextResponse.json({ error: "Invalid request" }, { status: 400 });
   }
 }

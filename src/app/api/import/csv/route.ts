@@ -4,6 +4,7 @@ import { eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { cards, collections, priceSnapshots } from "@/db/schema";
 import { parseCardsCsv } from "@/lib/csv";
+import { logger } from "@/lib/logger";
 
 export async function POST(request: Request) {
   try {
@@ -61,6 +62,7 @@ export async function POST(request: Request) {
             cardNumber: row.card.cardNumber,
             year: row.card.year ?? null,
             condition: row.card.condition,
+            status: row.card.status,
             quantity: row.card.quantity,
             costBasisCents: row.card.costBasisCents,
             marketValueCents: row.card.marketValueCents,
@@ -91,7 +93,8 @@ export async function POST(request: Request) {
       imported: insertedIds.length,
       errors,
     });
-  } catch {
+  } catch (error) {
+    logger.error("api/import/csv", "POST failed", error);
     return NextResponse.json({ error: "Invalid request payload" }, { status: 400 });
   }
 }

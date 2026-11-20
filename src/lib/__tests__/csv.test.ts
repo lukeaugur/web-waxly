@@ -29,7 +29,7 @@ describe("parseCardsCsv", () => {
   it("reports line-level errors without crashing valid rows", () => {
     const csv = [
       "category,name,cost_basis",
-      "pokémon,Pikachu,10.00",
+      "yugioh,Blue-Eyes White Dragon,10.00",
       "football,Patrick Mahomes,420.00",
     ].join("\n");
 
@@ -37,6 +37,22 @@ describe("parseCardsCsv", () => {
     expect(result.rows).toHaveLength(1);
     expect(result.errors).toHaveLength(1);
     expect(result.errors[0].line).toBe(2);
+  });
+
+  it("supports pokémon/pkmn aliases and status round-trip", () => {
+    const csv = [
+      "category,name,status,finish",
+      "pokémon,Pikachu,for_trade,foil",
+      "pkmn,Charizard,In Deck,nonfoil",
+    ].join("\n");
+
+    const result = parseCardsCsv(csv);
+    expect(result.errors).toHaveLength(0);
+    expect(result.rows).toHaveLength(2);
+    expect(result.rows[0].card.category).toBe("pokemon");
+    expect(result.rows[0].card.status).toBe("for_trade");
+    expect(result.rows[1].card.category).toBe("pokemon");
+    expect(result.rows[1].card.status).toBe("in_deck");
   });
 
   it("exports cards to CSV and round-trips cleanly", () => {
@@ -49,6 +65,7 @@ describe("parseCardsCsv", () => {
           cardNumber: "107",
           year: 2022,
           condition: "NM",
+          status: "listed",
           quantity: 2,
           costBasisCents: 5500,
           marketValueCents: 7800,
@@ -64,6 +81,7 @@ describe("parseCardsCsv", () => {
     expect(parsed.errors).toHaveLength(0);
     expect(parsed.rows).toHaveLength(1);
     expect(parsed.rows[0].collectionName).toBe("Main Binder");
+    expect(parsed.rows[0].card.status).toBe("listed");
     expect(parsed.rows[0].card.marketValueCents).toBe(7800);
   });
 });

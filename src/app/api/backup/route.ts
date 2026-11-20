@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getDb } from "@/db";
 import { exportVaultBackup, restoreVaultBackup, vaultBackupSchema } from "@/lib/backup";
+import { logger } from "@/lib/logger";
 
 export const dynamic = "force-dynamic";
 
@@ -38,7 +39,8 @@ export async function POST(request: Request) {
     const db = getDb();
     const counts = restoreVaultBackup(db, parsed.data.backup, parsed.data.mode);
     return NextResponse.json({ ok: true, ...counts });
-  } catch {
+  } catch (error) {
+    logger.error("api/backup", "POST restore failed", error);
     return NextResponse.json({ error: "Failed to restore backup" }, { status: 400 });
   }
 }

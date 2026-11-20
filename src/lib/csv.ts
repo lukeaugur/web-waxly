@@ -1,10 +1,12 @@
 import { parseDollarsToCents } from "./portfolio";
 import {
+  CARD_STATUSES,
   CATEGORIES,
   CONDITIONS,
   createCardSchema,
   type CardCategory,
   type CardCondition,
+  type CardStatus,
   type CreateCardInput,
 } from "./validation";
 
@@ -52,10 +54,20 @@ function splitCsvLine(line: string): string[] {
 function normalizeCategory(raw: string): CardCategory {
   const val = raw.trim().toLowerCase();
   if (val === "magic" || val === "magic: the gathering") return "mtg";
+  if (val === "pokémon" || val === "pkmn") return "pokemon";
   if ((CATEGORIES as readonly string[]).includes(val)) {
     return val as CardCategory;
   }
   throw new Error(`Unsupported category "${raw}"`);
+}
+
+function normalizeStatus(raw: string | undefined): CardStatus {
+  if (!raw || raw.trim() === "") return "vaulted";
+  const val = raw.trim().toLowerCase().replace(/\s+/g, "_");
+  if ((CARD_STATUSES as readonly string[]).includes(val)) {
+    return val as CardStatus;
+  }
+  throw new Error(`Unsupported status "${raw}"`);
 }
 
 function normalizeCondition(raw: string | undefined): CardCondition {
@@ -97,11 +109,12 @@ export function parseCardsCsv(csvText: string): CsvParseResult {
 
       const category = normalizeCategory(record.category || "");
       const condition = normalizeCondition(record.condition);
+      const status = normalizeStatus(record.status);
       const quantity = record.quantity ? Number(record.quantity) : 1;
       const year = record.year ? Number(record.year) : null;
 
       const attributes =
-        category === "mtg"
+        category === "mtg" || category === "pokemon"
           ? {
               ...(record.finish ? { finish: record.finish.toLowerCase() } : {}),
             }
@@ -123,6 +136,7 @@ export function parseCardsCsv(csvText: string): CsvParseResult {
         cardNumber: record.card_number || "",
         year,
         condition,
+        status,
         quantity,
         costBasisCents: record.cost_basis ? parseDollarsToCents(record.cost_basis) : 0,
         marketValueCents: record.market_value ? parseDollarsToCents(record.market_value) : 0,
@@ -163,6 +177,7 @@ export function cardsToCsv(
     cardNumber: string;
     year: number | null;
     condition: string;
+    status?: string;
     quantity: number;
     costBasisCents: number;
     marketValueCents: number;
@@ -179,6 +194,7 @@ export function cardsToCsv(
     "card_number",
     "year",
     "condition",
+    "status",
     "quantity",
     "cost_basis",
     "market_value",
@@ -208,6 +224,7 @@ export function cardsToCsv(
       escapeCsvCell(row.cardNumber),
       escapeCsvCell(row.year),
       escapeCsvCell(row.condition),
+      escapeCsvCell(row.status ?? "vaulted"),
       escapeCsvCell(row.quantity),
       escapeCsvCell((row.costBasisCents / 100).toFixed(2)),
       escapeCsvCell((row.marketValueCents / 100).toFixed(2)),

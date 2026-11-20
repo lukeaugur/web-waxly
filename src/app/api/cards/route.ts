@@ -4,6 +4,7 @@ import { and, desc, eq, isNull, like, or, type SQL } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/db";
 import { cards, priceSnapshots } from "@/db/schema";
+import { logger } from "@/lib/logger";
 import {
   CARD_STATUSES,
   CATEGORIES,
@@ -109,7 +110,8 @@ export async function POST(request: Request) {
       .run();
 
     return NextResponse.json({ card: newCard }, { status: 201 });
-  } catch {
+  } catch (error) {
+    logger.error("api/cards", "POST failed", error);
     return NextResponse.json({ error: "Invalid JSON payload" }, { status: 400 });
   }
 }

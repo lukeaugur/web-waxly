@@ -3,6 +3,7 @@ import { inArray } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/db";
 import { cards } from "@/db/schema";
+import { logger } from "@/lib/logger";
 import { syncSingleCardPrice } from "@/lib/priceSync";
 import { bulkCardsSchema } from "@/lib/validation";
 
@@ -87,7 +88,8 @@ export async function POST(request: Request) {
     }
 
     return NextResponse.json({ ok: true, updated, noData, errors });
-  } catch {
+  } catch (error) {
+    logger.error("api/cards/bulk", "POST failed", error);
     return NextResponse.json({ error: "Invalid request" }, { status: 400 });
   }
 }
