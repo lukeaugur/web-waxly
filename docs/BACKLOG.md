@@ -75,3 +75,6 @@
 - [x] Pagination in `CollectionView` (25/50/100/All) & `limit`/`offset` support in `GET /api/cards`
 - [x] Duplicate card detection / quantity merge prompt on manual add (`AddEditCardModal`) & CSV import (`src/lib/duplicates.ts`, `/api/import/csv`, `CsvImportModal`)
 
+## Phase 13: Net Liquidation Value & Collector Intelligence
+- [ ] **Net-Proceeds / "True Walk-Away Value" Toggle:** Global/view toggle on `/` and `/collection` showing estimated net payout after configurable marketplace fees (eBay ~13.25%, TCGplayer ~12.75%) and shipping/supplies cost
+

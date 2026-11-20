@@ -20,5 +20,7 @@
     "views": ["Overview (/)", "Collection (/collection)", "Binders & Vaults (/binders)", "Configuration (/settings)"],
     "ingestion": "Manual entry, Scryfall MTG lookup, TheCardAPI pricing lookup, CSV import/export, Hybrid Webcam Scanner, eBay Sold Comps"
   },
-  "active_tasks": []
+  "active_tasks": [
+    "Phase 13: Net Liquidation Value & Collector Intelligence"
+  ]
 }
