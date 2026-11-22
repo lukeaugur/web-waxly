@@ -4,6 +4,7 @@ import { z } from "zod";
 import { getDb } from "@/db";
 import { cards } from "@/db/schema";
 import { logger } from "@/lib/logger";
+import { removeCardPhotoFiles } from "@/lib/photos";
 import { syncSingleCardPrice } from "@/lib/priceSync";
 import { bulkCardsSchema } from "@/lib/validation";
 
@@ -68,6 +69,9 @@ export async function POST(request: Request) {
       const result = db.transaction((tx) =>
         tx.delete(cards).where(inArray(cards.id, cardIds)).run()
       );
+      for (const id of cardIds) {
+        removeCardPhotoFiles(id);
+      }
       return NextResponse.json({ ok: true, affected: result.changes });
     }
 

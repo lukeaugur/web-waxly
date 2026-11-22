@@ -5,6 +5,7 @@ import { z } from "zod";
 import { getDb } from "@/db";
 import { cards, priceSnapshots } from "@/db/schema";
 import { logger } from "@/lib/logger";
+import { removeCardPhotoFiles } from "@/lib/photos";
 import { createCardSchema } from "@/lib/validation";
 
 const updateCardSchema = createCardSchema.partial();
@@ -107,5 +108,6 @@ export async function DELETE(
     return NextResponse.json({ error: "Card not found" }, { status: 404 });
   }
   db.delete(cards).where(eq(cards.id, id)).run();
+  removeCardPhotoFiles(id);
   return NextResponse.json({ ok: true });
 }

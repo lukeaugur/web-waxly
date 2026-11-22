@@ -19,6 +19,9 @@ export async function POST(request: Request) {
     const db = getDb();
     const now = Date.now();
     const collectionCache = new Map<string, string>();
+    for (const col of db.select({ id: collections.id, name: collections.name }).from(collections).all()) {
+      collectionCache.set(col.name.trim().toLowerCase(), col.id);
+    }
 
     const existingCards = mergeDuplicates
       ? db
@@ -43,29 +46,20 @@ export async function POST(request: Request) {
       for (const row of rows) {
         let collectionId: string | null = null;
         if (row.collectionName) {
-          const key = row.collectionName.toLowerCase();
+          const key = row.collectionName.trim().toLowerCase();
           if (collectionCache.has(key)) {
             collectionId = collectionCache.get(key)!;
           } else {
-            const existing = tx
-              .select()
-              .from(collections)
-              .where(eq(collections.name, row.collectionName))
-              .get();
-            if (existing) {
-              collectionId = existing.id;
-            } else {
-              collectionId = randomUUID();
-              tx.insert(collections)
-                .values({
-                  id: collectionId,
-                  name: row.collectionName,
-                  type: "binder",
-                  description: "",
-                  createdAt: now,
-                })
-                .run();
-            }
+            collectionId = randomUUID();
+            tx.insert(collections)
+              .values({
+                id: collectionId,
+                name: row.collectionName.trim(),
+                type: "binder",
+                description: "",
+                createdAt: now,
+              })
+              .run();
             collectionCache.set(key, collectionId);
           }
         }
