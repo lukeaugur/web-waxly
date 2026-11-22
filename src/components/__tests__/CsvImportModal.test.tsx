@@ -28,7 +28,7 @@ describe("CsvImportModal", () => {
     });
   });
 
-  it("supports left-to-right custom field mapping", async () => {
+  it("supports both-sides dropdown mapping with add-mapping and live validation", async () => {
     const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
       new Response(JSON.stringify({ imported: 1, merged: 0, errors: [] }), { status: 200 })
     );
@@ -37,17 +37,30 @@ describe("CsvImportModal", () => {
 
     const textarea = screen.getByRole("textbox");
     fireEvent.change(textarea, {
-      target: { value: "Game,Title,WeirdCol\nmtg,Sol Ring,foo" },
+      target: { value: "Sport,Athlete,GradeLabel\nnba,Victor Wembanyama,PSA 10" },
     });
 
     fireEvent.click(screen.getByRole("button", { name: "Customize Fields" }));
 
-    const titleSelect = screen.getByLabelText("Map column Title") as HTMLSelectElement;
-    expect(titleSelect.value).toBe("name");
+    // Row 1 auto-mapped Sport -> category; Row 3 GradeLabel -> ""
+    const row1Source = screen.getByLabelText("Source CSV column row 1") as HTMLSelectElement;
+    expect(row1Source.value).toBe("Sport");
+    const row1Target = screen.getByLabelText("Waxly target field row 1") as HTMLSelectElement;
+    expect(row1Target.value).toBe("category");
 
-    const weirdSelect = screen.getByLabelText("Map column WeirdCol") as HTMLSelectElement;
-    expect(weirdSelect.value).toBe("");
-    fireEvent.change(weirdSelect, { target: { value: "notes" } });
+    // Change left side & right side on a newly added row to map Athlete -> name and GradeLabel -> condition
+    const row2Target = screen.getByLabelText("Waxly target field row 2") as HTMLSelectElement;
+    fireEvent.change(row2Target, { target: { value: "name" } });
+
+    const row3Target = screen.getByLabelText("Waxly target field row 3") as HTMLSelectElement;
+    fireEvent.change(row3Target, { target: { value: "condition" } });
+
+    // Add a 4th mapping row reusing Athlete on the left -> player on the right
+    fireEvent.click(screen.getByRole("button", { name: "Add Mapping" }));
+    const row4Source = screen.getByLabelText("Source CSV column row 4") as HTMLSelectElement;
+    const row4Target = screen.getByLabelText("Waxly target field row 4") as HTMLSelectElement;
+    fireEvent.change(row4Source, { target: { value: "Athlete" } });
+    fireEvent.change(row4Target, { target: { value: "player" } });
 
     fireEvent.click(screen.getByRole("button", { name: "Import Cards" }));
 
@@ -55,12 +68,13 @@ describe("CsvImportModal", () => {
       expect(fetchMock).toHaveBeenCalledTimes(1);
     });
     const body = JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body ?? "{}")) as {
-      columnMapping?: Record<string, string>;
+      columnMapping?: Array<{ sourceHeader: string; targetField: string }>;
     };
-    expect(body.columnMapping).toEqual({
-      Game: "category",
-      Title: "name",
-      WeirdCol: "notes",
-    });
+    expect(body.columnMapping).toEqual([
+      { sourceHeader: "Sport", targetField: "category" },
+      { sourceHeader: "Athlete", targetField: "name" },
+      { sourceHeader: "GradeLabel", targetField: "condition" },
+      { sourceHeader: "Athlete", targetField: "player" },
+    ]);
   });
 });

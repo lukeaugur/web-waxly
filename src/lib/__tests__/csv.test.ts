@@ -143,4 +143,33 @@ describe("parseCardsCsv", () => {
     );
     expect(customExport).toBe("Card Title,Price USD\nBlack Lotus,12000.00");
   });
+
+  it("normalizes flexible condition/category aliases while rejecting invalid quantity/year junk", () => {
+    const csv = [
+      "Sport,Title,Cond,Qty,Yr",
+      "nba,Victor Wembanyama,Near Mint,2,2023",
+      "mlb,Shohei Ohtani,PSA 10,1,2018",
+      "mtg,Bad Qty,NM,abc,1993",
+      "mtg,Bad Year,NM,1,notayear",
+    ].join("\n");
+
+    const result = parseCardsCsv(csv, [
+      { sourceHeader: "Sport", targetField: "category" },
+      { sourceHeader: "Title", targetField: "name" },
+      { sourceHeader: "Cond", targetField: "condition" },
+      { sourceHeader: "Qty", targetField: "quantity" },
+      { sourceHeader: "Yr", targetField: "year" },
+    ]);
+
+    expect(result.rows).toHaveLength(2);
+    expect(result.rows[0].card.category).toBe("basketball");
+    expect(result.rows[0].card.condition).toBe("NM");
+    expect(result.rows[0].card.quantity).toBe(2);
+    expect(result.rows[1].card.category).toBe("baseball");
+    expect(result.rows[1].card.condition).toBe("GRADED");
+
+    expect(result.errors).toHaveLength(2);
+    expect(result.errors[0].line).toBe(4);
+    expect(result.errors[1].line).toBe(5);
+  });
 });

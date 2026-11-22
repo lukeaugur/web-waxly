@@ -158,10 +158,22 @@ function splitCsvLine(line: string): string[] {
   return cells;
 }
 
+export interface CsvColumnMappingPair {
+  sourceHeader: string;
+  targetField: CsvFieldKey | "";
+}
+
 function normalizeCategory(raw: string): CardCategory {
   const val = raw.trim().toLowerCase();
-  if (val === "magic" || val === "magic: the gathering") return "mtg";
-  if (val === "pokémon" || val === "pkmn") return "pokemon";
+  if (val === "magic" || val === "magic: the gathering" || val === "magic the gathering") {
+    return "mtg";
+  }
+  if (val === "pokémon" || val === "pkmn" || val === "pokemon tcg" || val === "pokémon tcg") {
+    return "pokemon";
+  }
+  if (val === "mlb") return "baseball";
+  if (val === "nba") return "basketball";
+  if (val === "nfl") return "football";
   if ((CATEGORIES as readonly string[]).includes(val)) {
     return val as CardCategory;
   }
@@ -179,16 +191,56 @@ function normalizeStatus(raw: string | undefined): CardStatus {
 
 function normalizeCondition(raw: string | undefined): CardCondition {
   if (!raw || raw.trim() === "") return "NM";
-  const val = raw.trim().toUpperCase();
+  const val = raw.trim().toUpperCase().replace(/[_-]+/g, " ");
   if ((CONDITIONS as readonly string[]).includes(val)) {
     return val as CardCondition;
+  }
+  if (val === "MINT" || val === "M" || val === "NEAR MINT" || val === "NM/M" || val === "GEM MINT") {
+    return "NM";
+  }
+  if (val === "LIGHTLY PLAYED" || val === "EXCELLENT" || val === "EX" || val === "SLIGHTLY PLAYED" || val === "SP") {
+    return "LP";
+  }
+  if (val === "MODERATELY PLAYED" || val === "VERY GOOD" || val === "VG" || val === "PLAYED" || val === "PL") {
+    return "MP";
+  }
+  if (val === "HEAVILY PLAYED" || val === "GOOD" || val === "G") {
+    return "HP";
+  }
+  if (val === "DAMAGED" || val === "POOR" || val === "PR") {
+    return "DMG";
+  }
+  if (/^(PSA|BGS|SGC|CGC|TAG)\b/.test(val)) {
+    return "GRADED";
   }
   throw new Error(`Unsupported condition "${raw}"`);
 }
 
+function parseStrictQuantity(raw: string | undefined): number {
+  if (!raw || raw.trim() === "") return 1;
+  const num = Number(raw.trim());
+  if (!Number.isInteger(num) || num < 1) {
+    throw new Error(`Invalid quantity "${raw}"`);
+  }
+  return num;
+}
+
+function parseStrictYear(raw: string | undefined): number | null {
+  if (!raw || raw.trim() === "") return null;
+  const trimmed = raw.trim();
+  if (!/^\d{4}$/.test(trimmed)) {
+    throw new Error(`Invalid year "${raw}"`);
+  }
+  const num = Number(trimmed);
+  if (num < 1860 || num > 2100) {
+    throw new Error(`Year "${raw}" out of range (1860-2100)`);
+  }
+  return num;
+}
+
 export function parseCardsCsv(
   csvText: string,
-  columnMapping?: Record<string, string>
+  columnMapping?: Record<string, string> | CsvColumnMappingPair[]
 ): CsvParseResult {
   const lines = csvText
     .replace(/\r\n/g, "\n")
@@ -205,18 +257,42 @@ export function parseCardsCsv(
   }
 
   const rawHeaders = splitCsvLine(lines[0]);
-  const normalizedMapping = new Map<string, string>();
-  if (columnMapping) {
-    for (const [src, target] of Object.entries(columnMapping)) {
-      normalizedMapping.set(src.trim().toLowerCase(), target.trim());
+  const headerIndexByName = new Map<string, number>();
+  rawHeaders.forEach((h, idx) => {
+    headerIndexByName.set(h.trim(), idx);
+    headerIndexByName.set(h.trim().toLowerCase(), idx);
+  });
+
+  // Build targetField -> sourceColumnIndex[] mapping
+  const targetToIndices = new Map<string, number[]>();
+  if (!columnMapping) {
+    rawHeaders.forEach((h, idx) => {
+      const key = h.trim().toLowerCase();
+      if (!key) return;
+      targetToIndices.set(key, [idx]);
+    });
+  } else if (Array.isArray(columnMapping)) {
+    for (const pair of columnMapping) {
+      const src = pair.sourceHeader.trim();
+      const target = pair.targetField.trim();
+      if (!src || !target) continue;
+      const idx = headerIndexByName.get(src) ?? headerIndexByName.get(src.toLowerCase());
+      if (idx === undefined) continue;
+      const existing = targetToIndices.get(target);
+      if (existing) existing.push(idx);
+      else targetToIndices.set(target, [idx]);
+    }
+  } else {
+    for (const [src, targetRaw] of Object.entries(columnMapping)) {
+      const target = targetRaw.trim();
+      if (!target) continue;
+      const idx = headerIndexByName.get(src.trim()) ?? headerIndexByName.get(src.trim().toLowerCase());
+      if (idx === undefined) continue;
+      const existing = targetToIndices.get(target);
+      if (existing) existing.push(idx);
+      else targetToIndices.set(target, [idx]);
     }
   }
-
-  const targetHeaders = rawHeaders.map((h) => {
-    const lower = h.trim().toLowerCase();
-    if (!columnMapping) return lower;
-    return (columnMapping[h] ?? normalizedMapping.get(lower) ?? "").trim();
-  });
 
   const rows: ParsedCsvRow[] = [];
   const errors: CsvParseError[] = [];
@@ -226,16 +302,20 @@ export function parseCardsCsv(
     try {
       const values = splitCsvLine(lines[i]);
       const record: Record<string, string> = {};
-      targetHeaders.forEach((header, idx) => {
-        if (!header) return;
-        record[header] = values[idx] ?? "";
-      });
+      for (const [target, indices] of targetToIndices.entries()) {
+        for (const idx of indices) {
+          const val = values[idx] ?? "";
+          if (val !== "" || record[target] === undefined) {
+            record[target] = val;
+          }
+        }
+      }
 
       const category = normalizeCategory(record.category || "");
       const condition = normalizeCondition(record.condition);
       const status = normalizeStatus(record.status);
-      const quantity = record.quantity ? Number(record.quantity) : 1;
-      const year = record.year ? Number(record.year) : null;
+      const quantity = parseStrictQuantity(record.quantity);
+      const year = parseStrictYear(record.year);
 
       const attributes =
         category === "mtg" || category === "pokemon"

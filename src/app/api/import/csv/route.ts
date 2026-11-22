@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { cards, collections, priceSnapshots } from "@/db/schema";
-import { parseCardsCsv } from "@/lib/csv";
+import { parseCardsCsv, type CsvColumnMappingPair } from "@/lib/csv";
 import { findMatchingCard } from "@/lib/duplicates";
 import { logger } from "@/lib/logger";
 import { incrementFeatureUsage } from "@/lib/usageStats";
@@ -13,7 +13,7 @@ export async function POST(request: Request) {
     const body = (await request.json()) as {
       csv?: string;
       mergeDuplicates?: boolean;
-      columnMapping?: Record<string, string>;
+      columnMapping?: Record<string, string> | CsvColumnMappingPair[];
     };
     if (!body.csv || typeof body.csv !== "string") {
       return NextResponse.json({ error: "Missing csv string" }, { status: 400 });

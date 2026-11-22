@@ -1,11 +1,13 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { ArrowRight, SlidersHorizontal, Upload, X } from "lucide-react";
+import { ArrowRight, Plus, RotateCcw, SlidersHorizontal, Trash2, Upload, X } from "lucide-react";
 import {
   CSV_FIELDS,
   inspectCsvPreview,
+  parseCardsCsv,
   suggestCsvColumnMappings,
+  type CsvColumnMappingPair,
   type CsvFieldKey,
 } from "@/lib/csv";
 
@@ -18,12 +20,23 @@ const SAMPLE_CSV = `category,name,set_name,card_number,year,condition,quantity,c
 mtg,"Lightning Bolt",Alpha,161,1993,LP,1,250.00,320.00,,,nonfoil
 baseball,"Ken Griffey Jr.",Upper Deck,1,1989,GRADED,1,120.00,195.00,Ken Griffey Jr.,Seattle Mariners,true,`;
 
+function buildSuggestedPairs(csvText: string): CsvColumnMappingPair[] {
+  const { headers } = inspectCsvPreview(csvText);
+  const suggested = suggestCsvColumnMappings(headers);
+  return headers.map((sourceHeader) => ({
+    sourceHeader,
+    targetField: suggested[sourceHeader] ?? "",
+  }));
+}
+
 export function CsvImportModal({ onClose, onImported }: CsvImportModalProps) {
   const [csv, setCsv] = useState(SAMPLE_CSV);
   const [importing, setImporting] = useState(false);
   const [mergeDuplicates, setMergeDuplicates] = useState(true);
   const [customizeFields, setCustomizeFields] = useState(false);
-  const [columnMapping, setColumnMapping] = useState<Record<string, CsvFieldKey | "">>({});
+  const [mappingPairs, setMappingPairs] = useState<CsvColumnMappingPair[]>(() =>
+    buildSuggestedPairs(SAMPLE_CSV)
+  );
   const [result, setResult] = useState<{
     imported: number;
     merged: number;
@@ -33,22 +46,36 @@ export function CsvImportModal({ onClose, onImported }: CsvImportModalProps) {
 
   const preview = useMemo(() => inspectCsvPreview(csv), [csv]);
 
-  function initSuggestedMapping(csvText: string) {
-    const nextPreview = inspectCsvPreview(csvText);
-    setColumnMapping(suggestCsvColumnMappings(nextPreview.headers));
-  }
+  const liveValidation = useMemo(() => {
+    if (!customizeFields) return null;
+    const mappedTargets = new Set(
+      mappingPairs
+        .filter((p) => p.sourceHeader && p.targetField)
+        .map((p) => p.targetField)
+    );
+    const missingRequired: string[] = [];
+    if (!mappedTargets.has("category")) missingRequired.push("Category");
+    if (!mappedTargets.has("name")) missingRequired.push("Card Name");
+    const parsed = parseCardsCsv(csv, mappingPairs);
+    return {
+      missingRequired,
+      validCount: parsed.rows.length,
+      errorCount: parsed.errors.length,
+      firstErrors: parsed.errors.slice(0, 2),
+    };
+  }, [csv, customizeFields, mappingPairs]);
 
   async function handleFileUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
     const text = await file.text();
     setCsv(text);
-    initSuggestedMapping(text);
+    setMappingPairs(buildSuggestedPairs(text));
   }
 
   function handleToggleCustomize() {
     if (!customizeFields) {
-      initSuggestedMapping(csv);
+      setMappingPairs(buildSuggestedPairs(csv));
     }
     setCustomizeFields((prev) => !prev);
   }
@@ -63,10 +90,10 @@ export function CsvImportModal({ onClose, onImported }: CsvImportModalProps) {
       const payload: {
         csv: string;
         mergeDuplicates: boolean;
-        columnMapping?: Record<string, string>;
+        columnMapping?: CsvColumnMappingPair[];
       } = { csv, mergeDuplicates };
       if (customizeFields) {
-        payload.columnMapping = columnMapping;
+        payload.columnMapping = mappingPairs.filter((p) => p.sourceHeader && p.targetField);
       }
 
       const res = await fetch("/api/import/csv", {
@@ -125,7 +152,7 @@ export function CsvImportModal({ onClose, onImported }: CsvImportModalProps) {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-xs text-zinc-400">
               {customizeFields
-                ? "Map each CSV column on the left to a Waxly field on the right."
+                ? "Select any CSV column on the left and map it to a Waxly field on the right."
                 : "Standard industry CSV format or customize column mappings."}
             </p>
             <div className="flex items-center gap-2">
@@ -151,36 +178,72 @@ export function CsvImportModal({ onClose, onImported }: CsvImportModalProps) {
 
           {customizeFields && preview.headers.length > 0 && (
             <div className="rounded-xl border border-zinc-800 bg-zinc-950/80 p-3">
-              <div className="mb-2 grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-1 text-[11px] font-semibold uppercase tracking-wider text-zinc-500">
-                <span>CSV File Column</span>
-                <span />
-                <span>Waxly Field</span>
+              <div className="mb-2 flex items-center justify-between px-1">
+                <div className="grid flex-1 grid-cols-[1fr_auto_1fr] items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-zinc-500">
+                  <span>CSV File Column</span>
+                  <span />
+                  <span>Waxly Field</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setMappingPairs(buildSuggestedPairs(csv))}
+                  className="ml-2 inline-flex items-center gap-1 rounded border border-zinc-700 px-2 py-0.5 text-[11px] text-zinc-300 hover:border-amber-400/50 hover:text-amber-300"
+                >
+                  <RotateCcw className="h-3 w-3" />
+                  Auto-Map
+                </button>
               </div>
-              <div className="max-h-56 space-y-2 overflow-y-auto pr-1">
-                {preview.headers.map((header) => {
-                  const sample = preview.sampleValues[header];
+
+              <div className="max-h-60 space-y-2 overflow-y-auto pr-1">
+                {mappingPairs.map((pair, idx) => {
+                  const sample = pair.sourceHeader ? preview.sampleValues[pair.sourceHeader] : "";
                   return (
                     <div
-                      key={header}
-                      className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 rounded-lg border border-zinc-800/80 bg-zinc-900/60 px-2.5 py-1.5"
+                      key={idx}
+                      className="grid grid-cols-[1fr_auto_1fr_auto] items-center gap-2 rounded-lg border border-zinc-800/80 bg-zinc-900/60 px-2.5 py-1.5"
                     >
                       <div className="min-w-0">
-                        <p className="truncate text-xs font-medium text-zinc-200">{header}</p>
+                        <select
+                          aria-label={`Source CSV column row ${idx + 1}`}
+                          value={pair.sourceHeader}
+                          onChange={(e) =>
+                            setMappingPairs((prev) =>
+                              prev.map((item, i) =>
+                                i === idx ? { ...item, sourceHeader: e.target.value } : item
+                              )
+                            )
+                          }
+                          className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-2 py-1.5 text-xs text-zinc-100 focus:border-amber-400/60 focus:outline-none"
+                        >
+                          <option value="">-- Select CSV Column --</option>
+                          {preview.headers.map((header) => (
+                            <option key={header} value={header}>
+                              {header}
+                            </option>
+                          ))}
+                        </select>
                         {sample && (
-                          <p className="truncate text-[10px] text-zinc-500">e.g. {sample}</p>
+                          <p className="mt-0.5 truncate px-1 text-[10px] text-zinc-500">
+                            e.g. {sample}
+                          </p>
                         )}
                       </div>
+
                       <ArrowRight className="h-3.5 w-3.5 text-zinc-500" />
+
                       <select
-                        aria-label={`Map column ${header}`}
-                        value={columnMapping[header] ?? ""}
+                        aria-label={`Waxly target field row ${idx + 1}`}
+                        value={pair.targetField}
                         onChange={(e) =>
-                          setColumnMapping((prev) => ({
-                            ...prev,
-                            [header]: e.target.value as CsvFieldKey | "",
-                          }))
+                          setMappingPairs((prev) =>
+                            prev.map((item, i) =>
+                              i === idx
+                                ? { ...item, targetField: e.target.value as CsvFieldKey | "" }
+                                : item
+                            )
+                          )
                         }
-                        className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-2.5 py-1.5 text-xs text-zinc-100 focus:border-amber-400/60 focus:outline-none"
+                        className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-2 py-1.5 text-xs text-zinc-100 focus:border-amber-400/60 focus:outline-none"
                       >
                         <option value="">-- Skip / Ignore --</option>
                         {CSV_FIELDS.map((field) => (
@@ -190,10 +253,66 @@ export function CsvImportModal({ onClose, onImported }: CsvImportModalProps) {
                           </option>
                         ))}
                       </select>
+
+                      <button
+                        type="button"
+                        aria-label={`Remove mapping row ${idx + 1}`}
+                        onClick={() =>
+                          setMappingPairs((prev) => prev.filter((_, i) => i !== idx))
+                        }
+                        className="rounded p-1 text-zinc-500 hover:bg-zinc-800 hover:text-rose-400"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
                     </div>
                   );
                 })}
               </div>
+
+              <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-zinc-800/80 pt-2">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setMappingPairs((prev) => [...prev, { sourceHeader: "", targetField: "" }])
+                  }
+                  className="inline-flex items-center gap-1 rounded-lg border border-zinc-700 bg-zinc-900 px-2.5 py-1 text-xs text-zinc-200 hover:border-amber-400/50 hover:text-amber-300"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  Add Mapping
+                </button>
+
+                {liveValidation && (
+                  <div className="text-[11px]">
+                    {liveValidation.missingRequired.length > 0 ? (
+                      <span className="text-amber-300">
+                        Required: {liveValidation.missingRequired.join(", ")}
+                      </span>
+                    ) : (
+                      <span className="text-zinc-400">
+                        Preview:{" "}
+                        <strong className="text-emerald-400">
+                          {liveValidation.validCount} valid
+                        </strong>
+                        {liveValidation.errorCount > 0 && (
+                          <>
+                            {" • "}
+                            <strong className="text-rose-400">
+                              {liveValidation.errorCount} invalid
+                            </strong>
+                          </>
+                        )}
+                      </span>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              {liveValidation && liveValidation.firstErrors.length > 0 && (
+                <p className="mt-1.5 text-[11px] text-rose-300">
+                  Line {liveValidation.firstErrors[0].line}:{" "}
+                  {liveValidation.firstErrors[0].message}
+                </p>
+              )}
             </div>
           )}
 
@@ -248,7 +367,10 @@ export function CsvImportModal({ onClose, onImported }: CsvImportModalProps) {
             </button>
             <button
               type="submit"
-              disabled={importing}
+              disabled={
+                importing ||
+                Boolean(customizeFields && liveValidation && liveValidation.missingRequired.length > 0)
+              }
               className="rounded-lg bg-amber-400 px-4 py-2 text-sm font-semibold text-zinc-950 hover:bg-amber-300 disabled:opacity-50"
             >
               {importing ? "Importing..." : "Import Cards"}
