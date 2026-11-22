@@ -111,6 +111,11 @@
 - [x] **Playwright E2E Coverage Expansion:** Added E2E specs (`e2e/csv-mapping.spec.ts`, `e2e/sales-and-ticker.spec.ts`) covering Custom CSV Mapping, Net-of-Fees Soft-Archive Sales, and `/api/portfolio/ticker`
 - [x] **Split Oversized View Components:** Extracted `WeeklyDigestPanel`, `SellSignalsPanel`, `VaultHygienePanel` from `OverviewView.tsx` and `CollectionPaginationBar` from `CollectionView.tsx`
 
+## Phase 20: E2E Test Suite Expansion (Completed)
+- [x] **Binders & Bulk Actions E2E:** Added `e2e/binders-and-bulk.spec.ts` covering binder creation, bulk card move, binder filtering, and cleanup
+- [x] **Collection Filtering & Edit Persistence E2E:** Added `e2e/collection-filtering.spec.ts` covering search, status filtering, and card edit persistence across reload
+- [x] **Settings Persistence E2E:** Added `e2e/settings-persistence.spec.ts` covering liquidation fee preference updates and reload persistence
+
 ## Upcoming To-Do (Next)
 *(All planned items complete — ready for next phase!)*
 
