@@ -103,8 +103,9 @@ export function SalesLedgerPanel({
             <tbody className="divide-y divide-zinc-800/60">
               {sales.map((s) => {
                 const proceeds = s.salePriceCents * s.quantity;
+                const feesAndShipping = (s.feesCents ?? 0) + (s.shippingCents ?? 0);
                 const cost = s.costBasisCents * s.quantity;
-                const pnl = proceeds - cost;
+                const pnl = proceeds - feesAndShipping - cost;
                 return (
                   <tr key={s.id} className="hover:bg-zinc-800/30">
                     <td className="px-4 py-3">
@@ -124,6 +125,11 @@ export function SalesLedgerPanel({
                     </td>
                     <td className="px-4 py-3 text-right font-medium tabular-nums text-white">
                       {formatCents(proceeds)}
+                      {feesAndShipping > 0 && (
+                        <p className="text-[10px] font-normal text-zinc-500">
+                          -{formatCents(feesAndShipping)} fees/ship
+                        </p>
+                      )}
                     </td>
                     <td
                       className={`px-4 py-3 text-right font-medium tabular-nums ${

@@ -98,6 +98,7 @@ export async function POST(request: Request) {
       quantity: data.quantity,
       costBasisCents: data.costBasisCents,
       marketValueCents: data.marketValueCents,
+      priceLocked: data.priceLocked,
       attributes: JSON.stringify(data.attributes ?? {}),
       notes: data.notes,
       createdAt: now,

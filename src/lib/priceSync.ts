@@ -238,6 +238,10 @@ export async function runDailyPriceSync(
   // Partition fresh vs stale, then sort stale cards stalest-first (never-synced first, then highest value)
   const staleQueue: typeof allCards = [];
   for (const card of allCards) {
+    if (card.priceLocked) {
+      skipped++;
+      continue;
+    }
     const lastPriced = card.lastPriceSyncAt ?? lastPricedByCardId.get(card.id);
     if (!force && lastPriced && now - lastPriced < staleAfterMs) {
       skipped++;

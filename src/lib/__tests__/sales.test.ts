@@ -14,18 +14,21 @@ describe("Sales ledger & realized gains", () => {
     }
   });
 
-  it("calculates realized gain/loss across multiple sales", () => {
+  it("calculates net realized gain/loss across multiple sales including fees and shipping", () => {
     const summary = calculateSalesSummary([
-      { quantity: 2, costBasisCents: 1000, salePriceCents: 1500 }, // +$10.00
-      { quantity: 1, costBasisCents: 5000, salePriceCents: 4200 }, // -$8.00
+      { quantity: 2, costBasisCents: 1000, salePriceCents: 1500, feesCents: 300, shippingCents: 100 }, // +$6.00 net
+      { quantity: 1, costBasisCents: 5000, salePriceCents: 4200 }, // -$8.00 net
     ]);
 
     expect(summary).toEqual({
       totalSalesCount: 2,
       totalQuantitySold: 3,
       totalProceedsCents: 7200,
+      totalFeesCents: 300,
+      totalShippingCents: 100,
+      netProceedsCents: 6800,
       totalCostBasisCents: 7000,
-      realizedGainLossCents: 200,
+      realizedGainLossCents: -200,
     });
   });
 

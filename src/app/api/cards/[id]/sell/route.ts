@@ -28,7 +28,7 @@ export async function POST(
       return NextResponse.json({ error: "Card not found" }, { status: 404 });
     }
 
-    const { quantity, salePriceCents, platform, notes, soldAt } = parsed.data;
+    const { quantity, salePriceCents, feesCents, shippingCents, platform, notes, soldAt } = parsed.data;
     if (quantity > existing.quantity) {
       return NextResponse.json(
         { error: `Cannot sell ${quantity}; only ${existing.quantity} in inventory` },
@@ -48,6 +48,8 @@ export async function POST(
       quantity,
       costBasisCents: existing.costBasisCents,
       salePriceCents,
+      feesCents,
+      shippingCents,
       platform,
       buyThesis,
       notes,

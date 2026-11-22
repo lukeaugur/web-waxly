@@ -163,4 +163,40 @@ describe("runDailyPriceSync", () => {
       sqlite.close();
     }
   });
+
+  it("skips price-locked cards even when force=true", async () => {
+    const { db, sqlite } = createDb(":memory:");
+    try {
+      const now = Date.now();
+      db.insert(cards)
+        .values({
+          id: "locked-card",
+          category: "mtg",
+          name: "Custom Slab",
+          setName: "Alpha",
+          cardNumber: "1",
+          condition: "GRADED",
+          quantity: 1,
+          costBasisCents: 10000,
+          marketValueCents: 50000,
+          priceLocked: true,
+          attributes: "{}",
+          notes: "",
+          createdAt: now,
+          updatedAt: now,
+        })
+        .run();
+
+      const mockFetch = vi.fn(async () => {
+        throw new Error("Should not fetch locked cards");
+      }) as unknown as typeof fetch;
+
+      const summary = await runDailyPriceSync(db, { force: true, fetchFn: mockFetch });
+      expect(summary.checked).toBe(0);
+      expect(summary.skipped).toBe(1);
+      expect(mockFetch).not.toHaveBeenCalled();
+    } finally {
+      sqlite.close();
+    }
+  });
 });

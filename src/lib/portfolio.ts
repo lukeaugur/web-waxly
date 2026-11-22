@@ -56,12 +56,17 @@ export interface SaleSummaryItem {
   quantity: number;
   costBasisCents: number;
   salePriceCents: number;
+  feesCents?: number;
+  shippingCents?: number;
 }
 
 export interface SalesSummary {
   totalSalesCount: number;
   totalQuantitySold: number;
   totalProceedsCents: number;
+  totalFeesCents: number;
+  totalShippingCents: number;
+  netProceedsCents: number;
   totalCostBasisCents: number;
   realizedGainLossCents: number;
 }
@@ -69,21 +74,30 @@ export interface SalesSummary {
 export function calculateSalesSummary(items: SaleSummaryItem[]): SalesSummary {
   let totalQuantitySold = 0;
   let totalProceedsCents = 0;
+  let totalFeesCents = 0;
+  let totalShippingCents = 0;
   let totalCostBasisCents = 0;
 
   for (const item of items) {
     const qty = Math.max(0, item.quantity);
     totalQuantitySold += qty;
     totalProceedsCents += item.salePriceCents * qty;
+    totalFeesCents += Math.max(0, item.feesCents ?? 0);
+    totalShippingCents += Math.max(0, item.shippingCents ?? 0);
     totalCostBasisCents += item.costBasisCents * qty;
   }
+
+  const netProceedsCents = totalProceedsCents - totalFeesCents - totalShippingCents;
 
   return {
     totalSalesCount: items.length,
     totalQuantitySold,
     totalProceedsCents,
+    totalFeesCents,
+    totalShippingCents,
+    netProceedsCents,
     totalCostBasisCents,
-    realizedGainLossCents: totalProceedsCents - totalCostBasisCents,
+    realizedGainLossCents: netProceedsCents - totalCostBasisCents,
   };
 }
 

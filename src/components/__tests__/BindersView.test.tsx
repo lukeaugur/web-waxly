@@ -34,6 +34,7 @@ describe("BindersView", () => {
             quantity: 2,
             costBasisCents: 1000,
             marketValueCents: 2500,
+            priceLocked: false,
             lastPriceSyncAt: null,
             lastPriceSyncStatus: null,
             attributes: "{}",

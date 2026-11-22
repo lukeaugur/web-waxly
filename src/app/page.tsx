@@ -31,6 +31,8 @@ export default function HomePage() {
       quantity: sales.quantity,
       costBasisCents: sales.costBasisCents,
       salePriceCents: sales.salePriceCents,
+      feesCents: sales.feesCents,
+      shippingCents: sales.shippingCents,
     })
     .from(sales)
     .all();

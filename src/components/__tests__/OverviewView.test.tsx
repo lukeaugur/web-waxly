@@ -21,6 +21,7 @@ const sampleCards = [
     quantity: 1,
     costBasisCents: 100000,
     marketValueCents: 150000,
+    priceLocked: false,
     lastPriceSyncAt: null,
     lastPriceSyncStatus: null,
     attributes: JSON.stringify({ finish: "nonfoil" }),

@@ -70,6 +70,7 @@ export function AddEditCardModal({
         ? (initialDraft.marketValueCents / 100).toFixed(2)
         : "0.00"
   );
+  const [priceLocked, setPriceLocked] = useState(Boolean(card?.priceLocked));
   const [collectionId, setCollectionId] = useState(card?.collectionId ?? "");
   const [notes, setNotes] = useState(card?.notes ?? initialDraft?.notes ?? "");
 
@@ -218,6 +219,7 @@ export function AddEditCardModal({
         quantity: Number(quantity) || 1,
         costBasisCents: parseDollarsToCents(costBasis),
         marketValueCents: parseDollarsToCents(marketValue),
+        priceLocked,
         attributes,
         notes: notes.trim(),
       };
@@ -522,6 +524,15 @@ export function AddEditCardModal({
                 placeholder="0.00"
                 className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white"
               />
+              <label className="mt-1.5 flex items-center gap-2 text-xs text-zinc-400">
+                <input
+                  type="checkbox"
+                  checked={priceLocked}
+                  onChange={(e) => setPriceLocked(e.target.checked)}
+                  className="h-3.5 w-3.5 rounded border-zinc-700 bg-zinc-950 accent-amber-400"
+                />
+                Lock manual price (skip auto-sync)
+              </label>
             </div>
           </div>
 

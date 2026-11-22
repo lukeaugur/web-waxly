@@ -834,7 +834,7 @@ export function SettingsView({ initialSettings }: SettingsViewProps) {
             <div>
               <h3 className="text-base font-semibold text-white">Vault Backup &amp; Restore</h3>
               <p className="text-xs text-zinc-400">
-                Export or restore your complete local vault (binders, cards, price snapshots, and sales). API keys are excluded.
+                Export or restore your complete local vault (binders, cards, price snapshots, and sales). API keys and local uploaded photos in <code className="text-zinc-300">data/uploads/</code> are excluded.
               </p>
             </div>
           </div>

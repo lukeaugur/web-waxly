@@ -70,6 +70,8 @@ export function CardDetailDrawer({
   const [showSellForm, setShowSellForm] = useState(false);
   const [sellQty, setSellQty] = useState("1");
   const [sellPrice, setSellPrice] = useState((card.marketValueCents / 100).toFixed(2));
+  const [sellFees, setSellFees] = useState("0.00");
+  const [sellShipping, setSellShipping] = useState("0.00");
   const [sellPlatform, setSellPlatform] = useState("eBay");
   const [sellNotes, setSellNotes] = useState("");
   const [selling, setSelling] = useState(false);
@@ -266,12 +268,16 @@ export function CardDetailDrawer({
     try {
       const qty = Math.max(1, Number(sellQty) || 1);
       const salePriceCents = parseDollarsToCents(sellPrice);
+      const feesCents = parseDollarsToCents(sellFees);
+      const shippingCents = parseDollarsToCents(sellShipping);
       const res = await fetch(`/api/cards/${encodeURIComponent(currentCard.id)}/sell`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           quantity: qty,
           salePriceCents,
+          feesCents,
+          shippingCents,
           platform: sellPlatform.trim(),
           notes: sellNotes.trim(),
         }),
@@ -662,6 +668,26 @@ export function CardDetailDrawer({
                   value={sellPlatform}
                   onChange={(e) => setSellPlatform(e.target.value)}
                   placeholder="eBay, Local..."
+                  className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-2.5 py-1.5 text-xs text-white"
+                />
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label className="mb-1 block text-[11px] text-zinc-400">Fees ($)</label>
+                <input
+                  value={sellFees}
+                  onChange={(e) => setSellFees(e.target.value)}
+                  placeholder="0.00"
+                  className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-2.5 py-1.5 text-xs text-white"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-[11px] text-zinc-400">Shipping ($)</label>
+                <input
+                  value={sellShipping}
+                  onChange={(e) => setSellShipping(e.target.value)}
+                  placeholder="0.00"
                   className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-2.5 py-1.5 text-xs text-white"
                 />
               </div>

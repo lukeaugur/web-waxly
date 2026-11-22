@@ -37,6 +37,7 @@ export const cards = sqliteTable(
     quantity: integer("quantity").notNull().default(1),
     costBasisCents: integer("cost_basis_cents").notNull().default(0),
     marketValueCents: integer("market_value_cents").notNull().default(0),
+    priceLocked: integer("price_locked", { mode: "boolean" }).notNull().default(false),
     lastPriceSyncAt: integer("last_price_sync_at", { mode: "number" }),
     lastPriceSyncStatus: text("last_price_sync_status", {
       enum: ["updated", "no_data", "error"],
@@ -93,6 +94,8 @@ export const sales = sqliteTable(
     quantity: integer("quantity").notNull().default(1),
     costBasisCents: integer("cost_basis_cents").notNull().default(0),
     salePriceCents: integer("sale_price_cents").notNull(),
+    feesCents: integer("fees_cents").notNull().default(0),
+    shippingCents: integer("shipping_cents").notNull().default(0),
     platform: text("platform").notNull().default(""),
     buyThesis: text("buy_thesis").notNull().default(""),
     notes: text("notes").notNull().default(""),

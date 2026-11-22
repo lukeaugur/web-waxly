@@ -92,6 +92,7 @@ export const createCardSchema = z.object({
   quantity: z.number().int().min(1).max(100000).default(1),
   costBasisCents: z.number().int().min(0).default(0),
   marketValueCents: z.number().int().min(0).default(0),
+  priceLocked: z.boolean().default(false),
   attributes: z.union([mtgAttributesSchema, sportsAttributesSchema]).default({}),
   notes: z.string().trim().max(1000).default(""),
 });
@@ -164,6 +165,8 @@ export const bulkCardsSchema = z.object({
 export const sellCardSchema = z.object({
   quantity: z.number().int().min(1).max(100000),
   salePriceCents: z.number().int().min(0),
+  feesCents: z.number().int().min(0).default(0),
+  shippingCents: z.number().int().min(0).default(0),
   platform: z.string().trim().max(80).default(""),
   notes: z.string().trim().max(500).default(""),
   soldAt: z.number().int().positive().optional(),
