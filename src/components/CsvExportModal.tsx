@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { ArrowRight, Download, SlidersHorizontal, X } from "lucide-react";
 import { CSV_FIELDS, type CsvExportColumn, type CsvFieldKey } from "@/lib/csv";
+import { CsvPresetBar } from "./CsvPresetBar";
 
 interface CsvExportModalProps {
   cardCount: number;
@@ -89,6 +90,24 @@ export function CsvExportModal({ cardCount, onClose, onExport }: CsvExportModalP
 
         {customizeFields && (
           <div className="mb-4 rounded-xl border border-zinc-800 bg-zinc-950/80 p-3">
+            <CsvPresetBar
+              direction="export"
+              onApplyPreset={(preset) => {
+                if (!preset.exportColumns) return;
+                const byKey = new Map(preset.exportColumns.map((c) => [c.key, c.header]));
+                setFields(
+                  CSV_FIELDS.map((f) => ({
+                    key: f.key,
+                    label: f.label,
+                    enabled: byKey.has(f.key),
+                    header: byKey.get(f.key) ?? f.key,
+                  }))
+                );
+              }}
+              onBuildSavePayload={() => ({
+                exportColumns: selectedColumns,
+              })}
+            />
             <div className="mb-2 grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-1 text-[11px] font-semibold uppercase tracking-wider text-zinc-500">
               <span>Waxly Field</span>
               <span />

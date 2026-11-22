@@ -29,9 +29,13 @@ describe("CsvImportModal", () => {
   });
 
   it("supports both-sides dropdown mapping with add-mapping and live validation", async () => {
-    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
-      new Response(JSON.stringify({ imported: 1, merged: 0, errors: [] }), { status: 200 })
-    );
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.includes("/api/import/csv/presets")) {
+        return new Response(JSON.stringify({ presets: [] }), { status: 200 });
+      }
+      return new Response(JSON.stringify({ imported: 1, merged: 0, errors: [] }), { status: 200 });
+    });
 
     render(<CsvImportModal onClose={vi.fn()} onImported={vi.fn()} />);
 
@@ -65,9 +69,12 @@ describe("CsvImportModal", () => {
     fireEvent.click(screen.getByRole("button", { name: "Import Cards" }));
 
     await waitFor(() => {
-      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(
+        fetchMock.mock.calls.some(([url]) => String(url) === "/api/import/csv")
+      ).toBe(true);
     });
-    const body = JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body ?? "{}")) as {
+    const importCall = fetchMock.mock.calls.find(([url]) => String(url) === "/api/import/csv");
+    const body = JSON.parse(String(importCall?.[1]?.body ?? "{}")) as {
       columnMapping?: Array<{ sourceHeader: string; targetField: string }>;
     };
     expect(body.columnMapping).toEqual([

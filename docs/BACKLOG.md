@@ -105,9 +105,10 @@
 
 ## Phase 19: Scale & UX Polish (In Progress)
 - [x] **Materialized `portfolio_daily_snapshots` Table:** `portfolio_daily_snapshots` (`0007_small_bromley.sql`), one-time backfill + live SQL today-upsert (`getOrBackfillPortfolioHistory`), and scoped 45-day snapshot reads on `/` (eliminating full `price_snapshots` scans and keeping historical valuation immutable when quantities change)
+- [x] **Saved CSV Mapping Presets:** Save/load/delete named import/export mapping templates in `app_settings` (`src/lib/csvPresets.ts`, `/api/import/csv/presets`, `CsvPresetBar` in `CsvImportModal` & `CsvExportModal`)
 
 ## Upcoming To-Do (Next)
-- [ ] **Saved CSV Mapping Presets:** Save/load named import/export mapping templates (e.g., TCGplayer, ManaBox, eBay) in `app_settings`
+- [ ] **Soft-Archive Sold-Out Cards:** Archive cards with `quantity = 0` / `"sold"` status instead of hard-deleting on final sale so accidental sales can be undone cleanly
 - [ ] **Soft-Archive Sold-Out Cards:** Archive cards with `quantity = 0` / `"sold"` status instead of hard-deleting on final sale so accidental sales can be undone cleanly
 - [ ] **Server-Side Pagination in `CollectionView`:** Return `{ cards, total }` from `GET /api/cards` so `/collection` stays constant-memory at 5,000+ cards
 - [ ] **Playwright E2E Coverage Expansion:** Add E2E tests (`pnpm test:e2e`) covering Custom CSV Mapping, Net-of-Fees Sales, and the 24h Price Ticker

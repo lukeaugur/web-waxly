@@ -10,6 +10,7 @@ import {
   type CsvColumnMappingPair,
   type CsvFieldKey,
 } from "@/lib/csv";
+import { CsvPresetBar } from "./CsvPresetBar";
 
 interface CsvImportModalProps {
   onClose: () => void;
@@ -178,6 +179,17 @@ export function CsvImportModal({ onClose, onImported }: CsvImportModalProps) {
 
           {customizeFields && preview.headers.length > 0 && (
             <div className="rounded-xl border border-zinc-800 bg-zinc-950/80 p-3">
+              <CsvPresetBar
+                direction="import"
+                onApplyPreset={(preset) => {
+                  if (preset.importMapping && preset.importMapping.length > 0) {
+                    setMappingPairs(preset.importMapping);
+                  }
+                }}
+                onBuildSavePayload={() => ({
+                  importMapping: mappingPairs.filter((p) => p.sourceHeader),
+                })}
+              />
               <div className="mb-2 flex items-center justify-between px-1">
                 <div className="grid flex-1 grid-cols-[1fr_auto_1fr] items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-zinc-500">
                   <span>CSV File Column</span>
