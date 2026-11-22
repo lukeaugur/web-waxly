@@ -8,6 +8,16 @@ import { removeCardPhotoFiles } from "@/lib/photos";
 import { syncSingleCardPrice } from "@/lib/priceSync";
 import { bulkCardsSchema } from "@/lib/validation";
 
+function bulkUpdateCards(
+  db: ReturnType<typeof getDb>,
+  cardIds: string[],
+  patch: Partial<typeof cards.$inferInsert>
+) {
+  return db.transaction((tx) =>
+    tx.update(cards).set(patch).where(inArray(cards.id, cardIds)).run()
+  );
+}
+
 export async function POST(request: Request) {
   try {
     const body = await request.json();
@@ -27,13 +37,7 @@ export async function POST(request: Request) {
       if (collectionId === undefined) {
         return NextResponse.json({ error: "collectionId is required for move" }, { status: 400 });
       }
-      const result = db.transaction((tx) =>
-        tx
-          .update(cards)
-          .set({ collectionId, updatedAt: now })
-          .where(inArray(cards.id, cardIds))
-          .run()
-      );
+      const result = bulkUpdateCards(db, cardIds, { collectionId, updatedAt: now });
       return NextResponse.json({ ok: true, affected: result.changes });
     }
 
@@ -41,13 +45,7 @@ export async function POST(request: Request) {
       if (!condition) {
         return NextResponse.json({ error: "condition is required" }, { status: 400 });
       }
-      const result = db.transaction((tx) =>
-        tx
-          .update(cards)
-          .set({ condition, updatedAt: now })
-          .where(inArray(cards.id, cardIds))
-          .run()
-      );
+      const result = bulkUpdateCards(db, cardIds, { condition, updatedAt: now });
       return NextResponse.json({ ok: true, affected: result.changes });
     }
 
@@ -55,13 +53,7 @@ export async function POST(request: Request) {
       if (!status) {
         return NextResponse.json({ error: "status is required" }, { status: 400 });
       }
-      const result = db.transaction((tx) =>
-        tx
-          .update(cards)
-          .set({ status, updatedAt: now })
-          .where(inArray(cards.id, cardIds))
-          .run()
-      );
+      const result = bulkUpdateCards(db, cardIds, { status, updatedAt: now });
       return NextResponse.json({ ok: true, affected: result.changes });
     }
 

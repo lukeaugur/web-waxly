@@ -121,6 +121,11 @@
 - [x] **Further Split `CollectionView.tsx`:** Extracted `CollectionToolbar.tsx` and `CollectionTable.tsx` from `CollectionView.tsx`
 - [x] **Polish & UX/Performance Audit:** Verified zero `slate-*`/blue accents across `src/`, added `aria-current="page"` on `AppShell` nav links and `aria-pressed` on `CollectionToolbar` category filters
 
+## Phase 22: Codebase Cleanup, Refactor & Logical Bug Fixes (Completed)
+- [x] **CSV Merge Sold-Out Bug Fix:** Filtered `ne(cards.status, "sold")` in `/api/import/csv` duplicate-merge lookup so newly imported cards never silently merge into soft-archived `sold` rows
+- [x] **Binders Active Inventory Filter:** Filtered `ne(cards.status, "sold")` in `src/app/binders/page.tsx` so sold-out cards are excluded from `BindersView` and `SetCompletionPanel`
+- [x] **Bulk API Refactor:** Extracted shared `bulkUpdateCards` transaction helper in `src/app/api/cards/bulk/route.ts` to eliminate repeated `move`/`condition`/`status` update boilerplate
+
 ## Upcoming To-Do (Next)
 *(All planned items complete — ready for next phase!)*
 
