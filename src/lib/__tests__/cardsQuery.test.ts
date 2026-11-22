@@ -1,0 +1,77 @@
+import { describe, expect, it } from "vitest";
+import { createDb } from "@/db";
+import { cards } from "@/db/schema";
+import { queryCardsPage } from "../cardsQuery";
+
+describe("Server-side cards pagination & filtering", () => {
+  it("filters out sold cards by default, sorts, and returns accurate total + page slice", () => {
+    const { db, sqlite } = createDb(":memory:");
+    try {
+      const now = 10_000_000;
+      db.insert(cards)
+        .values([
+          {
+            id: "c1",
+            category: "mtg",
+            name: "Alpha Card",
+            status: "vaulted",
+            quantity: 1,
+            costBasisCents: 1000,
+            marketValueCents: 2000,
+            createdAt: now,
+            updatedAt: now + 1,
+          },
+          {
+            id: "c2",
+            category: "mtg",
+            name: "Beta Card",
+            status: "vaulted",
+            quantity: 2,
+            costBasisCents: 1000,
+            marketValueCents: 5000,
+            createdAt: now,
+            updatedAt: now + 2,
+          },
+          {
+            id: "c3",
+            category: "pokemon",
+            name: "Charizard",
+            status: "vaulted",
+            quantity: 1,
+            costBasisCents: 1000,
+            marketValueCents: 3000,
+            createdAt: now,
+            updatedAt: now + 3,
+          },
+          {
+            id: "c4",
+            category: "mtg",
+            name: "Sold Card",
+            status: "sold",
+            quantity: 0,
+            costBasisCents: 1000,
+            marketValueCents: 9999,
+            createdAt: now,
+            updatedAt: now + 4,
+          },
+        ])
+        .run();
+
+      // Default status="all" excludes sold (total=3), sorted by value desc
+      const page1 = queryCardsPage(db, { sort: "value", limit: 2, offset: 0 });
+      expect(page1.total).toBe(3);
+      expect(page1.cards.map((c) => c.id)).toEqual(["c2", "c3"]);
+
+      const page2 = queryCardsPage(db, { sort: "value", limit: 2, offset: 2 });
+      expect(page2.total).toBe(3);
+      expect(page2.cards.map((c) => c.id)).toEqual(["c1"]);
+
+      // Explicit status="sold" returns archived card
+      const soldOnly = queryCardsPage(db, { status: "sold" });
+      expect(soldOnly.total).toBe(1);
+      expect(soldOnly.cards[0]?.id).toBe("c4");
+    } finally {
+      sqlite.close();
+    }
+  });
+});

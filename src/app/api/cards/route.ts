@@ -1,73 +1,30 @@
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
-import { and, desc, eq, isNull, like, or, type SQL } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/db";
 import { cards, priceSnapshots } from "@/db/schema";
+import { queryCardsPage } from "@/lib/cardsQuery";
 import { logger } from "@/lib/logger";
 import { incrementFeatureUsage } from "@/lib/usageStats";
-import {
-  CARD_STATUSES,
-  CATEGORIES,
-  CONDITIONS,
-  createCardSchema,
-  type CardCategory,
-  type CardCondition,
-  type CardStatus,
-} from "@/lib/validation";
+import { createCardSchema } from "@/lib/validation";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
-  const q = searchParams.get("q")?.trim() || "";
-  const category = searchParams.get("category")?.trim() || "";
-  const condition = searchParams.get("condition")?.trim() || "";
-  const status = searchParams.get("status")?.trim() || "";
-  const collectionId = searchParams.get("collectionId")?.trim() || "";
-
-  const filters: SQL[] = [];
-
-  if (category && category !== "all" && (CATEGORIES as readonly string[]).includes(category)) {
-    filters.push(eq(cards.category, category as CardCategory));
-  }
-  if (condition && condition !== "all" && (CONDITIONS as readonly string[]).includes(condition)) {
-    filters.push(eq(cards.condition, condition as CardCondition));
-  }
-  if (status && status !== "all" && (CARD_STATUSES as readonly string[]).includes(status)) {
-    filters.push(eq(cards.status, status as CardStatus));
-  }
-  if (collectionId === "unassigned") {
-    filters.push(isNull(cards.collectionId));
-  } else if (collectionId && collectionId !== "all") {
-    filters.push(eq(cards.collectionId, collectionId));
-  }
-  if (q) {
-    const pattern = `%${q}%`;
-    const searchCond = or(
-      like(cards.name, pattern),
-      like(cards.setName, pattern),
-      like(cards.attributes, pattern),
-      like(cards.notes, pattern)
-    );
-    if (searchCond) filters.push(searchCond);
-  }
-
-  const limitParam = Number(searchParams.get("limit") || 0);
-  const offsetParam = Math.max(0, Number(searchParams.get("offset") || 0));
-
   const db = getDb();
-  const query = db.select().from(cards);
-  const baseQuery = (
-    filters.length > 0 ? query.where(and(...filters)) : query
-  ).orderBy(desc(cards.updatedAt));
+  const result = queryCardsPage(db, {
+    q: searchParams.get("q") ?? "",
+    category: searchParams.get("category") ?? "",
+    condition: searchParams.get("condition") ?? "",
+    status: searchParams.get("status") ?? "",
+    collectionId: searchParams.get("collectionId") ?? "",
+    sort: searchParams.get("sort") ?? "recent",
+    limit: Number(searchParams.get("limit") || 0),
+    offset: Number(searchParams.get("offset") || 0),
+  });
 
-  const rows =
-    Number.isFinite(limitParam) && limitParam > 0
-      ? baseQuery.limit(Math.min(500, limitParam)).offset(offsetParam).all()
-      : baseQuery.all();
-
-  return NextResponse.json({ cards: rows });
+  return NextResponse.json(result);
 }
 
 export async function POST(request: Request) {

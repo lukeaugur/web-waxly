@@ -1,0 +1,104 @@
+import { and, asc, desc, eq, isNull, like, ne, or, sql, type SQL } from "drizzle-orm";
+import type { WaxlyDb } from "@/db";
+import { cards, type CardRow } from "@/db/schema";
+import {
+  CARD_STATUSES,
+  CATEGORIES,
+  CONDITIONS,
+  type CardCategory,
+  type CardCondition,
+  type CardStatus,
+} from "./validation";
+
+export interface CardsPageQuery {
+  q?: string;
+  category?: string;
+  condition?: string;
+  status?: string;
+  collectionId?: string;
+  sort?: string;
+  limit?: number;
+  offset?: number;
+}
+
+export interface CardsPageResult {
+  cards: CardRow[];
+  total: number;
+}
+
+/**
+ * Queries a filtered, sorted, paginated slice of `cards` plus the matching `total` count
+ * so `/collection` stays constant-memory for 5,000+ card vaults.
+ */
+export function queryCardsPage(
+  db: WaxlyDb,
+  params: CardsPageQuery = {}
+): CardsPageResult {
+  const q = params.q?.trim() || "";
+  const category = params.category?.trim() || "";
+  const condition = params.condition?.trim() || "";
+  const status = params.status?.trim() || "";
+  const collectionId = params.collectionId?.trim() || "";
+  const sort = params.sort?.trim() || "recent";
+
+  const filters: SQL[] = [];
+
+  if (category && category !== "all" && (CATEGORIES as readonly string[]).includes(category)) {
+    filters.push(eq(cards.category, category as CardCategory));
+  }
+  if (condition && condition !== "all" && (CONDITIONS as readonly string[]).includes(condition)) {
+    filters.push(eq(cards.condition, condition as CardCondition));
+  }
+  if (status && status !== "all" && (CARD_STATUSES as readonly string[]).includes(status)) {
+    filters.push(eq(cards.status, status as CardStatus));
+  } else if (!status || status === "all") {
+    filters.push(ne(cards.status, "sold"));
+  }
+
+  if (collectionId === "unassigned") {
+    filters.push(isNull(cards.collectionId));
+  } else if (collectionId && collectionId !== "all") {
+    filters.push(eq(cards.collectionId, collectionId));
+  }
+
+  if (q) {
+    const pattern = `%${q}%`;
+    const searchCond = or(
+      like(cards.name, pattern),
+      like(cards.setName, pattern),
+      like(cards.attributes, pattern),
+      like(cards.notes, pattern)
+    );
+    if (searchCond) filters.push(searchCond);
+  }
+
+  const whereClause = filters.length > 0 ? and(...filters) : undefined;
+
+  const countRow = db
+    .select({ total: sql<number>`COUNT(*)` })
+    .from(cards)
+    .where(whereClause)
+    .get();
+  const total = Number(countRow?.total ?? 0);
+
+  const orderByExpr =
+    sort === "value"
+      ? desc(sql`${cards.marketValueCents} * ${cards.quantity}`)
+      : sort === "gain"
+        ? desc(sql`(${cards.marketValueCents} - ${cards.costBasisCents}) * ${cards.quantity}`)
+        : sort === "name"
+          ? asc(cards.name)
+          : desc(cards.updatedAt);
+
+  const baseQuery = db.select().from(cards).where(whereClause).orderBy(orderByExpr);
+
+  const limitParam = Number(params.limit ?? 0);
+  const offsetParam = Math.max(0, Number(params.offset ?? 0));
+
+  const rows =
+    Number.isFinite(limitParam) && limitParam > 0
+      ? baseQuery.limit(Math.min(500, limitParam)).offset(offsetParam).all()
+      : baseQuery.all();
+
+  return { cards: rows, total };
+}

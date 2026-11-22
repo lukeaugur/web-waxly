@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   Camera,
@@ -47,6 +47,7 @@ import { WebcamScannerModal } from "./WebcamScannerModal";
 
 interface CollectionViewProps {
   initialCards: CardRow[];
+  initialTotal?: number;
   collections: CollectionRow[];
   initialCategory?: string;
   initialBinder?: string;
@@ -81,6 +82,7 @@ function formatCardSubtitle(card: CardRow): string {
 
 export function CollectionView({
   initialCards,
+  initialTotal,
   collections,
   initialCategory = "all",
   initialBinder = "all",
@@ -90,7 +92,10 @@ export function CollectionView({
   athByCardId = {},
 }: CollectionViewProps) {
   const router = useRouter();
+  const serverPaginated = initialTotal !== undefined;
   const [cards, setCards] = useState<CardRow[]>(initialCards);
+  const [serverTotal, setServerTotal] = useState<number>(initialTotal ?? initialCards.length);
+  const firstFetchRef = useRef(true);
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState(initialCategory);
   const [conditionFilter, setConditionFilter] = useState("all");
@@ -241,19 +246,63 @@ export function CollectionView({
     }
   }
 
-  const totalPages = pageSize === 0 ? 1 : Math.max(1, Math.ceil(filteredCards.length / pageSize));
+  const totalCount = serverPaginated ? serverTotal : filteredCards.length;
+  const totalPages = pageSize === 0 ? 1 : Math.max(1, Math.ceil(totalCount / pageSize));
   const safePage = Math.min(page, totalPages);
   const pagedCards = useMemo(() => {
+    if (serverPaginated) return cards;
     if (pageSize === 0) return filteredCards;
     const start = (safePage - 1) * pageSize;
     return filteredCards.slice(start, start + pageSize);
-  }, [filteredCards, pageSize, safePage]);
+  }, [cards, filteredCards, pageSize, safePage, serverPaginated]);
+
+  function buildCardsQueryUrl(limitOverride?: number, offsetOverride?: number) {
+    const params = new URLSearchParams();
+    if (search.trim()) params.set("q", search.trim());
+    if (categoryFilter !== "all") params.set("category", categoryFilter);
+    if (conditionFilter !== "all") params.set("condition", conditionFilter);
+    if (statusFilter !== "all") params.set("status", statusFilter);
+    if (collectionFilter !== "all") params.set("collectionId", collectionFilter);
+    if (sortBy !== "recent") params.set("sort", sortBy);
+    const lim = limitOverride ?? pageSize;
+    const off = offsetOverride ?? (lim === 0 ? 0 : (safePage - 1) * lim);
+    params.set("limit", String(lim));
+    params.set("offset", String(off));
+    return `/api/cards?${params.toString()}`;
+  }
+
+  useEffect(() => {
+    if (!serverPaginated) return;
+    if (firstFetchRef.current) {
+      firstFetchRef.current = false;
+      return;
+    }
+    let active = true;
+    const timer = setTimeout(async () => {
+      try {
+        const res = await fetch(buildCardsQueryUrl());
+        if (!res.ok || !active) return;
+        const data = (await res.json()) as { cards: CardRow[]; total?: number };
+        if (!active) return;
+        setCards(data.cards);
+        if (typeof data.total === "number") setServerTotal(data.total);
+      } catch {
+        // Ignore transient query errors
+      }
+    }, 120);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [serverPaginated, search, categoryFilter, conditionFilter, statusFilter, collectionFilter, sortBy, safePage, pageSize]);
 
   async function refreshCards() {
-    const res = await fetch("/api/cards");
+    const res = await fetch(serverPaginated ? buildCardsQueryUrl() : "/api/cards");
     if (res.ok) {
-      const data = (await res.json()) as { cards: CardRow[] };
+      const data = (await res.json()) as { cards: CardRow[]; total?: number };
       setCards(data.cards);
+      if (typeof data.total === "number") setServerTotal(data.total);
     }
     router.refresh();
   }
@@ -289,8 +338,16 @@ export function CollectionView({
     }
   }
 
-  function handleExportCsv(customColumns?: CsvExportColumn[]) {
-    const csv = cardsToCsv(filteredCards, collectionNamesById, customColumns);
+  async function handleExportCsv(customColumns?: CsvExportColumn[]) {
+    let exportRows = filteredCards;
+    if (serverPaginated && serverTotal > cards.length) {
+      const res = await fetch(buildCardsQueryUrl(0, 0));
+      if (res.ok) {
+        const data = (await res.json()) as { cards: CardRow[] };
+        exportRows = data.cards;
+      }
+    }
+    const csv = cardsToCsv(exportRows, collectionNamesById, customColumns);
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
@@ -813,15 +870,15 @@ export function CollectionView({
                 })}
               </tbody>
             </table>
-            {filteredCards.length > 0 && (
+            {totalCount > 0 && (
               <div className="flex flex-wrap items-center justify-between gap-3 border-t border-zinc-800/80 px-5 py-3 text-xs text-zinc-400">
                 <span className="tabular-nums">
                   Showing{" "}
                   {pageSize === 0 ? 1 : (safePage - 1) * pageSize + 1}–
                   {pageSize === 0
-                    ? filteredCards.length
-                    : Math.min(safePage * pageSize, filteredCards.length)}{" "}
-                  of {filteredCards.length} cards
+                    ? totalCount
+                    : Math.min(safePage * pageSize, totalCount)}{" "}
+                  of {totalCount} cards
                 </span>
                 <div className="flex items-center gap-2">
                   <select
