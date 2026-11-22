@@ -12,7 +12,6 @@ import {
   TrendingUp,
   Trophy,
   Upload,
-  X,
 } from "lucide-react";
 import type { CardRow, CollectionRow } from "@/db/schema";
 import { calculateBinderRoi, type TopMoversResult } from "@/lib/analytics";
@@ -33,7 +32,10 @@ import { AppShell } from "./AppShell";
 import { CardDetailDrawer } from "./CardDetailDrawer";
 import { CsvImportModal } from "./CsvImportModal";
 import { PortfolioHistoryChart } from "./PortfolioHistoryChart";
+import { SellSignalsPanel } from "./SellSignalsPanel";
+import { VaultHygienePanel } from "./VaultHygienePanel";
 import { WebcamScannerModal } from "./WebcamScannerModal";
+import { WeeklyDigestPanel } from "./WeeklyDigestPanel";
 
 interface OverviewViewProps {
   initialCards: CardRow[];
@@ -182,64 +184,11 @@ export function OverviewView({
         </>
       }
     >
-      {/* Weekly Vault Digest */}
       {initialWeeklyDigest && !digestDismissed && (
-        <section
-          aria-label="Weekly vault digest"
-          className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-400/25 bg-amber-400/5 px-5 py-3.5 text-xs"
-        >
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-            <span className="font-semibold text-amber-300">
-              This Week ({initialWeeklyDigest.weekKey})
-            </span>
-            <span className="tabular-nums text-zinc-200">
-              7D Change:{" "}
-              <strong
-                className={
-                  initialWeeklyDigest.sevenDayDeltaCents >= 0
-                    ? "text-emerald-400"
-                    : "text-rose-400"
-                }
-              >
-                {initialWeeklyDigest.sevenDayDeltaCents >= 0 ? "+" : ""}
-                {formatCents(initialWeeklyDigest.sevenDayDeltaCents)}
-                {initialWeeklyDigest.sevenDayDeltaPercent !== null
-                  ? ` (${initialWeeklyDigest.sevenDayDeltaPercent >= 0 ? "+" : ""}${initialWeeklyDigest.sevenDayDeltaPercent}%)`
-                  : ""}
-              </strong>
-            </span>
-            {initialWeeklyDigest.topGainer && (
-              <span className="text-zinc-300">
-                Top Gainer:{" "}
-                <strong className="text-emerald-400">
-                  {initialWeeklyDigest.topGainer.name} (+
-                  {formatCents(initialWeeklyDigest.topGainer.deltaCents)})
-                </strong>
-              </span>
-            )}
-            {initialWeeklyDigest.topLoser && (
-              <span className="text-zinc-300">
-                Top Loser:{" "}
-                <strong className="text-rose-400">
-                  {initialWeeklyDigest.topLoser.name} (
-                  {formatCents(initialWeeklyDigest.topLoser.deltaCents)})
-                </strong>
-              </span>
-            )}
-            <span className="text-zinc-400">
-              {initialWeeklyDigest.sellSignalsCount} sell signal(s) ·{" "}
-              {initialWeeklyDigest.staleSyncCount} stale card(s)
-            </span>
-          </div>
-          <button
-            type="button"
-            onClick={() => setDigestDismissed(true)}
-            aria-label="Dismiss weekly digest"
-            className="rounded-lg p-1 text-zinc-400 hover:bg-zinc-800 hover:text-white"
-          >
-            <X className="h-3.5 w-3.5" />
-          </button>
-        </section>
+        <WeeklyDigestPanel
+          digest={initialWeeklyDigest}
+          onDismiss={() => setDigestDismissed(true)}
+        />
       )}
 
       {/* Valuation Mode Toggle */}
@@ -404,115 +353,23 @@ export function OverviewView({
       {/* Portfolio Value History Chart */}
       <PortfolioHistoryChart history={history} />
 
-      {/* Take-Profit Sell Signals */}
-      {initialSellSignals.length > 0 && (
-        <section
-          aria-label="Sell signals"
-          className="mb-8 rounded-2xl border border-emerald-500/30 bg-emerald-500/5 p-5"
-        >
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <h2 className="flex items-center gap-2 text-base font-semibold text-emerald-300">
-              <TrendingUp className="h-4 w-4" />
-              Sell Signals (&ldquo;Take Profit&rdquo;)
-            </h2>
-            <span className="text-xs text-zinc-400">
-              Cards up ≥25% (7D) or ≥2.0× cost basis
-            </span>
-          </div>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {initialSellSignals.map((sig) => {
-              const matchedCard = cards.find((c) => c.id === sig.cardId);
-              return (
-                <div
-                  key={sig.cardId}
-                  className="flex items-center justify-between rounded-xl border border-zinc-800/90 bg-zinc-950/70 px-3.5 py-2.5 text-sm"
-                >
-                  <div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (matchedCard) setDetailCard(matchedCard);
-                      }}
-                      className="text-left font-medium text-white hover:text-amber-300 hover:underline"
-                    >
-                      {sig.name}
-                    </button>
-                    <p className="text-xs text-emerald-400">{sig.reasons.join(" · ")}</p>
-                  </div>
-                  <div className="text-right tabular-nums">
-                    <p className="font-semibold text-white">
-                      {formatCents(sig.marketValueCents)}
-                    </p>
-                    <p className="text-[11px] text-emerald-400">
-                      +{formatCents(sig.totalGainCents)}
-                    </p>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </section>
-      )}
+      <SellSignalsPanel
+        signals={initialSellSignals}
+        onSelectCard={(cardId) => {
+          const matched = cards.find((c) => c.id === cardId);
+          if (matched) setDetailCard(matched);
+        }}
+      />
 
-      {/* Vault Hygiene */}
-      {initialHygiene &&
-        (initialHygiene.zeroCostCount > 0 ||
-          initialHygiene.zeroMarketCount > 0 ||
-          initialHygiene.staleSyncCount > 0) && (
-          <section
-            aria-label="Vault hygiene"
-            className="mb-8 rounded-2xl border border-zinc-800/90 bg-zinc-900/40 p-5"
-          >
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-base font-semibold text-white">Vault Hygiene</h2>
-              <div className="flex flex-wrap items-center gap-2 text-xs">
-                {initialHygiene.zeroCostCount > 0 && (
-                  <span className="rounded-full border border-amber-400/30 bg-amber-400/10 px-2.5 py-0.5 text-amber-300">
-                    {initialHygiene.zeroCostCount} missing cost basis
-                  </span>
-                )}
-                {initialHygiene.zeroMarketCount > 0 && (
-                  <span className="rounded-full border border-rose-500/30 bg-rose-500/10 px-2.5 py-0.5 text-rose-300">
-                    {initialHygiene.zeroMarketCount} $0 market value
-                  </span>
-                )}
-                {initialHygiene.staleSyncCount > 0 && (
-                  <span className="rounded-full border border-zinc-700 bg-zinc-800 px-2.5 py-0.5 text-zinc-300">
-                    {initialHygiene.staleSyncCount} stale (&gt;30D)
-                  </span>
-                )}
-              </div>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              {initialHygiene.items.map((item) => {
-                const matched = cards.find((c) => c.id === item.cardId);
-                return (
-                  <button
-                    key={item.cardId}
-                    type="button"
-                    onClick={() => {
-                      if (matched) setDetailCard(matched);
-                    }}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-800 bg-zinc-950/70 px-2.5 py-1 text-xs text-zinc-200 transition hover:border-amber-400/50 hover:text-amber-300"
-                  >
-                    <span className="font-medium">{item.name}</span>
-                    <span className="text-[10px] text-zinc-500">
-                      ({item.issues
-                        .map((i) =>
-                          i === "zero_cost"
-                            ? "$0 cost"
-                            : i === "zero_market"
-                              ? "$0 value"
-                              : "stale"
-                        )
-                        .join(", ")})
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </section>
-        )}
+      {initialHygiene && (
+        <VaultHygienePanel
+          report={initialHygiene}
+          onSelectCard={(cardId) => {
+            const matched = cards.find((c) => c.id === cardId);
+            if (matched) setDetailCard(matched);
+          }}
+        />
+      )}
 
       {/* Top Value & Recent Activity */}
       <div className="grid gap-6 lg:grid-cols-2">

@@ -109,8 +109,9 @@
 - [x] **Soft-Archive Sold-Out Cards:** Soft-archive sold-out cards (`quantity = 0`, `status = "sold"`) in `recordCardSale` & restore them in `undoCardSale` (`src/lib/sales.ts`) while hiding `sold` cards from active inventory/totals by default
 - [x] **Server-Side Pagination in `CollectionView`:** `queryCardsPage` (`src/lib/cardsQuery.ts`) returning `{ cards, total }` from `GET /api/cards` & `/collection` RSC so `/collection` stays constant-memory at 5,000+ cards
 - [x] **Playwright E2E Coverage Expansion:** Added E2E specs (`e2e/csv-mapping.spec.ts`, `e2e/sales-and-ticker.spec.ts`) covering Custom CSV Mapping, Net-of-Fees Soft-Archive Sales, and `/api/portfolio/ticker`
+- [x] **Split Oversized View Components:** Extracted `WeeklyDigestPanel`, `SellSignalsPanel`, `VaultHygienePanel` from `OverviewView.tsx` and `CollectionPaginationBar` from `CollectionView.tsx`
 
 ## Upcoming To-Do (Next)
-- [ ] **Split Oversized View Components:** Extract focused subcomponents from `CollectionView.tsx` and `OverviewView.tsx` (e.g., `CollectionTable`, `WeeklyDigestPanel`, `VaultHygienePanel`) for easier maintenance and isolated testing
+*(All planned items complete — ready for next phase!)*
 
 
