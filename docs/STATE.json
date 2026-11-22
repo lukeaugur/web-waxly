@@ -20,5 +20,11 @@
     "views": ["Overview (/)", "Collection (/collection)", "Binders & Vaults (/binders)", "Configuration (/settings)"],
     "ingestion": "Manual entry, Scryfall MTG lookup, TheCardAPI pricing lookup, CSV import/export, Hybrid Webcam Scanner, eBay Sold Comps"
   },
-  "active_tasks": []
+  "active_tasks": [
+    "Backup Non-Secret app_settings",
+    "Master Set Missing Card Actions",
+    "Want List / Watchlist Card Status",
+    "SQL Aggregation on /binders",
+    "Duplicate Detection on Manual Entry"
+  ]
 }

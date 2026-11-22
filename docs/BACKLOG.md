@@ -127,6 +127,10 @@
 - [x] **Bulk API Refactor:** Extracted shared `bulkUpdateCards` transaction helper in `src/app/api/cards/bulk/route.ts` to eliminate repeated `move`/`condition`/`status` update boilerplate
 
 ## Upcoming To-Do (Next)
-*(All planned items complete — ready for next phase!)*
+- [ ] **Backup Non-Secret `app_settings`:** Include `tracked_master_sets`, `csv_mapping_presets`, and fee/sync preferences in `VaultBackup` (`src/lib/backup.ts`) while continuing to exclude API keys and PIN hashes
+- [ ] **Master Set Missing Card Actions:** Add quick "Add to Vault" (pre-filled `AddEditCardModal`) and "Check eBay Comps" actions to missing checklist items in `SetCompletionPanel.tsx`
+- [ ] **Want List / Watchlist Card Status:** Add `wanted` status (excluded from owned portfolio totals/cost basis, like `sold`) to track target buy prices and connect with Set Completion
+- [ ] **SQL Aggregation on `/binders`:** Replace full-table card load in `src/app/binders/page.tsx` with SQL `GROUP BY collection_id` aggregation so `/binders` stays constant-memory at 5,000+ cards
+- [ ] **Duplicate Detection on Manual Entry:** Surface a non-blocking duplicate match check / "Increment existing quantity" option in `AddEditCardModal` using `findMatchingCard`
 
 
