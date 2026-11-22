@@ -10,7 +10,11 @@ import { incrementFeatureUsage } from "@/lib/usageStats";
 
 export async function POST(request: Request) {
   try {
-    const body = (await request.json()) as { csv?: string; mergeDuplicates?: boolean };
+    const body = (await request.json()) as {
+      csv?: string;
+      mergeDuplicates?: boolean;
+      columnMapping?: Record<string, string>;
+    };
     if (!body.csv || typeof body.csv !== "string") {
       return NextResponse.json({ error: "Missing csv string" }, { status: 400 });
     }
@@ -19,7 +23,7 @@ export async function POST(request: Request) {
     }
 
     const mergeDuplicates = Boolean(body.mergeDuplicates);
-    const { rows, errors } = parseCardsCsv(body.csv);
+    const { rows, errors } = parseCardsCsv(body.csv, body.columnMapping);
     if (rows.length > 5000) {
       return NextResponse.json(
         { error: "CSV exceeds 5,000 row limit per import" },

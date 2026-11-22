@@ -10,6 +10,113 @@ import {
   type CreateCardInput,
 } from "./validation";
 
+export type CsvFieldKey =
+  | "category"
+  | "name"
+  | "set_name"
+  | "card_number"
+  | "year"
+  | "condition"
+  | "status"
+  | "quantity"
+  | "cost_basis"
+  | "market_value"
+  | "collection"
+  | "player"
+  | "team"
+  | "parallel"
+  | "is_rookie"
+  | "finish"
+  | "grade_company"
+  | "grade_value"
+  | "notes";
+
+export interface CsvFieldDefinition {
+  key: CsvFieldKey;
+  label: string;
+  required?: boolean;
+  aliases: readonly string[];
+}
+
+export const CSV_FIELDS: readonly CsvFieldDefinition[] = [
+  { key: "category", label: "Category", required: true, aliases: ["category", "game", "sport", "tcg"] },
+  { key: "name", label: "Card Name", required: true, aliases: ["name", "card_name", "card_title", "card", "title"] },
+  { key: "set_name", label: "Set Name", aliases: ["set_name", "set", "edition", "expansion", "series"] },
+  { key: "card_number", label: "Card Number", aliases: ["card_number", "number", "card_no", "#", "collector_number"] },
+  { key: "year", label: "Year", aliases: ["year", "release_year"] },
+  { key: "condition", label: "Condition", aliases: ["condition", "cond"] },
+  { key: "status", label: "Status", aliases: ["status", "inventory_status"] },
+  { key: "quantity", label: "Quantity", aliases: ["quantity", "qty", "count", "copies"] },
+  { key: "cost_basis", label: "Cost Basis ($)", aliases: ["cost_basis", "cost", "purchase_price", "paid", "buy_price"] },
+  { key: "market_value", label: "Market Value ($)", aliases: ["market_value", "market_price", "value", "price", "current_price"] },
+  { key: "collection", label: "Binder / Vault", aliases: ["collection", "binder", "vault", "folder", "location"] },
+  { key: "player", label: "Player", aliases: ["player", "athlete"] },
+  { key: "team", label: "Team", aliases: ["team", "club"] },
+  { key: "parallel", label: "Parallel / Variant", aliases: ["parallel", "variant", "insert"] },
+  { key: "is_rookie", label: "Rookie (true/false)", aliases: ["is_rookie", "rookie", "rc"] },
+  { key: "finish", label: "Finish (nonfoil/foil/etched)", aliases: ["finish", "foil", "printing"] },
+  { key: "grade_company", label: "Grading Company", aliases: ["grade_company", "grader", "grading_company"] },
+  { key: "grade_value", label: "Grade Value", aliases: ["grade_value", "grade"] },
+  { key: "notes", label: "Notes", aliases: ["notes", "note", "comments"] },
+];
+
+export interface CsvExportColumn {
+  key: CsvFieldKey;
+  header: string;
+}
+
+export interface CsvPreview {
+  headers: string[];
+  sampleValues: Record<string, string>;
+}
+
+/**
+ * Extracts raw column headers and a sample value per column from the first data row.
+ */
+export function inspectCsvPreview(csvText: string): CsvPreview {
+  const lines = csvText
+    .replace(/\r\n/g, "\n")
+    .replace(/\r/g, "\n")
+    .split("\n")
+    .map((l) => l.trimEnd())
+    .filter((l) => l.trim().length > 0);
+
+  if (lines.length === 0) return { headers: [], sampleValues: {} };
+  const headers = splitCsvLine(lines[0]).filter((h) => h.length > 0);
+  const firstRow = lines.length > 1 ? splitCsvLine(lines[1]) : [];
+  const sampleValues: Record<string, string> = {};
+  headers.forEach((h, idx) => {
+    sampleValues[h] = firstRow[idx] ?? "";
+  });
+  return { headers, sampleValues };
+}
+
+/**
+ * Auto-suggests Waxly field mappings for arbitrary CSV headers using common aliases.
+ */
+export function suggestCsvColumnMappings(
+  headers: readonly string[]
+): Record<string, CsvFieldKey | ""> {
+  const result: Record<string, CsvFieldKey | ""> = {};
+  const usedTargets = new Set<CsvFieldKey>();
+
+  for (const rawHeader of headers) {
+    const normalized = rawHeader.trim().toLowerCase().replace(/[\s-]+/g, "_");
+    let matched: CsvFieldKey | "" = "";
+    for (const field of CSV_FIELDS) {
+      if (usedTargets.has(field.key)) continue;
+      if (field.key === normalized || field.aliases.includes(normalized)) {
+        matched = field.key;
+        usedTargets.add(field.key);
+        break;
+      }
+    }
+    result[rawHeader] = matched;
+  }
+
+  return result;
+}
+
 export interface ParsedCsvRow {
   line: number;
   collectionName?: string;
@@ -79,7 +186,10 @@ function normalizeCondition(raw: string | undefined): CardCondition {
   throw new Error(`Unsupported condition "${raw}"`);
 }
 
-export function parseCardsCsv(csvText: string): CsvParseResult {
+export function parseCardsCsv(
+  csvText: string,
+  columnMapping?: Record<string, string>
+): CsvParseResult {
   const lines = csvText
     .replace(/\r\n/g, "\n")
     .replace(/\r/g, "\n")
@@ -94,7 +204,20 @@ export function parseCardsCsv(csvText: string): CsvParseResult {
     };
   }
 
-  const headers = splitCsvLine(lines[0]).map((h) => h.toLowerCase());
+  const rawHeaders = splitCsvLine(lines[0]);
+  const normalizedMapping = new Map<string, string>();
+  if (columnMapping) {
+    for (const [src, target] of Object.entries(columnMapping)) {
+      normalizedMapping.set(src.trim().toLowerCase(), target.trim());
+    }
+  }
+
+  const targetHeaders = rawHeaders.map((h) => {
+    const lower = h.trim().toLowerCase();
+    if (!columnMapping) return lower;
+    return (columnMapping[h] ?? normalizedMapping.get(lower) ?? "").trim();
+  });
+
   const rows: ParsedCsvRow[] = [];
   const errors: CsvParseError[] = [];
 
@@ -103,7 +226,8 @@ export function parseCardsCsv(csvText: string): CsvParseResult {
     try {
       const values = splitCsvLine(lines[i]);
       const record: Record<string, string> = {};
-      headers.forEach((header, idx) => {
+      targetHeaders.forEach((header, idx) => {
+        if (!header) return;
         record[header] = values[idx] ?? "";
       });
 
@@ -169,45 +293,81 @@ function escapeCsvCell(val: string | number | null | undefined): string {
   return str;
 }
 
-export function cardsToCsv(
-  rows: Array<{
-    category: string;
-    name: string;
-    setName: string;
-    cardNumber: string;
-    year: number | null;
-    condition: string;
-    status?: string;
-    quantity: number;
-    costBasisCents: number;
-    marketValueCents: number;
-    collectionId: string | null;
-    attributes: string;
-    notes: string;
-  }>,
-  collectionNamesById: Record<string, string> = {}
+export type CsvExportCardRow = {
+  category: string;
+  name: string;
+  setName: string;
+  cardNumber: string;
+  year: number | null;
+  condition: string;
+  status?: string;
+  quantity: number;
+  costBasisCents: number;
+  marketValueCents: number;
+  collectionId: string | null;
+  attributes: string;
+  notes: string;
+};
+
+function getExportFieldValue(
+  row: CsvExportCardRow,
+  attrs: Record<string, unknown>,
+  collectionNamesById: Record<string, string>,
+  key: CsvFieldKey
 ): string {
-  const header = [
-    "category",
-    "name",
-    "set_name",
-    "card_number",
-    "year",
-    "condition",
-    "status",
-    "quantity",
-    "cost_basis",
-    "market_value",
-    "collection",
-    "player",
-    "team",
-    "parallel",
-    "is_rookie",
-    "finish",
-    "grade_company",
-    "grade_value",
-    "notes",
-  ].join(",");
+  switch (key) {
+    case "category":
+      return escapeCsvCell(row.category);
+    case "name":
+      return escapeCsvCell(row.name);
+    case "set_name":
+      return escapeCsvCell(row.setName);
+    case "card_number":
+      return escapeCsvCell(row.cardNumber);
+    case "year":
+      return escapeCsvCell(row.year);
+    case "condition":
+      return escapeCsvCell(row.condition);
+    case "status":
+      return escapeCsvCell(row.status ?? "vaulted");
+    case "quantity":
+      return escapeCsvCell(row.quantity);
+    case "cost_basis":
+      return escapeCsvCell((row.costBasisCents / 100).toFixed(2));
+    case "market_value":
+      return escapeCsvCell((row.marketValueCents / 100).toFixed(2));
+    case "collection":
+      return escapeCsvCell(row.collectionId ? collectionNamesById[row.collectionId] ?? "" : "");
+    case "player":
+      return escapeCsvCell(typeof attrs.player === "string" ? attrs.player : "");
+    case "team":
+      return escapeCsvCell(typeof attrs.team === "string" ? attrs.team : "");
+    case "parallel":
+      return escapeCsvCell(typeof attrs.parallel === "string" ? attrs.parallel : "");
+    case "is_rookie":
+      return escapeCsvCell(attrs.isRookie ? "true" : "");
+    case "finish":
+      return escapeCsvCell(typeof attrs.finish === "string" ? attrs.finish : "");
+    case "grade_company":
+      return escapeCsvCell(typeof attrs.gradeCompany === "string" ? attrs.gradeCompany : "");
+    case "grade_value":
+      return escapeCsvCell(typeof attrs.gradeValue === "string" ? attrs.gradeValue : "");
+    case "notes":
+      return escapeCsvCell(row.notes);
+  }
+}
+
+export function cardsToCsv(
+  rows: CsvExportCardRow[],
+  collectionNamesById: Record<string, string> = {},
+  customColumns?: CsvExportColumn[]
+): string {
+  const columns: CsvExportColumn[] =
+    customColumns && customColumns.length > 0
+      ? customColumns
+      : CSV_FIELDS.map((f) => ({ key: f.key, header: f.key }));
+
+  const header = columns.map((col) => escapeCsvCell(col.header)).join(",");
 
   const lines = rows.map((row) => {
     let attrs: Record<string, unknown> = {};
@@ -217,27 +377,9 @@ export function cardsToCsv(
       attrs = {};
     }
 
-    return [
-      escapeCsvCell(row.category),
-      escapeCsvCell(row.name),
-      escapeCsvCell(row.setName),
-      escapeCsvCell(row.cardNumber),
-      escapeCsvCell(row.year),
-      escapeCsvCell(row.condition),
-      escapeCsvCell(row.status ?? "vaulted"),
-      escapeCsvCell(row.quantity),
-      escapeCsvCell((row.costBasisCents / 100).toFixed(2)),
-      escapeCsvCell((row.marketValueCents / 100).toFixed(2)),
-      escapeCsvCell(row.collectionId ? collectionNamesById[row.collectionId] ?? "" : ""),
-      escapeCsvCell(typeof attrs.player === "string" ? attrs.player : ""),
-      escapeCsvCell(typeof attrs.team === "string" ? attrs.team : ""),
-      escapeCsvCell(typeof attrs.parallel === "string" ? attrs.parallel : ""),
-      escapeCsvCell(attrs.isRookie ? "true" : ""),
-      escapeCsvCell(typeof attrs.finish === "string" ? attrs.finish : ""),
-      escapeCsvCell(typeof attrs.gradeCompany === "string" ? attrs.gradeCompany : ""),
-      escapeCsvCell(typeof attrs.gradeValue === "string" ? attrs.gradeValue : ""),
-      escapeCsvCell(row.notes),
-    ].join(",");
+    return columns
+      .map((col) => getExportFieldValue(row, attrs, collectionNamesById, col.key))
+      .join(",");
   });
 
   return [header, ...lines].join("\n");

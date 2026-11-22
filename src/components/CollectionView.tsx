@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import type { CardRow, CollectionRow, SaleRow } from "@/db/schema";
 import { buildCardCompQuery, getEbaySoldUrl } from "@/lib/comps";
-import { cardsToCsv } from "@/lib/csv";
+import { cardsToCsv, type CsvExportColumn } from "@/lib/csv";
 import type { CardMomentum } from "@/lib/hygiene";
 import type { CardAthInfo } from "@/lib/tickerAndAth";
 import {
@@ -40,6 +40,7 @@ import { AddEditCardModal } from "./AddEditCardModal";
 import { AppShell } from "./AppShell";
 import { BulkActionsBar } from "./BulkActionsBar";
 import { CardDetailDrawer } from "./CardDetailDrawer";
+import { CsvExportModal } from "./CsvExportModal";
 import { CsvImportModal } from "./CsvImportModal";
 import { SalesLedgerPanel } from "./SalesLedgerPanel";
 import { WebcamScannerModal } from "./WebcamScannerModal";
@@ -118,6 +119,7 @@ export function CollectionView({
   const [showAddModal, setShowAddModal] = useState(false);
   const [showScannerModal, setShowScannerModal] = useState(false);
   const [showCsvModal, setShowCsvModal] = useState(false);
+  const [showCsvExportModal, setShowCsvExportModal] = useState(false);
 
   const collectionNamesById = useMemo(() => {
     const map: Record<string, string> = {};
@@ -286,8 +288,8 @@ export function CollectionView({
     }
   }
 
-  function handleExportCsv() {
-    const csv = cardsToCsv(filteredCards, collectionNamesById);
+  function handleExportCsv(customColumns?: CsvExportColumn[]) {
+    const csv = cardsToCsv(filteredCards, collectionNamesById, customColumns);
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
@@ -303,7 +305,7 @@ export function CollectionView({
         <>
           <button
             type="button"
-            onClick={handleExportCsv}
+            onClick={() => setShowCsvExportModal(true)}
             disabled={filteredCards.length === 0}
             className="inline-flex items-center gap-2 rounded-xl border border-zinc-700/90 bg-zinc-950/85 px-3.5 py-2 text-sm font-medium text-zinc-100 shadow-lg backdrop-blur-md transition hover:border-zinc-500 hover:bg-zinc-900 disabled:opacity-40"
           >
@@ -935,6 +937,14 @@ export function CollectionView({
             setShowCsvModal(false);
             await refreshCards();
           }}
+        />
+      )}
+
+      {showCsvExportModal && (
+        <CsvExportModal
+          cardCount={filteredCards.length}
+          onClose={() => setShowCsvExportModal(false)}
+          onExport={handleExportCsv}
         />
       )}
     </AppShell>
