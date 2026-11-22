@@ -6,15 +6,22 @@ import { useRouter } from "next/navigation";
 import { ArrowRight, FolderPlus, Trash2 } from "lucide-react";
 import type { CardRow, CollectionRow } from "@/db/schema";
 import { formatCents } from "@/lib/portfolio";
+import type { TrackedMasterSet } from "@/lib/setCompletion";
 import { AppShell } from "./AppShell";
 import { CollectionModal } from "./CollectionModal";
+import { SetCompletionPanel } from "./SetCompletionPanel";
 
 interface BindersViewProps {
   initialCollections: CollectionRow[];
   cards: CardRow[];
+  initialMasterSets?: TrackedMasterSet[];
 }
 
-export function BindersView({ initialCollections, cards }: BindersViewProps) {
+export function BindersView({
+  initialCollections,
+  cards,
+  initialMasterSets = [],
+}: BindersViewProps) {
   const router = useRouter();
   const [collections, setCollections] = useState<CollectionRow[]>(initialCollections);
   const [showModal, setShowModal] = useState(false);
@@ -146,6 +153,8 @@ export function BindersView({ initialCollections, cards }: BindersViewProps) {
           </div>
         </div>
       </div>
+
+      <SetCompletionPanel initialMasterSets={initialMasterSets} cards={cards} />
 
       {showModal && (
         <CollectionModal

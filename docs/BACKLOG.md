@@ -116,9 +116,12 @@
 - [x] **Collection Filtering & Edit Persistence E2E:** Added `e2e/collection-filtering.spec.ts` covering search, status filtering, and card edit persistence across reload
 - [x] **Settings Persistence E2E:** Added `e2e/settings-persistence.spec.ts` covering liquidation fee preference updates and reload persistence
 
+## Phase 21: Set Completion, CollectionView Split & UX Audit (Completed)
+- [x] **Set Completion Tracker:** Added `src/lib/setCompletion.ts`, `/api/sets` (`GET`/`POST`/`DELETE`), and `SetCompletionPanel.tsx` in `/binders` to track master sets, missing cards (with optional Scryfall/TCGdx checklist lookup), and estimated cost to complete
+- [x] **Further Split `CollectionView.tsx`:** Extracted `CollectionToolbar.tsx` and `CollectionTable.tsx` from `CollectionView.tsx`
+- [x] **Polish & UX/Performance Audit:** Verified zero `slate-*`/blue accents across `src/`, added `aria-current="page"` on `AppShell` nav links and `aria-pressed` on `CollectionToolbar` category filters
+
 ## Upcoming To-Do (Next)
-- [ ] **Set Completion Tracker:** Track master sets, missing cards, and estimated cost to complete
-- [ ] **Further Split `CollectionView.tsx`:** Extract table and filter toolbar subcomponents (`CollectionTable`, `CollectionToolbar`) for easier maintenance and isolated testing
-- [ ] **Polish & UX/Performance Audit:** Audit all views (`/`, `/collection`, `/binders`, `/settings`) for UX polish, accessibility, and performance
+*(All planned items complete — ready for next phase!)*
 
 

@@ -55,6 +55,7 @@ export function AppShell({ children, actions }: AppShellProps) {
               <Link
                 key={href}
                 href={href}
+                aria-current={active ? "page" : undefined}
                 className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-1.5 text-sm font-medium transition ${
                   active
                     ? "bg-amber-400/15 text-amber-300 ring-1 ring-amber-400/30"
