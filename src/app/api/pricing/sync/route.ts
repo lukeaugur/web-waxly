@@ -3,6 +3,7 @@ import { getDb } from "@/db";
 import { logger } from "@/lib/logger";
 import { runDailyPriceSync } from "@/lib/priceSync";
 import { getPublicSettingsSnapshot } from "@/lib/settings";
+import { upsertTodayPortfolioSnapshot } from "@/lib/portfolioHistory";
 import { compactOldPriceSnapshots } from "@/lib/snapshots";
 import { incrementFeatureUsage } from "@/lib/usageStats";
 
@@ -25,6 +26,7 @@ export async function POST(request: Request) {
     if (!summary.skipped) {
       compactOldPriceSnapshots(db);
     }
+    upsertTodayPortfolioSnapshot(db);
     incrementFeatureUsage(db, "price_sync");
     const settings = getPublicSettingsSnapshot(db);
     return NextResponse.json({ summary, settings });

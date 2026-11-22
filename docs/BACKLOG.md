@@ -103,8 +103,10 @@
 - [x] **Security, Auth & Edge Cases:** Magic-byte photo validation & orphan cleanup (`src/lib/photos.ts`), payload/row limits, `AbortSignal.timeout`, optional `WAXLY_ACCESS_TOKEN` auth (`src/proxy.ts`, `/api/auth`, `VaultAuthGate`), and local feature telemetry (`src/lib/usageStats.ts`)
 - [x] **Customizable CSV Import & Export:** Left-to-right both-sides dropdown mapping, alias normalization, and custom export column headers (`CsvImportModal`, `CsvExportModal`)
 
+## Phase 19: Scale & UX Polish (In Progress)
+- [x] **Materialized `portfolio_daily_snapshots` Table:** `portfolio_daily_snapshots` (`0007_small_bromley.sql`), one-time backfill + live SQL today-upsert (`getOrBackfillPortfolioHistory`), and scoped 45-day snapshot reads on `/` (eliminating full `price_snapshots` scans and keeping historical valuation immutable when quantities change)
+
 ## Upcoming To-Do (Next)
-- [ ] **Materialized `portfolio_daily_snapshots` Table:** Eliminate full `price_snapshots` scans on `/` and preserve immutable multi-year valuation history when card quantities change
 - [ ] **Saved CSV Mapping Presets:** Save/load named import/export mapping templates (e.g., TCGplayer, ManaBox, eBay) in `app_settings`
 - [ ] **Soft-Archive Sold-Out Cards:** Archive cards with `quantity = 0` / `"sold"` status instead of hard-deleting on final sale so accidental sales can be undone cleanly
 - [ ] **Server-Side Pagination in `CollectionView`:** Return `{ cards, total }` from `GET /api/cards` so `/collection` stays constant-memory at 5,000+ cards

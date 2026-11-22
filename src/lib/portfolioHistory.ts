@@ -1,3 +1,7 @@
+import { asc, sql } from "drizzle-orm";
+import type { WaxlyDb } from "@/db";
+import { cards, portfolioDailySnapshots, priceSnapshots } from "@/db/schema";
+
 export interface SnapshotInput {
   cardId: string;
   marketValueCents: number;
@@ -145,4 +149,116 @@ export function filterPortfolioHistoryByRange(
     return points.slice(-1);
   }
   return inRange;
+}
+
+/**
+ * Computes today's aggregate portfolio totals directly in SQL and upserts
+ * today's row in `portfolio_daily_snapshots`.
+ */
+export function upsertTodayPortfolioSnapshot(
+  db: WaxlyDb,
+  nowMs: number = Date.now()
+): PortfolioHistoryPoint {
+  const agg = db
+    .select({
+      marketValueCents: sql<number>`COALESCE(SUM(${cards.marketValueCents} * MAX(0, ${cards.quantity})), 0)`,
+      costBasisCents: sql<number>`COALESCE(SUM(${cards.costBasisCents} * MAX(0, ${cards.quantity})), 0)`,
+      cardCount: sql<number>`COUNT(*)`,
+    })
+    .from(cards)
+    .get() ?? { marketValueCents: 0, costBasisCents: 0, cardCount: 0 };
+
+  const todayKey = toUtcDateKey(nowMs);
+  const point: PortfolioHistoryPoint = {
+    date: todayKey,
+    timestamp: utcDateKeyToMs(todayKey),
+    marketValueCents: Number(agg.marketValueCents) || 0,
+    costBasisCents: Number(agg.costBasisCents) || 0,
+    cardCount: Number(agg.cardCount) || 0,
+  };
+
+  if (point.cardCount > 0) {
+    db.insert(portfolioDailySnapshots)
+      .values({
+        ...point,
+        updatedAt: nowMs,
+      })
+      .onConflictDoUpdate({
+        target: portfolioDailySnapshots.date,
+        set: {
+          marketValueCents: point.marketValueCents,
+          costBasisCents: point.costBasisCents,
+          cardCount: point.cardCount,
+          updatedAt: nowMs,
+        },
+      })
+      .run();
+  }
+
+  return point;
+}
+
+/**
+ * Reads materialized daily snapshots from `portfolio_daily_snapshots` without
+ * scanning `price_snapshots`. On first run for an existing vault, backfills
+ * historical days once from `price_snapshots`.
+ */
+export function getOrBackfillPortfolioHistory(
+  db: WaxlyDb,
+  nowMs: number = Date.now()
+): PortfolioHistoryPoint[] {
+  const existing = db
+    .select({
+      date: portfolioDailySnapshots.date,
+      timestamp: portfolioDailySnapshots.timestamp,
+      marketValueCents: portfolioDailySnapshots.marketValueCents,
+      costBasisCents: portfolioDailySnapshots.costBasisCents,
+      cardCount: portfolioDailySnapshots.cardCount,
+    })
+    .from(portfolioDailySnapshots)
+    .orderBy(asc(portfolioDailySnapshots.date))
+    .all();
+
+  if (existing.length === 0) {
+    const allCards = db
+      .select({
+        id: cards.id,
+        quantity: cards.quantity,
+        costBasisCents: cards.costBasisCents,
+        marketValueCents: cards.marketValueCents,
+      })
+      .from(cards)
+      .all();
+
+    if (allCards.length === 0) return [];
+
+    const allSnapshots = db
+      .select({
+        cardId: priceSnapshots.cardId,
+        marketValueCents: priceSnapshots.marketValueCents,
+        recordedAt: priceSnapshots.recordedAt,
+      })
+      .from(priceSnapshots)
+      .orderBy(asc(priceSnapshots.recordedAt))
+      .all();
+
+    const backfilled = buildPortfolioHistory(allCards, allSnapshots, nowMs);
+    if (backfilled.length > 0) {
+      db.transaction((tx) => {
+        for (const pt of backfilled) {
+          tx.insert(portfolioDailySnapshots)
+            .values({ ...pt, updatedAt: nowMs })
+            .onConflictDoNothing()
+            .run();
+        }
+      });
+    }
+    return backfilled;
+  }
+
+  const todayPoint = upsertTodayPortfolioSnapshot(db, nowMs);
+  if (todayPoint.cardCount === 0) return existing;
+
+  const withoutToday = existing.filter((p) => p.date !== todayPoint.date);
+  return [...withoutToday, todayPoint];
 }

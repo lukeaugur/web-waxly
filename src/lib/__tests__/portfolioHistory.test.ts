@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
+import { eq } from "drizzle-orm";
+import { createDb } from "@/db";
+import { cards, portfolioDailySnapshots, priceSnapshots } from "@/db/schema";
 import {
   buildPortfolioHistory,
   filterPortfolioHistoryByRange,
+  getOrBackfillPortfolioHistory,
 } from "../portfolioHistory";
 
 const day = (isoDate: string, hour = 12) =>
@@ -131,5 +135,59 @@ describe("filterPortfolioHistoryByRange", () => {
       "2026-11-15",
       "2026-11-19",
     ]);
+  });
+});
+
+describe("Materialized portfolio_daily_snapshots", () => {
+  it("backfills from price_snapshots once and preserves historical days when quantities change", () => {
+    const { db, sqlite } = createDb(":memory:");
+    try {
+      const d1 = day("2026-11-10", 12);
+      const d2 = day("2026-11-20", 12);
+      const today = day("2026-11-22", 12);
+
+      db.insert(cards)
+        .values({
+          id: "c1",
+          category: "mtg",
+          name: "Sheoldred",
+          quantity: 2,
+          costBasisCents: 5000,
+          marketValueCents: 8000,
+          createdAt: d1,
+          updatedAt: today,
+        })
+        .run();
+
+      db.insert(priceSnapshots)
+        .values([
+          { id: "s1", cardId: "c1", marketValueCents: 6000, source: "api", recordedAt: d1 },
+          { id: "s2", cardId: "c1", marketValueCents: 7500, source: "api", recordedAt: d2 },
+        ])
+        .run();
+
+      // First call backfills 2026-11-10 ($120), 2026-11-20 ($150), and today ($160)
+      const first = getOrBackfillPortfolioHistory(db, today);
+      expect(first.map((p) => [p.date, p.marketValueCents])).toEqual([
+        ["2026-11-10", 12000],
+        ["2026-11-20", 15000],
+        ["2026-11-22", 16000],
+      ]);
+
+      // Reduce quantity to 1 today — historical days in portfolio_daily_snapshots must stay immutable!
+      db.update(cards).set({ quantity: 1 }).where(eq(cards.id, "c1")).run();
+
+      const second = getOrBackfillPortfolioHistory(db, today);
+      expect(second.map((p) => [p.date, p.marketValueCents])).toEqual([
+        ["2026-11-10", 12000],
+        ["2026-11-20", 15000],
+        ["2026-11-22", 8000],
+      ]);
+
+      const stored = db.select().from(portfolioDailySnapshots).all();
+      expect(stored).toHaveLength(3);
+    } finally {
+      sqlite.close();
+    }
   });
 });

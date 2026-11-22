@@ -104,6 +104,15 @@ export const sales = sqliteTable(
   (table) => [index("sales_sold_at_idx").on(table.soldAt)]
 );
 
+export const portfolioDailySnapshots = sqliteTable("portfolio_daily_snapshots", {
+  date: text("date").primaryKey(),
+  timestamp: integer("timestamp", { mode: "number" }).notNull(),
+  marketValueCents: integer("market_value_cents").notNull(),
+  costBasisCents: integer("cost_basis_cents").notNull(),
+  cardCount: integer("card_count").notNull(),
+  updatedAt: integer("updated_at", { mode: "number" }).notNull(),
+});
+
 export type CollectionRow = typeof collections.$inferSelect;
 export type NewCollectionRow = typeof collections.$inferInsert;
 export type CardRow = typeof cards.$inferSelect;
@@ -112,3 +121,4 @@ export type PriceSnapshotRow = typeof priceSnapshots.$inferSelect;
 export type AppSettingRow = typeof appSettings.$inferSelect;
 export type SaleRow = typeof sales.$inferSelect;
 export type NewSaleRow = typeof sales.$inferInsert;
+export type PortfolioDailySnapshotRow = typeof portfolioDailySnapshots.$inferSelect;

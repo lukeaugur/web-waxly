@@ -1,6 +1,12 @@
 import { z } from "zod";
 import type { WaxlyDb } from "@/db";
-import { cards, collections, priceSnapshots, sales } from "@/db/schema";
+import {
+  cards,
+  collections,
+  portfolioDailySnapshots,
+  priceSnapshots,
+  sales,
+} from "@/db/schema";
 import { CARD_STATUSES, CATEGORIES, CONDITIONS, COLLECTION_TYPES } from "./validation";
 
 export const vaultBackupSchema = z.object({
@@ -66,6 +72,18 @@ export const vaultBackupSchema = z.object({
       })
     )
     .default([]),
+  portfolioDailySnapshots: z
+    .array(
+      z.object({
+        date: z.string().min(1),
+        timestamp: z.number().int(),
+        marketValueCents: z.number().int().min(0),
+        costBasisCents: z.number().int().min(0),
+        cardCount: z.number().int().min(0),
+        updatedAt: z.number().int(),
+      })
+    )
+    .default([]),
 });
 
 export type VaultBackup = z.infer<typeof vaultBackupSchema>;
@@ -78,6 +96,7 @@ export function exportVaultBackup(db: WaxlyDb): VaultBackup {
     cards: db.select().from(cards).all(),
     priceSnapshots: db.select().from(priceSnapshots).all(),
     sales: db.select().from(sales).all(),
+    portfolioDailySnapshots: db.select().from(portfolioDailySnapshots).all(),
   };
 }
 
@@ -93,6 +112,7 @@ export function restoreVaultBackup(
 } {
   db.transaction((tx) => {
     if (mode === "replace") {
+      tx.delete(portfolioDailySnapshots).run();
       tx.delete(sales).run();
       tx.delete(priceSnapshots).run();
       tx.delete(cards).run();
@@ -127,6 +147,12 @@ export function restoreVaultBackup(
     if (backup.sales.length > 0) {
       for (const sale of backup.sales) {
         tx.insert(sales).values(sale).onConflictDoNothing().run();
+      }
+    }
+
+    if (backup.portfolioDailySnapshots.length > 0) {
+      for (const daily of backup.portfolioDailySnapshots) {
+        tx.insert(portfolioDailySnapshots).values(daily).onConflictDoNothing().run();
       }
     }
   });

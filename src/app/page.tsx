@@ -1,14 +1,15 @@
 import { asc, desc } from "drizzle-orm";
 import { OverviewView } from "@/components/OverviewView";
 import { getDb } from "@/db";
-import { cards, collections, priceSnapshots, sales } from "@/db/schema";
+import { cards, collections, sales } from "@/db/schema";
 import { calculateTopMovers } from "@/lib/analytics";
 import { buildWeeklyDigest } from "@/lib/digest";
 import { auditVaultHygiene } from "@/lib/hygiene";
 import { calculateSalesSummary } from "@/lib/portfolio";
-import { buildPortfolioHistory } from "@/lib/portfolioHistory";
+import { getOrBackfillPortfolioHistory } from "@/lib/portfolioHistory";
 import { detectSellSignals } from "@/lib/sellSignals";
 import { getLiquidationFeeConfig } from "@/lib/settings";
+import { getRecentSnapshotsDays } from "@/lib/snapshots";
 
 export const dynamic = "force-dynamic";
 
@@ -16,15 +17,7 @@ export default function HomePage() {
   const db = getDb();
   const allCards = db.select().from(cards).orderBy(desc(cards.updatedAt)).all();
   const allCollections = db.select().from(collections).orderBy(asc(collections.name)).all();
-  const allSnapshots = db
-    .select({
-      cardId: priceSnapshots.cardId,
-      marketValueCents: priceSnapshots.marketValueCents,
-      recordedAt: priceSnapshots.recordedAt,
-    })
-    .from(priceSnapshots)
-    .orderBy(asc(priceSnapshots.recordedAt))
-    .all();
+  const recentSnapshots = getRecentSnapshotsDays(db, 45);
 
   const allSales = db
     .select({
@@ -37,15 +30,15 @@ export default function HomePage() {
     .from(sales)
     .all();
 
-  const initialHistory = buildPortfolioHistory(allCards, allSnapshots);
+  const initialHistory = getOrBackfillPortfolioHistory(db);
   const initialSalesSummary = calculateSalesSummary(allSales);
-  const initialTopMovers = calculateTopMovers(allCards, allSnapshots, 30);
-  const initialSellSignals = detectSellSignals(allCards, allSnapshots);
+  const initialTopMovers = calculateTopMovers(allCards, recentSnapshots, 30);
+  const initialSellSignals = detectSellSignals(allCards, recentSnapshots);
   const initialHygiene = auditVaultHygiene(allCards);
   const initialWeeklyDigest = buildWeeklyDigest({
     history: initialHistory,
     cards: allCards,
-    snapshots: allSnapshots,
+    snapshots: recentSnapshots,
     sellSignalsCount: initialSellSignals.length,
     staleSyncCount: initialHygiene.staleSyncCount,
   });
