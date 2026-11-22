@@ -5,9 +5,12 @@ services:
       dockerfile: Dockerfile
     container_name: waxly
     ports:
-      - "3000:3000"
+      # Bind to localhost when running behind a reverse proxy on the same host
+      - "127.0.0.1:3000:3000"
     environment:
       - WAXLY_DB_PATH=/app/data/waxly.db
+      # Optional: set a secret token to lock both SSR pages and /api/* behind a vault gate
+      # - WAXLY_ACCESS_TOKEN=change-me-to-a-long-random-token
     volumes:
       - ./data:/app/data
     restart: unless-stopped

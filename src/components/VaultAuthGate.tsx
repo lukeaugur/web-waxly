@@ -3,13 +3,14 @@
 import { useEffect, useState } from "react";
 import { Lock } from "lucide-react";
 
-export function VaultAuthGate() {
-  const [locked, setLocked] = useState(false);
+export function VaultAuthGate({ forceVisible = false }: { forceVisible?: boolean }) {
+  const [locked, setLocked] = useState(forceVisible);
   const [token, setToken] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    if (forceVisible) return;
     let active = true;
     if (typeof fetch !== "function") return;
 
@@ -27,7 +28,7 @@ export function VaultAuthGate() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [forceVisible]);
 
   if (!locked) return null;
 

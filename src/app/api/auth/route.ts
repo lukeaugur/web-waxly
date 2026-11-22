@@ -27,10 +27,15 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Invalid access token" }, { status: 401 });
     }
 
+    const isHttps =
+      request.headers.get("x-forwarded-proto") === "https" ||
+      request.url.startsWith("https://");
+
     const res = NextResponse.json({ ok: true });
     res.cookies.set(WAXLY_AUTH_COOKIE, expected, {
       httpOnly: true,
       sameSite: "lax",
+      secure: isHttps,
       path: "/",
       maxAge: 60 * 60 * 24 * 30,
     });
