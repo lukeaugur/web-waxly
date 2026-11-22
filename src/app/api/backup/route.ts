@@ -27,6 +27,10 @@ export async function GET() {
 
 export async function POST(request: Request) {
   try {
+    const contentLength = Number(request.headers.get("content-length") ?? "0");
+    if (Number.isFinite(contentLength) && contentLength > 25 * 1024 * 1024) {
+      return NextResponse.json({ error: "Backup file exceeds 25 MB limit" }, { status: 413 });
+    }
     const body = await request.json();
     const parsed = restoreRequestSchema.safeParse(body);
     if (!parsed.success) {

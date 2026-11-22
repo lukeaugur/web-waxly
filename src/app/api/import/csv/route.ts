@@ -13,9 +13,18 @@ export async function POST(request: Request) {
     if (!body.csv || typeof body.csv !== "string") {
       return NextResponse.json({ error: "Missing csv string" }, { status: 400 });
     }
+    if (body.csv.length > 5_000_000) {
+      return NextResponse.json({ error: "CSV payload exceeds 5 MB limit" }, { status: 413 });
+    }
 
     const mergeDuplicates = Boolean(body.mergeDuplicates);
     const { rows, errors } = parseCardsCsv(body.csv);
+    if (rows.length > 5000) {
+      return NextResponse.json(
+        { error: "CSV exceeds 5,000 row limit per import" },
+        { status: 400 }
+      );
+    }
     const db = getDb();
     const now = Date.now();
     const collectionCache = new Map<string, string>();

@@ -51,10 +51,10 @@ export function findCardPhotoFile(
   uploadDir: string = PHOTO_UPLOAD_DIR
 ): { filePath: string; ext: string } | null {
   const safeId = sanitizeCardId(cardId);
-  if (!safeId || !fs.existsSync(uploadDir)) return null;
+  if (!safeId || !fs.existsSync(/*turbopackIgnore: true*/ uploadDir)) return null;
   for (const ext of Object.keys(PHOTO_EXT_TO_MIME)) {
-    const candidate = path.join(uploadDir, `${safeId}.${ext}`);
-    if (fs.existsSync(candidate)) {
+    const candidate = path.join(/*turbopackIgnore: true*/ uploadDir, `${safeId}.${ext}`);
+    if (fs.existsSync(/*turbopackIgnore: true*/ candidate)) {
       return { filePath: candidate, ext };
     }
   }
@@ -66,11 +66,11 @@ export function removeCardPhotoFiles(
   uploadDir: string = PHOTO_UPLOAD_DIR
 ): void {
   const safeId = sanitizeCardId(cardId);
-  if (!safeId || !fs.existsSync(uploadDir)) return;
+  if (!safeId || !fs.existsSync(/*turbopackIgnore: true*/ uploadDir)) return;
   for (const ext of Object.keys(PHOTO_EXT_TO_MIME)) {
-    const candidate = path.join(uploadDir, `${safeId}.${ext}`);
-    if (fs.existsSync(candidate)) {
-      fs.unlinkSync(candidate);
+    const candidate = path.join(/*turbopackIgnore: true*/ uploadDir, `${safeId}.${ext}`);
+    if (fs.existsSync(/*turbopackIgnore: true*/ candidate)) {
+      fs.unlinkSync(/*turbopackIgnore: true*/ candidate);
     }
   }
 }

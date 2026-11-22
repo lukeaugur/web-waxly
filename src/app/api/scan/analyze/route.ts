@@ -5,7 +5,7 @@ import { getEffectiveSetting } from "@/lib/settings";
 import { CATEGORIES, CONDITIONS } from "@/lib/validation";
 
 const analyzeRequestSchema = z.object({
-  imageBase64: z.string().min(20),
+  imageBase64: z.string().min(20).max(7_000_000, "Image payload exceeds 5 MB limit"),
   categoryHint: z.enum(CATEGORIES).optional(),
 });
 
@@ -64,10 +64,14 @@ export async function POST(request: Request) {
 
     if (config.provider === "gemini") {
       const res = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${config.apiKey}`,
+        "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
         {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: {
+            "Content-Type": "application/json",
+            "x-goog-api-key": config.apiKey,
+          },
+          signal: AbortSignal.timeout(15_000),
           body: JSON.stringify({
             contents: [
               {
@@ -93,6 +97,7 @@ export async function POST(request: Request) {
           "Content-Type": "application/json",
           Authorization: `Bearer ${config.apiKey}`,
         },
+        signal: AbortSignal.timeout(15_000),
         body: JSON.stringify({
           model: "gpt-4o-mini",
           response_format: { type: "json_object" },
