@@ -32,7 +32,7 @@ export const vaultBackupSchema = z.object({
       year: z.number().int().nullable(),
       condition: z.enum(CONDITIONS),
       status: z.enum(CARD_STATUSES).default("vaulted"),
-      quantity: z.number().int().min(1),
+      quantity: z.number().int().min(0),
       costBasisCents: z.number().int().min(0),
       marketValueCents: z.number().int().min(0),
       priceLocked: z.boolean().default(false),

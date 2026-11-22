@@ -161,9 +161,9 @@ export function upsertTodayPortfolioSnapshot(
 ): PortfolioHistoryPoint {
   const agg = db
     .select({
-      marketValueCents: sql<number>`COALESCE(SUM(${cards.marketValueCents} * MAX(0, ${cards.quantity})), 0)`,
-      costBasisCents: sql<number>`COALESCE(SUM(${cards.costBasisCents} * MAX(0, ${cards.quantity})), 0)`,
-      cardCount: sql<number>`COUNT(*)`,
+      marketValueCents: sql<number>`COALESCE(SUM(CASE WHEN ${cards.status} != 'sold' THEN ${cards.marketValueCents} * MAX(0, ${cards.quantity}) ELSE 0 END), 0)`,
+      costBasisCents: sql<number>`COALESCE(SUM(CASE WHEN ${cards.status} != 'sold' THEN ${cards.costBasisCents} * MAX(0, ${cards.quantity}) ELSE 0 END), 0)`,
+      cardCount: sql<number>`COALESCE(SUM(CASE WHEN ${cards.status} != 'sold' THEN 1 ELSE 0 END), 0)`,
     })
     .from(cards)
     .get() ?? { marketValueCents: 0, costBasisCents: 0, cardCount: 0 };

@@ -30,7 +30,7 @@ export const cards = sqliteTable(
       .notNull()
       .default("NM"),
     status: text("status", {
-      enum: ["vaulted", "for_trade", "in_deck", "listed"],
+      enum: ["vaulted", "for_trade", "in_deck", "listed", "sold"],
     })
       .notNull()
       .default("vaulted"),

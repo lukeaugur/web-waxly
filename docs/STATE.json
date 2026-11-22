@@ -1,6 +1,6 @@
 {
   "project": "web-waxly",
-  "phase": "19-saved-csv-mapping-presets",
+  "phase": "19-soft-archive-sold-cards",
   "target_os": "macOS 27.2",
   "stack": {
     "framework": "Next.js 16 (App Router) + TypeScript 6",

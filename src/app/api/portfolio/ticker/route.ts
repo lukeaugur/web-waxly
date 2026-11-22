@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { ne } from "drizzle-orm";
 import { getDb } from "@/db";
 import { cards } from "@/db/schema";
 import { getRecentSnapshotsForTicker } from "@/lib/snapshots";
@@ -15,6 +16,7 @@ export async function GET() {
       marketValueCents: cards.marketValueCents,
     })
     .from(cards)
+    .where(ne(cards.status, "sold"))
     .all();
 
   const recentSnapshots = getRecentSnapshotsForTicker(db);

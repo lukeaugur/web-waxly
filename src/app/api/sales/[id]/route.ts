@@ -1,18 +1,20 @@
 import { NextResponse } from "next/server";
-import { eq } from "drizzle-orm";
 import { getDb } from "@/db";
-import { sales } from "@/db/schema";
+import { undoCardSale } from "@/lib/sales";
 
 export async function DELETE(
   _request: Request,
   context: { params: Promise<{ id: string }> }
 ) {
-  const { id } = await context.params;
-  const db = getDb();
-  const existing = db.select().from(sales).where(eq(sales.id, id)).get();
-  if (!existing) {
-    return NextResponse.json({ error: "Sale record not found" }, { status: 404 });
+  try {
+    const { id } = await context.params;
+    const db = getDb();
+    const restored = undoCardSale(db, id);
+    return NextResponse.json({ ok: true, ...restored });
+  } catch (error) {
+    if (error instanceof Error && error.message === "SALE_NOT_FOUND") {
+      return NextResponse.json({ error: "Sale record not found" }, { status: 404 });
+    }
+    return NextResponse.json({ error: "Failed to delete sale" }, { status: 400 });
   }
-  db.delete(sales).where(eq(sales.id, id)).run();
-  return NextResponse.json({ ok: true });
 }

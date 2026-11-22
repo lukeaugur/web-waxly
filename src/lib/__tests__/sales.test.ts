@@ -4,6 +4,7 @@ import { createDb } from "@/db";
 import { cards, sales } from "@/db/schema";
 import { seedDatabase } from "@/db/seed";
 import { calculateSalesSummary } from "../portfolio";
+import { recordCardSale, undoCardSale } from "../sales";
 
 describe("Sales ledger & realized gains", () => {
   const handles: Array<{ close: () => void }> = [];
@@ -68,5 +69,59 @@ describe("Sales ledger & realized gains", () => {
     const logged = db.select().from(sales).all();
     expect(logged).toHaveLength(1);
     expect(logged[0].platform).toBe("TCGplayer");
+  });
+
+  it("soft-archives sold-out cards on final sale and restores them when undoing sale", () => {
+    const { db, sqlite } = createDb(":memory:");
+    handles.push(sqlite);
+    const now = Date.now();
+
+    db.insert(cards)
+      .values({
+        id: "card-1",
+        category: "mtg",
+        name: "Rhystic Study",
+        setName: "Prophecy",
+        cardNumber: "45",
+        condition: "NM",
+        status: "vaulted",
+        quantity: 1,
+        costBasisCents: 2000,
+        marketValueCents: 4500,
+        attributes: "{}",
+        notes: "",
+        createdAt: now,
+        updatedAt: now,
+      })
+      .run();
+
+    const result = recordCardSale(
+      db,
+      "card-1",
+      {
+        quantity: 1,
+        salePriceCents: 4500,
+        feesCents: 500,
+        shippingCents: 150,
+        platform: "eBay",
+        notes: "",
+      },
+      now
+    );
+
+    expect(result.archived).toBe(true);
+    expect(result.remainingQuantity).toBe(0);
+
+    const archivedCard = db.select().from(cards).where(eq(cards.id, "card-1")).get();
+    expect(archivedCard?.status).toBe("sold");
+    expect(archivedCard?.quantity).toBe(0);
+
+    // Undoing the sale restores quantity=1 and status="vaulted"
+    const restored = undoCardSale(db, result.sale.id, now + 1000);
+    expect(restored).toEqual({ restoredCardId: "card-1", restoredQuantity: 1 });
+
+    const activeCard = db.select().from(cards).where(eq(cards.id, "card-1")).get();
+    expect(activeCard?.status).toBe("vaulted");
+    expect(activeCard?.quantity).toBe(1);
   });
 });

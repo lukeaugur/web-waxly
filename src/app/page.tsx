@@ -1,4 +1,4 @@
-import { asc, desc } from "drizzle-orm";
+import { asc, desc, ne } from "drizzle-orm";
 import { OverviewView } from "@/components/OverviewView";
 import { getDb } from "@/db";
 import { cards, collections, sales } from "@/db/schema";
@@ -15,7 +15,12 @@ export const dynamic = "force-dynamic";
 
 export default function HomePage() {
   const db = getDb();
-  const allCards = db.select().from(cards).orderBy(desc(cards.updatedAt)).all();
+  const allCards = db
+    .select()
+    .from(cards)
+    .where(ne(cards.status, "sold"))
+    .orderBy(desc(cards.updatedAt))
+    .all();
   const allCollections = db.select().from(collections).orderBy(asc(collections.name)).all();
   const recentSnapshots = getRecentSnapshotsDays(db, 45);
 

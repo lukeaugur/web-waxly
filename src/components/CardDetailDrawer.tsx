@@ -285,13 +285,14 @@ export function CardDetailDrawer({
       const data = (await res.json()) as {
         error?: string;
         remainingQuantity?: number;
+        archived?: boolean;
         deleted?: boolean;
       };
       if (!res.ok) {
         throw new Error(data.error || "Failed to log sale");
       }
       setShowSellForm(false);
-      if (data.deleted) {
+      if (data.deleted || data.archived) {
         onCardSold?.();
         onClose();
       } else {
