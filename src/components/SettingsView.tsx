@@ -19,10 +19,16 @@ import {
   Upload,
 } from "lucide-react";
 import type { PublicSettingsSnapshot } from "@/lib/settings";
+import {
+  TRACKED_FEATURE_LABELS,
+  TRACKED_FEATURES,
+  type FeatureUsageCounts,
+} from "@/lib/usageStats";
 import { AppShell } from "./AppShell";
 
 interface SettingsViewProps {
   initialSettings: PublicSettingsSnapshot;
+  usageStats?: FeatureUsageCounts;
 }
 
 function SecretKeyInput({
@@ -65,7 +71,7 @@ function SecretKeyInput({
   );
 }
 
-export function SettingsView({ initialSettings }: SettingsViewProps) {
+export function SettingsView({ initialSettings, usageStats }: SettingsViewProps) {
   const [settings, setSettings] = useState<PublicSettingsSnapshot>(initialSettings);
 
   // Secret key inputs (kept blank unless user types a new key)
@@ -923,6 +929,31 @@ export function SettingsView({ initialSettings }: SettingsViewProps) {
             </p>
           )}
         </section>
+
+        {usageStats && (
+          <section
+            aria-label="Local Feature Usage"
+            className="rounded-2xl border border-zinc-800/90 bg-zinc-900/50 p-6"
+          >
+            <h3 className="text-base font-semibold text-white">Local Feature Usage</h3>
+            <p className="mt-0.5 text-xs text-zinc-400">
+              Private local counters showing which capture and workflow tools you use most.
+            </p>
+            <div className="mt-4 grid gap-3 sm:grid-cols-5">
+              {TRACKED_FEATURES.map((key) => (
+                <div
+                  key={key}
+                  className="rounded-xl border border-zinc-800 bg-zinc-950/70 p-3"
+                >
+                  <p className="text-[11px] text-zinc-400">{TRACKED_FEATURE_LABELS[key]}</p>
+                  <p className="mt-1 text-xl font-bold tabular-nums text-amber-300">
+                    {usageStats[key]}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
       </div>
     </AppShell>
   );

@@ -6,6 +6,7 @@ import { cards, collections, priceSnapshots } from "@/db/schema";
 import { parseCardsCsv } from "@/lib/csv";
 import { findMatchingCard } from "@/lib/duplicates";
 import { logger } from "@/lib/logger";
+import { incrementFeatureUsage } from "@/lib/usageStats";
 
 export async function POST(request: Request) {
   try {
@@ -155,6 +156,7 @@ export async function POST(request: Request) {
       return { imported, merged };
     });
 
+    incrementFeatureUsage(db, "csv_import");
     return NextResponse.json({
       imported: summary.imported,
       merged: summary.merged,

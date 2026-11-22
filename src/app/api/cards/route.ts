@@ -5,6 +5,7 @@ import { z } from "zod";
 import { getDb } from "@/db";
 import { cards, priceSnapshots } from "@/db/schema";
 import { logger } from "@/lib/logger";
+import { incrementFeatureUsage } from "@/lib/usageStats";
 import {
   CARD_STATUSES,
   CATEGORIES,
@@ -116,6 +117,7 @@ export async function POST(request: Request) {
       })
       .run();
 
+    incrementFeatureUsage(db, "card_add_manual");
     return NextResponse.json({ card: newCard }, { status: 201 });
   } catch (error) {
     logger.error("api/cards", "POST failed", error);

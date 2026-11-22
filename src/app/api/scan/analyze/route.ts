@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getDb } from "@/db";
 import { getEffectiveSetting } from "@/lib/settings";
+import { incrementFeatureUsage } from "@/lib/usageStats";
 import { CATEGORIES, CONDITIONS } from "@/lib/validation";
 
 const analyzeRequestSchema = z.object({
@@ -120,6 +121,7 @@ export async function POST(request: Request) {
     }
 
     const draft = aiCardResponseSchema.parse(JSON.parse(rawJsonText));
+    incrementFeatureUsage(getDb(), "card_scan_webcam");
     return NextResponse.json({ draft });
   } catch (err) {
     return NextResponse.json(

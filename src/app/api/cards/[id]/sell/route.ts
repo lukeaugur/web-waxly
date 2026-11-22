@@ -6,6 +6,7 @@ import { getDb } from "@/db";
 import { cards, sales } from "@/db/schema";
 import { logger } from "@/lib/logger";
 import { removeCardPhotoFiles } from "@/lib/photos";
+import { incrementFeatureUsage } from "@/lib/usageStats";
 import { parseCardAttributes, sellCardSchema } from "@/lib/validation";
 
 export async function POST(
@@ -75,6 +76,7 @@ export async function POST(
     if (deleted) {
       removeCardPhotoFiles(existing.id);
     }
+    incrementFeatureUsage(db, "sale_logged");
 
     return NextResponse.json({ sale: saleRow, remainingQuantity, deleted }, { status: 201 });
   } catch (error) {
