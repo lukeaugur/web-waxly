@@ -7,6 +7,7 @@ import {
   hasValidImageMagicBytes,
   removeCardPhotoFiles,
   sanitizeCardId,
+  writeCardPhotoFile,
 } from "../photos";
 
 describe("Card photo helpers", () => {
@@ -18,11 +19,10 @@ describe("Card photo helpers", () => {
     expect(hasValidImageMagicBytes(Buffer.from("RIFF1234WEBP"), "webp")).toBe(true);
   });
 
-  it("finds and removes card photo files cleanly", () => {
+  it("writes, finds, and removes card photo files cleanly", () => {
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "waxly-photo-test-"));
     try {
-      const filePath = path.join(tmpDir, "card-1.jpg");
-      fs.writeFileSync(filePath, Buffer.from([0xff, 0xd8, 0xff, 0xe0]));
+      writeCardPhotoFile("card-1", "jpg", Buffer.from([0xff, 0xd8, 0xff, 0xe0]), tmpDir);
       expect(findCardPhotoFile("card-1", tmpDir)?.ext).toBe("jpg");
 
       removeCardPhotoFiles("card-1", tmpDir);

@@ -74,3 +74,22 @@ export function removeCardPhotoFiles(
     }
   }
 }
+
+export function writeCardPhotoFile(
+  cardId: string,
+  ext: string,
+  bytes: Buffer,
+  uploadDir: string = PHOTO_UPLOAD_DIR
+): string {
+  const safeId = sanitizeCardId(cardId);
+  if (!safeId) {
+    throw new Error("Invalid card id");
+  }
+  if (!fs.existsSync(/*turbopackIgnore: true*/ uploadDir)) {
+    fs.mkdirSync(/*turbopackIgnore: true*/ uploadDir, { recursive: true });
+  }
+  removeCardPhotoFiles(safeId, uploadDir);
+  const filePath = path.join(/*turbopackIgnore: true*/ uploadDir, `${safeId}.${ext}`);
+  fs.writeFileSync(/*turbopackIgnore: true*/ filePath, bytes);
+  return filePath;
+}

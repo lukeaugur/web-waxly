@@ -3,7 +3,7 @@ import { isAuthorizedApiRequest } from "@/lib/auth";
 
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  if (!pathname.startsWith("/api/") || pathname === "/api/health") {
+  if (!pathname.startsWith("/api/") || pathname === "/api/health" || pathname === "/api/auth") {
     return NextResponse.next();
   }
 

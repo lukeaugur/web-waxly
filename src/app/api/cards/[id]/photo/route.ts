@@ -1,5 +1,4 @@
 import fs from "node:fs";
-import path from "node:path";
 import { NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { getDb } from "@/db";
@@ -11,9 +10,9 @@ import {
   MAX_PHOTO_BYTES,
   PHOTO_EXT_TO_MIME,
   PHOTO_MIME_TO_EXT,
-  PHOTO_UPLOAD_DIR,
   removeCardPhotoFiles,
   sanitizeCardId,
+  writeCardPhotoFile,
 } from "@/lib/photos";
 import { parseCardAttributes } from "@/lib/validation";
 
@@ -83,13 +82,7 @@ export async function POST(
       );
     }
 
-    if (!fs.existsSync(PHOTO_UPLOAD_DIR)) {
-      fs.mkdirSync(PHOTO_UPLOAD_DIR, { recursive: true });
-    }
-    removeCardPhotoFiles(safeId);
-
-    const filePath = path.join(PHOTO_UPLOAD_DIR, `${safeId}.${ext}`);
-    fs.writeFileSync(filePath, bytes);
+    writeCardPhotoFile(safeId, ext, bytes);
 
     const imageUrl = `/api/cards/${encodeURIComponent(id)}/photo?v=${Date.now()}`;
     const attrs = parseCardAttributes(existing.attributes);

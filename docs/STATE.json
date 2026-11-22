@@ -1,6 +1,6 @@
 {
   "project": "web-waxly",
-  "phase": "17-price-ticker-banner-ath-complete",
+  "phase": "18-hardening-scalability-custom-csv-complete",
   "target_os": "macOS 27.2",
   "stack": {
     "framework": "Next.js 16 (App Router) + TypeScript 6",

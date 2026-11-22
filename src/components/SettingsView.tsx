@@ -1,13 +1,11 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useState } from "react";
 import {
   CheckCircle2,
-  Download,
   ExternalLink,
   Eye,
   EyeOff,
-  HardDrive,
   KeyRound,
   Loader2,
   PlugZap,
@@ -16,7 +14,6 @@ import {
   SlidersHorizontal,
   Sparkles,
   Trash2,
-  Upload,
 } from "lucide-react";
 import type { PublicSettingsSnapshot } from "@/lib/settings";
 import {
@@ -25,6 +22,7 @@ import {
   type FeatureUsageCounts,
 } from "@/lib/usageStats";
 import { AppShell } from "./AppShell";
+import { BackupRestoreSection } from "./BackupRestoreSection";
 
 interface SettingsViewProps {
   initialSettings: PublicSettingsSnapshot;
@@ -79,52 +77,6 @@ export function SettingsView({ initialSettings, usageStats }: SettingsViewProps)
   const [justTcgApiKey, setJustTcgApiKey] = useState("");
   const [geminiApiKey, setGeminiApiKey] = useState("");
   const [openaiApiKey, setOpenaiApiKey] = useState("");
-
-  const backupInputRef = useRef<HTMLInputElement | null>(null);
-  const [restoreMode, setRestoreMode] = useState<"merge" | "replace">("merge");
-  const [restoring, setRestoring] = useState(false);
-  const [restoreMessage, setRestoreMessage] = useState<string | null>(null);
-
-  async function handleRestoreBackup(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    if (
-      restoreMode === "replace" &&
-      typeof window !== "undefined" &&
-      !window.confirm("Replace all existing cards, binders, snapshots, and sales with this backup?")
-    ) {
-      if (backupInputRef.current) backupInputRef.current.value = "";
-      return;
-    }
-
-    setRestoring(true);
-    setRestoreMessage(null);
-    try {
-      const text = await file.text();
-      const backup = JSON.parse(text) as unknown;
-      const res = await fetch("/api/backup", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ mode: restoreMode, backup }),
-      });
-      const data = (await res.json()) as {
-        error?: string;
-        cardsCount?: number;
-        collectionsCount?: number;
-      };
-      if (!res.ok) {
-        throw new Error(data.error || "Restore failed");
-      }
-      setRestoreMessage(
-        `Restored ${data.cardsCount ?? 0} cards and ${data.collectionsCount ?? 0} binders (${restoreMode} mode).`
-      );
-    } catch (err) {
-      setRestoreMessage(err instanceof Error ? err.message : "Invalid backup file");
-    } finally {
-      setRestoring(false);
-      if (backupInputRef.current) backupInputRef.current.value = "";
-    }
-  }
   const [platform, setPlatform] = useState<"all" | "ebay" | "tcgplayer">(
     initialSettings.thecardapi_platform
   );
@@ -830,105 +782,7 @@ export function SettingsView({ initialSettings, usageStats }: SettingsViewProps)
           </div>
         </section>
 
-        {/* Vault Backup & Restore */}
-        <section
-          aria-label="Vault Backup and Restore"
-          className="rounded-2xl border border-zinc-800/90 bg-zinc-900/50 p-6"
-        >
-          <div className="mb-4 flex items-center gap-2">
-            <HardDrive className="h-5 w-5 text-amber-400" />
-            <div>
-              <h3 className="text-base font-semibold text-white">Vault Backup &amp; Restore</h3>
-              <p className="text-xs text-zinc-400">
-                Export or restore your complete local vault (binders, cards, price snapshots, and sales). API keys and local uploaded photos in <code className="text-zinc-300">data/uploads/</code> are excluded.
-              </p>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-zinc-800 bg-zinc-950/60 p-4">
-            <a
-              href="/api/backup"
-              download
-              className="inline-flex items-center gap-2 rounded-xl bg-amber-400 px-4 py-2 text-sm font-semibold text-zinc-950 transition hover:bg-amber-300"
-            >
-              <Download className="h-4 w-4" />
-              Download JSON Backup
-            </a>
-
-            <div className="grid gap-4 border-t border-zinc-800/80 pt-4 sm:grid-cols-2">
-              <div>
-                <label className="mb-1 block text-xs font-medium text-zinc-300">
-                  Net Liquidation Fee (%)
-                </label>
-                <input
-                  value={feePercent}
-                  onChange={(e) => setFeePercent(e.target.value)}
-                  aria-label="Net Liquidation Fee Percent"
-                  placeholder="13.25"
-                  className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-zinc-100"
-                />
-                <p className="mt-1 text-[11px] text-zinc-500">
-                  Marketplace fee % (e.g., eBay ~13.25%, TCGplayer ~12.75%).
-                </p>
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-medium text-zinc-300">
-                  Shipping &amp; Supplies per Sale (cents)
-                </label>
-                <input
-                  value={shippingCents}
-                  onChange={(e) => setShippingCents(e.target.value)}
-                  aria-label="Shipping Cost Cents"
-                  placeholder="150"
-                  className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-zinc-100"
-                />
-                <p className="mt-1 text-[11px] text-zinc-500">
-                  Default 150 cents ($1.50) per card/lot sold.
-                </p>
-              </div>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2.5">
-              <select
-                value={restoreMode}
-                onChange={(e) => setRestoreMode(e.target.value as "merge" | "replace")}
-                aria-label="Restore mode"
-                className="rounded-xl border border-zinc-700 bg-zinc-900 px-3 py-2 text-xs text-zinc-200"
-              >
-                <option value="merge">Merge (keep existing)</option>
-                <option value="replace">Replace (overwrite vault)</option>
-              </select>
-
-              <input
-                ref={backupInputRef}
-                type="file"
-                accept="application/json,.json"
-                onChange={handleRestoreBackup}
-                className="hidden"
-                aria-label="Select backup JSON file"
-              />
-              <button
-                type="button"
-                disabled={restoring}
-                onClick={() => backupInputRef.current?.click()}
-                className="inline-flex items-center gap-2 rounded-xl border border-zinc-700 bg-zinc-900 px-3.5 py-2 text-sm font-medium text-zinc-200 transition hover:border-amber-400/50 hover:text-amber-300 disabled:opacity-50"
-              >
-                {restoring ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <Upload className="h-4 w-4" />
-                )}
-                {restoring ? "Restoring..." : "Restore Backup"}
-              </button>
-            </div>
-          </div>
-
-          {restoreMessage && (
-            <p className="mt-3 rounded-lg border border-amber-400/30 bg-amber-400/10 px-3 py-2 text-xs text-amber-200">
-              {restoreMessage}
-            </p>
-          )}
-        </section>
+        <BackupRestoreSection />
 
         {usageStats && (
           <section

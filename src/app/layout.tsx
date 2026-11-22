@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { PriceTickerBanner } from "@/components/PriceTickerBanner";
+import { VaultAuthGate } from "@/components/VaultAuthGate";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -19,6 +20,7 @@ export default function RootLayout({
         <div className="mx-auto max-w-6xl px-5 pt-6 sm:px-6">
           <PriceTickerBanner />
         </div>
+        <VaultAuthGate />
         {children}
       </body>
     </html>

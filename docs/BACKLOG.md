@@ -94,6 +94,19 @@
 - [x] **Automated Weekly Vault Digest:** Dismissible "This Week in Your Vault" summary card on `/` showing 7D change, top gainer/loser, triggered sell signals, and stale cards (`src/lib/digest.ts`)
 
 ## Phase 17: Price Ticker Banner & ATH Tracking
-- [x] **Scrolling Price-Sync Ticker Banner:** Stock-ticker style marquee at the top of `AppShell` (`PriceTickerBanner`, `GET /api/portfolio/ticker`, pause-on-hover CSS animation) showing latest price sync diffs
+- [x] **Scrolling Price-Sync Ticker Banner:** Stock-ticker style marquee at the top of `layout.tsx` (`PriceTickerBanner`, `GET /api/portfolio/ticker`, top 10 gainers & top 10 losers of the day, pause-on-hover CSS animation, persists scroll state across routes)
 - [x] **All-Time High (ATH) & "Off-Peak %" Indicator:** `calculateCardAth` (`src/lib/tickerAndAth.ts`) displaying `At ATH!` / `% from peak` in `CardDetailDrawer` and `/collection`
+
+## Phase 18: Scalability, Security Guardrails & Custom CSV Mapping
+- [x] **Scalable Snapshots & Batch Sync:** SQL-scoped ticker/ATH/30d queries (`src/lib/snapshots.ts`), `price_snapshots` time-series indexes + >90d weekly compaction (`0005_demonic_shiva.sql`), $O(S+D)$ `buildPortfolioHistory`, and stalest-first bounded batch sync (`src/lib/priceSync.ts`)
+- [x] **Net-of-Fees Sales & Manual Price Lock:** `sales.fees_cents` / `sales.shipping_cents` and `cards.price_locked` (`0006_sloppy_sabra.sql`)
+- [x] **Security, Auth & Edge Cases:** Magic-byte photo validation & orphan cleanup (`src/lib/photos.ts`), payload/row limits, `AbortSignal.timeout`, optional `WAXLY_ACCESS_TOKEN` auth (`src/proxy.ts`, `/api/auth`, `VaultAuthGate`), and local feature telemetry (`src/lib/usageStats.ts`)
+- [x] **Customizable CSV Import & Export:** Left-to-right both-sides dropdown mapping, alias normalization, and custom export column headers (`CsvImportModal`, `CsvExportModal`)
+
+## Upcoming To-Do (Next)
+- [ ] **Materialized `portfolio_daily_snapshots` Table:** Eliminate full `price_snapshots` scans on `/` and preserve immutable multi-year valuation history when card quantities change
+- [ ] **Saved CSV Mapping Presets:** Save/load named import/export mapping templates (e.g., TCGplayer, ManaBox, eBay) in `app_settings`
+- [ ] **Soft-Archive Sold-Out Cards:** Archive cards with `quantity = 0` / `"sold"` status instead of hard-deleting on final sale so accidental sales can be undone cleanly
+- [ ] **Server-Side Pagination in `CollectionView`:** Return `{ cards, total }` from `GET /api/cards` so `/collection` stays constant-memory at 5,000+ cards
+
 
