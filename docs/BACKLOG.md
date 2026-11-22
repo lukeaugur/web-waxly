@@ -117,6 +117,8 @@
 - [x] **Settings Persistence E2E:** Added `e2e/settings-persistence.spec.ts` covering liquidation fee preference updates and reload persistence
 
 ## Upcoming To-Do (Next)
-*(All planned items complete — ready for next phase!)*
+- [ ] **Set Completion Tracker:** Track master sets, missing cards, and estimated cost to complete
+- [ ] **Further Split `CollectionView.tsx`:** Extract table and filter toolbar subcomponents (`CollectionTable`, `CollectionToolbar`) for easier maintenance and isolated testing
+- [ ] **Polish & UX/Performance Audit:** Audit all views (`/`, `/collection`, `/binders`, `/settings`) for UX polish, accessibility, and performance
 
 
