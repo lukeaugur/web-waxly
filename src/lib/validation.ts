@@ -119,6 +119,7 @@ export const SETTING_KEYS = [
   "gemini_api_key",
   "openai_api_key",
   "thecardapi_platform",
+  "custom_pricing_api_url",
   "auto_price_snapshot",
   "daily_price_sync_enabled",
   "liquidation_fee_percent",
@@ -137,6 +138,12 @@ export const updateSettingsSchema = z
     gemini_api_key: z.string().trim().max(300).optional(),
     openai_api_key: z.string().trim().max(300).optional(),
     thecardapi_platform: z.enum(["all", "ebay", "tcgplayer"]).optional(),
+    custom_pricing_api_url: z
+      .string()
+      .trim()
+      .max(500)
+      .refine((v) => v === "" || /^https?:\/\/.+/i.test(v), "Enter a valid http(s) URL")
+      .optional(),
     auto_price_snapshot: z.enum(["true", "false"]).optional(),
     daily_price_sync_enabled: z.enum(["true", "false"]).optional(),
     liquidation_fee_percent: z
@@ -155,6 +162,7 @@ export const updateSettingsSchema = z
 export const testApiKeySchema = z.object({
   provider: z.enum(["thecardapi", "tradingcardapi", "justtcg"]),
   apiKey: z.string().trim().max(300).optional(),
+  customUrl: z.string().trim().max(500).optional(),
 });
 
 export const bulkCardsSchema = z.object({

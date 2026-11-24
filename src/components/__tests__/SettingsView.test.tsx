@@ -18,6 +18,7 @@ describe("SettingsView", () => {
           gemini_api_key: { configured: false, masked: "", source: "none" },
           openai_api_key: { configured: false, masked: "", source: "none" },
           thecardapi_platform: "all",
+          custom_pricing_api_url: "",
           auto_price_snapshot: "true",
           daily_price_sync_enabled: "true",
           liquidation_fee_percent: "13.25",
@@ -40,6 +41,7 @@ describe("SettingsView", () => {
       "https://justtcg.com/pricing"
     );
     expect(screen.getByLabelText("The Card API Key")).toBeInTheDocument();
+    expect(screen.getByLabelText(/Custom Pricing Sidecar URL/i)).toBeInTheDocument();
     expect(screen.getByLabelText("Trading Card API Key")).toBeInTheDocument();
     expect(screen.getByLabelText("JustTCG API Key")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Sync All Cards Now/i })).toBeInTheDocument();

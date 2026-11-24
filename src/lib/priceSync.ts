@@ -57,6 +57,7 @@ async function fetchCardMarketPriceCents(params: {
   };
   justTcgApiKey: string;
   theCardApiKey: string;
+  customPricingApiUrl?: string;
   platform: "all" | "ebay" | "tcgplayer";
   fetchFn?: typeof fetch;
 }): Promise<{
@@ -64,7 +65,14 @@ async function fetchCardMarketPriceCents(params: {
   missingKey?: boolean;
   liquidityTier?: "liquid" | "moderate" | "illiquid";
 }> {
-  const { card, justTcgApiKey, theCardApiKey, platform, fetchFn = fetch } = params;
+  const {
+    card,
+    justTcgApiKey,
+    theCardApiKey,
+    customPricingApiUrl,
+    platform,
+    fetchFn = fetch,
+  } = params;
   const attrs = parseCardAttributes(card.attributes);
   const finish = typeof attrs.finish === "string" ? attrs.finish : "nonfoil";
 
@@ -88,12 +96,12 @@ async function fetchCardMarketPriceCents(params: {
     if (priceCents === null && card.category === "mtg") {
       priceCents = await lookupScryfallNamedPriceCents(card.name, finish, fetchFn);
     }
-    if (priceCents !== null || !theCardApiKey) {
+    if (priceCents !== null || (!theCardApiKey && !customPricingApiUrl)) {
       return { priceCents };
     }
   }
 
-  if (!theCardApiKey) {
+  if (!theCardApiKey && !customPricingApiUrl) {
     return { priceCents: null, missingKey: true };
   }
 
@@ -108,6 +116,7 @@ async function fetchCardMarketPriceCents(params: {
     query,
     platform,
     limit: 10,
+    endpointUrl: customPricingApiUrl || undefined,
     fetchFn,
   });
   return {
@@ -129,6 +138,7 @@ export async function syncSingleCardPrice(
   const now = options.nowMs ?? Date.now();
   const justTcgApiKey = getEffectiveSetting(db, "justtcg_api_key").value;
   const theCardApiKey = getEffectiveSetting(db, "thecardapi_api_key").value;
+  const customPricingApiUrl = getEffectiveSetting(db, "custom_pricing_api_url").value.trim();
   const platformRaw = getEffectiveSetting(db, "thecardapi_platform").value;
   const platform =
     platformRaw === "ebay" || platformRaw === "tcgplayer" ? platformRaw : "all";
@@ -138,6 +148,7 @@ export async function syncSingleCardPrice(
       card,
       justTcgApiKey,
       theCardApiKey,
+      customPricingApiUrl,
       platform,
       fetchFn: options.fetchFn,
     });
@@ -206,6 +217,7 @@ export async function runDailyPriceSync(
   const fetchFn = options?.fetchFn ?? fetch;
 
   const theCardApiKey = getEffectiveSetting(db, "thecardapi_api_key").value;
+  const customPricingApiUrl = getEffectiveSetting(db, "custom_pricing_api_url").value.trim();
   const justTcgApiKey = getEffectiveSetting(db, "justtcg_api_key").value;
   const platformSetting = getEffectiveSetting(db, "thecardapi_platform").value;
   const platform =
@@ -280,6 +292,7 @@ export async function runDailyPriceSync(
           card,
           justTcgApiKey,
           theCardApiKey,
+          customPricingApiUrl,
           platform,
           fetchFn,
         });

@@ -59,10 +59,13 @@ export async function POST(request: Request) {
 
     const apiKey =
       parsed.data.apiKey?.trim() || getEffectiveSetting(db, "thecardapi_api_key").value;
+    const customUrl =
+      parsed.data.customUrl?.trim() ||
+      getEffectiveSetting(db, "custom_pricing_api_url").value.trim();
 
-    if (!apiKey) {
+    if (!apiKey && !customUrl) {
       return NextResponse.json(
-        { ok: false, error: "No TheCardAPI key provided or saved." },
+        { ok: false, error: "No TheCardAPI key or Custom Pricing URL provided or saved." },
         { status: 400 }
       );
     }
@@ -71,11 +74,14 @@ export async function POST(request: Request) {
       apiKey,
       query: "Shohei Ohtani",
       limit: 1,
+      endpointUrl: customUrl || undefined,
     });
 
     return NextResponse.json({
       ok: true,
-      message: "Connected to TheCardAPI successfully.",
+      message: customUrl
+        ? "Connected to Custom Pricing API successfully."
+        : "Connected to TheCardAPI successfully.",
       rateLimitRemaining: result.rateLimitRemaining,
     });
   } catch (error) {

@@ -15,6 +15,7 @@ export const BACKUP_ALLOWED_SETTING_KEYS = [
   "tracked_master_sets",
   "csv_mapping_presets",
   "thecardapi_platform",
+  "custom_pricing_api_url",
   "auto_price_snapshot",
   "daily_price_sync_enabled",
   "liquidation_fee_percent",

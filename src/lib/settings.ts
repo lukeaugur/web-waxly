@@ -17,6 +17,7 @@ export interface PublicSettingsSnapshot {
   gemini_api_key: SecretSettingStatus;
   openai_api_key: SecretSettingStatus;
   thecardapi_platform: "all" | "ebay" | "tcgplayer";
+  custom_pricing_api_url: string;
   auto_price_snapshot: "true" | "false";
   daily_price_sync_enabled: "true" | "false";
   liquidation_fee_percent: string;
@@ -38,6 +39,11 @@ const SETTING_META: Record<SettingKey, SettingMeta> = {
   gemini_api_key: { secret: true, envVar: "GEMINI_API_KEY", defaultValue: "" },
   openai_api_key: { secret: true, envVar: "OPENAI_API_KEY", defaultValue: "" },
   thecardapi_platform: { secret: false, defaultValue: "all" },
+  custom_pricing_api_url: {
+    secret: false,
+    envVar: "CUSTOM_PRICING_API_URL",
+    defaultValue: "",
+  },
   auto_price_snapshot: { secret: false, defaultValue: "true" },
   daily_price_sync_enabled: { secret: false, defaultValue: "true" },
   liquidation_fee_percent: { secret: false, defaultValue: "13.25" },
@@ -116,6 +122,8 @@ export function getPublicSettingsSnapshot(db: WaxlyDb): PublicSettingsSnapshot {
     gemini_api_key: secretStatus("gemini_api_key"),
     openai_api_key: secretStatus("openai_api_key"),
     thecardapi_platform: validPlatform,
+    custom_pricing_api_url:
+      byKey.get("custom_pricing_api_url") ?? process.env.CUSTOM_PRICING_API_URL?.trim() ?? "",
     auto_price_snapshot: validAutoSnapshot,
     daily_price_sync_enabled: validDailySync,
     liquidation_fee_percent: byKey.get("liquidation_fee_percent") ?? "13.25",

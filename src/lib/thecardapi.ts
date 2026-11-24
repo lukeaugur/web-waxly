@@ -164,6 +164,8 @@ interface RawSaleRecord {
   card_set?: string;
   price?: number | string | null;
   price_usd?: number | string | null;
+  price_cents?: number | null;
+  priceCents?: number | null;
   original_price?: number | string | null;
   currency?: string;
   sold_at?: string | null;
@@ -188,6 +190,7 @@ export async function lookupTheCardApiPricing(options: {
   query: string;
   platform?: "all" | "ebay" | "tcgplayer";
   limit?: number;
+  endpointUrl?: string;
   fetchFn?: typeof fetch;
 }): Promise<TheCardApiLookupResult> {
   const query = options.query.trim();
@@ -197,20 +200,22 @@ export async function lookupTheCardApiPricing(options: {
 
   const limit = Math.min(Math.max(options.limit ?? 15, 1), 50);
   const platform = options.platform ?? "all";
-  const url = new URL(THECARDAPI_SALES_URL);
+  const url = new URL(options.endpointUrl?.trim() || THECARDAPI_SALES_URL);
   url.searchParams.set("q", query);
   url.searchParams.set("limit", String(limit));
   if (platform !== "all") {
     url.searchParams.set("platform", platform);
   }
 
+  const headers: Record<string, string> = { Accept: "application/json" };
+  if (options.apiKey.trim()) {
+    headers["x-market-api-key"] = options.apiKey.trim();
+  }
+
   const doFetch = options.fetchFn ?? fetch;
   const res = await doFetch(url.toString(), {
     method: "GET",
-    headers: {
-      "x-market-api-key": options.apiKey,
-      Accept: "application/json",
-    },
+    headers,
   });
 
   const rateLimitHeader = res.headers.get("x-ratelimit-remaining");
@@ -239,7 +244,14 @@ export async function lookupTheCardApiPricing(options: {
   const sales: TheCardApiSale[] = [];
   for (let i = 0; i < rawList.length; i++) {
     const item = rawList[i];
+    const directCents =
+      typeof item.price_cents === "number" && Number.isFinite(item.price_cents)
+        ? Math.round(item.price_cents)
+        : typeof item.priceCents === "number" && Number.isFinite(item.priceCents)
+          ? Math.round(item.priceCents)
+          : null;
     const priceCents =
+      directCents ??
       parseDollarsFieldToCents(item.price_usd) ??
       parseDollarsFieldToCents(item.price) ??
       parseDollarsFieldToCents(item.original_price);

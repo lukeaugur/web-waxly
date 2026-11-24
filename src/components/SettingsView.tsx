@@ -82,6 +82,9 @@ export function SettingsView({ initialSettings, usageStats }: SettingsViewProps)
   const [platform, setPlatform] = useState<"all" | "ebay" | "tcgplayer">(
     initialSettings.thecardapi_platform
   );
+  const [customPricingApiUrl, setCustomPricingApiUrl] = useState<string>(
+    initialSettings.custom_pricing_api_url ?? ""
+  );
   const [autoSnapshot, setAutoSnapshot] = useState<"true" | "false">(
     initialSettings.auto_price_snapshot
   );
@@ -247,6 +250,7 @@ export function SettingsView({ initialSettings, usageStats }: SettingsViewProps)
         body: JSON.stringify({
           provider: "thecardapi",
           apiKey: theCardApiKey.trim() || undefined,
+          customUrl: customPricingApiUrl.trim() || undefined,
         }),
       });
       const data = (await res.json()) as {
@@ -379,7 +383,10 @@ export function SettingsView({ initialSettings, usageStats }: SettingsViewProps)
                   <button
                     type="button"
                     disabled={
-                      testing || (!theCardApiKey.trim() && !settings.thecardapi_api_key.configured)
+                      testing ||
+                      (!theCardApiKey.trim() &&
+                        !settings.thecardapi_api_key.configured &&
+                        !customPricingApiUrl.trim())
                     }
                     onClick={handleTestTheCardApi}
                     className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-700 bg-zinc-900 px-3.5 py-2 text-sm font-medium text-zinc-200 transition hover:border-amber-400/50 hover:text-amber-200 disabled:cursor-not-allowed disabled:opacity-50"
@@ -423,6 +430,44 @@ export function SettingsView({ initialSettings, usageStats }: SettingsViewProps)
                   {testResult.message}
                 </div>
               )}
+
+              <div className="mt-4 border-t border-zinc-800/80 pt-4">
+                <label
+                  htmlFor="custom-pricing-api-url"
+                  className="mb-1 block text-xs font-medium text-zinc-300"
+                >
+                  Custom Pricing Sidecar URL (Optional Override)
+                </label>
+                <p className="mb-2 text-[11px] text-zinc-500">
+                  Point Waxly at a self-hosted pricing sidecar (e.g.,{" "}
+                  <code>http://waxly-pricer:4000/v1/market/sales</code>) instead of{" "}
+                  <code>thecardapi.com</code>.
+                </p>
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                  <input
+                    id="custom-pricing-api-url"
+                    type="url"
+                    value={customPricingApiUrl}
+                    onChange={(e) => setCustomPricingApiUrl(e.target.value)}
+                    placeholder="http://waxly-pricer:4000/v1/market/sales"
+                    className="flex-1 rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-600 focus:border-amber-400/60 focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    disabled={savingKey !== null}
+                    onClick={() =>
+                      savePatch(
+                        { custom_pricing_api_url: customPricingApiUrl.trim() },
+                        "Custom Pricing URL"
+                      )
+                    }
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-amber-400/40 bg-amber-400/15 px-3.5 py-2 text-sm font-semibold text-amber-300 transition hover:bg-amber-400/25 disabled:opacity-50"
+                  >
+                    <Save className="h-4 w-4" />
+                    Save URL
+                  </button>
+                </div>
+              </div>
             </div>
 
             {/* Trading Card API (Sports Set Directories & Checklists) */}

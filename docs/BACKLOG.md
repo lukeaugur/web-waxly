@@ -145,6 +145,10 @@
 - [x] **Settings & Test Endpoint:** Added `tradingcardapi_api_key` (`TRADINGCARDAPI_API_KEY`) to `validation.ts`, `settings.ts`, `/api/settings/test` (`provider: "tradingcardapi"`), and `SettingsView.tsx`
 - [x] **Trading Card API Client & Set Catalog Wiring:** Added `src/lib/tradingcardapi.ts` (`fetchTradingCardApiSets`, `fetchTradingCardApiChecklist`, `testTradingCardApiConnection`) and wired into `setCatalog.ts`, `/api/catalog/sets`, `/api/sets`, and `SetCatalogManager.tsx` for Baseball, Basketball, and Football sets
 
+## Phase 27: Custom Pricing Sidecar Override & Sidecar Spec (Completed)
+- [x] **Custom Pricing Sidecar URL:** Added `custom_pricing_api_url` (`CUSTOM_PRICING_API_URL`) across `validation.ts`, `settings.ts`, `backup.ts`, `thecardapi.ts`, `priceSync.ts`, `/api/pricing/thecardapi`, `/api/settings/test`, and `SettingsView.tsx`
+- [x] **Companion Sidecar Documentation:** Documented HTTP JSON contract, Docker Compose side-by-side setup, and recommended adapters in `docs/PRICING_SIDECAR.md`
+
 ## Upcoming To-Do (Next)
 - [ ] **Master Set Missing Card Actions:** Add quick "Add to Vault" (pre-filled `AddEditCardModal`) and "Check eBay Comps" actions to missing checklist items in `SetCompletionPanel.tsx`
 - [ ] **Want List / Watchlist Card Status:** Add `wanted` status (excluded from owned portfolio totals/cost basis, like `sold`) to track target buy prices and connect with Set Completion

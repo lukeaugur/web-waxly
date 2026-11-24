@@ -128,4 +128,33 @@ describe("thecardapi helper", () => {
     expect(arb!.ebayNetCents).toBeGreaterThan(arb!.tcgplayerNetCents);
     expect(arb!.advantagePercent).toBeGreaterThan(20);
   });
+
+  it("supports custom pricing sidecar endpointUrl without an API key", async () => {
+    const mockFetch = vi.fn<typeof fetch>().mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          sales: [
+            { id: "1", title: "Ohtani", price_cents: 2500, platform: "ebay" },
+            { id: "2", title: "Ohtani", price_cents: 2900, platform: "ebay" },
+          ],
+        }),
+        { status: 200 }
+      )
+    );
+
+    const res = await lookupTheCardApiPricing({
+      apiKey: "",
+      query: "Shohei Ohtani",
+      endpointUrl: "http://waxly-pricer:4000/v1/market/sales",
+      fetchFn: mockFetch,
+    });
+
+    expect(mockFetch).toHaveBeenCalledWith(
+      "http://waxly-pricer:4000/v1/market/sales?q=Shohei+Ohtani&limit=15",
+      expect.objectContaining({
+        headers: { Accept: "application/json" },
+      })
+    );
+    expect(res.summary.medianCents).toBe(2700);
+  });
 });
