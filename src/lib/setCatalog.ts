@@ -10,6 +10,7 @@ import {
   type CatalogSetRow,
 } from "@/db/schema";
 import { parseDollarsToCents } from "./portfolio";
+import { SCRYFALL_HEADERS } from "./scryfall";
 import { CATEGORIES, type CardCategory } from "./validation";
 
 export const customSetCardInputSchema = z.object({
@@ -93,7 +94,7 @@ export async function syncSetDirectory(
 
   if (category === "mtg") {
     const res = await fetchFn("https://api.scryfall.com/sets", {
-      headers: { Accept: "application/json" },
+      headers: SCRYFALL_HEADERS,
     });
     if (!res.ok) {
       throw new Error(`Scryfall sets directory failed (${res.status})`);
@@ -201,7 +202,7 @@ export async function installCatalogSet(
 
     while (nextUrl && pages < 10) {
       pages += 1;
-      const res = await fetchFn(nextUrl, { headers: { Accept: "application/json" } });
+      const res = await fetchFn(nextUrl, { headers: SCRYFALL_HEADERS });
       if (!res.ok) {
         throw new Error(`Scryfall set cards fetch failed (${res.status})`);
       }

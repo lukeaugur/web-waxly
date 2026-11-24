@@ -58,16 +58,18 @@ export function mapScryfallCardToMatch(card: ScryfallApiCard): ScryfallSearchMat
   };
 }
 
+export const SCRYFALL_HEADERS = {
+  Accept: "application/json",
+  "User-Agent": "Waxly/0.1 (local-first card organizer)",
+} as const;
+
 export async function searchScryfallCards(query: string): Promise<ScryfallSearchMatch[]> {
   const trimmed = query.trim();
   if (!trimmed) return [];
 
   const url = `https://api.scryfall.com/cards/search?q=${encodeURIComponent(trimmed)}&unique=prints`;
   const res = await fetch(url, {
-    headers: {
-      Accept: "application/json",
-      "User-Agent": "Waxly/0.1 (local-first card organizer)",
-    },
+    headers: SCRYFALL_HEADERS,
     next: { revalidate: 300 },
   });
 

@@ -135,6 +135,7 @@
 - [x] **Catalog Schema & Migration:** Added `catalog_sets` and `catalog_cards` SQLite tables (`src/db/schema.ts`, `drizzle/0008_confused_oracle.sql`) with `(category, setCode)` unique index and `(setId, name)` / `(setId, cardNumber)` indexes
 - [x] **Set Catalog Engine & APIs:** Added `src/lib/setCatalog.ts`, `/api/catalog/sets` (`GET`/`POST`/`DELETE`), and `/api/catalog/sets/cards` (`GET`) supporting Scryfall (MTG `unique=prints`), TCGdx (Pokémon), and custom/Sports checklists
 - [x] **Configuration UI & Modal Autofill:** Added `SetCatalogManager.tsx` in `/settings` (sync directories, install/update/uninstall sets, add custom/Sports sets) and set/reprint-aware autofill in `AddEditCardModal.tsx`
+- [x] **Scryfall `User-Agent` Header Fix:** Shared `SCRYFALL_HEADERS` (`src/lib/scryfall.ts`) across `setCatalog.ts` and `/api/sets` so Scryfall `/sets` and `/cards/search` requests include the required `User-Agent` header (fixing `400 Bad Request`)
 
 ## Upcoming To-Do (Next)
 - [ ] **Master Set Missing Card Actions:** Add quick "Add to Vault" (pre-filled `AddEditCardModal`) and "Check eBay Comps" actions to missing checklist items in `SetCompletionPanel.tsx`

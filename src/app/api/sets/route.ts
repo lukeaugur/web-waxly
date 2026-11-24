@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { getDb } from "@/db";
 import { parseDollarsToCents } from "@/lib/portfolio";
+import { SCRYFALL_HEADERS } from "@/lib/scryfall";
 import {
   deleteMasterSet,
   listMasterSets,
@@ -28,7 +29,7 @@ async function fetchScryfallChecklist(
   while (nextUrl && pages < 5) {
     pages += 1;
     const res = await fetch(nextUrl, {
-      headers: { Accept: "application/json" },
+      headers: SCRYFALL_HEADERS,
       signal: AbortSignal.timeout(5000),
     });
     if (!res.ok) return null;
