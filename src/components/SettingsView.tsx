@@ -23,6 +23,7 @@ import {
 } from "@/lib/usageStats";
 import { AppShell } from "./AppShell";
 import { BackupRestoreSection } from "./BackupRestoreSection";
+import { SetCatalogManager } from "./SetCatalogManager";
 
 interface SettingsViewProps {
   initialSettings: PublicSettingsSnapshot;
@@ -781,6 +782,8 @@ export function SettingsView({ initialSettings, usageStats }: SettingsViewProps)
             </div>
           </div>
         </section>
+
+        <SetCatalogManager />
 
         <BackupRestoreSection />
 

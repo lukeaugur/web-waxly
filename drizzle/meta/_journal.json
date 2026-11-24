@@ -57,6 +57,13 @@
       "when": 1795379182789,
       "tag": "0007_small_bromley",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1795534529901,
+      "tag": "0008_confused_oracle",
+      "breakpoints": true
     }
   ]
 }

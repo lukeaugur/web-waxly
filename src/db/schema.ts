@@ -1,4 +1,4 @@
-import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 
 export const collections = sqliteTable("collections", {
   id: text("id").primaryKey(),
@@ -113,6 +113,54 @@ export const portfolioDailySnapshots = sqliteTable("portfolio_daily_snapshots", 
   updatedAt: integer("updated_at", { mode: "number" }).notNull(),
 });
 
+export const catalogSets = sqliteTable(
+  "catalog_sets",
+  {
+    id: text("id").primaryKey(),
+    category: text("category", {
+      enum: ["mtg", "pokemon", "baseball", "basketball", "football"],
+    }).notNull(),
+    setCode: text("set_code").notNull(),
+    name: text("name").notNull(),
+    releaseYear: integer("release_year"),
+    cardCount: integer("card_count").notNull().default(0),
+    installed: integer("installed", { mode: "boolean" }).notNull().default(false),
+    isCustom: integer("is_custom", { mode: "boolean" }).notNull().default(false),
+    lastSyncedAt: integer("last_synced_at", { mode: "number" }),
+    updatedAt: integer("updated_at", { mode: "number" }).notNull(),
+  },
+  (table) => [
+    uniqueIndex("catalog_sets_cat_code_uidx").on(table.category, table.setCode),
+    index("catalog_sets_cat_name_idx").on(table.category, table.name),
+  ]
+);
+
+export const catalogCards = sqliteTable(
+  "catalog_cards",
+  {
+    id: text("id").primaryKey(),
+    setId: text("set_id")
+      .notNull()
+      .references(() => catalogSets.id, { onDelete: "cascade" }),
+    category: text("category", {
+      enum: ["mtg", "pokemon", "baseball", "basketball", "football"],
+    }).notNull(),
+    name: text("name").notNull(),
+    cardNumber: text("card_number").notNull().default(""),
+    year: integer("year"),
+    rarity: text("rarity").notNull().default(""),
+    finishOptions: text("finish_options").notNull().default("[]"),
+    imageUrl: text("image_url"),
+    marketValueCents: integer("market_value_cents").notNull().default(0),
+    externalId: text("external_id").notNull().default(""),
+  },
+  (table) => [
+    index("catalog_cards_set_name_idx").on(table.setId, table.name),
+    index("catalog_cards_set_num_idx").on(table.setId, table.cardNumber),
+    index("catalog_cards_cat_name_idx").on(table.category, table.name),
+  ]
+);
+
 export type CollectionRow = typeof collections.$inferSelect;
 export type NewCollectionRow = typeof collections.$inferInsert;
 export type CardRow = typeof cards.$inferSelect;
@@ -122,3 +170,7 @@ export type AppSettingRow = typeof appSettings.$inferSelect;
 export type SaleRow = typeof sales.$inferSelect;
 export type NewSaleRow = typeof sales.$inferInsert;
 export type PortfolioDailySnapshotRow = typeof portfolioDailySnapshots.$inferSelect;
+export type CatalogSetRow = typeof catalogSets.$inferSelect;
+export type NewCatalogSetRow = typeof catalogSets.$inferInsert;
+export type CatalogCardRow = typeof catalogCards.$inferSelect;
+export type NewCatalogCardRow = typeof catalogCards.$inferInsert;

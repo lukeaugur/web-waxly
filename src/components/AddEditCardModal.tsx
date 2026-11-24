@@ -1,13 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { DollarSign, ExternalLink, Loader2, X } from "lucide-react";
-import type { CardRow, CollectionRow } from "@/db/schema";
+import type { CardRow, CatalogSetRow, CollectionRow } from "@/db/schema";
 import { buildCardCompQuery, getEbaySoldUrl } from "@/lib/comps";
 import { findMatchingCard } from "@/lib/duplicates";
 import { formatCents, parseDollarsToCents } from "@/lib/portfolio";
 import type { ScannedCardDraft } from "@/lib/scanner";
+import type { CatalogCardWithSet } from "@/lib/setCatalog";
 import { getPriceSyncDisplay } from "@/lib/syncStatus";
 import { buildTheCardApiQuery, type TheCardApiLookupResult } from "@/lib/thecardapi";
 import {
@@ -115,6 +116,70 @@ export function AddEditCardModal({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [duplicateMatch, setDuplicateMatch] = useState<CardRow | null>(null);
+
+  // Local Set Catalog autofill state
+  const [selectedSetId, setSelectedSetId] = useState<string | null>(null);
+  const [setSuggestions, setSetSuggestions] = useState<CatalogSetRow[]>([]);
+  const [showSetSuggestions, setShowSetSuggestions] = useState(false);
+  const [localCardSuggestions, setLocalCardSuggestions] = useState<CatalogCardWithSet[]>([]);
+  const [showCardSuggestions, setShowCardSuggestions] = useState(false);
+
+  useEffect(() => {
+    const q = setName.trim();
+    if (q.length < 2 || !showSetSuggestions) {
+      return;
+    }
+    const timer = setTimeout(async () => {
+      try {
+        const params = new URLSearchParams({ category, q, limit: "8" });
+        const res = await fetch(`/api/catalog/sets?${params.toString()}`);
+        if (res.ok) {
+          const data = (await res.json()) as { sets?: CatalogSetRow[] };
+          setSetSuggestions(data.sets ?? []);
+        }
+      } catch {
+        // Ignore network/abort errors
+      }
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [category, setName, showSetSuggestions]);
+
+  useEffect(() => {
+    const q = cardName.trim();
+    const numQ = cardNumber.trim();
+    if (!showCardSuggestions || (q.length < 2 && !selectedSetId && numQ.length === 0)) {
+      return;
+    }
+    const timer = setTimeout(async () => {
+      try {
+        const params = new URLSearchParams({ category, limit: "10" });
+        if (selectedSetId) params.set("setId", selectedSetId);
+        if (q) params.set("q", q);
+        else if (numQ) params.set("q", numQ);
+        const res = await fetch(`/api/catalog/sets/cards?${params.toString()}`);
+        if (res.ok) {
+          const data = (await res.json()) as { cards?: CatalogCardWithSet[] };
+          setLocalCardSuggestions(data.cards ?? []);
+        }
+      } catch {
+        // Ignore network/abort errors
+      }
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [category, selectedSetId, cardName, cardNumber, showCardSuggestions]);
+
+  function applyLocalCatalogCard(item: CatalogCardWithSet) {
+    setCardName(item.name);
+    setSetName(item.setName);
+    setSelectedSetId(item.setId);
+    if (item.cardNumber) setCardNumber(item.cardNumber);
+    if (item.year) setYear(String(item.year));
+    if (item.marketValueCents > 0) {
+      setMarketValue((item.marketValueCents / 100).toFixed(2));
+    }
+    if (item.imageUrl) setImageUrl(item.imageUrl);
+    setShowCardSuggestions(false);
+  }
   const [lookingUpPrice, setLookingUpPrice] = useState(false);
   const [priceResult, setPriceResult] = useState<TheCardApiLookupResult | null>(null);
   const [priceLookupError, setPriceLookupError] = useState<{
@@ -398,28 +463,110 @@ export function AddEditCardModal({
             />
           )}
 
-          <div>
+          <div className="relative">
             <label className="mb-1 block text-xs font-medium text-zinc-300">
               Card Name *
             </label>
             <input
               required
               value={cardName}
-              onChange={(e) => setCardName(e.target.value)}
+              onFocus={() => setShowCardSuggestions(true)}
+              onChange={(e) => {
+                setCardName(e.target.value);
+                setShowCardSuggestions(true);
+              }}
               placeholder={category === "mtg" ? "Sheoldred, the Apocalypse" : "Shohei Ohtani"}
               className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white"
             />
+            {showCardSuggestions && localCardSuggestions.length > 0 && (
+              <div className="mt-1 max-h-44 overflow-y-auto rounded-lg border border-zinc-700 bg-zinc-950 p-1 shadow-xl">
+                <div className="flex items-center justify-between px-2 py-1 text-[10px] uppercase tracking-wider text-zinc-500">
+                  <span>Installed Set Printings</span>
+                  <button
+                    type="button"
+                    onClick={() => setShowCardSuggestions(false)}
+                    className="text-zinc-400 hover:text-zinc-200"
+                  >
+                    Close
+                  </button>
+                </div>
+                {localCardSuggestions.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => applyLocalCatalogCard(item)}
+                    className="flex w-full items-center justify-between rounded-md px-2.5 py-1.5 text-left text-xs text-zinc-200 hover:bg-zinc-800"
+                  >
+                    <span className="truncate">
+                      <strong className="text-white">{item.name}</strong>
+                      <span className="ml-1.5 text-zinc-400">
+                        • {item.setName} {item.cardNumber ? `#${item.cardNumber}` : ""}{" "}
+                        {item.year ? `(${item.year})` : ""}
+                      </span>
+                    </span>
+                    {item.marketValueCents > 0 && (
+                      <span className="ml-2 shrink-0 tabular-nums text-amber-300">
+                        {formatCents(item.marketValueCents)}
+                      </span>
+                    )}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
           <div className="grid gap-4 sm:grid-cols-3">
-            <div className="sm:col-span-2">
+            <div className="relative sm:col-span-2">
               <label className="mb-1 block text-xs font-medium text-zinc-300">Set</label>
               <input
                 value={setName}
-                onChange={(e) => setSetName(e.target.value)}
+                onFocus={() => setShowSetSuggestions(true)}
+                onChange={(e) => {
+                  setSetName(e.target.value);
+                  setSelectedSetId(null);
+                  setShowSetSuggestions(true);
+                }}
                 placeholder={category === "mtg" ? "Dominaria United" : "Topps Update"}
                 className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white"
               />
+              {showSetSuggestions && setSuggestions.length > 0 && (
+                <div className="mt-1 max-h-40 overflow-y-auto rounded-lg border border-zinc-700 bg-zinc-950 p-1 shadow-xl">
+                  <div className="flex items-center justify-between px-2 py-1 text-[10px] uppercase tracking-wider text-zinc-500">
+                    <span>Catalog Sets</span>
+                    <button
+                      type="button"
+                      onClick={() => setShowSetSuggestions(false)}
+                      className="text-zinc-400 hover:text-zinc-200"
+                    >
+                      Close
+                    </button>
+                  </div>
+                  {setSuggestions.map((s) => (
+                    <button
+                      key={s.id}
+                      type="button"
+                      onClick={() => {
+                        setSetName(s.name);
+                        setSelectedSetId(s.id);
+                        if (s.releaseYear && !year) setYear(String(s.releaseYear));
+                        setShowSetSuggestions(false);
+                        if (s.installed) setShowCardSuggestions(true);
+                      }}
+                      className="flex w-full items-center justify-between rounded-md px-2.5 py-1.5 text-left text-xs text-zinc-200 hover:bg-zinc-800"
+                    >
+                      <span className="truncate">
+                        {s.name}{" "}
+                        <span className="font-mono text-[10px] uppercase text-zinc-500">
+                          ({s.setCode})
+                        </span>
+                      </span>
+                      <span className="ml-2 shrink-0 text-[10px] text-zinc-400">
+                        {s.releaseYear ?? ""} {s.installed ? "• Installed" : ""}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
             <div>
               <label className="mb-1 block text-xs font-medium text-zinc-300">Year</label>

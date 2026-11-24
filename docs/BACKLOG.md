@@ -131,6 +131,11 @@
 - [x] **SQL Aggregation on `/binders`:** Replaced full-table card load in `src/app/binders/page.tsx` with `queryBinderStats` (`src/lib/bindersQuery.ts`) `GROUP BY collection_id` SQL aggregation and slim set-completion projection
 - [x] **Duplicate Detection on Manual Entry:** Added `enableRemoteDuplicateCheck` in `AddEditCardModal.tsx` (wired in `CollectionView` & `OverviewView`) to detect duplicates across the full paginated vault via `/api/cards`
 
+## Phase 24: Local Set Catalog & Reprint-Aware Autofill (Completed)
+- [x] **Catalog Schema & Migration:** Added `catalog_sets` and `catalog_cards` SQLite tables (`src/db/schema.ts`, `drizzle/0008_confused_oracle.sql`) with `(category, setCode)` unique index and `(setId, name)` / `(setId, cardNumber)` indexes
+- [x] **Set Catalog Engine & APIs:** Added `src/lib/setCatalog.ts`, `/api/catalog/sets` (`GET`/`POST`/`DELETE`), and `/api/catalog/sets/cards` (`GET`) supporting Scryfall (MTG `unique=prints`), TCGdx (Pokémon), and custom/Sports checklists
+- [x] **Configuration UI & Modal Autofill:** Added `SetCatalogManager.tsx` in `/settings` (sync directories, install/update/uninstall sets, add custom/Sports sets) and set/reprint-aware autofill in `AddEditCardModal.tsx`
+
 ## Upcoming To-Do (Next)
 - [ ] **Master Set Missing Card Actions:** Add quick "Add to Vault" (pre-filled `AddEditCardModal`) and "Check eBay Comps" actions to missing checklist items in `SetCompletionPanel.tsx`
 - [ ] **Want List / Watchlist Card Status:** Add `wanted` status (excluded from owned portfolio totals/cost basis, like `sold`) to track target buy prices and connect with Set Completion
