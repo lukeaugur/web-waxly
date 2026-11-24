@@ -1,0 +1,122 @@
+import fs from "node:fs";
+import http from "node:http";
+import path from "node:path";
+import { z } from "zod";
+import { importPriceCsv } from "./adapters/csvImport.js";
+import { openPricerDb } from "./db.js";
+import { lookupMarketSales } from "./pricer.js";
+
+const PORT = Number.parseInt(process.env.PRICER_PORT ?? "4000", 10);
+const DB_PATH = process.env.PRICER_DB_PATH ?? path.join(process.cwd(), "data", "pricer.db");
+const IMPORTS_DIR =
+  process.env.PRICER_IMPORTS_DIR ?? path.join(path.dirname(DB_PATH), "imports");
+const CACHE_TTL_MS = Number.parseInt(process.env.PRICER_CACHE_TTL_MS ?? String(12 * 3600 * 1000), 10);
+
+const db = openPricerDb(DB_PATH);
+
+// Auto-ingest any CSV files placed in PRICER_IMPORTS_DIR on startup
+if (fs.existsSync(IMPORTS_DIR)) {
+  for (const file of fs.readdirSync(IMPORTS_DIR)) {
+    if (!file.toLowerCase().endsWith(".csv")) continue;
+    try {
+      const content = fs.readFileSync(path.join(IMPORTS_DIR, file), "utf8");
+      importPriceCsv(db, content, file);
+    } catch {
+      // Ignore malformed import file on startup
+    }
+  }
+}
+
+const csvUploadSchema = z.object({
+  filename: z.string().trim().min(1).max(120).optional().default("upload.csv"),
+  csv: z.string().min(1),
+});
+
+function sendJson(res: http.ServerResponse, status: number, body: unknown) {
+  const json = JSON.stringify(body);
+  res.writeHead(status, {
+    "Content-Type": "application/json",
+    "Content-Length": Buffer.byteLength(json),
+  });
+  res.end(json);
+}
+
+async function readJsonBody(req: http.IncomingMessage): Promise<unknown> {
+  const chunks: Buffer[] = [];
+  for await (const chunk of req) {
+    chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+  }
+  return JSON.parse(Buffer.concat(chunks).toString("utf8"));
+}
+
+const server = http.createServer(async (req, res) => {
+  try {
+    const reqUrl = new URL(req.url ?? "/", `http://${req.headers.host ?? "localhost"}`);
+
+    if (req.method === "GET" && reqUrl.pathname === "/health") {
+      const cacheCount = (
+        db.prepare("SELECT count(*) as c FROM comp_cache").get() as { c: number }
+      ).c;
+      const csvCount = (
+        db.prepare("SELECT count(*) as c FROM csv_price_index").get() as { c: number }
+      ).c;
+      return sendJson(res, 200, {
+        ok: true,
+        service: "waxly-pricer",
+        cachedQueries: cacheCount,
+        csvIndexedCards: csvCount,
+        ebayConfigured: Boolean(process.env.EBAY_CLIENT_ID && process.env.EBAY_CLIENT_SECRET),
+      });
+    }
+
+    if (req.method === "GET" && reqUrl.pathname === "/v1/market/sales") {
+      const q = reqUrl.searchParams.get("q")?.trim() ?? "";
+      if (!q) {
+        return sendJson(res, 400, { error: "Query parameter 'q' is required" });
+      }
+      const platform = reqUrl.searchParams.get("platform") ?? "all";
+      const limit = Number.parseInt(reqUrl.searchParams.get("limit") ?? "15", 10);
+
+      const result = await lookupMarketSales(
+        db,
+        {
+          query: q,
+          platform,
+          limit: Number.isFinite(limit) ? limit : 15,
+        },
+        {
+          cacheTtlMs: CACHE_TTL_MS,
+          ebayClientId: process.env.EBAY_CLIENT_ID,
+          ebayClientSecret: process.env.EBAY_CLIENT_SECRET,
+        }
+      );
+
+      return sendJson(res, 200, result);
+    }
+
+    if (req.method === "POST" && reqUrl.pathname === "/v1/imports/csv") {
+      const body = await readJsonBody(req);
+      const parsed = csvUploadSchema.safeParse(body);
+      if (!parsed.success) {
+        return sendJson(res, 400, { error: "Invalid CSV upload payload" });
+      }
+      const result = importPriceCsv(db, parsed.data.csv, parsed.data.filename);
+      return sendJson(res, 201, { ok: true, ...result });
+    }
+
+    if (req.method === "DELETE" && reqUrl.pathname === "/v1/cache") {
+      db.prepare("DELETE FROM comp_cache").run();
+      return sendJson(res, 200, { ok: true });
+    }
+
+    return sendJson(res, 404, { error: "Not found" });
+  } catch (err) {
+    return sendJson(res, 500, {
+      error: err instanceof Error ? err.message : "Internal server error",
+    });
+  }
+});
+
+server.listen(PORT, "0.0.0.0", () => {
+  console.log(`waxly-pricer listening on http://0.0.0.0:${PORT}`);
+});

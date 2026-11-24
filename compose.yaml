@@ -9,8 +9,28 @@ services:
       - "127.0.0.1:3000:3000"
     environment:
       - WAXLY_DB_PATH=/app/data/waxly.db
+      - CUSTOM_PRICING_API_URL=http://waxly-pricer:4000/v1/market/sales
       # Optional: set a secret token to lock both SSR pages and /api/* behind a vault gate
       # - WAXLY_ACCESS_TOKEN=change-me-to-a-long-random-token
     volumes:
       - ./data:/app/data
+    depends_on:
+      - waxly-pricer
+    restart: unless-stopped
+
+  waxly-pricer:
+    build:
+      context: ./services/waxly-pricer
+      dockerfile: Dockerfile
+    container_name: waxly-pricer
+    ports:
+      - "127.0.0.1:4000:4000"
+    environment:
+      - PRICER_PORT=4000
+      - PRICER_DB_PATH=/app/data/pricer.db
+      # Optional: official eBay Browse API credentials for live sports/slab comps
+      # - EBAY_CLIENT_ID=your-ebay-client-id
+      # - EBAY_CLIENT_SECRET=your-ebay-client-secret
+    volumes:
+      - ./data/pricer:/app/data
     restart: unless-stopped

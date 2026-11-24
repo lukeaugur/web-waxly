@@ -149,6 +149,11 @@
 - [x] **Custom Pricing Sidecar URL:** Added `custom_pricing_api_url` (`CUSTOM_PRICING_API_URL`) across `validation.ts`, `settings.ts`, `backup.ts`, `thecardapi.ts`, `priceSync.ts`, `/api/pricing/thecardapi`, `/api/settings/test`, and `SettingsView.tsx`
 - [x] **Companion Sidecar Documentation:** Documented HTTP JSON contract, Docker Compose side-by-side setup, and recommended adapters in `docs/PRICING_SIDECAR.md`
 
+## Phase 28: Companion Pricing Sidecar (`services/waxly-pricer`) (Completed)
+- [x] **Standalone Sidecar Service:** Scaffolded `services/waxly-pricer/` (`package.json`, `tsconfig.json`, `Dockerfile`, `node:http` server) with zero coupling to root `src/` for easy future `git subtree split`
+- [x] **SQLite Cache, CSV Indexer & Adapters:** Built `openPricerDb`, `parseCardQuery`/`isNoiseListing`, `importPriceCsv`/`queryCsvPriceIndex`, `fetchEbayComps` (official eBay Browse API), and `fetchScryfallComps` with Vitest coverage (`services/waxly-pricer/src/__tests__/pricer.test.ts`)
+- [x] **Docker Compose Wiring:** Added `waxly-pricer` service and `CUSTOM_PRICING_API_URL=http://waxly-pricer:4000/v1/market/sales` in `compose.yaml`
+
 ## Upcoming To-Do (Next)
 - [ ] **Master Set Missing Card Actions:** Add quick "Add to Vault" (pre-filled `AddEditCardModal`) and "Check eBay Comps" actions to missing checklist items in `SetCompletionPanel.tsx`
 - [ ] **Want List / Watchlist Card Status:** Add `wanted` status (excluded from owned portfolio totals/cost basis, like `sold`) to track target buy prices and connect with Set Completion

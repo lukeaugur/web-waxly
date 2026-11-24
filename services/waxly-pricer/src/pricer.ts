@@ -1,0 +1,111 @@
+import type Database from "better-sqlite3";
+import { queryCsvPriceIndex } from "./adapters/csvImport.js";
+import { fetchEbayComps } from "./adapters/ebay.js";
+import { fetchScryfallComps } from "./adapters/scryfall.js";
+import { parseCardQuery } from "./queryParser.js";
+import type { PricerSaleRecord, PricerSalesResponse } from "./types.js";
+
+export interface PricerConfig {
+  cacheTtlMs: number;
+  ebayClientId?: string;
+  ebayClientSecret?: string;
+  fetchFn?: typeof fetch;
+}
+
+/**
+ * Resolves market comps for Waxly using a layered pipeline:
+ * 1) SQLite TTL cache
+ * 2) Local CSV price index (SportsCardsPro / PriceCharting / custom)
+ * 3) Official eBay Browse API (when EBAY_CLIENT_ID/SECRET configured)
+ * 4) Scryfall fallback (for MTG / non-ebay queries)
+ */
+export async function lookupMarketSales(
+  db: Database.Database,
+  options: {
+    query: string;
+    platform?: string;
+    limit?: number;
+  },
+  config: PricerConfig
+): Promise<PricerSalesResponse> {
+  const parsed = parseCardQuery(options.query);
+  const platform = (options.platform || "all").toLowerCase();
+  const limit = Math.min(Math.max(options.limit ?? 15, 1), 50);
+  const cacheKey = `${platform}::${parsed.normalized}`;
+  const now = Date.now();
+
+  const cachedRow = db
+    .prepare(`SELECT source, payload_json, fetched_at FROM comp_cache WHERE cache_key = ?`)
+    .get(cacheKey) as { source: string; payload_json: string; fetched_at: number } | undefined;
+
+  if (cachedRow && now - cachedRow.fetched_at < config.cacheTtlMs) {
+    const cachedSales = JSON.parse(cachedRow.payload_json) as PricerSaleRecord[];
+    return {
+      query: parsed.raw,
+      cached: true,
+      source: cachedRow.source,
+      sales: cachedSales.slice(0, limit),
+    };
+  }
+
+  let sales: PricerSaleRecord[] = [];
+  let source = "none";
+
+  // 1. Local CSV price index
+  const csvSales = queryCsvPriceIndex(db, parsed.raw, platform, limit);
+  if (csvSales.length > 0) {
+    sales = csvSales;
+    source = "csv-index";
+  }
+
+  // 2. Official eBay Browse API
+  if (
+    sales.length === 0 &&
+    (platform === "all" || platform === "ebay") &&
+    config.ebayClientId &&
+    config.ebayClientSecret
+  ) {
+    try {
+      const ebaySales = await fetchEbayComps({
+        query: parsed.raw,
+        limit,
+        clientId: config.ebayClientId,
+        clientSecret: config.ebayClientSecret,
+        fetchFn: config.fetchFn,
+      });
+      if (ebaySales.length > 0) {
+        sales = ebaySales;
+        source = "ebay-api";
+      }
+    } catch {
+      // Fall through to next adapter
+    }
+  }
+
+  // 3. Scryfall fallback for MTG / TCG queries
+  if (sales.length === 0 && (platform === "all" || platform === "tcgplayer")) {
+    try {
+      const scrySales = await fetchScryfallComps(parsed.raw, limit, config.fetchFn);
+      if (scrySales.length > 0) {
+        sales = scrySales;
+        source = "scryfall";
+      }
+    } catch {
+      // Return empty sales gracefully
+    }
+  }
+
+  if (sales.length > 0) {
+    db.prepare(
+      `INSERT OR REPLACE INTO comp_cache (cache_key, query, platform, source, payload_json, fetched_at)
+       VALUES (?, ?, ?, ?, ?, ?)`
+    ).run(cacheKey, parsed.raw, platform, source, JSON.stringify(sales), now);
+  }
+
+  return {
+    query: parsed.raw,
+    cached: false,
+    source,
+    sales: sales.slice(0, limit),
+  };
+}
