@@ -606,6 +606,7 @@ export function OverviewView({
           initialDraft={scannedDraft}
           collections={collections}
           existingCards={cards}
+          enableRemoteDuplicateCheck
           onClose={() => {
             setShowAddModal(false);
             setEditingCard(null);

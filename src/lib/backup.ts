@@ -1,6 +1,8 @@
+import { inArray } from "drizzle-orm";
 import { z } from "zod";
 import type { WaxlyDb } from "@/db";
 import {
+  appSettings,
   cards,
   collections,
   portfolioDailySnapshots,
@@ -8,6 +10,18 @@ import {
   sales,
 } from "@/db/schema";
 import { CARD_STATUSES, CATEGORIES, CONDITIONS, COLLECTION_TYPES } from "./validation";
+
+export const BACKUP_ALLOWED_SETTING_KEYS = [
+  "tracked_master_sets",
+  "csv_mapping_presets",
+  "thecardapi_platform",
+  "auto_price_snapshot",
+  "daily_price_sync_enabled",
+  "liquidation_fee_percent",
+  "liquidation_shipping_cents",
+] as const;
+
+const backupAllowedSettingSet = new Set<string>(BACKUP_ALLOWED_SETTING_KEYS);
 
 export const vaultBackupSchema = z.object({
   version: z.literal(1),
@@ -84,6 +98,15 @@ export const vaultBackupSchema = z.object({
       })
     )
     .default([]),
+  settings: z
+    .array(
+      z.object({
+        key: z.string().min(1),
+        value: z.string(),
+        updatedAt: z.number().int(),
+      })
+    )
+    .default([]),
 });
 
 export type VaultBackup = z.infer<typeof vaultBackupSchema>;
@@ -97,6 +120,11 @@ export function exportVaultBackup(db: WaxlyDb): VaultBackup {
     priceSnapshots: db.select().from(priceSnapshots).all(),
     sales: db.select().from(sales).all(),
     portfolioDailySnapshots: db.select().from(portfolioDailySnapshots).all(),
+    settings: db
+      .select()
+      .from(appSettings)
+      .where(inArray(appSettings.key, [...BACKUP_ALLOWED_SETTING_KEYS]))
+      .all(),
   };
 }
 
@@ -117,6 +145,9 @@ export function restoreVaultBackup(
       tx.delete(priceSnapshots).run();
       tx.delete(cards).run();
       tx.delete(collections).run();
+      tx.delete(appSettings)
+        .where(inArray(appSettings.key, [...BACKUP_ALLOWED_SETTING_KEYS]))
+        .run();
     }
 
     if (backup.collections.length > 0) {
@@ -154,6 +185,11 @@ export function restoreVaultBackup(
       for (const daily of backup.portfolioDailySnapshots) {
         tx.insert(portfolioDailySnapshots).values(daily).onConflictDoNothing().run();
       }
+    }
+
+    for (const setting of backup.settings ?? []) {
+      if (!backupAllowedSettingSet.has(setting.key)) continue;
+      tx.insert(appSettings).values(setting).onConflictDoNothing().run();
     }
   });
 

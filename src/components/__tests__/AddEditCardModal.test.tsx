@@ -84,4 +84,45 @@ describe("AddEditCardModal", () => {
       expect.objectContaining({ method: "POST" })
     );
   });
+
+  it("detects duplicates across paginated vault when enableRemoteDuplicateCheck is set", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          cards: [
+            {
+              id: "existing-1",
+              collectionId: null,
+              category: "mtg",
+              name: "Mana Crypt",
+              setName: "",
+              cardNumber: "",
+              condition: "NM",
+              quantity: 2,
+            },
+          ],
+        }),
+        { status: 200 }
+      )
+    );
+
+    render(
+      <AddEditCardModal
+        card={null}
+        collections={[]}
+        enableRemoteDuplicateCheck
+        onClose={vi.fn()}
+        onSaved={vi.fn()}
+      />
+    );
+
+    fireEvent.change(screen.getByPlaceholderText("Sheoldred, the Apocalypse"), {
+      target: { value: "Mana Crypt" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Add Card" }));
+
+    await waitFor(() => {
+      expect(screen.getByText(/Matching card already in vault \(Qty 2\)/i)).toBeInTheDocument();
+    });
+  });
 });

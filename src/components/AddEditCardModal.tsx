@@ -30,6 +30,7 @@ interface AddEditCardModalProps {
   initialDraft?: ScannedCardDraft | null;
   collections: CollectionRow[];
   existingCards?: CardRow[];
+  enableRemoteDuplicateCheck?: boolean;
   onClose: () => void;
   onSaved: () => void;
 }
@@ -39,6 +40,7 @@ export function AddEditCardModal({
   initialDraft,
   collections,
   existingCards = [],
+  enableRemoteDuplicateCheck = false,
   onClose,
   onSaved,
 }: AddEditCardModalProps) {
@@ -166,21 +168,41 @@ export function AddEditCardModal({
   async function saveCard(skipDuplicateCheck = false) {
     setError(null);
 
-    if (!card && !skipDuplicateCheck && existingCards.length > 0) {
-      const match = findMatchingCard(
-        {
-          collectionId: collectionId || null,
-          category,
-          name: cardName.trim(),
-          setName: setName.trim(),
-          cardNumber: cardNumber.trim(),
-          condition,
-        },
-        existingCards
-      );
-      if (match) {
-        setDuplicateMatch(match);
+    if (!card && !skipDuplicateCheck) {
+      const candidate = {
+        collectionId: collectionId || null,
+        category,
+        name: cardName.trim(),
+        setName: setName.trim(),
+        cardNumber: cardNumber.trim(),
+        condition,
+      };
+      const localMatch =
+        existingCards.length > 0 ? findMatchingCard(candidate, existingCards) : null;
+      if (localMatch) {
+        setDuplicateMatch(localMatch);
         return;
+      }
+
+      if (enableRemoteDuplicateCheck && candidate.name) {
+        try {
+          const params = new URLSearchParams({
+            search: candidate.name,
+            category: candidate.category,
+            limit: "50",
+          });
+          const dupRes = await fetch(`/api/cards?${params.toString()}`);
+          if (dupRes.ok) {
+            const dupData = (await dupRes.json()) as { cards?: CardRow[] };
+            const remoteMatch = findMatchingCard(candidate, dupData.cards ?? []);
+            if (remoteMatch) {
+              setDuplicateMatch(remoteMatch);
+              return;
+            }
+          }
+        } catch {
+          // Non-blocking: continue saving if remote duplicate check fails
+        }
       }
     }
 

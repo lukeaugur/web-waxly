@@ -5,21 +5,24 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, FolderPlus, Trash2 } from "lucide-react";
 import type { CardRow, CollectionRow } from "@/db/schema";
+import type { BinderCollectionStats } from "@/lib/bindersQuery";
 import { formatCents } from "@/lib/portfolio";
-import type { TrackedMasterSet } from "@/lib/setCompletion";
+import type { SetCompletionCardInput, TrackedMasterSet } from "@/lib/setCompletion";
 import { AppShell } from "./AppShell";
 import { CollectionModal } from "./CollectionModal";
 import { SetCompletionPanel } from "./SetCompletionPanel";
 
 interface BindersViewProps {
   initialCollections: CollectionRow[];
-  cards: CardRow[];
+  cards?: Array<Partial<CardRow> & SetCompletionCardInput>;
+  initialStatsByCollection?: Record<string, BinderCollectionStats>;
   initialMasterSets?: TrackedMasterSet[];
 }
 
 export function BindersView({
   initialCollections,
-  cards,
+  cards = [],
+  initialStatsByCollection,
   initialMasterSets = [],
 }: BindersViewProps) {
   const router = useRouter();
@@ -27,8 +30,10 @@ export function BindersView({
   const [showModal, setShowModal] = useState(false);
 
   const statsByCollection = useMemo(() => {
-    const map: Record<string, { qty: number; marketCents: number; costCents: number }> = {};
+    if (initialStatsByCollection) return initialStatsByCollection;
+    const map: Record<string, BinderCollectionStats> = {};
     for (const c of cards) {
+      if (c.status === "sold") continue;
       const key = c.collectionId ?? "unassigned";
       if (!map[key]) map[key] = { qty: 0, marketCents: 0, costCents: 0 };
       map[key].qty += c.quantity;
@@ -36,7 +41,7 @@ export function BindersView({
       map[key].costCents += c.costBasisCents * c.quantity;
     }
     return map;
-  }, [cards]);
+  }, [cards, initialStatsByCollection]);
 
   async function refreshCollections() {
     const res = await fetch("/api/collections");

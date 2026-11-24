@@ -25,6 +25,18 @@ export const masterSetDeleteSchema = z.object({
   id: z.string().trim().min(1),
 });
 
+export type SetCompletionCardInput = Pick<
+  CardRow,
+  | "category"
+  | "setName"
+  | "cardNumber"
+  | "name"
+  | "quantity"
+  | "marketValueCents"
+  | "costBasisCents"
+  | "status"
+>;
+
 export interface MasterSetChecklistItem {
   number?: string;
   name: string;
@@ -148,7 +160,7 @@ function normalizeNumber(num: string | null | undefined): string {
 /** Computes completion percentage, missing cards, and estimated cost to complete a master set. */
 export function computeSetCompletion(
   masterSet: TrackedMasterSet,
-  cards: CardRow[]
+  cards: SetCompletionCardInput[]
 ): SetCompletionResult {
   const targetName = normalizeName(masterSet.setName);
   const activeOwned = cards.filter(
@@ -246,7 +258,7 @@ export function computeSetCompletion(
 }
 
 /** Summarizes distinct active sets currently in inventory for quick master-set tracking. */
-export function summarizeOwnedSets(cards: CardRow[]): OwnedSetSummary[] {
+export function summarizeOwnedSets(cards: SetCompletionCardInput[]): OwnedSetSummary[] {
   const grouped = new Map<
     string,
     {

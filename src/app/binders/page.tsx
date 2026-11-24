@@ -1,7 +1,8 @@
-import { asc, desc, ne } from "drizzle-orm";
+import { asc, ne } from "drizzle-orm";
 import { BindersView } from "@/components/BindersView";
 import { getDb } from "@/db";
 import { cards, collections } from "@/db/schema";
+import { queryBinderStats } from "@/lib/bindersQuery";
 import { listMasterSets } from "@/lib/setCompletion";
 
 export const dynamic = "force-dynamic";
@@ -9,18 +10,28 @@ export const dynamic = "force-dynamic";
 export default function BindersPage() {
   const db = getDb();
   const allCollections = db.select().from(collections).orderBy(asc(collections.name)).all();
-  const allCards = db
-    .select()
+  const statsByCollection = queryBinderStats(db);
+  const setCards = db
+    .select({
+      category: cards.category,
+      setName: cards.setName,
+      cardNumber: cards.cardNumber,
+      name: cards.name,
+      quantity: cards.quantity,
+      marketValueCents: cards.marketValueCents,
+      costBasisCents: cards.costBasisCents,
+      status: cards.status,
+    })
     .from(cards)
     .where(ne(cards.status, "sold"))
-    .orderBy(desc(cards.updatedAt))
     .all();
   const masterSets = listMasterSets(db);
 
   return (
     <BindersView
       initialCollections={allCollections}
-      cards={allCards}
+      initialStatsByCollection={statsByCollection}
+      cards={setCards}
       initialMasterSets={masterSets}
     />
   );

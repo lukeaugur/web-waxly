@@ -2,18 +2,18 @@
 
 import { useMemo, useState } from "react";
 import { CheckCircle2, ChevronDown, ChevronUp, Layers, Plus, Trash2 } from "lucide-react";
-import type { CardRow } from "@/db/schema";
 import { formatCents } from "@/lib/portfolio";
 import {
   computeSetCompletion,
   summarizeOwnedSets,
+  type SetCompletionCardInput,
   type TrackedMasterSet,
 } from "@/lib/setCompletion";
 import { CATEGORIES, CATEGORY_LABELS, type CardCategory } from "@/lib/validation";
 
 interface SetCompletionPanelProps {
   initialMasterSets: TrackedMasterSet[];
-  cards: CardRow[];
+  cards: SetCompletionCardInput[];
 }
 
 /** Tracks master set completion progress, missing cards, and estimated cost to complete. */
