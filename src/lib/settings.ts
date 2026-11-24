@@ -12,6 +12,7 @@ export interface SecretSettingStatus {
 
 export interface PublicSettingsSnapshot {
   thecardapi_api_key: SecretSettingStatus;
+  tradingcardapi_api_key: SecretSettingStatus;
   justtcg_api_key: SecretSettingStatus;
   gemini_api_key: SecretSettingStatus;
   openai_api_key: SecretSettingStatus;
@@ -32,6 +33,7 @@ interface SettingMeta {
 
 const SETTING_META: Record<SettingKey, SettingMeta> = {
   thecardapi_api_key: { secret: true, envVar: "THECARDAPI_API_KEY", defaultValue: "" },
+  tradingcardapi_api_key: { secret: true, envVar: "TRADINGCARDAPI_API_KEY", defaultValue: "" },
   justtcg_api_key: { secret: true, envVar: "JUSTTCG_API_KEY", defaultValue: "" },
   gemini_api_key: { secret: true, envVar: "GEMINI_API_KEY", defaultValue: "" },
   openai_api_key: { secret: true, envVar: "OPENAI_API_KEY", defaultValue: "" },
@@ -78,7 +80,12 @@ export function getPublicSettingsSnapshot(db: WaxlyDb): PublicSettingsSnapshot {
   const byKey = new Map(rows.map((r) => [r.key, r.value]));
 
   function secretStatus(
-    key: "thecardapi_api_key" | "justtcg_api_key" | "gemini_api_key" | "openai_api_key"
+    key:
+      | "thecardapi_api_key"
+      | "tradingcardapi_api_key"
+      | "justtcg_api_key"
+      | "gemini_api_key"
+      | "openai_api_key"
   ): SecretSettingStatus {
     const dbVal = byKey.get(key)?.trim();
     if (dbVal) {
@@ -104,6 +111,7 @@ export function getPublicSettingsSnapshot(db: WaxlyDb): PublicSettingsSnapshot {
 
   return {
     thecardapi_api_key: secretStatus("thecardapi_api_key"),
+    tradingcardapi_api_key: secretStatus("tradingcardapi_api_key"),
     justtcg_api_key: secretStatus("justtcg_api_key"),
     gemini_api_key: secretStatus("gemini_api_key"),
     openai_api_key: secretStatus("openai_api_key"),

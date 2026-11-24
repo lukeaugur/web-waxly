@@ -11,6 +11,7 @@ import {
   uninstallCatalogSet,
   upsertCustomCatalogSet,
 } from "@/lib/setCatalog";
+import { getEffectiveSetting } from "@/lib/settings";
 import { CATEGORIES, type CardCategory } from "@/lib/validation";
 
 export async function GET(req: NextRequest) {
@@ -33,8 +34,11 @@ export async function GET(req: NextRequest) {
     .from(catalogSets)
     .where(eq(catalogSets.installed, true))
     .all().length;
+  const sportsDirectoryAvailable = Boolean(
+    getEffectiveSetting(db, "tradingcardapi_api_key").value.trim()
+  );
 
-  return NextResponse.json({ sets, totalCount, installedCount });
+  return NextResponse.json({ sets, totalCount, installedCount, sportsDirectoryAvailable });
 }
 
 export async function POST(req: NextRequest) {
@@ -50,27 +54,34 @@ export async function POST(req: NextRequest) {
 
     const db = getDb();
     const data = parsed.data;
+    const tradingCardApiKey = getEffectiveSetting(db, "tradingcardapi_api_key").value;
 
     if (data.action === "sync-directory") {
       let syncedCount = 0;
-      if (!data.category || data.category === "mtg") {
-        const res = await syncSetDirectory(db, "mtg");
+      if (data.category) {
+        const res = await syncSetDirectory(db, data.category, fetch, { tradingCardApiKey });
         syncedCount += res.syncedCount;
-      }
-      if (!data.category || data.category === "pokemon") {
-        const res = await syncSetDirectory(db, "pokemon");
-        syncedCount += res.syncedCount;
+      } else {
+        syncedCount += (await syncSetDirectory(db, "mtg")).syncedCount;
+        syncedCount += (await syncSetDirectory(db, "pokemon")).syncedCount;
+        if (tradingCardApiKey.trim()) {
+          for (const sport of ["baseball", "basketball", "football"] as const) {
+            syncedCount += (
+              await syncSetDirectory(db, sport, fetch, { tradingCardApiKey })
+            ).syncedCount;
+          }
+        }
       }
       return NextResponse.json({ ok: true, syncedCount });
     }
 
     if (data.action === "install") {
-      const result = await installCatalogSet(db, data.setId);
+      const result = await installCatalogSet(db, data.setId, fetch, { tradingCardApiKey });
       return NextResponse.json({ ok: true, ...result });
     }
 
     if (data.action === "install-owned") {
-      const result = await installOwnedCatalogSets(db);
+      const result = await installOwnedCatalogSets(db, fetch, { tradingCardApiKey });
       return NextResponse.json({ ok: true, ...result });
     }
 
@@ -80,13 +91,13 @@ export async function POST(req: NextRequest) {
         .from(catalogSets)
         .where(eq(catalogSets.installed, true))
         .all()
-        .filter((s) => !s.isCustom && (s.category === "mtg" || s.category === "pokemon"));
+        .filter((s) => !s.isCustom);
 
       let updatedSets = 0;
       let failedSets = 0;
       for (const s of installed) {
         try {
-          await installCatalogSet(db, s.id);
+          await installCatalogSet(db, s.id, fetch, { tradingCardApiKey });
           updatedSets += 1;
         } catch {
           failedSets += 1;

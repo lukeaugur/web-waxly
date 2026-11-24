@@ -11,6 +11,8 @@ import {
   saveMasterSet,
   type MasterSetChecklistItem,
 } from "@/lib/setCompletion";
+import { getEffectiveSetting } from "@/lib/settings";
+import { fetchTradingCardApiChecklist } from "@/lib/tradingcardapi";
 
 const createSetRequestSchema = masterSetInputSchema.extend({
   fetchChecklist: z.boolean().optional(),
@@ -100,14 +102,26 @@ export async function POST(req: NextRequest) {
     let setName = input.setName;
     let targetCardCount = input.targetCardCount;
 
+    const db = getDb();
+
     if (fetchChecklist && input.setCode && !checklist?.length) {
       try {
-        const fetched =
-          input.category === "mtg"
-            ? await fetchScryfallChecklist(input.setCode)
-            : input.category === "pokemon"
-              ? await fetchPokemonChecklist(input.setCode)
-              : null;
+        let fetched: { setName?: string; checklist: MasterSetChecklistItem[] } | null = null;
+        if (input.category === "mtg") {
+          fetched = await fetchScryfallChecklist(input.setCode);
+        } else if (input.category === "pokemon") {
+          fetched = await fetchPokemonChecklist(input.setCode);
+        } else {
+          const tcaKey = getEffectiveSetting(db, "tradingcardapi_api_key").value;
+          if (tcaKey.trim()) {
+            const items = await fetchTradingCardApiChecklist(tcaKey, input.setCode);
+            if (items.length > 0) {
+              fetched = {
+                checklist: items.map((c) => ({ number: c.cardNumber, name: c.name })),
+              };
+            }
+          }
+        }
         if (fetched) {
           checklist = fetched.checklist;
           targetCardCount = fetched.checklist.length;
@@ -117,8 +131,6 @@ export async function POST(req: NextRequest) {
         // Fallback gracefully to manual targetCardCount when external catalog is unreachable
       }
     }
-
-    const db = getDb();
     const { set, sets } = saveMasterSet(db, {
       ...input,
       setName,

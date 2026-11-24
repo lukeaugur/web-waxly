@@ -11,6 +11,10 @@ import {
 } from "@/db/schema";
 import { parseDollarsToCents } from "./portfolio";
 import { SCRYFALL_HEADERS } from "./scryfall";
+import {
+  fetchTradingCardApiChecklist,
+  fetchTradingCardApiSets,
+} from "./tradingcardapi";
 import { CATEGORIES, type CardCategory } from "./validation";
 
 export const customSetCardInputSchema = z.object({
@@ -32,7 +36,7 @@ export const customSetInputSchema = z.object({
 export const setCatalogActionSchema = z.discriminatedUnion("action", [
   z.object({
     action: z.literal("sync-directory"),
-    category: z.enum(["mtg", "pokemon"]).optional(),
+    category: z.enum(CATEGORIES).optional(),
   }),
   z.object({
     action: z.literal("install"),
@@ -76,11 +80,12 @@ function parseReleaseYear(dateStr: string | null | undefined): number | null {
   return Number.isFinite(yr) && yr >= 1900 && yr <= 2100 ? yr : null;
 }
 
-/** Syncs the lightweight set directory from Scryfall (MTG) or TCGdx (Pokemon). */
+/** Syncs the lightweight set directory from Scryfall (MTG), TCGdx (Pokemon), or TradingCardAPI (Sports). */
 export async function syncSetDirectory(
   db: WaxlyDb,
-  category: "mtg" | "pokemon",
-  fetchFn: typeof fetch = fetch
+  category: CardCategory,
+  fetchFn: typeof fetch = fetch,
+  options?: { tradingCardApiKey?: string }
 ): Promise<{ syncedCount: number }> {
   const now = Date.now();
   const rowsToUpsert: Array<{
@@ -120,7 +125,7 @@ export async function syncSetDirectory(
         cardCount: item.card_count ?? 0,
       });
     }
-  } else {
+  } else if (category === "pokemon") {
     const res = await fetchFn("https://api.tcgdex.net/v2/en/sets", {
       headers: { Accept: "application/json" },
     });
@@ -142,6 +147,24 @@ export async function syncSetDirectory(
         name: item.name,
         releaseYear: parseReleaseYear(item.releaseDate),
         cardCount: item.cardCount?.total ?? item.cardCount?.official ?? 0,
+      });
+    }
+  } else {
+    const apiKey = options?.tradingCardApiKey?.trim();
+    if (!apiKey) {
+      throw new Error(
+        "Trading Card API key is required to sync Sports set directories. Configure it in Settings."
+      );
+    }
+    const sportsSets = await fetchTradingCardApiSets(apiKey, category, fetchFn);
+    for (const item of sportsSets) {
+      rowsToUpsert.push({
+        id: `${category}:${item.setCode}`,
+        category,
+        setCode: item.setCode,
+        name: item.name,
+        releaseYear: item.releaseYear,
+        cardCount: item.cardCount,
       });
     }
   }
@@ -177,18 +200,16 @@ export async function syncSetDirectory(
   return { syncedCount: rowsToUpsert.length };
 }
 
-/** Downloads and installs all card printings for a Scryfall or TCGdx set into catalog_cards. */
+/** Downloads and installs all card printings for a Scryfall, TCGdx, or TradingCardAPI set into catalog_cards. */
 export async function installCatalogSet(
   db: WaxlyDb,
   setId: string,
-  fetchFn: typeof fetch = fetch
+  fetchFn: typeof fetch = fetch,
+  options?: { tradingCardApiKey?: string }
 ): Promise<{ set: CatalogSetRow; cardCount: number }> {
   const targetSet = db.select().from(catalogSets).where(eq(catalogSets.id, setId)).get();
   if (!targetSet) {
     throw new Error("Catalog set not found");
-  }
-  if (targetSet.category !== "mtg" && targetSet.category !== "pokemon") {
-    throw new Error("Only MTG and Pokemon sets support remote checklist download");
   }
 
   const mappedCards: Array<typeof catalogCards.$inferInsert> = [];
@@ -248,7 +269,7 @@ export async function installCatalogSet(
 
       nextUrl = json.has_more && json.next_page ? json.next_page : null;
     }
-  } else {
+  } else if (targetSet.category === "pokemon") {
     const res = await fetchFn(
       `https://api.tcgdex.net/v2/en/sets/${encodeURIComponent(targetSet.setCode)}`,
       { headers: { Accept: "application/json" } }
@@ -281,6 +302,29 @@ export async function installCatalogSet(
         imageUrl: card.image ? `${card.image}/low.webp` : null,
         marketValueCents: 0,
         externalId: card.id ?? "",
+      });
+    }
+  } else {
+    const apiKey = options?.tradingCardApiKey?.trim();
+    if (!apiKey) {
+      throw new Error(
+        "Trading Card API key is required to install Sports set checklists. Configure it in Settings."
+      );
+    }
+    const checklist = await fetchTradingCardApiChecklist(apiKey, targetSet.setCode, fetchFn);
+    for (const card of checklist) {
+      mappedCards.push({
+        id: card.externalId ? `${targetSet.category}:${card.externalId}` : randomUUID(),
+        setId: targetSet.id,
+        category: targetSet.category,
+        name: card.name,
+        cardNumber: card.cardNumber,
+        year: targetSet.releaseYear,
+        rarity: card.rarity,
+        finishOptions: "[]",
+        imageUrl: card.imageUrl,
+        marketValueCents: 0,
+        externalId: card.externalId,
       });
     }
   }
@@ -387,10 +431,11 @@ export function uninstallCatalogSet(db: WaxlyDb, setId: string): void {
   });
 }
 
-/** Installs any catalog sets matching active owned cards' set names (MTG/Pokemon). */
+/** Installs any catalog sets matching active owned cards' set names. */
 export async function installOwnedCatalogSets(
   db: WaxlyDb,
-  fetchFn: typeof fetch = fetch
+  fetchFn: typeof fetch = fetch,
+  options?: { tradingCardApiKey?: string }
 ): Promise<{ installedCount: number; failedCount: number }> {
   const ownedSets = db
     .select({ category: cards.category, setName: cards.setName })
@@ -413,7 +458,7 @@ export async function installOwnedCatalogSets(
   let failedCount = 0;
   for (const candidate of candidates) {
     try {
-      await installCatalogSet(db, candidate.id, fetchFn);
+      await installCatalogSet(db, candidate.id, fetchFn, options);
       installedCount += 1;
     } catch {
       failedCount += 1;

@@ -141,6 +141,10 @@
 - [x] **Learn-as-You-Go Auto-Cataloging:** Added `learnCardIntoCatalog` (`src/lib/setCatalog.ts`) wired into `POST /api/cards` and `POST /api/import/csv` so added/imported cards (including Sports) automatically populate `catalog_sets` & `catalog_cards` without duplicates
 - [x] **Live Sports Catalog Lookup:** Extended `CatalogSearchBox.tsx` (`AddEditCardModal.tsx`) to support `baseball`, `basketball`, and `football` via `/api/pricing/thecardapi`, parsing year/card # from recent comps and autofilling card fields
 
+## Phase 26: Trading Card API Sports Set Directory & Checklists (Completed)
+- [x] **Settings & Test Endpoint:** Added `tradingcardapi_api_key` (`TRADINGCARDAPI_API_KEY`) to `validation.ts`, `settings.ts`, `/api/settings/test` (`provider: "tradingcardapi"`), and `SettingsView.tsx`
+- [x] **Trading Card API Client & Set Catalog Wiring:** Added `src/lib/tradingcardapi.ts` (`fetchTradingCardApiSets`, `fetchTradingCardApiChecklist`, `testTradingCardApiConnection`) and wired into `setCatalog.ts`, `/api/catalog/sets`, `/api/sets`, and `SetCatalogManager.tsx` for Baseball, Basketball, and Football sets
+
 ## Upcoming To-Do (Next)
 - [ ] **Master Set Missing Card Actions:** Add quick "Add to Vault" (pre-filled `AddEditCardModal`) and "Check eBay Comps" actions to missing checklist items in `SetCompletionPanel.tsx`
 - [ ] **Want List / Watchlist Card Status:** Add `wanted` status (excluded from owned portfolio totals/cost basis, like `sold`) to track target buy prices and connect with Set Completion

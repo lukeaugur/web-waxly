@@ -75,6 +75,7 @@ export function SettingsView({ initialSettings, usageStats }: SettingsViewProps)
 
   // Secret key inputs (kept blank unless user types a new key)
   const [theCardApiKey, setTheCardApiKey] = useState("");
+  const [tradingCardApiKey, setTradingCardApiKey] = useState("");
   const [justTcgApiKey, setJustTcgApiKey] = useState("");
   const [geminiApiKey, setGeminiApiKey] = useState("");
   const [openaiApiKey, setOpenaiApiKey] = useState("");
@@ -96,9 +97,14 @@ export function SettingsView({ initialSettings, usageStats }: SettingsViewProps)
 
   const [savingKey, setSavingKey] = useState<string | null>(null);
   const [testing, setTesting] = useState(false);
+  const [testingTradingCardApi, setTestingTradingCardApi] = useState(false);
   const [testingJustTcg, setTestingJustTcg] = useState(false);
   const [syncingPrices, setSyncingPrices] = useState(false);
   const [testResult, setTestResult] = useState<{
+    ok: boolean;
+    message: string;
+  } | null>(null);
+  const [tradingCardApiTestResult, setTradingCardApiTestResult] = useState<{
     ok: boolean;
     message: string;
   } | null>(null);
@@ -139,6 +145,34 @@ export function SettingsView({ initialSettings, usageStats }: SettingsViewProps)
       setStatusMessage({ type: "error", text: "Network error while saving configuration." });
     } finally {
       setSavingKey(null);
+    }
+  }
+
+  async function handleTestTradingCardApi() {
+    setTestingTradingCardApi(true);
+    setTradingCardApiTestResult(null);
+    try {
+      const res = await fetch("/api/settings/test", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          provider: "tradingcardapi",
+          apiKey: tradingCardApiKey.trim() || undefined,
+        }),
+      });
+      const data = (await res.json()) as {
+        ok: boolean;
+        message?: string;
+        error?: string;
+      };
+      setTradingCardApiTestResult({
+        ok: Boolean(res.ok && data.ok),
+        message: res.ok && data.ok ? data.message || "Connected" : data.error || "Connection test failed.",
+      });
+    } catch {
+      setTradingCardApiTestResult({ ok: false, message: "Could not reach /api/settings/test." });
+    } finally {
+      setTestingTradingCardApi(false);
     }
   }
 
@@ -387,6 +421,123 @@ export function SettingsView({ initialSettings, usageStats }: SettingsViewProps)
                   }`}
                 >
                   {testResult.message}
+                </div>
+              )}
+            </div>
+
+            {/* Trading Card API (Sports Set Directories & Checklists) */}
+            <div className="rounded-xl border border-zinc-800 bg-zinc-950/70 p-5">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h4 className="text-sm font-semibold text-white">
+                      Trading Card API (Sports Sets &amp; Checklists)
+                    </h4>
+                    {settings.tradingcardapi_api_key.configured ? (
+                      <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-xs font-medium text-emerald-300">
+                        <CheckCircle2 className="h-3 w-3" />
+                        Connected ({settings.tradingcardapi_api_key.masked})
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center rounded-full border border-zinc-700 bg-zinc-900 px-2.5 py-0.5 text-xs font-medium text-zinc-400">
+                        Optional
+                      </span>
+                    )}
+                  </div>
+                  <p className="mt-1 text-xs text-zinc-400">
+                    Powers Baseball, Basketball &amp; Football set directories and checklist downloads
+                    in Local Set Catalog &amp; Master Set Completion.
+                  </p>
+                </div>
+
+                <a
+                  href="https://tradingcardapi.com"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-amber-400/35 bg-amber-400/10 px-3 py-1.5 text-xs font-medium text-amber-300 transition hover:border-amber-400 hover:bg-amber-400/20"
+                >
+                  Get Trading Card API Key
+                  <ExternalLink className="h-3.5 w-3.5" />
+                </a>
+              </div>
+
+              <div className="mt-4 flex flex-col gap-2.5 sm:flex-row sm:items-center">
+                <SecretKeyInput
+                  label="Trading Card API Key"
+                  value={tradingCardApiKey}
+                  onChange={setTradingCardApiKey}
+                  placeholder={
+                    settings.tradingcardapi_api_key.configured
+                      ? `Saved: ${settings.tradingcardapi_api_key.masked} — paste new key to replace`
+                      : "Paste your Trading Card API token..."
+                  }
+                />
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={!tradingCardApiKey.trim() || savingKey !== null}
+                    onClick={() =>
+                      savePatch(
+                        { tradingcardapi_api_key: tradingCardApiKey.trim() },
+                        "Trading Card API Key",
+                        () => setTradingCardApiKey("")
+                      )
+                    }
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-amber-400 px-3.5 py-2 text-sm font-semibold text-zinc-950 transition hover:bg-amber-300 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    <Save className="h-4 w-4" />
+                    Save Key
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={
+                      testingTradingCardApi ||
+                      (!tradingCardApiKey.trim() && !settings.tradingcardapi_api_key.configured)
+                    }
+                    onClick={handleTestTradingCardApi}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-700 bg-zinc-900 px-3.5 py-2 text-sm font-medium text-zinc-200 transition hover:border-amber-400/50 hover:text-amber-200 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    {testingTradingCardApi ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <PlugZap className="h-4 w-4 text-amber-300" />
+                    )}
+                    Test Connection
+                  </button>
+
+                  {settings.tradingcardapi_api_key.configured &&
+                    settings.tradingcardapi_api_key.source === "db" && (
+                      <button
+                        type="button"
+                        aria-label="Clear Trading Card API key"
+                        disabled={savingKey !== null}
+                        onClick={() =>
+                          savePatch(
+                            { tradingcardapi_api_key: "" },
+                            "Trading Card API Key",
+                            () => setTradingCardApiKey("")
+                          )
+                        }
+                        className="inline-flex items-center gap-1 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-sm font-medium text-rose-300 transition hover:bg-rose-500/20"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                        Clear
+                      </button>
+                    )}
+                </div>
+              </div>
+
+              {tradingCardApiTestResult && (
+                <div
+                  className={`mt-3 rounded-lg border px-3 py-2 text-xs font-medium ${
+                    tradingCardApiTestResult.ok
+                      ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
+                      : "border-rose-500/30 bg-rose-500/10 text-rose-300"
+                  }`}
+                >
+                  {tradingCardApiTestResult.message}
                 </div>
               )}
             </div>

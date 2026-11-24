@@ -13,6 +13,7 @@ describe("SettingsView", () => {
       <SettingsView
         initialSettings={{
           thecardapi_api_key: { configured: true, masked: "tca_••••1234", source: "db" },
+          tradingcardapi_api_key: { configured: false, masked: "", source: "none" },
           justtcg_api_key: { configured: false, masked: "", source: "none" },
           gemini_api_key: { configured: false, masked: "", source: "none" },
           openai_api_key: { configured: false, masked: "", source: "none" },
@@ -39,6 +40,7 @@ describe("SettingsView", () => {
       "https://justtcg.com/pricing"
     );
     expect(screen.getByLabelText("The Card API Key")).toBeInTheDocument();
+    expect(screen.getByLabelText("Trading Card API Key")).toBeInTheDocument();
     expect(screen.getByLabelText("JustTCG API Key")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Sync All Cards Now/i })).toBeInTheDocument();
   });

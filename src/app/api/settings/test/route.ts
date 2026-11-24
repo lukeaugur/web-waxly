@@ -5,6 +5,7 @@ import { JustTcgError, lookupJustTcgPrice } from "@/lib/justtcg";
 import { logger } from "@/lib/logger";
 import { getEffectiveSetting } from "@/lib/settings";
 import { lookupTheCardApiPricing, TheCardApiError } from "@/lib/thecardapi";
+import { testTradingCardApiConnection, TradingCardApiError } from "@/lib/tradingcardapi";
 import { testApiKeySchema } from "@/lib/validation";
 
 export async function POST(request: Request) {
@@ -38,6 +39,24 @@ export async function POST(request: Request) {
       });
     }
 
+    if (provider === "tradingcardapi") {
+      const apiKey =
+        parsed.data.apiKey?.trim() ||
+        getEffectiveSetting(db, "tradingcardapi_api_key").value;
+      if (!apiKey) {
+        return NextResponse.json(
+          { ok: false, error: "No Trading Card API key provided or saved." },
+          { status: 400 }
+        );
+      }
+
+      await testTradingCardApiConnection(apiKey);
+      return NextResponse.json({
+        ok: true,
+        message: "Connected to Trading Card API successfully.",
+      });
+    }
+
     const apiKey =
       parsed.data.apiKey?.trim() || getEffectiveSetting(db, "thecardapi_api_key").value;
 
@@ -60,7 +79,11 @@ export async function POST(request: Request) {
       rateLimitRemaining: result.rateLimitRemaining,
     });
   } catch (error) {
-    if (error instanceof TheCardApiError || error instanceof JustTcgError) {
+    if (
+      error instanceof TheCardApiError ||
+      error instanceof JustTcgError ||
+      error instanceof TradingCardApiError
+    ) {
       return NextResponse.json(
         { ok: false, error: error.message },
         { status: error.status >= 400 && error.status < 500 ? error.status : 502 }

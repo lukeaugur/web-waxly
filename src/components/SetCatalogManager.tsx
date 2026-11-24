@@ -32,6 +32,7 @@ export function SetCatalogManager() {
   const [sets, setSets] = useState<CatalogSetRow[]>([]);
   const [totalCount, setTotalCount] = useState(0);
   const [installedCount, setInstalledCount] = useState(0);
+  const [sportsDirectoryAvailable, setSportsDirectoryAvailable] = useState(false);
   const [category, setCategory] = useState<string>("all");
   const [query, setQuery] = useState("");
   const [installedOnly, setInstalledOnly] = useState(false);
@@ -61,10 +62,12 @@ export function SetCatalogManager() {
           sets: CatalogSetRow[];
           totalCount: number;
           installedCount: number;
+          sportsDirectoryAvailable?: boolean;
         };
         setSets(data.sets);
         setTotalCount(data.totalCount);
         setInstalledCount(data.installedCount);
+        setSportsDirectoryAvailable(Boolean(data.sportsDirectoryAvailable));
       }
     } finally {
       setLoading(false);
@@ -172,7 +175,7 @@ export function SetCatalogManager() {
             void runAction(
               "sync-directory",
               { action: "sync-directory" },
-              (d) => `Synced ${String(d.syncedCount ?? 0)} MTG & Pokémon sets into directory.`
+              (d) => `Synced ${String(d.syncedCount ?? 0)} catalog sets into directory.`
             )
           }
           className="inline-flex items-center gap-1.5 rounded-xl border border-amber-400/40 bg-amber-400/15 px-3.5 py-2 text-xs font-semibold text-amber-300 transition hover:bg-amber-400/25 disabled:opacity-50"
@@ -182,7 +185,9 @@ export function SetCatalogManager() {
           ) : (
             <RefreshCw className="h-3.5 w-3.5" />
           )}
-          Sync Set Directory (MTG &amp; Pokémon)
+          {sportsDirectoryAvailable
+            ? "Sync Set Directory (MTG, Pokémon & Sports)"
+            : "Sync Set Directory (MTG & Pokémon)"}
         </button>
 
         <button
