@@ -6,6 +6,7 @@ import { cards, collections, priceSnapshots } from "@/db/schema";
 import { parseCardsCsv, type CsvColumnMappingPair } from "@/lib/csv";
 import { findMatchingCard } from "@/lib/duplicates";
 import { logger } from "@/lib/logger";
+import { learnCardIntoCatalog } from "@/lib/setCatalog";
 import { incrementFeatureUsage } from "@/lib/usageStats";
 
 export async function POST(request: Request) {
@@ -160,6 +161,17 @@ export async function POST(request: Request) {
 
       return { imported, merged };
     });
+
+    for (const row of rows) {
+      learnCardIntoCatalog(db, {
+        category: row.card.category,
+        setName: row.card.setName,
+        year: row.card.year,
+        name: row.card.name,
+        cardNumber: row.card.cardNumber,
+        marketValueCents: row.card.marketValueCents,
+      });
+    }
 
     incrementFeatureUsage(db, "csv_import");
     return NextResponse.json({

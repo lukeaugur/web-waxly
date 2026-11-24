@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { createDb } from "@/db";
 import {
   installCatalogSet,
+  learnCardIntoCatalog,
   searchCatalogCards,
   searchCatalogSets,
   syncSetDirectory,
@@ -125,5 +126,35 @@ describe("setCatalog", () => {
 
     uninstallCatalogSet(db, set.id);
     expect(searchCatalogSets(db, { category: "baseball" })).toHaveLength(0);
+  });
+
+  it("learns newly added sports cards into catalog_sets and catalog_cards without duplicates", () => {
+    const { db, sqlite } = createDb(":memory:");
+    handles.push(sqlite);
+
+    const first = learnCardIntoCatalog(db, {
+      category: "basketball",
+      setName: "Panini Prizm",
+      year: 2023,
+      name: "Victor Wembanyama",
+      cardNumber: "136",
+      marketValueCents: 6500,
+    });
+    expect(first.learned).toBe(true);
+
+    const dup = learnCardIntoCatalog(db, {
+      category: "basketball",
+      setName: "panini prizm",
+      year: 2023,
+      name: "victor wembanyama",
+      cardNumber: "136",
+      marketValueCents: 6500,
+    });
+    expect(dup.learned).toBe(false);
+
+    const sets = searchCatalogSets(db, { category: "basketball" });
+    expect(sets).toHaveLength(1);
+    expect(sets[0].cardCount).toBe(1);
+    expect(sets[0].installed).toBe(true);
   });
 });

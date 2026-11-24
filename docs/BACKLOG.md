@@ -137,6 +137,10 @@
 - [x] **Configuration UI & Modal Autofill:** Added `SetCatalogManager.tsx` in `/settings` (sync directories, install/update/uninstall sets, add custom/Sports sets) and set/reprint-aware autofill in `AddEditCardModal.tsx`
 - [x] **Scryfall `User-Agent` Header Fix:** Shared `SCRYFALL_HEADERS` (`src/lib/scryfall.ts`) across `setCatalog.ts` and `/api/sets` so Scryfall `/sets` and `/cards/search` requests include the required `User-Agent` header (fixing `400 Bad Request`)
 
+## Phase 25: Sports Auto-Cataloging & Live TheCardAPI Lookup (Completed)
+- [x] **Learn-as-You-Go Auto-Cataloging:** Added `learnCardIntoCatalog` (`src/lib/setCatalog.ts`) wired into `POST /api/cards` and `POST /api/import/csv` so added/imported cards (including Sports) automatically populate `catalog_sets` & `catalog_cards` without duplicates
+- [x] **Live Sports Catalog Lookup:** Extended `CatalogSearchBox.tsx` (`AddEditCardModal.tsx`) to support `baseball`, `basketball`, and `football` via `/api/pricing/thecardapi`, parsing year/card # from recent comps and autofilling card fields
+
 ## Upcoming To-Do (Next)
 - [ ] **Master Set Missing Card Actions:** Add quick "Add to Vault" (pre-filled `AddEditCardModal`) and "Check eBay Comps" actions to missing checklist items in `SetCompletionPanel.tsx`
 - [ ] **Want List / Watchlist Card Status:** Add `wanted` status (excluded from owned portfolio totals/cost basis, like `sold`) to track target buy prices and connect with Set Completion

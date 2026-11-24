@@ -125,4 +125,47 @@ describe("AddEditCardModal", () => {
       expect(screen.getByText(/Matching card already in vault \(Qty 2\)/i)).toBeInTheDocument();
     });
   });
+
+  it("supports live TheCardAPI lookup for Sports categories", async () => {
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          sales: [
+            {
+              id: "sale-1",
+              title: "2024 Topps Chrome Shohei Ohtani #1",
+              priceCents: 2450,
+              platform: "ebay",
+            },
+          ],
+        }),
+        { status: 200 }
+      )
+    );
+
+    render(
+      <AddEditCardModal card={null} collections={[]} onClose={vi.fn()} onSaved={vi.fn()} />
+    );
+
+    fireEvent.change(screen.getByDisplayValue("Magic: The Gathering"), {
+      target: { value: "baseball" },
+    });
+
+    const searchInput = screen.getByPlaceholderText(/Search baseball card/i);
+    fireEvent.change(searchInput, { target: { value: "2024 Topps Chrome Ohtani" } });
+    fireEvent.click(screen.getByRole("button", { name: "Lookup" }));
+
+    await waitFor(() => {
+      expect(screen.getByText("2024 Topps Chrome Shohei Ohtani #1")).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByText("2024 Topps Chrome Shohei Ohtani #1"));
+    expect(screen.getByPlaceholderText("Shohei Ohtani")).toHaveValue(
+      "2024 Topps Chrome Shohei Ohtani #1"
+    );
+    expect(screen.getByPlaceholderText("107")).toHaveValue("1");
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/pricing/thecardapi?q=2024%20Topps%20Chrome%20Ohtani"
+    );
+  });
 });

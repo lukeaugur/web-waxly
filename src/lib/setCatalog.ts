@@ -503,3 +503,109 @@ export function searchCatalogCards(
     .limit(options.limit ?? 25)
     .all();
 }
+
+/**
+ * Learn-as-you-go: records a newly added card's set and card printing into
+ * catalog_sets / catalog_cards so future entries autofill from your vault's sets.
+ */
+export function learnCardIntoCatalog(
+  db: WaxlyDb,
+  input: {
+    category: CardCategory;
+    setName: string;
+    year?: number | null;
+    name: string;
+    cardNumber?: string;
+    marketValueCents?: number;
+  }
+): { learned: boolean; setId?: string } {
+  const trimmedSet = input.setName.trim();
+  const trimmedName = input.name.trim();
+  if (!trimmedSet || !trimmedName) return { learned: false };
+
+  const normSet = trimmedSet.toLowerCase();
+  const normName = trimmedName.toLowerCase();
+  const normNum = (input.cardNumber ?? "").trim().toLowerCase();
+  const now = Date.now();
+
+  let targetSet = db
+    .select()
+    .from(catalogSets)
+    .where(
+      and(
+        eq(catalogSets.category, input.category),
+        sql`lower(${catalogSets.name}) = ${normSet}`
+      )
+    )
+    .get();
+
+  if (!targetSet) {
+    const code = slugifySetCode(trimmedSet, input.year);
+    const id = `${input.category}:${code}`;
+    db.insert(catalogSets)
+      .values({
+        id,
+        category: input.category,
+        setCode: code,
+        name: trimmedSet,
+        releaseYear: input.year ?? null,
+        cardCount: 0,
+        installed: true,
+        isCustom: true,
+        lastSyncedAt: now,
+        updatedAt: now,
+      })
+      .onConflictDoNothing()
+      .run();
+    targetSet = db.select().from(catalogSets).where(eq(catalogSets.id, id)).get();
+  }
+
+  if (!targetSet) return { learned: false };
+
+  const existingCard = db
+    .select({ id: catalogCards.id })
+    .from(catalogCards)
+    .where(
+      and(
+        eq(catalogCards.setId, targetSet.id),
+        sql`lower(${catalogCards.name}) = ${normName}`,
+        sql`lower(${catalogCards.cardNumber}) = ${normNum}`
+      )
+    )
+    .get();
+
+  if (existingCard) {
+    return { learned: false, setId: targetSet.id };
+  }
+
+  db.transaction((tx) => {
+    tx.insert(catalogCards)
+      .values({
+        id: randomUUID(),
+        setId: targetSet.id,
+        category: input.category,
+        name: trimmedName,
+        cardNumber: (input.cardNumber ?? "").trim(),
+        year: input.year ?? targetSet.releaseYear ?? null,
+        rarity: "",
+        finishOptions: "[]",
+        imageUrl: null,
+        marketValueCents: Math.max(0, input.marketValueCents ?? 0),
+        externalId: "",
+      })
+      .run();
+
+    if (targetSet.isCustom) {
+      tx.update(catalogSets)
+        .set({
+          cardCount: targetSet.cardCount + 1,
+          installed: true,
+          updatedAt: now,
+        })
+        .where(eq(catalogSets.id, targetSet.id))
+        .run();
+    }
+  });
+
+  return { learned: true, setId: targetSet.id };
+}

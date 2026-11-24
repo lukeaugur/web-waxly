@@ -454,14 +454,12 @@ export function AddEditCardModal({
             </div>
           </div>
 
-          {(category === "mtg" || category === "pokemon") && (
-            <CatalogSearchBox
-              category={category}
-              finish={finish}
-              onSelectMatch={applyCatalogMatch}
-              onError={setError}
-            />
-          )}
+          <CatalogSearchBox
+            category={category}
+            finish={finish}
+            onSelectMatch={applyCatalogMatch}
+            onError={setError}
+          />
 
           <div className="relative">
             <label className="mb-1 block text-xs font-medium text-zinc-300">

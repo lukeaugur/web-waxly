@@ -5,6 +5,7 @@ import { getDb } from "@/db";
 import { cards, priceSnapshots } from "@/db/schema";
 import { queryCardsPage } from "@/lib/cardsQuery";
 import { logger } from "@/lib/logger";
+import { learnCardIntoCatalog } from "@/lib/setCatalog";
 import { incrementFeatureUsage } from "@/lib/usageStats";
 import { createCardSchema } from "@/lib/validation";
 
@@ -74,6 +75,14 @@ export async function POST(request: Request) {
       })
       .run();
 
+    learnCardIntoCatalog(db, {
+      category: data.category,
+      setName: data.setName,
+      year: data.year,
+      name: data.name,
+      cardNumber: data.cardNumber,
+      marketValueCents: data.marketValueCents,
+    });
     incrementFeatureUsage(db, "card_add_manual");
     return NextResponse.json({ card: newCard }, { status: 201 });
   } catch (error) {
