@@ -1,19 +1,34 @@
 import { isNoiseListing } from "../queryParser.js";
 import type { PricerSaleRecord } from "../types.js";
 
-let cachedToken: { token: string; expiresAt: number } | null = null;
+const tokenCache = new Map<string, { token: string; expiresAt: number }>();
 
-async function getEbayAccessToken(
+/** Detects whether to target eBay Sandbox (`api.sandbox.ebay.com`) vs Production (`api.ebay.com`). */
+export function isEbaySandbox(clientId: string, sandboxOverride?: boolean): boolean {
+  if (typeof sandboxOverride === "boolean") return sandboxOverride;
+  return clientId.includes("-SBX-");
+}
+
+function getEbayBaseUrl(sandbox: boolean): string {
+  return sandbox ? "https://api.sandbox.ebay.com" : "https://api.ebay.com";
+}
+
+export async function getEbayAccessToken(
   clientId: string,
   clientSecret: string,
-  fetchFn: typeof fetch
+  fetchFn: typeof fetch,
+  sandboxOverride?: boolean
 ): Promise<string> {
-  if (cachedToken && Date.now() < cachedToken.expiresAt - 60_000) {
-    return cachedToken.token;
+  const sandbox = isEbaySandbox(clientId, sandboxOverride);
+  const cacheKey = `${sandbox ? "sbx" : "prod"}:${clientId}`;
+  const cached = tokenCache.get(cacheKey);
+  if (cached && Date.now() < cached.expiresAt - 60_000) {
+    return cached.token;
   }
 
+  const baseUrl = getEbayBaseUrl(sandbox);
   const creds = Buffer.from(`${clientId}:${clientSecret}`).toString("base64");
-  const res = await fetchFn("https://api.ebay.com/identity/v1/oauth2/token", {
+  const res = await fetchFn(`${baseUrl}/identity/v1/oauth2/token`, {
     method: "POST",
     headers: {
       Authorization: `Basic ${creds}`,
@@ -27,11 +42,49 @@ async function getEbayAccessToken(
   }
 
   const data = (await res.json()) as { access_token: string; expires_in?: number };
-  cachedToken = {
+  tokenCache.set(cacheKey, {
     token: data.access_token,
     expiresAt: Date.now() + (data.expires_in ?? 7200) * 1000,
-  };
+  });
   return data.access_token;
+}
+
+/** Verifies eBay OAuth + Browse API connectivity for the configured environment (Sandbox or Production). */
+export async function testEbayConnection(options: {
+  clientId: string;
+  clientSecret: string;
+  sandbox?: boolean;
+  query?: string;
+  fetchFn?: typeof fetch;
+}): Promise<{ ok: boolean; environment: "sandbox" | "production"; itemCount: number; message: string }> {
+  const doFetch = options.fetchFn ?? fetch;
+  const sandbox = isEbaySandbox(options.clientId, options.sandbox);
+  const environment = sandbox ? "sandbox" : "production";
+  const token = await getEbayAccessToken(options.clientId, options.clientSecret, doFetch, sandbox);
+
+  const url = new URL(`${getEbayBaseUrl(sandbox)}/buy/browse/v1/item_summary/search`);
+  url.searchParams.set("q", options.query?.trim() || "Charizard");
+  url.searchParams.set("limit", "3");
+
+  const res = await doFetch(url.toString(), {
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "X-EBAY-C-MARKETPLACE-ID": "EBAY_US",
+      Accept: "application/json",
+    },
+  });
+
+  if (!res.ok) {
+    throw new Error(`eBay Browse API failed (${res.status})`);
+  }
+  const data = (await res.json()) as { itemSummaries?: unknown[] };
+  const itemCount = Array.isArray(data.itemSummaries) ? data.itemSummaries.length : 0;
+  return {
+    ok: true,
+    environment,
+    itemCount,
+    message: `Connected to eBay ${environment} Browse API (${itemCount} sample item(s) returned).`,
+  };
 }
 
 /**
@@ -46,17 +99,20 @@ export async function fetchEbayComps(options: {
   clientSecret: string;
   categoryIds?: string;
   useMarketplaceInsights?: boolean;
+  sandbox?: boolean;
   fetchFn?: typeof fetch;
 }): Promise<PricerSaleRecord[]> {
   const doFetch = options.fetchFn ?? fetch;
-  const token = await getEbayAccessToken(options.clientId, options.clientSecret, doFetch);
+  const sandbox = isEbaySandbox(options.clientId, options.sandbox);
+  const baseUrl = getEbayBaseUrl(sandbox);
+  const token = await getEbayAccessToken(options.clientId, options.clientSecret, doFetch, sandbox);
   const categoryIds = options.categoryIds?.trim() || "212,183454";
 
   // Try Marketplace Insights (actual sold comps) first if explicitly enabled
   if (options.useMarketplaceInsights) {
     try {
       const insightsUrl = new URL(
-        "https://api.ebay.com/buy/marketplace_insights/v1_beta/item_sales/search"
+        `${baseUrl}/buy/marketplace_insights/v1_beta/item_sales/search`
       );
       insightsUrl.searchParams.set("q", options.query);
       insightsUrl.searchParams.set("category_ids", categoryIds);
@@ -106,7 +162,7 @@ export async function fetchEbayComps(options: {
     }
   }
 
-  const url = new URL("https://api.ebay.com/buy/browse/v1/item_summary/search");
+  const url = new URL(`${baseUrl}/buy/browse/v1/item_summary/search`);
   url.searchParams.set("q", options.query);
   url.searchParams.set("category_ids", categoryIds);
   url.searchParams.set("limit", String(Math.min(options.limit * 2, 50)));

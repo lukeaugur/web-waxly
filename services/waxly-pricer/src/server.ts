@@ -3,6 +3,7 @@ import http from "node:http";
 import path from "node:path";
 import { z } from "zod";
 import { importPriceCsv } from "./adapters/csvImport.js";
+import { testEbayConnection } from "./adapters/ebay.js";
 import {
   fetchSetChecklistFromUrl,
   searchSetsFromSportsCardsPro,
@@ -13,6 +14,14 @@ import { parseCardQuery } from "./queryParser.js";
 
 const PORT = Number.parseInt(process.env.PRICER_PORT ?? "4000", 10);
 const DB_PATH = process.env.PRICER_DB_PATH ?? path.join(process.cwd(), "data", "pricer.db");
+
+// Load untracked .env.local only in non-production local runs so sandbox/test keys never bake into prod
+if (process.env.NODE_ENV !== "production") {
+  const localEnvPath = path.join(process.cwd(), ".env.local");
+  if (fs.existsSync(localEnvPath) && typeof process.loadEnvFile === "function") {
+    process.loadEnvFile(localEnvPath);
+  }
+}
 const IMPORTS_DIR =
   process.env.PRICER_IMPORTS_DIR ?? path.join(path.dirname(DB_PATH), "imports");
 const CACHE_TTL_MS = Number.parseInt(process.env.PRICER_CACHE_TTL_MS ?? String(12 * 3600 * 1000), 10);
@@ -109,9 +118,35 @@ const server = http.createServer(async (req, res) => {
           ebayClientSecret: process.env.EBAY_CLIENT_SECRET,
           ebayCategoryIds: process.env.EBAY_CATEGORY_IDS,
           ebayInsightsEnabled: process.env.EBAY_INSIGHTS_ENABLED === "true",
+          ebaySandbox:
+            process.env.EBAY_SANDBOX === "true"
+              ? true
+              : process.env.EBAY_SANDBOX === "false"
+                ? false
+                : undefined,
         }
       );
 
+      return sendJson(res, 200, result);
+    }
+
+    if (req.method === "GET" && reqUrl.pathname === "/v1/ebay/test") {
+      const clientId = process.env.EBAY_CLIENT_ID;
+      const clientSecret = process.env.EBAY_CLIENT_SECRET;
+      if (!clientId || !clientSecret) {
+        return sendJson(res, 400, {
+          ok: false,
+          error: "EBAY_CLIENT_ID and EBAY_CLIENT_SECRET are not configured.",
+        });
+      }
+      const q = reqUrl.searchParams.get("q")?.trim() || undefined;
+      const sandbox =
+        process.env.EBAY_SANDBOX === "true"
+          ? true
+          : process.env.EBAY_SANDBOX === "false"
+            ? false
+            : undefined;
+      const result = await testEbayConnection({ clientId, clientSecret, sandbox, query: q });
       return sendJson(res, 200, result);
     }
 

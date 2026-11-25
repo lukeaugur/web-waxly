@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { fetchEbayComps } from "../adapters/ebay.js";
+import { fetchEbayComps, isEbaySandbox, testEbayConnection } from "../adapters/ebay.js";
 
 describe("eBay modern REST adapter", () => {
   it("queries Browse API with trading-card category_ids and returns image_url", async () => {
@@ -74,5 +74,34 @@ describe("eBay modern REST adapter", () => {
     expect(results[0].price_cents).toBe(4200);
     expect(results[0].image_url).toBe("https://i.ebayimg.com/images/g/def/s-l500.jpg");
     expect(mockFetch.mock.calls[0][0]).toContain("marketplace_insights");
+  });
+
+  it("routes -SBX- client IDs to api.sandbox.ebay.com and verifies testEbayConnection", async () => {
+    expect(isEbaySandbox("App-SBX-123")).toBe(true);
+    expect(isEbaySandbox("App-PRD-123")).toBe(false);
+    expect(isEbaySandbox("App-PRD-123", true)).toBe(true);
+
+    const mockFetch = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ access_token: "sbx_tok", expires_in: 7200 }), {
+          status: 200,
+        })
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ itemSummaries: [{ itemId: "1" }] }), { status: 200 })
+      );
+
+    const res = await testEbayConnection({
+      clientId: "App-SBX-123",
+      clientSecret: "SBX-secret",
+      fetchFn: mockFetch,
+    });
+
+    expect(res.ok).toBe(true);
+    expect(res.environment).toBe("sandbox");
+    expect(res.itemCount).toBe(1);
+    expect(mockFetch.mock.calls[0][0]).toContain("https://api.sandbox.ebay.com/identity/v1/oauth2/token");
+    expect(mockFetch.mock.calls[1][0]).toContain("https://api.sandbox.ebay.com/buy/browse/v1/item_summary/search");
   });
 });
