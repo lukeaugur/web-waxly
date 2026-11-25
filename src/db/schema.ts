@@ -126,6 +126,7 @@ export const catalogSets = sqliteTable(
     cardCount: integer("card_count").notNull().default(0),
     installed: integer("installed", { mode: "boolean" }).notNull().default(false),
     isCustom: integer("is_custom", { mode: "boolean" }).notNull().default(false),
+    sourceUrl: text("source_url"),
     lastSyncedAt: integer("last_synced_at", { mode: "number" }),
     updatedAt: integer("updated_at", { mode: "number" }).notNull(),
   },

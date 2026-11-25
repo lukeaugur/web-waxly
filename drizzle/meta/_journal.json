@@ -64,6 +64,13 @@
       "when": 1795534529901,
       "tag": "0008_confused_oracle",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1795570987786,
+      "tag": "0009_wide_fat_cobra",
+      "breakpoints": true
     }
   ]
 }

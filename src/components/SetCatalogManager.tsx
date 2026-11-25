@@ -33,6 +33,7 @@ export function SetCatalogManager() {
   const [totalCount, setTotalCount] = useState(0);
   const [installedCount, setInstalledCount] = useState(0);
   const [sportsDirectoryAvailable, setSportsDirectoryAvailable] = useState(false);
+  const [pricerAvailable, setPricerAvailable] = useState(false);
   const [category, setCategory] = useState<string>("all");
   const [query, setQuery] = useState("");
   const [installedOnly, setInstalledOnly] = useState(false);
@@ -47,6 +48,15 @@ export function SetCatalogManager() {
   const [customName, setCustomName] = useState("");
   const [customYear, setCustomYear] = useState(String(new Date().getFullYear()));
   const [customChecklist, setCustomChecklist] = useState("");
+
+  // Import via waxly-pricer (set search or checklist URL)
+  const [showPricerImport, setShowPricerImport] = useState(false);
+  const [pricerCategory, setPricerCategory] = useState<CardCategory>("basketball");
+  const [pricerSearchQuery, setPricerSearchQuery] = useState("");
+  const [pricerSearchResults, setPricerSearchResults] = useState<
+    Array<{ name: string; url: string; source: string }>
+  >([]);
+  const [pricerUrl, setPricerUrl] = useState("");
 
   const loadSets = useCallback(async () => {
     setLoading(true);
@@ -63,11 +73,13 @@ export function SetCatalogManager() {
           totalCount: number;
           installedCount: number;
           sportsDirectoryAvailable?: boolean;
+          pricerAvailable?: boolean;
         };
         setSets(data.sets);
         setTotalCount(data.totalCount);
         setInstalledCount(data.installedCount);
         setSportsDirectoryAvailable(Boolean(data.sportsDirectoryAvailable));
+        setPricerAvailable(Boolean(data.pricerAvailable));
       }
     } finally {
       setLoading(false);
@@ -143,6 +155,46 @@ export function SetCatalogManager() {
     setShowCustomForm(false);
   }
 
+  async function handleSearchPricerSets() {
+    if (!pricerSearchQuery.trim()) return;
+    setBusyKey("pricer-search");
+    setErrorMsg(null);
+    try {
+      const res = await fetch(
+        `/api/catalog/sets?pricerQuery=${encodeURIComponent(pricerSearchQuery.trim())}`
+      );
+      const data = (await res.json()) as {
+        pricerSets?: Array<{ name: string; url: string; source: string }>;
+        error?: string;
+      };
+      if (!res.ok) throw new Error(data.error || "Failed to search sets via Pricer");
+      setPricerSearchResults(data.pricerSets ?? []);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : "Failed to search sets via Pricer");
+    } finally {
+      setBusyKey(null);
+    }
+  }
+
+  async function handleImportPricerUrl(urlToImport: string, nameOverride?: string) {
+    if (!urlToImport.trim()) return;
+    await runAction(
+      "import-url",
+      {
+        action: "import-url",
+        category: pricerCategory,
+        url: urlToImport.trim(),
+        name: nameOverride,
+      },
+      (d) =>
+        `Imported ${(d.set as { name?: string } | undefined)?.name ?? "set"} (${String(
+          d.cardCount ?? 0
+        )} cards) into Waxly.`
+    );
+    setPricerUrl("");
+    setPricerSearchResults([]);
+  }
+
   return (
     <section className="rounded-2xl border border-zinc-800/90 bg-zinc-900/50 p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -157,14 +209,26 @@ export function SetCatalogManager() {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setShowCustomForm((prev) => !prev)}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-1.5 text-xs font-medium text-zinc-200 transition hover:border-amber-400/50 hover:text-amber-300"
-        >
-          <Plus className="h-3.5 w-3.5" />
-          {showCustomForm ? "Close Custom Set" : "Add Custom / Sports Set"}
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          {pricerAvailable && (
+            <button
+              type="button"
+              onClick={() => setShowPricerImport((prev) => !prev)}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-amber-400/40 bg-amber-400/10 px-3 py-1.5 text-xs font-medium text-amber-300 transition hover:bg-amber-400/20"
+            >
+              <Download className="h-3.5 w-3.5" />
+              {showPricerImport ? "Close Pricer Import" : "Import Set via Pricer"}
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => setShowCustomForm((prev) => !prev)}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-1.5 text-xs font-medium text-zinc-200 transition hover:border-amber-400/50 hover:text-amber-300"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            {showCustomForm ? "Close Custom Set" : "Add Custom / Sports Set"}
+          </button>
+        </div>
       </div>
 
       <div className="mt-4 flex flex-wrap gap-2">
@@ -242,6 +306,86 @@ export function SetCatalogManager() {
       {errorMsg && (
         <div className="mt-3 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-300">
           {errorMsg}
+        </div>
+      )}
+
+      {showPricerImport && pricerAvailable && (
+        <div className="mt-4 space-y-3 rounded-xl border border-amber-400/25 bg-zinc-950/70 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs font-semibold text-amber-300">
+              Search or Import Set Checklist via waxly-pricer
+            </span>
+            <select
+              aria-label="Pricer import category"
+              value={pricerCategory}
+              onChange={(e) => setPricerCategory(e.target.value as CardCategory)}
+              className="rounded-lg border border-zinc-800 bg-zinc-950 px-2.5 py-1 text-xs text-zinc-200"
+            >
+              {CATEGORIES.map((c) => (
+                <option key={c} value={c}>
+                  {CATEGORY_LABELS[c]}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            <input
+              value={pricerSearchQuery}
+              onChange={(e) => setPricerSearchQuery(e.target.value)}
+              placeholder="Search set (e.g. 2023 Panini Select)..."
+              aria-label="Search sets via Pricer"
+              className="min-w-[200px] flex-1 rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-1.5 text-xs text-white"
+            />
+            <button
+              type="button"
+              disabled={busyKey !== null || !pricerSearchQuery.trim()}
+              onClick={() => void handleSearchPricerSets()}
+              className="rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-1.5 text-xs font-medium text-zinc-200 hover:border-amber-400/50 disabled:opacity-50"
+            >
+              {busyKey === "pricer-search" ? "Searching..." : "Search Sets"}
+            </button>
+          </div>
+
+          {pricerSearchResults.length > 0 && (
+            <ul className="max-h-40 divide-y divide-zinc-800 overflow-y-auto rounded-lg border border-zinc-800 bg-zinc-900/70">
+              {pricerSearchResults.map((item) => (
+                <li
+                  key={item.url}
+                  className="flex items-center justify-between gap-2 px-3 py-2 text-xs"
+                >
+                  <span className="truncate text-zinc-200">{item.name}</span>
+                  <button
+                    type="button"
+                    disabled={busyKey !== null}
+                    onClick={() => void handleImportPricerUrl(item.url, item.name)}
+                    className="shrink-0 rounded-md bg-amber-400 px-2.5 py-1 text-[11px] font-semibold text-zinc-950 hover:bg-amber-300 disabled:opacity-50"
+                  >
+                    Import Set
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          <div className="flex flex-wrap gap-2 border-t border-zinc-800/80 pt-3">
+            <input
+              type="url"
+              value={pricerUrl}
+              onChange={(e) => setPricerUrl(e.target.value)}
+              placeholder="Or paste checklist URL (https://...)..."
+              aria-label="Checklist URL to import"
+              className="min-w-[220px] flex-1 rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-1.5 text-xs text-white"
+            />
+            <button
+              type="button"
+              disabled={busyKey !== null || !pricerUrl.trim()}
+              onClick={() => void handleImportPricerUrl(pricerUrl)}
+              className="rounded-lg bg-amber-400 px-3 py-1.5 text-xs font-semibold text-zinc-950 hover:bg-amber-300 disabled:opacity-50"
+            >
+              Import URL
+            </button>
+          </div>
         </div>
       )}
 

@@ -1,8 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createDb } from "@/db";
 import {
+  importCatalogSetFromPricerUrl,
   installCatalogSet,
   learnCardIntoCatalog,
+  resolvePricerBaseUrl,
   searchCatalogCards,
   searchCatalogSets,
   syncSetDirectory,
@@ -156,5 +158,55 @@ describe("setCatalog", () => {
     expect(sets).toHaveLength(1);
     expect(sets[0].cardCount).toBe(1);
     expect(sets[0].installed).toBe(true);
+  });
+
+  it("imports a checklist URL via waxly-pricer, remembers sourceUrl, and supports Re-sync", async () => {
+    const { db, sqlite } = createDb(":memory:");
+    handles.push(sqlite);
+
+    expect(resolvePricerBaseUrl("http://waxly-pricer:4000/v1/market/sales")).toBe(
+      "http://waxly-pricer:4000"
+    );
+
+    const mockFetch = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            setName: "2023 Panini Select Basketball",
+            cards: [
+              { number: "1", name: "Victor Wembanyama", rarity: "Concourse", estimatedCents: 3500 },
+            ],
+          }),
+          { status: 200 }
+        )
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            setName: "2023 Panini Select Basketball",
+            cards: [
+              { number: "1", name: "Victor Wembanyama", rarity: "Concourse", estimatedCents: 3800 },
+              { number: "2", name: "Brandon Miller", rarity: "Concourse", estimatedCents: 1200 },
+            ],
+          }),
+          { status: 200 }
+        )
+      );
+
+    const imported = await importCatalogSetFromPricerUrl(db, {
+      category: "basketball",
+      url: "https://example.com/2023-panini-select",
+      pricerBaseUrl: "http://waxly-pricer:4000",
+      fetchFn: mockFetch,
+    });
+    expect(imported.cardCount).toBe(1);
+    expect(imported.set.sourceUrl).toBe("https://example.com/2023-panini-select");
+
+    const resynced = await installCatalogSet(db, imported.set.id, mockFetch, {
+      pricerBaseUrl: "http://waxly-pricer:4000",
+    });
+    expect(resynced.cardCount).toBe(2);
+    expect(searchCatalogCards(db, { setId: imported.set.id })).toHaveLength(2);
   });
 });

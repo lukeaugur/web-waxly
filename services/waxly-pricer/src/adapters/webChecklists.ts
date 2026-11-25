@@ -16,6 +16,74 @@ export interface ScrapedChecklistResult {
   cards: ScrapedChecklistCard[];
 }
 
+export interface ScrapedSetSearchItem {
+  name: string;
+  url: string;
+  source: string;
+}
+
+/** Parses SportsCardsPro search HTML to extract unique set/console checklist URLs. */
+export function parseSportsCardsProSetsHtml(
+  html: string,
+  limit = 15,
+  baseUrl = "https://www.sportscardspro.com"
+): ScrapedSetSearchItem[] {
+  const $ = cheerio.load(html);
+  const out: ScrapedSetSearchItem[] = [];
+  const seen = new Set<string>();
+
+  $("table#games_table tbody tr, table.hoverable-rows tbody tr, tr[data-product]").each(
+    (_idx, row) => {
+      if (out.length >= limit) return false;
+      const $row = $(row);
+      const setAnchor = $row.find("td.console a, .console a").first();
+      const setName = setAnchor.text().replace(/\s+/g, " ").trim();
+      const href = setAnchor.attr("href")?.trim();
+      if (!setName || !href) return;
+
+      const fullUrl = href.startsWith("http")
+        ? href
+        : `${baseUrl}${href.startsWith("/") ? "" : "/"}${href}`;
+      const key = setName.toLowerCase();
+      if (seen.has(key)) return;
+      seen.add(key);
+
+      out.push({ name: setName, url: fullUrl, source: "sportscardspro" });
+    }
+  );
+
+  return out;
+}
+
+/** Searches SportsCardsPro for matching set checklist URLs. */
+export async function searchSetsFromSportsCardsPro(
+  query: string,
+  limit = 15,
+  options?: { fetchFn?: typeof fetch; skipRateLimit?: boolean }
+): Promise<ScrapedSetSearchItem[]> {
+  const searchUrl = `https://www.sportscardspro.com/search-products?q=${encodeURIComponent(
+    query
+  )}&type=prices`;
+
+  if (!options?.skipRateLimit) {
+    await waitForHostSlot(searchUrl);
+  }
+
+  const doFetch = options?.fetchFn ?? fetch;
+  const res = await doFetch(searchUrl, {
+    headers: {
+      "User-Agent": "WaxlyPricer/0.1 (self-hosted collector set search)",
+      Accept: "text/html,application/xhtml+xml",
+    },
+    signal: AbortSignal.timeout(8000),
+  });
+  const html = await res.text();
+  if (!res.ok || looksBlocked(res.status, html)) {
+    return [];
+  }
+  return parseSportsCardsProSetsHtml(html, limit);
+}
+
 function parseUsdToCents(raw: string): number {
   const m = raw.replace(/,/g, "").match(/\$?\s*(\d+(?:\.\d{1,2})?)/);
   if (!m) return 0;

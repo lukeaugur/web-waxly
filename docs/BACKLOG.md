@@ -158,6 +158,11 @@
 - [x] **Rate-Limited Pricing Scraper:** Added `cheerio`-based `webComps.ts` (`parseSportsCardsProSearchHtml`, `fetchSportsCardsProComps`) with per-host rate limiting (`rateLimit.ts`), noise filtering, and graceful bot-gate fallback wired into `pricer.ts`
 - [x] **Checklist Scraper & Cache:** Added `webChecklists.ts` (`parseChecklistHtml`, `fetchSetChecklistFromUrl`) with SQLite `checklist_cache` (7-day TTL) and `GET /v1/catalog/checklist?url=...` in `server.ts`
 
+## Phase 30: Pricer Set Search & Checklist URL Import Bridge (Completed)
+- [x] **`waxly-pricer` Set Search:** Added `parseSportsCardsProSetsHtml` / `searchSetsFromSportsCardsPro` (`webChecklists.ts`) and `GET /v1/catalog/sets?q=...` in `server.ts`
+- [x] **Persistent `source_url` & Re-sync:** Added `source_url` column to `catalog_sets` (`src/db/schema.ts`, `drizzle/0009_wide_fat_cobra.sql`), `importCatalogSetFromPricerUrl`, and `sourceUrl` Re-sync support in `setCatalog.ts` & `/api/catalog/sets`
+- [x] **Settings UI:** Added **Import Set via Pricer** (search sets or paste checklist URL) in `SetCatalogManager.tsx`
+
 ## Upcoming To-Do (Next)
 - [ ] **Master Set Missing Card Actions:** Add quick "Add to Vault" (pre-filled `AddEditCardModal`) and "Check eBay Comps" actions to missing checklist items in `SetCompletionPanel.tsx`
 - [ ] **Want List / Watchlist Card Status:** Add `wanted` status (excluded from owned portfolio totals/cost basis, like `sold`) to track target buy prices and connect with Set Completion

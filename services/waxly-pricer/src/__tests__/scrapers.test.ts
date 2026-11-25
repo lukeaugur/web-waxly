@@ -1,5 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { fetchSetChecklistFromUrl, parseChecklistHtml } from "../adapters/webChecklists.js";
+import {
+  fetchSetChecklistFromUrl,
+  parseChecklistHtml,
+  parseSportsCardsProSetsHtml,
+} from "../adapters/webChecklists.js";
 import { fetchSportsCardsProComps, parseSportsCardsProSearchHtml } from "../adapters/webComps.js";
 import { openPricerDb } from "../db.js";
 import { lookupMarketSales } from "../pricer.js";
@@ -11,7 +15,7 @@ const SAMPLE_SCP_SEARCH_HTML = `
       <tbody>
         <tr data-product="101">
           <td class="title"><a href="/game/2024-topps-chrome/shohei-ohtani-1">Shohei Ohtani #1</a></td>
-          <td class="console">2024 Topps Chrome</td>
+          <td class="console"><a href="/console/2024-topps-chrome">2024 Topps Chrome</a></td>
           <td class="used_price">$24.50</td>
         </tr>
         <tr data-product="102">
@@ -121,5 +125,16 @@ describe("waxly-pricer web scrapers", () => {
     );
     expect(second.cached).toBe(true);
     expect(mockFetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("extracts unique set checklist URLs from SportsCardsPro search HTML", () => {
+    const sets = parseSportsCardsProSetsHtml(SAMPLE_SCP_SEARCH_HTML, 10);
+    expect(sets).toEqual([
+      {
+        name: "2024 Topps Chrome",
+        url: "https://www.sportscardspro.com/console/2024-topps-chrome",
+        source: "sportscardspro",
+      },
+    ]);
   });
 });

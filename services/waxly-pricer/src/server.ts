@@ -3,7 +3,10 @@ import http from "node:http";
 import path from "node:path";
 import { z } from "zod";
 import { importPriceCsv } from "./adapters/csvImport.js";
-import { fetchSetChecklistFromUrl } from "./adapters/webChecklists.js";
+import {
+  fetchSetChecklistFromUrl,
+  searchSetsFromSportsCardsPro,
+} from "./adapters/webChecklists.js";
 import { openPricerDb } from "./db.js";
 import { lookupMarketSales } from "./pricer.js";
 
@@ -103,6 +106,19 @@ const server = http.createServer(async (req, res) => {
       );
 
       return sendJson(res, 200, result);
+    }
+
+    if (req.method === "GET" && reqUrl.pathname === "/v1/catalog/sets") {
+      const q = reqUrl.searchParams.get("q")?.trim() ?? "";
+      if (!q) {
+        return sendJson(res, 400, { error: "Query parameter 'q' is required" });
+      }
+      const limit = Number.parseInt(reqUrl.searchParams.get("limit") ?? "15", 10);
+      const sets = await searchSetsFromSportsCardsPro(
+        q,
+        Number.isFinite(limit) ? Math.min(Math.max(limit, 1), 30) : 15
+      );
+      return sendJson(res, 200, { sets });
     }
 
     if (req.method === "GET" && reqUrl.pathname === "/v1/catalog/checklist") {

@@ -56,7 +56,28 @@ export const setCatalogActionSchema = z.discriminatedUnion("action", [
     releaseYear: z.number().int().min(1900).max(2100).nullable().optional(),
     cards: z.array(customSetCardInputSchema).max(3000).optional().default([]),
   }),
+  z.object({
+    action: z.literal("import-url"),
+    category: z.enum(CATEGORIES),
+    url: z
+      .string()
+      .trim()
+      .url()
+      .refine((u) => /^https?:\/\//i.test(u), "Enter a valid http(s) URL"),
+    name: z.string().trim().max(120).optional(),
+    releaseYear: z.number().int().min(1900).max(2100).nullable().optional(),
+  }),
 ]);
+
+export function resolvePricerBaseUrl(customPricingApiUrl: string): string | null {
+  const trimmed = customPricingApiUrl.trim();
+  if (!trimmed) return null;
+  try {
+    return new URL(trimmed).origin;
+  } catch {
+    return null;
+  }
+}
 
 export interface CatalogCardWithSet extends CatalogCardRow {
   setName: string;
@@ -200,16 +221,130 @@ export async function syncSetDirectory(
   return { syncedCount: rowsToUpsert.length };
 }
 
-/** Downloads and installs all card printings for a Scryfall, TCGdx, or TradingCardAPI set into catalog_cards. */
+/** Scrapes a set checklist URL via waxly-pricer and persists it in Waxly's catalog_sets & catalog_cards. */
+export async function importCatalogSetFromPricerUrl(
+  db: WaxlyDb,
+  options: {
+    category: CardCategory;
+    url: string;
+    name?: string;
+    releaseYear?: number | null;
+    setId?: string;
+    pricerBaseUrl: string;
+    fetchFn?: typeof fetch;
+  }
+): Promise<{ set: CatalogSetRow; cardCount: number }> {
+  const doFetch = options.fetchFn ?? fetch;
+  const endpoint = `${options.pricerBaseUrl}/v1/catalog/checklist?url=${encodeURIComponent(
+    options.url
+  )}`;
+  const res = await doFetch(endpoint, { headers: { Accept: "application/json" } });
+  const data = (await res.json()) as {
+    setName?: string;
+    cards?: Array<{
+      number?: string;
+      name?: string;
+      rarity?: string;
+      estimatedCents?: number;
+    }>;
+    error?: string;
+  };
+  if (!res.ok) {
+    throw new Error(data.error || `Pricer checklist scrape failed (${res.status})`);
+  }
+
+  const finalName = options.name?.trim() || data.setName?.trim() || "Imported Set";
+  const yearMatch = finalName.match(/\b(19\d{2}|20\d{2})\b/);
+  const finalYear =
+    options.releaseYear ?? (yearMatch ? Number.parseInt(yearMatch[1], 10) : null);
+  const code = slugifySetCode(finalName, finalYear);
+  const id = options.setId ?? `${options.category}:${code}`;
+  const now = Date.now();
+
+  const mappedCards: Array<typeof catalogCards.$inferInsert> = (data.cards ?? [])
+    .filter((c): c is { name: string; number?: string; rarity?: string; estimatedCents?: number } =>
+      Boolean(c.name?.trim())
+    )
+    .map((c) => ({
+      id: randomUUID(),
+      setId: id,
+      category: options.category,
+      name: c.name.trim(),
+      cardNumber: c.number?.trim() ?? "",
+      year: finalYear,
+      rarity: c.rarity?.trim() ?? "",
+      finishOptions: "[]",
+      imageUrl: null,
+      marketValueCents: Math.max(0, c.estimatedCents ?? 0),
+      externalId: "",
+    }));
+
+  db.transaction((tx) => {
+    tx.insert(catalogSets)
+      .values({
+        id,
+        category: options.category,
+        setCode: code,
+        name: finalName,
+        releaseYear: finalYear,
+        cardCount: mappedCards.length,
+        installed: true,
+        isCustom: false,
+        sourceUrl: options.url,
+        lastSyncedAt: now,
+        updatedAt: now,
+      })
+      .onConflictDoUpdate({
+        target: [catalogSets.category, catalogSets.setCode],
+        set: {
+          name: finalName,
+          releaseYear: finalYear,
+          cardCount: mappedCards.length,
+          installed: true,
+          sourceUrl: options.url,
+          lastSyncedAt: now,
+          updatedAt: now,
+        },
+      })
+      .run();
+
+    tx.delete(catalogCards).where(eq(catalogCards.setId, id)).run();
+    for (const card of mappedCards) {
+      tx.insert(catalogCards).values(card).run();
+    }
+  });
+
+  const saved = db.select().from(catalogSets).where(eq(catalogSets.id, id)).get()!;
+  return { set: saved, cardCount: mappedCards.length };
+}
+
+/** Downloads and installs all card printings for a Scryfall, TCGdx, TradingCardAPI, or sourceUrl set into catalog_cards. */
 export async function installCatalogSet(
   db: WaxlyDb,
   setId: string,
   fetchFn: typeof fetch = fetch,
-  options?: { tradingCardApiKey?: string }
+  options?: { tradingCardApiKey?: string; pricerBaseUrl?: string }
 ): Promise<{ set: CatalogSetRow; cardCount: number }> {
   const targetSet = db.select().from(catalogSets).where(eq(catalogSets.id, setId)).get();
   if (!targetSet) {
     throw new Error("Catalog set not found");
+  }
+
+  if (targetSet.sourceUrl) {
+    if (!options?.pricerBaseUrl) {
+      throw new Error(
+        "Custom Pricing Sidecar URL is required to re-sync URL-imported sets. Configure it in Settings."
+      );
+    }
+    return importCatalogSetFromPricerUrl(db, {
+      category: targetSet.category,
+      url: targetSet.sourceUrl,
+      name: targetSet.name,
+      releaseYear: targetSet.releaseYear,
+      setId: targetSet.id,
+      pricerBaseUrl: options.pricerBaseUrl,
+      fetchFn,
+    });
   }
 
   const mappedCards: Array<typeof catalogCards.$inferInsert> = [];
