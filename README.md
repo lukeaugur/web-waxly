@@ -1,9 +1,18 @@
 # Waxly (`web-waxly`)
 
-A local-first trading card collection & portfolio tracker for Magic: The Gathering, Pokémon, Sports cards, and graded slabs.
+A local-first trading card collection & portfolio tracker for Magic: The Gathering, Pokémon, Sports cards (Baseball, Basketball, Football), and graded slabs.
+
+## Key Capabilities
+- **Portfolio & Analytics (`/`):** Market value vs. cost basis, 45D/90D/1Y/All history chart, Net Liquidation Value toggle, 7D/30D Top Movers, Take-Profit Sell Signals, Vault Hygiene audit, and Weekly Vault Digest.
+- **Collection & Sales Ledger (`/collection`):** Server-paginated inventory, bulk binder/condition/status/price-sync actions, Card Detail Drawer with local photo uploads & ATH/momentum badges, Want List (`wanted`) status tracking, and Realized P&L sales ledger.
+- **Binders & Master Sets (`/binders`):** Per-binder valuation and Master Set Completion checklists with 1-click **Vault**, **Want**, and **eBay Comps** actions on missing cards.
+- **Hybrid Card Scanner:** Webcam + multi-photo batch queue (`BatchScanStagingTray`) supporting `sharp` zone preprocessing + Tesseract.js OCR, ZXing slab barcode cert lookup, local CPU **CLIP Visual Matching** (`@huggingface/transformers`), and optional Vision AI (Gemini/OpenAI) with **Pre-Grade Condition Hints**.
+- **Catalogs & Pricing Sidecar (`/settings`):** Scryfall, Pokémon TCG, JustTCG, TradingCardAPI, TheCardAPI, full-vault JSON Backup/Restore, and the companion `services/waxly-pricer` sidecar (eBay Browse API, TCGCSV, Scryfall, SportsCardsPro).
+
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/PRICING_SIDECAR.md](docs/PRICING_SIDECAR.md) for architecture and sidecar details.
 
 ## Stack
-- **Framework:** Next.js 16 (App Router, `output: "standalone"`) + TypeScript + Tailwind CSS v4
+- **Framework:** Next.js 16 (App Router, `output: "standalone"`) + TypeScript 6 + Tailwind CSS v4
 - **Database:** SQLite (`better-sqlite3` with WAL mode) + Drizzle ORM
 - **Validation & Testing:** Zod, Vitest + React Testing Library, Playwright
 

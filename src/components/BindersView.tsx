@@ -8,6 +8,7 @@ import type { CardRow, CollectionRow } from "@/db/schema";
 import type { BinderCollectionStats } from "@/lib/bindersQuery";
 import { formatCents } from "@/lib/portfolio";
 import type { SetCompletionCardInput, TrackedMasterSet } from "@/lib/setCompletion";
+import { isOwnedCardStatus } from "@/lib/validation";
 import { AppShell } from "./AppShell";
 import { CollectionModal } from "./CollectionModal";
 import { SetCompletionPanel } from "./SetCompletionPanel";
@@ -33,7 +34,7 @@ export function BindersView({
     if (initialStatsByCollection) return initialStatsByCollection;
     const map: Record<string, BinderCollectionStats> = {};
     for (const c of cards) {
-      if (c.status === "sold" || c.status === "wanted") continue;
+      if (!isOwnedCardStatus(c.status)) continue;
       const key = c.collectionId ?? "unassigned";
       if (!map[key]) map[key] = { qty: 0, marketCents: 0, costCents: 0 };
       map[key].qty += c.quantity;

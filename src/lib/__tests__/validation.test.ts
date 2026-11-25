@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
+  buildCardAttributes,
   bulkCardsSchema,
   createCardSchema,
   createCollectionSchema,
+  isOwnedCardStatus,
   sellCardSchema,
 } from "../validation";
 
@@ -90,5 +92,45 @@ describe("validation schemas", () => {
         platform: "eBay",
       }).success
     ).toBe(true);
+  });
+
+  it("identifies owned card statuses and builds category-specific attributes", () => {
+    expect(isOwnedCardStatus("vaulted")).toBe(true);
+    expect(isOwnedCardStatus("for_trade")).toBe(true);
+    expect(isOwnedCardStatus("sold")).toBe(false);
+    expect(isOwnedCardStatus("wanted")).toBe(false);
+
+    expect(
+      buildCardAttributes("mtg", {
+        finish: "foil",
+        player: "Ignored",
+        imageUrl: " https://img.example/card.jpg ",
+        buyThesis: "reserve_list",
+      })
+    ).toEqual({
+      finish: "foil",
+      imageUrl: "https://img.example/card.jpg",
+      buyThesis: "reserve_list",
+    });
+
+    expect(
+      buildCardAttributes("baseball", {
+        player: " Mike Trout ",
+        team: "Angels",
+        parallel: "Silver",
+        isRookie: true,
+        gradeCompany: "PSA",
+        gradeValue: "10",
+        certNumber: "12345678",
+      })
+    ).toEqual({
+      player: "Mike Trout",
+      team: "Angels",
+      parallel: "Silver",
+      isRookie: true,
+      gradeCompany: "PSA",
+      gradeValue: "10",
+      certNumber: "12345678",
+    });
   });
 });

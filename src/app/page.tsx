@@ -10,6 +10,7 @@ import { getOrBackfillPortfolioHistory } from "@/lib/portfolioHistory";
 import { detectSellSignals } from "@/lib/sellSignals";
 import { getLiquidationFeeConfig } from "@/lib/settings";
 import { getRecentSnapshotsDays } from "@/lib/snapshots";
+import { NON_OWNED_STATUSES } from "@/lib/validation";
 
 export const dynamic = "force-dynamic";
 
@@ -18,7 +19,7 @@ export default function HomePage() {
   const allCards = db
     .select()
     .from(cards)
-    .where(notInArray(cards.status, ["sold", "wanted"]))
+    .where(notInArray(cards.status, [...NON_OWNED_STATUSES]))
     .orderBy(desc(cards.updatedAt))
     .all();
   const allCollections = db.select().from(collections).orderBy(asc(collections.name)).all();

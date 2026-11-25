@@ -183,6 +183,10 @@
 ## Phase 35: Local CLIP Visual Card Matching (`@huggingface/transformers`) (Completed)
 - [x] **CLIP Visual Card Matching:** Added `src/lib/clipMatcher.ts` (`Xenova/clip-vit-base-patch32` CPU ONNX embeddings with SQLite caching in `app_settings`), `POST /api/scan/clip`, and **Visual Match (CLIP)** in `WebcamScannerModal.tsx` for local artwork matching against installed `catalog_cards` thumbnails
 
+## Phase 36: Codebase Refactoring, Deduplication & Documentation (Completed)
+- [x] **Shared Status & Attribute Helpers:** Added `NON_OWNED_STATUSES`, `isOwnedCardStatus()`, and `buildCardAttributes()` in `src/lib/validation.ts`, replacing duplicated `"sold"`/`"wanted"` filters and category attribute builders across `page.tsx`, `binders/page.tsx`, `import/csv/route.ts`, `cardsQuery.ts`, `bindersQuery.ts`, `setCompletion.ts`, `BindersView.tsx`, `CollectionView.tsx`, `AddEditCardModal.tsx`, and `WebcamScannerModal.tsx`
+- [x] **Documentation Alignment:** Updated `README.md` and created `docs/ARCHITECTURE.md` covering the full App Router, SQLite/Drizzle schema, Hybrid Scanner/CLIP pipeline, and `waxly-pricer` sidecar architecture
+
 ## Upcoming To-Do (Next)
 - _All planned backlog items are complete._
 

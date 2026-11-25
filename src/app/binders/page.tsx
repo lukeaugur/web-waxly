@@ -4,6 +4,7 @@ import { getDb } from "@/db";
 import { cards, collections } from "@/db/schema";
 import { queryBinderStats } from "@/lib/bindersQuery";
 import { listMasterSets } from "@/lib/setCompletion";
+import { NON_OWNED_STATUSES } from "@/lib/validation";
 
 export const dynamic = "force-dynamic";
 
@@ -23,7 +24,7 @@ export default function BindersPage() {
       status: cards.status,
     })
     .from(cards)
-    .where(notInArray(cards.status, ["sold", "wanted"]))
+    .where(notInArray(cards.status, [...NON_OWNED_STATUSES]))
     .all();
   const masterSets = listMasterSets(db);
 

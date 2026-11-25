@@ -5,6 +5,7 @@ import {
   CARD_STATUSES,
   CATEGORIES,
   CONDITIONS,
+  NON_OWNED_STATUSES,
   type CardCategory,
   type CardCondition,
   type CardStatus,
@@ -52,7 +53,7 @@ export function queryCardsPage(
   if (status && status !== "all" && (CARD_STATUSES as readonly string[]).includes(status)) {
     filters.push(eq(cards.status, status as CardStatus));
   } else if (!status || status === "all") {
-    filters.push(notInArray(cards.status, ["sold", "wanted"]));
+    filters.push(notInArray(cards.status, [...NON_OWNED_STATUSES]));
   }
 
   if (collectionId === "unassigned") {

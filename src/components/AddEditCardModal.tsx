@@ -12,6 +12,7 @@ import type { CatalogCardWithSet } from "@/lib/setCatalog";
 import { getPriceSyncDisplay } from "@/lib/syncStatus";
 import { buildTheCardApiQuery, type TheCardApiLookupResult } from "@/lib/thecardapi";
 import {
+  buildCardAttributes,
   BUY_THESES,
   BUY_THESIS_LABELS,
   CARD_STATUS_LABELS,
@@ -278,24 +279,18 @@ export function AddEditCardModal({
     setSaving(true);
 
     try {
-      const attributes =
-        category === "mtg" || category === "pokemon"
-          ? {
-              finish,
-              ...(imageUrl ? { imageUrl } : {}),
-              ...(buyThesis ? { buyThesis: buyThesis as BuyThesis } : {}),
-            }
-          : {
-              ...(player.trim() ? { player: player.trim() } : {}),
-              ...(team.trim() ? { team: team.trim() } : {}),
-              ...(parallel.trim() ? { parallel: parallel.trim() } : {}),
-              ...(isRookie ? { isRookie: true } : {}),
-              ...(gradeCompany.trim() ? { gradeCompany: gradeCompany.trim() } : {}),
-              ...(gradeValue.trim() ? { gradeValue: gradeValue.trim() } : {}),
-              ...(certNumber.trim() ? { certNumber: certNumber.trim() } : {}),
-              ...(imageUrl ? { imageUrl } : {}),
-              ...(buyThesis ? { buyThesis: buyThesis as BuyThesis } : {}),
-            };
+      const attributes = buildCardAttributes(category, {
+        finish,
+        player,
+        team,
+        parallel,
+        isRookie,
+        gradeCompany,
+        gradeValue,
+        certNumber,
+        imageUrl,
+        buyThesis: buyThesis as BuyThesis | "",
+      });
 
       const payload = {
         collectionId: collectionId || null,

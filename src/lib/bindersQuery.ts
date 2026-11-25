@@ -1,6 +1,7 @@
 import { notInArray, sql } from "drizzle-orm";
 import type { WaxlyDb } from "@/db";
 import { cards } from "@/db/schema";
+import { NON_OWNED_STATUSES } from "./validation";
 
 export interface BinderCollectionStats {
   qty: number;
@@ -18,7 +19,7 @@ export function queryBinderStats(db: WaxlyDb): Record<string, BinderCollectionSt
       costCents: sql<number>`coalesce(sum(${cards.costBasisCents} * ${cards.quantity}), 0)`,
     })
     .from(cards)
-    .where(notInArray(cards.status, ["sold", "wanted"]))
+    .where(notInArray(cards.status, [...NON_OWNED_STATUSES]))
     .groupBy(cards.collectionId)
     .all();
 

@@ -19,6 +19,7 @@ import {
 import { type SalesSummary } from "@/lib/portfolio";
 import type { ScannedCardDraft } from "@/lib/scanner";
 import {
+  isOwnedCardStatus,
   type CardCondition,
   type CardStatus,
 } from "@/lib/validation";
@@ -103,7 +104,7 @@ export function CollectionView({
     const list = cards.filter((c) => {
       if (categoryFilter !== "all" && c.category !== categoryFilter) return false;
       if (conditionFilter !== "all" && c.condition !== conditionFilter) return false;
-      if (statusFilter === "all" && (c.status === "sold" || c.status === "wanted")) return false;
+      if (statusFilter === "all" && !isOwnedCardStatus(c.status)) return false;
       if (statusFilter !== "all" && c.status !== statusFilter) return false;
       if (collectionFilter === "unassigned" && c.collectionId !== null) return false;
       if (

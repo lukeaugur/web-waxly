@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { z } from "zod";
 import type { WaxlyDb } from "@/db";
 import { appSettings, type CardRow } from "@/db/schema";
-import { CATEGORIES, type CardCategory } from "./validation";
+import { CATEGORIES, isOwnedCardStatus, type CardCategory } from "./validation";
 
 export const MASTER_SETS_SETTING_KEY = "tracked_master_sets";
 
@@ -165,8 +165,7 @@ export function computeSetCompletion(
   const targetName = normalizeName(masterSet.setName);
   const activeOwned = cards.filter(
     (c) =>
-      c.status !== "sold" &&
-      c.status !== "wanted" &&
+      isOwnedCardStatus(c.status) &&
       c.category === masterSet.category &&
       normalizeName(c.setName) === targetName
   );
@@ -272,7 +271,7 @@ export function summarizeOwnedSets(cards: SetCompletionCardInput[]): OwnedSetSum
   >();
 
   for (const c of cards) {
-    if (c.status === "sold" || c.status === "wanted" || !c.setName.trim()) continue;
+    if (!isOwnedCardStatus(c.status) || !c.setName.trim()) continue;
     const key = `${c.category}::${normalizeName(c.setName)}`;
     let entry = grouped.get(key);
     if (!entry) {

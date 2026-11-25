@@ -9,7 +9,12 @@ import {
   type ScannedCardDraft,
 } from "@/lib/scanner";
 import type { ScryfallSearchMatch } from "@/lib/scryfall";
-import { CATEGORIES, CATEGORY_LABELS, type CardCategory } from "@/lib/validation";
+import {
+  buildCardAttributes,
+  CATEGORIES,
+  CATEGORY_LABELS,
+  type CardCategory,
+} from "@/lib/validation";
 import { BatchScanStagingTray, type StagedScanItem } from "./BatchScanStagingTray";
 
 interface WebcamScannerModalProps {
@@ -332,18 +337,15 @@ export function WebcamScannerModal({
     try {
       for (const draft of scanQueue) {
         const cat = draft.category ?? categoryHint;
-        const attributes =
-          cat === "mtg" || cat === "pokemon"
-            ? {}
-            : {
-                ...(draft.player ? { player: draft.player } : {}),
-                ...(draft.team ? { team: draft.team } : {}),
-                ...(draft.parallel ? { parallel: draft.parallel } : {}),
-                ...(draft.isRookie ? { isRookie: true } : {}),
-                ...(draft.gradeCompany ? { gradeCompany: draft.gradeCompany } : {}),
-                ...(draft.gradeValue ? { gradeValue: draft.gradeValue } : {}),
-                ...(draft.certNumber ? { certNumber: draft.certNumber } : {}),
-              };
+        const attributes = buildCardAttributes(cat, {
+          player: draft.player,
+          team: draft.team,
+          parallel: draft.parallel,
+          isRookie: draft.isRookie,
+          gradeCompany: draft.gradeCompany,
+          gradeValue: draft.gradeValue,
+          certNumber: draft.certNumber,
+        });
 
         const res = await fetch("/api/cards", {
           method: "POST",

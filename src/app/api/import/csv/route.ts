@@ -8,6 +8,7 @@ import { findMatchingCard } from "@/lib/duplicates";
 import { logger } from "@/lib/logger";
 import { learnCardIntoCatalog } from "@/lib/setCatalog";
 import { incrementFeatureUsage } from "@/lib/usageStats";
+import { NON_OWNED_STATUSES } from "@/lib/validation";
 
 export async function POST(request: Request) {
   try {
@@ -51,7 +52,7 @@ export async function POST(request: Request) {
             quantity: cards.quantity,
           })
           .from(cards)
-          .where(notInArray(cards.status, ["sold", "wanted"]))
+          .where(notInArray(cards.status, [...NON_OWNED_STATUSES]))
           .all()
       : [];
 

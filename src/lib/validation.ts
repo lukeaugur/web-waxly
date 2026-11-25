@@ -17,6 +17,14 @@ export type CardCondition = (typeof CONDITIONS)[number];
 export const CARD_STATUSES = ["vaulted", "for_trade", "in_deck", "listed", "sold", "wanted"] as const;
 export type CardStatus = (typeof CARD_STATUSES)[number];
 
+/** Statuses excluded from owned portfolio totals, cost basis, and set completion. */
+export const NON_OWNED_STATUSES: readonly CardStatus[] = ["sold", "wanted"];
+
+/** Returns true when a card status represents owned/active inventory (excludes sold & wanted). */
+export function isOwnedCardStatus(status: string): boolean {
+  return status !== "sold" && status !== "wanted";
+}
+
 export const CARD_STATUS_LABELS: Record<CardStatus, string> = {
   vaulted: "Vaulted",
   for_trade: "For Trade",
@@ -183,4 +191,46 @@ export const sellCardSchema = z.object({
   notes: z.string().trim().max(500).default(""),
   soldAt: z.number().int().positive().optional(),
 });
+
+export interface CardAttributeFields {
+  finish?: string;
+  player?: string;
+  team?: string;
+  parallel?: string;
+  isRookie?: boolean;
+  gradeCompany?: string;
+  gradeValue?: string;
+  certNumber?: string;
+  imageUrl?: string;
+  buyThesis?: BuyThesis | "";
+}
+
+/** Builds normalized `attributes` JSON payload by card category, omitting empty fields. */
+export function buildCardAttributes(
+  category: CardCategory,
+  fields: CardAttributeFields
+): Record<string, unknown> {
+  const shared: Record<string, unknown> = {
+    ...(fields.imageUrl?.trim() ? { imageUrl: fields.imageUrl.trim() } : {}),
+    ...(fields.buyThesis ? { buyThesis: fields.buyThesis } : {}),
+  };
+
+  if (category === "mtg" || category === "pokemon") {
+    return {
+      ...(fields.finish ? { finish: fields.finish } : {}),
+      ...shared,
+    };
+  }
+
+  return {
+    ...(fields.player?.trim() ? { player: fields.player.trim() } : {}),
+    ...(fields.team?.trim() ? { team: fields.team.trim() } : {}),
+    ...(fields.parallel?.trim() ? { parallel: fields.parallel.trim() } : {}),
+    ...(fields.isRookie ? { isRookie: true } : {}),
+    ...(fields.gradeCompany?.trim() ? { gradeCompany: fields.gradeCompany.trim() } : {}),
+    ...(fields.gradeValue?.trim() ? { gradeValue: fields.gradeValue.trim() } : {}),
+    ...(fields.certNumber?.trim() ? { certNumber: fields.certNumber.trim() } : {}),
+    ...shared,
+  };
+}
 
