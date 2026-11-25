@@ -25,7 +25,8 @@
     "Want List / Watchlist Card Status",
     "Batch Multi-Image / Folder Scan Queue",
     "Scan Session Staging Tray",
-    "Local Vision LLM Support",
+    "sharp OCR Preprocessing",
+    "CLIP Visual Card Matching (Transformers.js)",
     "AI Pre-Grade Condition Hints"
   ]
 }

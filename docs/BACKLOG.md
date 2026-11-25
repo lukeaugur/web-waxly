@@ -173,7 +173,8 @@
 - [ ] **Want List / Watchlist Card Status:** Add `wanted` status (excluded from owned portfolio totals/cost basis, like `sold`) to track target buy prices and connect with Set Completion
 - [ ] **Batch Multi-Image / Folder Scan Queue:** Support dropping 10–50 card photos into `WebcamScannerModal` for sequential `/api/scan/analyze` processing
 - [ ] **Scan Session Staging Tray:** Review, edit set/number/condition, assign binder, and bulk-commit scanned batches to the vault
-- [ ] **Local Vision LLM Support:** Support OpenAI-compatible local vision endpoints (e.g., Ollama / `llama.cpp` server) in `/api/scan/analyze` for offline zero-cost card identification
+- [ ] **`sharp` OCR Preprocessing:** Auto-crop, grayscale, and contrast-enhance card title & `#cardNumber` zones before `tesseract.js` OCR for stronger Sports & TCG reads
+- [ ] **CLIP Visual Card Matching (`@huggingface/transformers`):** CPU-friendly local ONNX image embeddings matched against installed `catalog_cards` thumbnails for 90%+ MTG/Pokémon reprint identification without a GPU
 - [ ] **AI Pre-Grade Condition Hints:** Optional centering/corners/edges/surface pre-grade assessment in `/api/scan/analyze` for raw cards
 
 
