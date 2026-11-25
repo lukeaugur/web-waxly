@@ -1,6 +1,6 @@
 {
   "project": "web-waxly",
-  "phase": "37-complete",
+  "phase": "38-complete",
   "target_os": "macOS 27.2",
   "stack": {
     "framework": "Next.js 16 (App Router) + TypeScript 6",
@@ -20,9 +20,5 @@
     "views": ["Overview (/)", "Collection (/collection)", "Binders & Vaults (/binders)", "Configuration (/settings)"],
     "ingestion": "Manual entry, Scryfall MTG lookup, TheCardAPI pricing lookup, CSV import/export, Hybrid Webcam Scanner, eBay Sold Comps"
   },
-  "active_tasks": [
-    "Dedicated CLIP Embeddings Table & Background Pre-Indexing",
-    "Unified Workspace Test Gate (waxly-pricer)",
-    "Approve onnxruntime-node Native Builds"
-  ]
+  "active_tasks": []
 }

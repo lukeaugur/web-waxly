@@ -1,10 +1,9 @@
-import { and, eq, isNotNull } from "drizzle-orm";
+import { and, eq, isNotNull, isNull } from "drizzle-orm";
 import type { WaxlyDb } from "@/db";
-import { appSettings, catalogCards, catalogSets } from "@/db/schema";
+import { catalogCardEmbeddings, catalogCards, catalogSets } from "@/db/schema";
 import type { CardCategory } from "./validation";
 
 export const CLIP_MODEL_ID = "Xenova/clip-vit-base-patch32";
-const CLIP_CACHE_SETTING_KEY = "clip_embeddings_v1";
 
 export interface ClipCandidate {
   id: string;
@@ -96,36 +95,99 @@ export async function computeImageEmbedding(imageInput: string): Promise<number[
   return Array.from(output.data);
 }
 
-function loadEmbeddingCache(db: WaxlyDb): Record<string, number[]> {
-  const row = db
-    .select({ value: appSettings.value })
-    .from(appSettings)
-    .where(eq(appSettings.key, CLIP_CACHE_SETTING_KEY))
-    .get();
-  if (!row?.value) return {};
+function parseEmbeddingJson(raw: string | null): number[] | null {
+  if (!raw) return null;
   try {
-    const parsed = JSON.parse(row.value) as Record<string, number[]>;
-    return parsed && typeof parsed === "object" ? parsed : {};
+    const parsed = JSON.parse(raw) as unknown;
+    return Array.isArray(parsed) && parsed.length > 0 ? (parsed as number[]) : null;
   } catch {
-    return {};
+    return null;
   }
 }
 
-function saveEmbeddingCache(db: WaxlyDb, cache: Record<string, number[]>) {
-  const now = Date.now();
-  const serialized = JSON.stringify(cache);
-  db.insert(appSettings)
-    .values({ key: CLIP_CACHE_SETTING_KEY, value: serialized, updatedAt: now })
+function upsertCardEmbedding(db: WaxlyDb, cardId: string, vec: number[], now: number) {
+  const serialized = JSON.stringify(vec);
+  db.insert(catalogCardEmbeddings)
+    .values({
+      cardId,
+      modelId: CLIP_MODEL_ID,
+      embeddingJson: serialized,
+      updatedAt: now,
+    })
     .onConflictDoUpdate({
-      target: appSettings.key,
-      set: { value: serialized, updatedAt: now },
+      target: catalogCardEmbeddings.cardId,
+      set: {
+        modelId: CLIP_MODEL_ID,
+        embeddingJson: serialized,
+        updatedAt: now,
+      },
     })
     .run();
 }
 
 /**
+ * Pre-indexes missing CLIP embeddings for installed `catalog_cards` thumbnails into
+ * `catalog_card_embeddings` so visual matching stays fast without blocking scans.
+ */
+export async function preindexInstalledCatalogEmbeddings(
+  db: WaxlyDb,
+  options: {
+    setId?: string;
+    category?: CardCategory;
+    limit?: number;
+    embedder?: (input: string) => Promise<number[]>;
+  } = {}
+): Promise<{ indexed: number; skipped: number; remaining: number }> {
+  const embedder = options.embedder ?? computeImageEmbedding;
+  const limit = Math.max(1, Math.min(500, options.limit ?? 100));
+
+  const conditions = [
+    eq(catalogSets.installed, true),
+    isNotNull(catalogCards.imageUrl),
+    isNull(catalogCardEmbeddings.cardId),
+  ];
+  if (options.setId) conditions.push(eq(catalogCards.setId, options.setId));
+  if (options.category) conditions.push(eq(catalogCards.category, options.category));
+
+  const missingRows = db
+    .select({
+      id: catalogCards.id,
+      imageUrl: catalogCards.imageUrl,
+    })
+    .from(catalogCards)
+    .innerJoin(catalogSets, eq(catalogCards.setId, catalogSets.id))
+    .leftJoin(catalogCardEmbeddings, eq(catalogCards.id, catalogCardEmbeddings.cardId))
+    .where(and(...conditions))
+    .all();
+
+  const batch = missingRows.slice(0, limit);
+  let indexed = 0;
+  let skipped = 0;
+
+  for (const row of batch) {
+    if (!row.imageUrl) {
+      skipped++;
+      continue;
+    }
+    try {
+      const vec = await embedder(row.imageUrl);
+      upsertCardEmbedding(db, row.id, vec, Date.now());
+      indexed++;
+    } catch {
+      skipped++;
+    }
+  }
+
+  return {
+    indexed,
+    skipped,
+    remaining: Math.max(0, missingRows.length - batch.length),
+  };
+}
+
+/**
  * Matches a scanned card image against installed `catalog_cards` thumbnails using
- * local CPU ONNX CLIP embeddings (`Xenova/clip-vit-base-patch32`).
+ * local CPU ONNX CLIP embeddings (`Xenova/clip-vit-base-patch32`) stored in `catalog_card_embeddings`.
  */
 export async function matchImageAgainstCatalog(
   db: WaxlyDb,
@@ -159,9 +221,11 @@ export async function matchImageAgainstCatalog(
       category: catalogCards.category,
       imageUrl: catalogCards.imageUrl,
       marketValueCents: catalogCards.marketValueCents,
+      embeddingJson: catalogCardEmbeddings.embeddingJson,
     })
     .from(catalogCards)
     .innerJoin(catalogSets, eq(catalogCards.setId, catalogSets.id))
+    .leftJoin(catalogCardEmbeddings, eq(catalogCards.id, catalogCardEmbeddings.cardId))
     .where(and(...conditions))
     .all();
 
@@ -174,23 +238,22 @@ export async function matchImageAgainstCatalog(
     : `data:image/jpeg;base64,${imageBase64}`;
   const queryVector = await embedder(queryDataUrl);
 
-  const cache = loadEmbeddingCache(db);
   let newlyComputed = 0;
   const candidates: ClipCandidate[] = [];
 
   for (const row of rows) {
     if (!row.imageUrl) continue;
-    let vec = cache[row.id];
+    let vec = parseEmbeddingJson(row.embeddingJson);
     if (!vec && newlyComputed < maxNew) {
       try {
         vec = await embedder(row.imageUrl);
-        cache[row.id] = vec;
+        upsertCardEmbedding(db, row.id, vec, Date.now());
         newlyComputed++;
       } catch {
-        // Skip unreachable thumbnail URLs without failing the batch
+        // Skip unreachable thumbnail URLs without failing the scan
       }
     }
-    if (Array.isArray(vec) && vec.length > 0) {
+    if (vec) {
       candidates.push({
         id: row.id,
         name: row.name,
@@ -203,10 +266,6 @@ export async function matchImageAgainstCatalog(
         embedding: vec,
       });
     }
-  }
-
-  if (newlyComputed > 0) {
-    saveEmbeddingCache(db, cache);
   }
 
   return {

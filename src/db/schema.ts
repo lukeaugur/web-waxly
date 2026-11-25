@@ -162,6 +162,19 @@ export const catalogCards = sqliteTable(
   ]
 );
 
+export const catalogCardEmbeddings = sqliteTable(
+  "catalog_card_embeddings",
+  {
+    cardId: text("card_id")
+      .primaryKey()
+      .references(() => catalogCards.id, { onDelete: "cascade" }),
+    modelId: text("model_id").notNull(),
+    embeddingJson: text("embedding_json").notNull(),
+    updatedAt: integer("updated_at", { mode: "number" }).notNull(),
+  },
+  (table) => [index("catalog_card_embeddings_model_idx").on(table.modelId)]
+);
+
 export type CollectionRow = typeof collections.$inferSelect;
 export type NewCollectionRow = typeof collections.$inferInsert;
 export type CardRow = typeof cards.$inferSelect;

@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { createDb } from "@/db";
-import { catalogCards, catalogSets } from "@/db/schema";
+import { catalogCardEmbeddings, catalogCards, catalogSets } from "@/db/schema";
 import {
   cosineSimilarity,
   matchImageAgainstCatalog,
+  preindexInstalledCatalogEmbeddings,
   rankVisualMatches,
 } from "../clipMatcher";
 
@@ -46,7 +47,7 @@ describe("clipMatcher", () => {
     expect(ranked[0].similarity).toBeGreaterThan(ranked[1].similarity);
   });
 
-  it("matches an image against installed catalog_cards and caches embeddings in SQLite", async () => {
+  it("pre-indexes and matches catalog_cards using catalog_card_embeddings", async () => {
     const { db, sqlite } = createDb(":memory:");
     try {
       const now = Date.now();
@@ -97,6 +98,16 @@ describe("clipMatcher", () => {
         return [0.98, 0.02]; // scanned query image
       };
 
+      // Pre-index first card only
+      const pre = await preindexInstalledCatalogEmbeddings(db, {
+        setId: "set-1",
+        limit: 1,
+        embedder: fakeEmbedder,
+      });
+      expect(pre).toEqual({ indexed: 1, skipped: 0, remaining: 1 });
+      expect(db.select().from(catalogCardEmbeddings).all()).toHaveLength(1);
+
+      // First scan embeds the remaining catalog card + query
       const first = await matchImageAgainstCatalog(db, "data:image/jpeg;base64,AAAA", {
         category: "mtg",
         embedder: fakeEmbedder,
@@ -104,15 +115,16 @@ describe("clipMatcher", () => {
 
       expect(first.matches[0]?.name).toBe("Llanowar Elves");
       expect(first.indexedCount).toBe(2);
-      expect(embedCalls).toBe(3);
+      expect(db.select().from(catalogCardEmbeddings).all()).toHaveLength(2);
+      const callsAfterFirst = embedCalls;
 
-      // Second call reuses SQLite-cached catalog embeddings (only 1 call for query)
+      // Second scan reuses persisted catalog_card_embeddings (only 1 embed call for query)
       const second = await matchImageAgainstCatalog(db, "data:image/jpeg;base64,AAAA", {
         category: "mtg",
         embedder: fakeEmbedder,
       });
       expect(second.matches[0]?.name).toBe("Llanowar Elves");
-      expect(embedCalls).toBe(4);
+      expect(embedCalls).toBe(callsAfterFirst + 1);
     } finally {
       sqlite.close();
     }

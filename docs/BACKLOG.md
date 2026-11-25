@@ -190,9 +190,12 @@
 ## Phase 37: UI Component Decomposition (Completed)
 - [x] **Decompose Oversized UI Components:** Extracted `SecretKeyInput`, `PricingPreferencesSection`, `FeatureUsageSection`, and `VisionAiKeysCard` from `SettingsView.tsx`; `TheCardApiLookupPanel` and `PreGradeHintBanner` from `AddEditCardModal.tsx`; and `CardPriceSparkline` and `CardSaleForm` from `CardDetailDrawer.tsx`
 
+## Phase 38: CLIP Embeddings Table, Unified Workspace Check & Native ONNX Config (Completed)
+- [x] **Dedicated CLIP Embeddings Table & Pre-Indexing:** Added `catalog_card_embeddings` table (`src/db/schema.ts`, `drizzle/0010_clear_newton_destine.sql`), updated `src/lib/clipMatcher.ts` (`preindexInstalledCatalogEmbeddings`), and added `POST /api/scan/clip/preindex`
+- [x] **Unified Workspace Test Gate (`waxly-pricer`):** Updated root `pnpm check` to run `pnpm --dir services/waxly-pricer check` (`typecheck` + `vitest run`)
+- [x] **Approve `onnxruntime-node` Native Builds:** Added `pnpm.onlyBuiltDependencies` (`better-sqlite3`, `onnxruntime-node`, `sharp`) in `package.json`
+
 ## Upcoming To-Do (Next)
-- [ ] **Dedicated CLIP Embeddings Table & Background Pre-Indexing:** Move `clip_embeddings_v1` from `app_settings` JSON into a `catalog_card_embeddings` SQLite table and pre-index installed sets
-- [ ] **Unified Workspace Test Gate (`waxly-pricer`):** Include `services/waxly-pricer` Vitest suite in the root `pnpm check` gate
-- [ ] **Approve `onnxruntime-node` Native Builds:** Configure `pnpm.onlyBuiltDependencies` in `package.json` for `onnxruntime-node` native CPU acceleration in Docker & local installs
+- _All planned backlog items are complete._
 
 

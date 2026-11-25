@@ -32,9 +32,10 @@ Next.js App Router API (/api/*) + Zod Validation (src/lib/validation.ts)
 | `cards` | Inventory rows (`category`, `status`, `condition`, `quantity`, integer `costBasisCents` / `marketValueCents`, JSON `attributes`, `priceLocked`) |
 | `price_snapshots` | Append-only per-card market value history (`source`, `recordedAt`) |
 | `sales` | Realized P&L ledger (`quantity`, `salePriceCents`, `feesCents`, `shippingCents`, `buyThesis`, `platform`) |
-| `app_settings` | Key-value store for API keys, liquidation fee config, tracked master sets, and cached CLIP embeddings (`clip_embeddings_v1`) |
+| `app_settings` | Key-value store for API keys, liquidation fee config, and tracked master sets |
 | `catalog_sets` | Local set directory (`installed`, `isCustom`, `sourceUrl`, `lastSyncedAt`) |
 | `catalog_cards` | Local card index per set (`name`, `cardNumber`, `imageUrl`, `marketValueCents`) |
+| `catalog_card_embeddings` | Per-card CLIP vector embeddings (`cardId`, `modelId`, `embeddingJson`) for fast local visual matching |
 
 ## Key Invariants
 
