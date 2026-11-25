@@ -1,8 +1,11 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { CheckCircle2, ChevronDown, ChevronUp, Layers, Plus, Trash2 } from "lucide-react";
+import { BookmarkPlus, CheckCircle2, ChevronDown, ChevronUp, ExternalLink, Layers, Plus, Trash2 } from "lucide-react";
+import type { CollectionRow } from "@/db/schema";
+import { buildCardCompQuery, getEbaySoldUrl } from "@/lib/comps";
 import { formatCents } from "@/lib/portfolio";
+import type { ScannedCardDraft } from "@/lib/scanner";
 import {
   computeSetCompletion,
   summarizeOwnedSets,
@@ -10,14 +13,22 @@ import {
   type TrackedMasterSet,
 } from "@/lib/setCompletion";
 import { CATEGORIES, CATEGORY_LABELS, type CardCategory } from "@/lib/validation";
+import { AddEditCardModal } from "./AddEditCardModal";
 
 interface SetCompletionPanelProps {
   initialMasterSets: TrackedMasterSet[];
   cards: SetCompletionCardInput[];
+  collections?: CollectionRow[];
+  onCardAdded?: () => void;
 }
 
 /** Tracks master set completion progress, missing cards, and estimated cost to complete. */
-export function SetCompletionPanel({ initialMasterSets, cards }: SetCompletionPanelProps) {
+export function SetCompletionPanel({
+  initialMasterSets,
+  cards,
+  collections = [],
+  onCardAdded,
+}: SetCompletionPanelProps) {
   const [masterSets, setMasterSets] = useState<TrackedMasterSet[]>(initialMasterSets);
   const [showForm, setShowForm] = useState(false);
   const [category, setCategory] = useState<CardCategory>("mtg");
@@ -28,6 +39,7 @@ export function SetCompletionPanel({ initialMasterSets, cards }: SetCompletionPa
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [pendingDraft, setPendingDraft] = useState<ScannedCardDraft | null>(null);
 
   const completions = useMemo(
     () => masterSets.map((ms) => computeSetCompletion(ms, cards)),
@@ -319,23 +331,81 @@ export function SetCompletionPanel({ initialMasterSets, cards }: SetCompletionPa
                       )}
                     </button>
                     {isExpanded && (
-                      <ul className="mt-2 max-h-44 space-y-1 overflow-y-auto pr-1 text-xs">
-                        {item.missingCards.slice(0, 100).map((mc, idx) => (
-                          <li
-                            key={`${mc.number ?? idx}-${mc.name}`}
-                            className="flex items-center justify-between rounded-md bg-zinc-900/80 px-2.5 py-1 text-zinc-300"
-                          >
-                            <span className="truncate">
-                              {mc.number ? `#${mc.number} ` : ""}
-                              {mc.name}
-                            </span>
-                            {mc.estimatedCents !== undefined && (
-                              <span className="ml-2 shrink-0 tabular-nums text-zinc-400">
-                                {formatCents(mc.estimatedCents)}
+                      <ul className="mt-2 max-h-52 space-y-1.5 overflow-y-auto pr-1 text-xs">
+                        {item.missingCards.slice(0, 100).map((mc, idx) => {
+                          const compsUrl = getEbaySoldUrl(
+                            buildCardCompQuery({
+                              category: masterSet.category,
+                              name: mc.name,
+                              setName: masterSet.setName,
+                              cardNumber: mc.number,
+                            })
+                          );
+                          return (
+                            <li
+                              key={`${mc.number ?? idx}-${mc.name}`}
+                              className="flex items-center justify-between gap-2 rounded-md bg-zinc-900/80 px-2.5 py-1.5 text-zinc-300"
+                            >
+                              <span className="min-w-0 truncate">
+                                {mc.number ? `#${mc.number} ` : ""}
+                                {mc.name}
                               </span>
-                            )}
-                          </li>
-                        ))}
+                              <div className="flex shrink-0 items-center gap-1.5">
+                                {mc.estimatedCents !== undefined && (
+                                  <span className="tabular-nums text-zinc-400">
+                                    {formatCents(mc.estimatedCents)}
+                                  </span>
+                                )}
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setPendingDraft({
+                                      category: masterSet.category,
+                                      setName: masterSet.setName,
+                                      cardNumber: mc.number,
+                                      name: mc.name,
+                                      marketValueCents: mc.estimatedCents,
+                                      status: "vaulted",
+                                    })
+                                  }
+                                  title={`Add ${mc.name} to Vault`}
+                                  className="inline-flex items-center gap-1 rounded border border-amber-400/30 bg-amber-400/10 px-1.5 py-0.5 text-[10px] font-medium text-amber-300 transition hover:bg-amber-400/20"
+                                >
+                                  <Plus className="h-3 w-3" />
+                                  Vault
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setPendingDraft({
+                                      category: masterSet.category,
+                                      setName: masterSet.setName,
+                                      cardNumber: mc.number,
+                                      name: mc.name,
+                                      marketValueCents: mc.estimatedCents,
+                                      status: "wanted",
+                                    })
+                                  }
+                                  title={`Add ${mc.name} to Want List`}
+                                  className="inline-flex items-center gap-1 rounded border border-zinc-700 bg-zinc-900 px-1.5 py-0.5 text-[10px] font-medium text-zinc-300 transition hover:border-amber-400/40 hover:text-amber-300"
+                                >
+                                  <BookmarkPlus className="h-3 w-3" />
+                                  Want
+                                </button>
+                                <a
+                                  href={compsUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  title={`Check eBay sold comps for ${mc.name}`}
+                                  className="inline-flex items-center gap-1 rounded border border-zinc-700 bg-zinc-900 px-1.5 py-0.5 text-[10px] font-medium text-zinc-300 transition hover:border-zinc-500 hover:text-white"
+                                >
+                                  <ExternalLink className="h-3 w-3" />
+                                  Comps
+                                </a>
+                              </div>
+                            </li>
+                          );
+                        })}
                       </ul>
                     )}
                   </div>
@@ -344,6 +414,19 @@ export function SetCompletionPanel({ initialMasterSets, cards }: SetCompletionPa
             );
           })}
         </div>
+      )}
+
+      {pendingDraft && (
+        <AddEditCardModal
+          card={null}
+          initialDraft={pendingDraft}
+          collections={collections}
+          onClose={() => setPendingDraft(null)}
+          onSaved={() => {
+            setPendingDraft(null);
+            onCardAdded?.();
+          }}
+        />
       )}
     </section>
   );

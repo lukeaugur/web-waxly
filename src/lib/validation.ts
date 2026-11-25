@@ -14,7 +14,7 @@ export const CATEGORY_LABELS: Record<CardCategory, string> = {
 export const CONDITIONS = ["NM", "LP", "MP", "HP", "DMG", "GRADED"] as const;
 export type CardCondition = (typeof CONDITIONS)[number];
 
-export const CARD_STATUSES = ["vaulted", "for_trade", "in_deck", "listed", "sold"] as const;
+export const CARD_STATUSES = ["vaulted", "for_trade", "in_deck", "listed", "sold", "wanted"] as const;
 export type CardStatus = (typeof CARD_STATUSES)[number];
 
 export const CARD_STATUS_LABELS: Record<CardStatus, string> = {
@@ -23,6 +23,7 @@ export const CARD_STATUS_LABELS: Record<CardStatus, string> = {
   in_deck: "In Deck",
   listed: "Listed",
   sold: "Sold / Archived",
+  wanted: "Want List",
 };
 
 export const BUY_THESES = [

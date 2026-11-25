@@ -33,7 +33,7 @@ export function BindersView({
     if (initialStatsByCollection) return initialStatsByCollection;
     const map: Record<string, BinderCollectionStats> = {};
     for (const c of cards) {
-      if (c.status === "sold") continue;
+      if (c.status === "sold" || c.status === "wanted") continue;
       const key = c.collectionId ?? "unassigned";
       if (!map[key]) map[key] = { qty: 0, marketCents: 0, costCents: 0 };
       map[key].qty += c.quantity;
@@ -159,7 +159,12 @@ export function BindersView({
         </div>
       </div>
 
-      <SetCompletionPanel initialMasterSets={initialMasterSets} cards={cards} />
+      <SetCompletionPanel
+        initialMasterSets={initialMasterSets}
+        cards={cards}
+        collections={collections}
+        onCardAdded={() => router.refresh()}
+      />
 
       {showModal && (
         <CollectionModal

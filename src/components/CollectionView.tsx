@@ -103,7 +103,7 @@ export function CollectionView({
     const list = cards.filter((c) => {
       if (categoryFilter !== "all" && c.category !== categoryFilter) return false;
       if (conditionFilter !== "all" && c.condition !== conditionFilter) return false;
-      if (statusFilter === "all" && c.status === "sold") return false;
+      if (statusFilter === "all" && (c.status === "sold" || c.status === "wanted")) return false;
       if (statusFilter !== "all" && c.status !== statusFilter) return false;
       if (collectionFilter === "unassigned" && c.collectionId !== null) return false;
       if (

@@ -61,7 +61,7 @@ export function AddEditCardModal({
   const [condition, setCondition] = useState<CardCondition>(
     card?.condition ?? initialDraft?.condition ?? "NM"
   );
-  const [status, setStatus] = useState<CardStatus>(card?.status ?? "vaulted");
+  const [status, setStatus] = useState<CardStatus>(card?.status ?? initialDraft?.status ?? "vaulted");
   const [quantity, setQuantity] = useState(String(card?.quantity ?? 1));
   const [costBasis, setCostBasis] = useState(
     card ? (card.costBasisCents / 100).toFixed(2) : "0.00"
@@ -801,6 +801,44 @@ export function AddEditCardModal({
               </div>
             );
           })()}
+
+          {initialDraft?.preGrade && (
+            <div className="rounded-xl border border-amber-400/30 bg-amber-400/5 p-3 text-xs">
+              <div className="mb-1.5 flex items-center justify-between gap-2">
+                <span className="font-semibold text-amber-300">AI Pre-Grade Condition Hint</span>
+                {initialDraft.preGrade.estimatedGrade && (
+                  <span className="rounded-md border border-amber-400/40 bg-amber-400/15 px-2 py-0.5 font-semibold text-amber-200">
+                    Est. {initialDraft.preGrade.estimatedGrade}
+                  </span>
+                )}
+              </div>
+              <div className="grid grid-cols-2 gap-1.5 text-zinc-300 sm:grid-cols-4">
+                {initialDraft.preGrade.centering && (
+                  <div>
+                    <span className="text-zinc-500">Centering:</span> {initialDraft.preGrade.centering}
+                  </div>
+                )}
+                {initialDraft.preGrade.corners && (
+                  <div>
+                    <span className="text-zinc-500">Corners:</span> {initialDraft.preGrade.corners}
+                  </div>
+                )}
+                {initialDraft.preGrade.edges && (
+                  <div>
+                    <span className="text-zinc-500">Edges:</span> {initialDraft.preGrade.edges}
+                  </div>
+                )}
+                {initialDraft.preGrade.surface && (
+                  <div>
+                    <span className="text-zinc-500">Surface:</span> {initialDraft.preGrade.surface}
+                  </div>
+                )}
+              </div>
+              {initialDraft.preGrade.summary && (
+                <p className="mt-1.5 text-zinc-400">{initialDraft.preGrade.summary}</p>
+              )}
+            </div>
+          )}
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div>

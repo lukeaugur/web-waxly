@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, isNull, like, ne, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, isNull, like, notInArray, or, sql, type SQL } from "drizzle-orm";
 import type { WaxlyDb } from "@/db";
 import { cards, type CardRow } from "@/db/schema";
 import {
@@ -52,7 +52,7 @@ export function queryCardsPage(
   if (status && status !== "all" && (CARD_STATUSES as readonly string[]).includes(status)) {
     filters.push(eq(cards.status, status as CardStatus));
   } else if (!status || status === "all") {
-    filters.push(ne(cards.status, "sold"));
+    filters.push(notInArray(cards.status, ["sold", "wanted"]));
   }
 
   if (collectionId === "unassigned") {

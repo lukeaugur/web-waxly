@@ -59,6 +59,7 @@ describe("setCompletion", () => {
     const cards: CardRow[] = [
       makeCard({ id: "1", name: "Llanowar Elves", cardNumber: "1", marketValueCents: 200 }),
       makeCard({ id: "2", name: "Sold Card", cardNumber: "2", status: "sold", marketValueCents: 999 }),
+      makeCard({ id: "3", name: "Authority of the Consuls", cardNumber: "3", status: "wanted", marketValueCents: 400 }),
     ];
 
     const checklistResult = computeSetCompletion(

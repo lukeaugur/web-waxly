@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Camera, Layers, Sparkles, Trash2, X } from "lucide-react";
+import { Camera, ScanSearch, Sparkles, Upload, X } from "lucide-react";
 import type { CollectionRow } from "@/db/schema";
 import {
   parseOcrTextToCardDraft,
@@ -10,6 +10,7 @@ import {
 } from "@/lib/scanner";
 import type { ScryfallSearchMatch } from "@/lib/scryfall";
 import { CATEGORIES, CATEGORY_LABELS, type CardCategory } from "@/lib/validation";
+import { BatchScanStagingTray, type StagedScanItem } from "./BatchScanStagingTray";
 
 interface WebcamScannerModalProps {
   collections?: CollectionRow[];
@@ -26,15 +27,17 @@ export function WebcamScannerModal({
 }: WebcamScannerModalProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const [categoryHint, setCategoryHint] = useState<CardCategory>("mtg");
   const [cameraReady, setCameraReady] = useState(false);
   const [aiEnabled, setAiEnabled] = useState(false);
   const [scanning, setScanning] = useState(false);
   const [batchMode, setBatchMode] = useState(false);
-  const [scanQueue, setScanQueue] = useState<ScannedCardDraft[]>([]);
+  const [scanQueue, setScanQueue] = useState<StagedScanItem[]>([]);
   const [batchBinderId, setBatchBinderId] = useState("");
   const [committingBatch, setCommittingBatch] = useState(false);
+  const [batchProgress, setBatchProgress] = useState<{ current: number; total: number } | null>(null);
   const [status, setStatus] = useState<string>("Initializing camera...");
   const [error, setError] = useState<string | null>(null);
 
@@ -138,6 +141,99 @@ export function WebcamScannerModal({
     }
   }
 
+  async function scanDataUrlLocal(dataUrl: string): Promise<ScannedCardDraft> {
+    const certInfo = await trySlabBarcode(dataUrl);
+
+    let ocrInputs = [dataUrl];
+    try {
+      const preRes = await fetch("/api/scan/preprocess", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ imageBase64: dataUrl }),
+      });
+      if (preRes.ok) {
+        const zones = (await preRes.json()) as {
+          titleZone?: string;
+          numberZone?: string;
+          fullNormalized?: string;
+        };
+        const zoneList = [zones.titleZone, zones.numberZone, zones.fullNormalized].filter(
+          (z): z is string => Boolean(z)
+        );
+        if (zoneList.length > 0) ocrInputs = zoneList;
+      }
+    } catch {
+      // Fall back to raw frame if preprocess endpoint is unavailable
+    }
+
+    const { createWorker } = await import("tesseract.js");
+    const worker = await createWorker("eng");
+    const texts: string[] = [];
+    for (const img of ocrInputs) {
+      const res = await worker.recognize(img);
+      if (res.data.text) texts.push(res.data.text);
+    }
+    await worker.terminate();
+    const text = texts.join("\n");
+
+    const draft = parseOcrTextToCardDraft(text, categoryHint);
+    if (certInfo) {
+      draft.certNumber = certInfo.certNumber;
+      draft.condition = "GRADED";
+      if (certInfo.company) {
+        draft.gradeCompany = certInfo.company;
+      }
+      draft.notes = `Cert #${certInfo.certNumber}`;
+
+      setStatus(`Looking up slab cert #${certInfo.certNumber}...`);
+      const certRes = await fetch(
+        `/api/catalog/cert?cert=${encodeURIComponent(certInfo.certNumber)}&company=${encodeURIComponent(
+          certInfo.company ?? draft.gradeCompany ?? ""
+        )}`
+      ).catch(() => null);
+
+      if (certRes?.ok) {
+        const certData = (await certRes.json()) as {
+          matched?: boolean;
+          company?: string;
+          name?: string;
+          setName?: string;
+          cardNumber?: string;
+          year?: number | null;
+          gradeValue?: string;
+        };
+        if (certData.matched) {
+          if (certData.name) draft.name = certData.name;
+          if (certData.setName) draft.setName = certData.setName;
+          if (certData.cardNumber) draft.cardNumber = certData.cardNumber;
+          if (certData.year) draft.year = certData.year;
+          if (certData.company) draft.gradeCompany = certData.company;
+          if (certData.gradeValue) draft.gradeValue = certData.gradeValue;
+        }
+      }
+    }
+
+    if (categoryHint === "mtg" && draft.name.length >= 2) {
+      setStatus(`Looking up "${draft.name}" on Scryfall...`);
+      const res = await fetch(
+        `/api/catalog/scryfall?q=${encodeURIComponent(draft.name)}`
+      ).catch(() => null);
+      if (res?.ok) {
+        const data = (await res.json()) as { results?: ScryfallSearchMatch[] };
+        const top = data.results?.[0];
+        if (top) {
+          draft.name = top.name;
+          draft.setName = top.setName;
+          draft.cardNumber = top.cardNumber;
+          draft.year = top.year;
+          draft.marketValueCents = top.usdCents ?? top.usdFoilCents ?? 0;
+        }
+      }
+    }
+
+    return draft;
+  }
+
   async function handleLocalScan() {
     setScanning(true);
     setError(null);
@@ -145,95 +241,7 @@ export function WebcamScannerModal({
 
     try {
       const dataUrl = captureFrameDataUrl();
-      const certInfo = await trySlabBarcode(dataUrl);
-
-      let ocrInputs = [dataUrl];
-      try {
-        const preRes = await fetch("/api/scan/preprocess", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ imageBase64: dataUrl }),
-        });
-        if (preRes.ok) {
-          const zones = (await preRes.json()) as {
-            titleZone?: string;
-            numberZone?: string;
-            fullNormalized?: string;
-          };
-          const zoneList = [zones.titleZone, zones.numberZone, zones.fullNormalized].filter(
-            (z): z is string => Boolean(z)
-          );
-          if (zoneList.length > 0) ocrInputs = zoneList;
-        }
-      } catch {
-        // Fall back to raw frame if preprocess endpoint is unavailable
-      }
-
-      const { createWorker } = await import("tesseract.js");
-      const worker = await createWorker("eng");
-      const texts: string[] = [];
-      for (const img of ocrInputs) {
-        const res = await worker.recognize(img);
-        if (res.data.text) texts.push(res.data.text);
-      }
-      await worker.terminate();
-      const text = texts.join("\n");
-
-      const draft = parseOcrTextToCardDraft(text, categoryHint);
-      if (certInfo) {
-        draft.certNumber = certInfo.certNumber;
-        draft.condition = "GRADED";
-        if (certInfo.company) {
-          draft.gradeCompany = certInfo.company;
-        }
-        draft.notes = `Cert #${certInfo.certNumber}`;
-
-        setStatus(`Looking up slab cert #${certInfo.certNumber}...`);
-        const certRes = await fetch(
-          `/api/catalog/cert?cert=${encodeURIComponent(certInfo.certNumber)}&company=${encodeURIComponent(
-            certInfo.company ?? draft.gradeCompany ?? ""
-          )}`
-        ).catch(() => null);
-
-        if (certRes?.ok) {
-          const certData = (await certRes.json()) as {
-            matched?: boolean;
-            company?: string;
-            name?: string;
-            setName?: string;
-            cardNumber?: string;
-            year?: number | null;
-            gradeValue?: string;
-          };
-          if (certData.matched) {
-            if (certData.name) draft.name = certData.name;
-            if (certData.setName) draft.setName = certData.setName;
-            if (certData.cardNumber) draft.cardNumber = certData.cardNumber;
-            if (certData.year) draft.year = certData.year;
-            if (certData.company) draft.gradeCompany = certData.company;
-            if (certData.gradeValue) draft.gradeValue = certData.gradeValue;
-          }
-        }
-      }
-
-      if (categoryHint === "mtg" && draft.name.length >= 2) {
-        setStatus(`Looking up "${draft.name}" on Scryfall...`);
-        const res = await fetch(
-          `/api/catalog/scryfall?q=${encodeURIComponent(draft.name)}`
-        ).catch(() => null);
-        if (res?.ok) {
-          const data = (await res.json()) as { results?: ScryfallSearchMatch[] };
-          const top = data.results?.[0];
-          if (top) {
-            draft.name = top.name;
-            draft.setName = top.setName;
-            draft.cardNumber = top.cardNumber;
-            draft.year = top.year;
-            draft.marketValueCents = top.usdCents ?? top.usdFoilCents ?? 0;
-          }
-        }
-      }
-
+      const draft = await scanDataUrlLocal(dataUrl);
       deliverScannedDraft(draft);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Local scan failed");
@@ -243,12 +251,77 @@ export function WebcamScannerModal({
     }
   }
 
+  function makeStagedItem(draft: ScannedCardDraft): StagedScanItem {
+    const id =
+      typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+        ? crypto.randomUUID()
+        : `scan-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    return { ...draft, id };
+  }
+
   function deliverScannedDraft(draft: ScannedCardDraft) {
     if (batchMode) {
-      setScanQueue((prev) => [...prev, draft]);
+      setScanQueue((prev) => [...prev, makeStagedItem(draft)]);
       setStatus(`Queued "${draft.name || "Untitled Card"}" (${scanQueue.length + 1} in batch)`);
     } else {
       onScanned(draft);
+    }
+  }
+
+  async function readFileAsDataUrl(file: File): Promise<string> {
+    return await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result ?? ""));
+      reader.onerror = () => reject(new Error(`Failed to read ${file.name}`));
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function handleBatchFiles(files: FileList | File[]) {
+    const imageFiles = Array.from(files)
+      .filter((f) => f.type.startsWith("image/"))
+      .slice(0, 50);
+    if (imageFiles.length === 0) return;
+
+    setBatchMode(true);
+    setScanning(true);
+    setError(null);
+    setBatchProgress({ current: 0, total: imageFiles.length });
+
+    try {
+      for (let i = 0; i < imageFiles.length; i++) {
+        const file = imageFiles[i];
+        setBatchProgress({ current: i + 1, total: imageFiles.length });
+        setStatus(`Batch scanning ${i + 1} / ${imageFiles.length}: ${file.name}`);
+        const dataUrl = await readFileAsDataUrl(file);
+
+        let draft: ScannedCardDraft | null = null;
+        if (aiEnabled) {
+          try {
+            const res = await fetch("/api/scan/analyze", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ imageBase64: dataUrl }),
+            });
+            if (res.ok) {
+              const data = (await res.json()) as { draft?: ScannedCardDraft };
+              if (data.draft) draft = data.draft;
+            }
+          } catch {
+            // Fall back to local OCR
+          }
+        }
+        if (!draft) {
+          draft = await scanDataUrlLocal(dataUrl);
+        }
+        setScanQueue((prev) => [...prev, makeStagedItem(draft)]);
+      }
+      setStatus(`Batch complete: ${imageFiles.length} photo(s) queued in staging tray.`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Batch image scan failed");
+    } finally {
+      setBatchProgress(null);
+      setScanning(false);
     }
   }
 
@@ -334,6 +407,56 @@ export function WebcamScannerModal({
     }
   }
 
+  async function handleClipScan() {
+    setScanning(true);
+    setError(null);
+    setStatus("Matching artwork locally via CLIP embeddings...");
+
+    try {
+      const dataUrl = captureFrameDataUrl();
+      const res = await fetch("/api/scan/clip", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ imageBase64: dataUrl, category: categoryHint, topK: 5 }),
+      });
+      const data = (await res.json()) as {
+        matches?: Array<{
+          name: string;
+          setName: string;
+          cardNumber: string;
+          year: number | null;
+          category: CardCategory;
+          marketValueCents: number;
+          similarity: number;
+        }>;
+        error?: string;
+      };
+      if (!res.ok) {
+        throw new Error(data.error || "CLIP visual match failed");
+      }
+      const top = data.matches?.[0];
+      if (!top) {
+        throw new Error(
+          "No installed catalog cards with images found for visual matching. Install a set in Settings first."
+        );
+      }
+      deliverScannedDraft({
+        category: top.category,
+        name: top.name,
+        setName: top.setName,
+        cardNumber: top.cardNumber,
+        year: top.year,
+        marketValueCents: top.marketValueCents,
+        notes: `CLIP match (${Math.round(top.similarity * 100)}% similarity)`,
+      });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "CLIP visual match failed");
+      setStatus("");
+    } finally {
+      setScanning(false);
+    }
+  }
+
   return (
     <div
       role="dialog"
@@ -403,91 +526,90 @@ export function WebcamScannerModal({
         )}
 
         {batchMode && scanQueue.length > 0 && (
-          <div className="mb-4 rounded-xl border border-zinc-800 bg-zinc-950/70 p-3">
-            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-300">
-                <Layers className="h-3.5 w-3.5" />
-                Batch Queue ({scanQueue.length})
-              </span>
-              {collections.length > 0 && (
-                <select
-                  value={batchBinderId}
-                  onChange={(e) => setBatchBinderId(e.target.value)}
-                  aria-label="Batch target binder"
-                  className="rounded-lg border border-zinc-700 bg-zinc-900 px-2.5 py-1 text-xs text-zinc-200"
-                >
-                  <option value="">Unassigned</option>
-                  {collections.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
-              )}
-            </div>
-            <ul className="max-h-32 divide-y divide-zinc-800/60 overflow-y-auto text-xs">
-              {scanQueue.map((item, idx) => (
-                <li key={idx} className="flex items-center justify-between py-1.5">
-                  <span className="text-zinc-200">
-                    {item.name || "Untitled Card"}{" "}
-                    <span className="text-zinc-500">
-                      ({item.setName || item.category || categoryHint})
-                    </span>
-                  </span>
-                  <button
-                    type="button"
-                    aria-label={`Remove queued card ${idx + 1}`}
-                    onClick={() =>
-                      setScanQueue((prev) => prev.filter((_, i) => i !== idx))
-                    }
-                    className="rounded p-1 text-zinc-500 hover:text-rose-400"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
-                </li>
-              ))}
-            </ul>
-            <button
-              type="button"
-              disabled={committingBatch}
-              onClick={() => void handleCommitBatch()}
-              className="mt-2.5 w-full rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-zinc-950 hover:bg-emerald-400 disabled:opacity-50"
-            >
-              {committingBatch
-                ? "Committing..."
-                : `Commit All (${scanQueue.length}) to Vault`}
-            </button>
-          </div>
+          <BatchScanStagingTray
+            items={scanQueue}
+            collections={collections}
+            defaultCategory={categoryHint}
+            batchBinderId={batchBinderId}
+            committing={committingBatch}
+            onBatchBinderChange={setBatchBinderId}
+            onUpdateItem={(id, patch) =>
+              setScanQueue((prev) =>
+                prev.map((item) => (item.id === id ? { ...item, ...patch } : item))
+              )
+            }
+            onRemoveItem={(id) =>
+              setScanQueue((prev) => prev.filter((item) => item.id !== id))
+            }
+            onCommit={() => void handleCommitBatch()}
+          />
         )}
 
-        <div className="flex flex-wrap items-center justify-end gap-3">
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-lg border border-zinc-700 px-4 py-2 text-sm font-medium text-zinc-300 hover:bg-zinc-800"
-          >
-            Cancel
-          </button>
-          {aiEnabled && (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              multiple
+              className="hidden"
+              onChange={(e) => {
+                if (e.target.files?.length) {
+                  void handleBatchFiles(e.target.files);
+                  e.target.value = "";
+                }
+              }}
+            />
+            <button
+              type="button"
+              disabled={scanning}
+              onClick={() => fileInputRef.current?.click()}
+              className="inline-flex items-center gap-2 rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-xs font-medium text-zinc-200 hover:border-amber-400/50 hover:text-amber-300 disabled:opacity-40"
+            >
+              <Upload className="h-3.5 w-3.5" />
+              {batchProgress
+                ? `Scanning ${batchProgress.current}/${batchProgress.total}...`
+                : "Upload Photos (Batch)"}
+            </button>
+          </div>
+          <div className="flex flex-wrap items-center justify-end gap-3">
+            <button
+              type="button"
+              onClick={onClose}
+              className="rounded-lg border border-zinc-700 px-4 py-2 text-sm font-medium text-zinc-300 hover:bg-zinc-800"
+            >
+              Cancel
+            </button>
+            {aiEnabled && (
+              <button
+                type="button"
+                disabled={!cameraReady || scanning}
+                onClick={() => void handleAiScan()}
+                className="inline-flex items-center gap-2 rounded-lg border border-amber-400/40 bg-amber-400/10 px-4 py-2 text-sm font-medium text-amber-300 hover:bg-amber-400/20 disabled:opacity-40"
+              >
+                <Sparkles className="h-4 w-4" />
+                AI Vision Scan
+              </button>
+            )}
             <button
               type="button"
               disabled={!cameraReady || scanning}
-              onClick={() => void handleAiScan()}
-              className="inline-flex items-center gap-2 rounded-lg border border-amber-400/40 bg-amber-400/10 px-4 py-2 text-sm font-medium text-amber-300 hover:bg-amber-400/20 disabled:opacity-40"
+              onClick={() => void handleClipScan()}
+              className="inline-flex items-center gap-2 rounded-lg border border-zinc-700 bg-zinc-900 px-4 py-2 text-sm font-medium text-zinc-200 hover:border-amber-400/50 hover:text-amber-300 disabled:opacity-40"
             >
-              <Sparkles className="h-4 w-4" />
-              AI Vision Scan
+              <ScanSearch className="h-4 w-4" />
+              Visual Match (CLIP)
             </button>
-          )}
-          <button
-            type="button"
-            disabled={!cameraReady || scanning}
-            onClick={() => void handleLocalScan()}
-            className="inline-flex items-center gap-2 rounded-lg bg-amber-400 px-4 py-2 text-sm font-semibold text-zinc-950 hover:bg-amber-300 disabled:opacity-40"
-          >
-            <Camera className="h-4 w-4" />
-            {scanning ? "Scanning..." : "Scan Card (OCR)"}
-          </button>
+            <button
+              type="button"
+              disabled={!cameraReady || scanning}
+              onClick={() => void handleLocalScan()}
+              className="inline-flex items-center gap-2 rounded-lg bg-amber-400 px-4 py-2 text-sm font-semibold text-zinc-950 hover:bg-amber-300 disabled:opacity-40"
+            >
+              <Camera className="h-4 w-4" />
+              {scanning ? "Scanning..." : "Scan Card (OCR)"}
+            </button>
+          </div>
         </div>
       </div>
     </div>

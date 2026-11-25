@@ -1,4 +1,4 @@
-import { asc, desc, ne } from "drizzle-orm";
+import { asc, desc, notInArray } from "drizzle-orm";
 import { OverviewView } from "@/components/OverviewView";
 import { getDb } from "@/db";
 import { cards, collections, sales } from "@/db/schema";
@@ -18,7 +18,7 @@ export default function HomePage() {
   const allCards = db
     .select()
     .from(cards)
-    .where(ne(cards.status, "sold"))
+    .where(notInArray(cards.status, ["sold", "wanted"]))
     .orderBy(desc(cards.updatedAt))
     .all();
   const allCollections = db.select().from(collections).orderBy(asc(collections.name)).all();

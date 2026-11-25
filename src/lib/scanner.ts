@@ -1,4 +1,13 @@
-import type { CardCategory, CardCondition } from "./validation";
+import type { CardCategory, CardCondition, CardStatus } from "./validation";
+
+export interface PreGradeHint {
+  centering?: string;
+  corners?: string;
+  edges?: string;
+  surface?: string;
+  estimatedGrade?: string;
+  summary?: string;
+}
 
 export interface ScannedCardDraft {
   category?: CardCategory;
@@ -7,6 +16,7 @@ export interface ScannedCardDraft {
   cardNumber?: string;
   year?: number | null;
   condition?: CardCondition;
+  status?: CardStatus;
   player?: string;
   team?: string;
   parallel?: string;
@@ -16,6 +26,7 @@ export interface ScannedCardDraft {
   certNumber?: string;
   marketValueCents?: number;
   notes?: string;
+  preGrade?: PreGradeHint;
 }
 
 const GRADE_REGEX = /\b(PSA|BGS|CGC|SGC)\s*(?:GEM\s*MT\s*|MINT\s*|NM-MT\s*)?(\d{1,2}(?:\.\d)?)\b/i;

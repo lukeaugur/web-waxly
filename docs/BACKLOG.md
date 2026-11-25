@@ -172,12 +172,18 @@
 - [x] **`sharp` OCR Preprocessing:** Added `src/lib/ocrPreprocess.ts` and `POST /api/scan/preprocess` (wired into `WebcamScannerModal.tsx`) to grayscale, normalize, sharpen, and 2x-upscale title & `#cardNumber` zones before `tesseract.js` OCR
 - [x] **eBay Modern REST Enhancements (`waxly-pricer`):** Added `image_url` (`item.image.imageUrl`) passthrough to `AddEditCardModal`, trading-card `category_ids` (`212,183454`) filtering, and optional Marketplace Insights (`EBAY_INSIGHTS_ENABLED=true`) sold-comp support in `services/waxly-pricer/src/adapters/ebay.ts`
 
+## Phase 33: Want List Status & Master Set Missing Card Actions (Completed)
+- [x] **Want List / Watchlist Card Status:** Added `wanted` status (`src/db/schema.ts`, `src/lib/validation.ts`) excluded from owned portfolio totals, cost basis, binder stats, and set completion (like `sold`), while remaining eligible for live price tracking and `status=wanted` filtering
+- [x] **Master Set Missing Card Actions:** Added quick **Vault**, **Want** (pre-filled `AddEditCardModal`), and **Comps** (`getEbaySoldUrl`) actions on missing checklist items in `SetCompletionPanel.tsx`
+
+## Phase 34: AI Pre-Grade Condition Hints & Batch Scan Staging Tray (Completed)
+- [x] **AI Pre-Grade Condition Hints:** Extended `/api/scan/analyze` (`aiCardResponseSchema`) and `ScannedCardDraft.preGrade` (`src/lib/scanner.ts`) with optional centering/corners/edges/surface/estimatedGrade hints surfaced in `AddEditCardModal.tsx` and `BatchScanStagingTray.tsx`
+- [x] **Batch Multi-Image Scan Queue & Staging Tray:** Added multi-photo upload (`Upload Photos (Batch)`) in `WebcamScannerModal.tsx` for sequential Vision AI / `sharp` + Tesseract OCR scanning, paired with `BatchScanStagingTray.tsx` for inline review/editing and bulk `/api/cards` commit
+
+## Phase 35: Local CLIP Visual Card Matching (`@huggingface/transformers`) (Completed)
+- [x] **CLIP Visual Card Matching:** Added `src/lib/clipMatcher.ts` (`Xenova/clip-vit-base-patch32` CPU ONNX embeddings with SQLite caching in `app_settings`), `POST /api/scan/clip`, and **Visual Match (CLIP)** in `WebcamScannerModal.tsx` for local artwork matching against installed `catalog_cards` thumbnails
+
 ## Upcoming To-Do (Next)
-- [ ] **Master Set Missing Card Actions:** Add quick "Add to Vault" (pre-filled `AddEditCardModal`) and "Check eBay Comps" actions to missing checklist items in `SetCompletionPanel.tsx`
-- [ ] **Want List / Watchlist Card Status:** Add `wanted` status (excluded from owned portfolio totals/cost basis, like `sold`) to track target buy prices and connect with Set Completion
-- [ ] **Batch Multi-Image / Folder Scan Queue:** Support dropping 10–50 card photos into `WebcamScannerModal` for sequential `/api/scan/analyze` processing
-- [ ] **Scan Session Staging Tray:** Review, edit set/number/condition, assign binder, and bulk-commit scanned batches to the vault
-- [ ] **CLIP Visual Card Matching (`@huggingface/transformers`):** CPU-friendly local ONNX image embeddings matched against installed `catalog_cards` thumbnails for 90%+ MTG/Pokémon reprint identification without a GPU
-- [ ] **AI Pre-Grade Condition Hints:** Optional centering/corners/edges/surface pre-grade assessment in `/api/scan/analyze` for raw cards
+- _All planned backlog items are complete._
 
 

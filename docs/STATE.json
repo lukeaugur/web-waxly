@@ -1,6 +1,6 @@
 {
   "project": "web-waxly",
-  "phase": "32-complete",
+  "phase": "35-complete",
   "target_os": "macOS 27.2",
   "stack": {
     "framework": "Next.js 16 (App Router) + TypeScript 6",
@@ -20,12 +20,5 @@
     "views": ["Overview (/)", "Collection (/collection)", "Binders & Vaults (/binders)", "Configuration (/settings)"],
     "ingestion": "Manual entry, Scryfall MTG lookup, TheCardAPI pricing lookup, CSV import/export, Hybrid Webcam Scanner, eBay Sold Comps"
   },
-  "active_tasks": [
-    "Master Set Missing Card Actions",
-    "Want List / Watchlist Card Status",
-    "Batch Multi-Image / Folder Scan Queue",
-    "Scan Session Staging Tray",
-    "CLIP Visual Card Matching (Transformers.js)",
-    "AI Pre-Grade Condition Hints"
-  ]
+  "active_tasks": []
 }

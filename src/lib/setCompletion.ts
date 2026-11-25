@@ -166,6 +166,7 @@ export function computeSetCompletion(
   const activeOwned = cards.filter(
     (c) =>
       c.status !== "sold" &&
+      c.status !== "wanted" &&
       c.category === masterSet.category &&
       normalizeName(c.setName) === targetName
   );
@@ -271,7 +272,7 @@ export function summarizeOwnedSets(cards: SetCompletionCardInput[]): OwnedSetSum
   >();
 
   for (const c of cards) {
-    if (c.status === "sold" || !c.setName.trim()) continue;
+    if (c.status === "sold" || c.status === "wanted" || !c.setName.trim()) continue;
     const key = `${c.category}::${normalizeName(c.setName)}`;
     let entry = grouped.get(key);
     if (!entry) {

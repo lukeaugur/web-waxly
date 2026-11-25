@@ -1,4 +1,4 @@
-import { asc, ne } from "drizzle-orm";
+import { asc, notInArray } from "drizzle-orm";
 import { BindersView } from "@/components/BindersView";
 import { getDb } from "@/db";
 import { cards, collections } from "@/db/schema";
@@ -23,7 +23,7 @@ export default function BindersPage() {
       status: cards.status,
     })
     .from(cards)
-    .where(ne(cards.status, "sold"))
+    .where(notInArray(cards.status, ["sold", "wanted"]))
     .all();
   const masterSets = listMasterSets(db);
 

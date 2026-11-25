@@ -79,6 +79,23 @@ describe("queryBinderStats", () => {
           createdAt: 1000,
           updatedAt: 1000,
         },
+        {
+          id: "c4",
+          collectionId: "b1",
+          category: "mtg",
+          name: "Card Wanted",
+          setName: "Alpha",
+          cardNumber: "3",
+          condition: "NM",
+          status: "wanted",
+          quantity: 2,
+          costBasisCents: 200,
+          marketValueCents: 1500,
+          attributes: "{}",
+          notes: "",
+          createdAt: 1000,
+          updatedAt: 1000,
+        },
       ])
       .run();
 

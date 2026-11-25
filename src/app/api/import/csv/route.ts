@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
-import { eq, ne } from "drizzle-orm";
+import { eq, notInArray } from "drizzle-orm";
 import { getDb } from "@/db";
 import { cards, collections, priceSnapshots } from "@/db/schema";
 import { parseCardsCsv, type CsvColumnMappingPair } from "@/lib/csv";
@@ -51,7 +51,7 @@ export async function POST(request: Request) {
             quantity: cards.quantity,
           })
           .from(cards)
-          .where(ne(cards.status, "sold"))
+          .where(notInArray(cards.status, ["sold", "wanted"]))
           .all()
       : [];
 

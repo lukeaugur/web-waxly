@@ -23,6 +23,16 @@ const aiCardResponseSchema = z.object({
   isRookie: z.boolean().optional(),
   gradeCompany: z.string().optional(),
   gradeValue: z.string().optional(),
+  preGrade: z
+    .object({
+      centering: z.string().optional(),
+      corners: z.string().optional(),
+      edges: z.string().optional(),
+      surface: z.string().optional(),
+      estimatedGrade: z.string().optional(),
+      summary: z.string().optional(),
+    })
+    .optional(),
 });
 
 function getProviderConfig(): { provider: "gemini" | "openai"; apiKey: string } | null {
@@ -59,7 +69,7 @@ export async function POST(request: Request) {
     }
 
     const cleanBase64 = parsed.data.imageBase64.replace(/^data:image\/\w+;base64,/, "");
-    const prompt = `Identify this trading card or graded slab. Return ONLY valid JSON with keys: category ("mtg"|"pokemon"|"baseball"|"basketball"|"football"), name, setName, cardNumber, year (number or null), condition ("NM"|"LP"|"MP"|"HP"|"DMG"|"GRADED"), player, team, parallel, isRookie (boolean), gradeCompany, gradeValue.`;
+    const prompt = `Identify this trading card or graded slab. Return ONLY valid JSON with keys: category ("mtg"|"pokemon"|"baseball"|"basketball"|"football"), name, setName, cardNumber, year (number or null), condition ("NM"|"LP"|"MP"|"HP"|"DMG"|"GRADED"), player, team, parallel, isRookie (boolean), gradeCompany, gradeValue. If the card is raw (not graded), also include preGrade: { centering, corners, edges, surface, estimatedGrade (e.g. "PSA 9"), summary } with brief visual condition hints.`;
 
     let rawJsonText = "";
 
