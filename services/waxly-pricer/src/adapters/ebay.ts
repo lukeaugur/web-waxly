@@ -35,7 +35,8 @@ async function getEbayAccessToken(
 }
 
 /**
- * Official eBay Browse API adapter (requires EBAY_CLIENT_ID & EBAY_CLIENT_SECRET).
+ * Official eBay Browse API + optional Marketplace Insights adapter
+ * (requires EBAY_CLIENT_ID & EBAY_CLIENT_SECRET).
  * Filters out breaks, sealed wax, and lot listings.
  */
 export async function fetchEbayComps(options: {
@@ -43,12 +44,71 @@ export async function fetchEbayComps(options: {
   limit: number;
   clientId: string;
   clientSecret: string;
+  categoryIds?: string;
+  useMarketplaceInsights?: boolean;
   fetchFn?: typeof fetch;
 }): Promise<PricerSaleRecord[]> {
   const doFetch = options.fetchFn ?? fetch;
   const token = await getEbayAccessToken(options.clientId, options.clientSecret, doFetch);
+  const categoryIds = options.categoryIds?.trim() || "212,183454";
+
+  // Try Marketplace Insights (actual sold comps) first if explicitly enabled
+  if (options.useMarketplaceInsights) {
+    try {
+      const insightsUrl = new URL(
+        "https://api.ebay.com/buy/marketplace_insights/v1_beta/item_sales/search"
+      );
+      insightsUrl.searchParams.set("q", options.query);
+      insightsUrl.searchParams.set("category_ids", categoryIds);
+      insightsUrl.searchParams.set("limit", String(Math.min(options.limit * 2, 50)));
+
+      const insRes = await doFetch(insightsUrl.toString(), {
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "X-EBAY-C-MARKETPLACE-ID": "EBAY_US",
+          Accept: "application/json",
+        },
+      });
+      if (insRes.ok) {
+        const insData = (await insRes.json()) as {
+          itemSales?: Array<{
+            itemId?: string;
+            title?: string;
+            lastSoldPrice?: { value?: string; currency?: string };
+            lastSoldDate?: string;
+            itemWebUrl?: string;
+            condition?: string;
+            image?: { imageUrl?: string };
+          }>;
+        };
+        const soldOut: PricerSaleRecord[] = [];
+        for (const item of insData.itemSales ?? []) {
+          if (!item.title || isNoiseListing(item.title)) continue;
+          const val = Number(item.lastSoldPrice?.value ?? 0);
+          if (!Number.isFinite(val) || val <= 0) continue;
+          soldOut.push({
+            id: item.itemId ?? `ebay-sold-${soldOut.length}`,
+            title: item.title,
+            price_cents: Math.round(val * 100),
+            currency: (item.lastSoldPrice?.currency ?? "USD").toUpperCase(),
+            sold_at: item.lastSoldDate ?? new Date().toISOString(),
+            platform: "ebay",
+            grade: item.condition ?? null,
+            listing_url: item.itemWebUrl ?? null,
+            image_url: item.image?.imageUrl ?? null,
+          });
+          if (soldOut.length >= options.limit) break;
+        }
+        if (soldOut.length > 0) return soldOut;
+      }
+    } catch {
+      // Fall back to Browse API
+    }
+  }
+
   const url = new URL("https://api.ebay.com/buy/browse/v1/item_summary/search");
   url.searchParams.set("q", options.query);
+  url.searchParams.set("category_ids", categoryIds);
   url.searchParams.set("limit", String(Math.min(options.limit * 2, 50)));
 
   const res = await doFetch(url.toString(), {
@@ -68,6 +128,7 @@ export async function fetchEbayComps(options: {
       itemWebUrl?: string;
       condition?: string;
       itemCreationDate?: string;
+      image?: { imageUrl?: string };
     }>;
   };
 
@@ -86,6 +147,7 @@ export async function fetchEbayComps(options: {
       platform: "ebay",
       grade: item.condition ?? null,
       listing_url: item.itemWebUrl ?? null,
+      image_url: item.image?.imageUrl ?? null,
     });
     if (out.length >= options.limit) break;
   }

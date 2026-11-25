@@ -12,6 +12,7 @@ export interface TheCardApiSale {
   platform: string;
   grade: string | null;
   url: string | null;
+  imageUrl?: string | null;
 }
 
 export interface TheCardApiPricingSummary {
@@ -186,6 +187,8 @@ interface RawSaleRecord {
   grade?: string | null;
   url?: string | null;
   listing_url?: string | null;
+  image_url?: string | null;
+  imageUrl?: string | null;
 }
 
 function parseDollarsFieldToCents(val: number | string | null | undefined): number | null {
@@ -285,6 +288,7 @@ export async function lookupTheCardApiPricing(options: {
       platform: item.platform || item.source || "marketplace",
       grade: item.grade ?? null,
       url: item.listing_url ?? item.url ?? null,
+      imageUrl: item.image_url ?? item.imageUrl ?? null,
     });
   }
 

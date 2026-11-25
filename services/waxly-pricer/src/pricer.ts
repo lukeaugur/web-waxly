@@ -12,6 +12,8 @@ export interface PricerConfig {
   cacheTtlMs: number;
   ebayClientId?: string;
   ebayClientSecret?: string;
+  ebayCategoryIds?: string;
+  ebayInsightsEnabled?: boolean;
   enableWebScraper?: boolean;
   enableTcgCsv?: boolean;
   skipRateLimit?: boolean;
@@ -77,6 +79,8 @@ export async function lookupMarketSales(
         limit,
         clientId: config.ebayClientId,
         clientSecret: config.ebayClientSecret,
+        categoryIds: config.ebayCategoryIds,
+        useMarketplaceInsights: config.ebayInsightsEnabled,
         fetchFn: config.fetchFn,
       });
       if (ebaySales.length > 0) {

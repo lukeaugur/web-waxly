@@ -107,6 +107,8 @@ const server = http.createServer(async (req, res) => {
           cacheTtlMs: CACHE_TTL_MS,
           ebayClientId: process.env.EBAY_CLIENT_ID,
           ebayClientSecret: process.env.EBAY_CLIENT_SECRET,
+          ebayCategoryIds: process.env.EBAY_CATEGORY_IDS,
+          ebayInsightsEnabled: process.env.EBAY_INSIGHTS_ENABLED === "true",
         }
       );
 

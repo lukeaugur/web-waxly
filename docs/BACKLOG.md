@@ -168,14 +168,16 @@
 - [x] **Append-Only Observation Log:** Added `price_observations` table in `services/waxly-pricer/src/db.ts` and `GET /v1/market/history` endpoint in `server.ts`
 - [x] **Free `TCGCSV` Adapter:** Added `services/waxly-pricer/src/adapters/tcgcsv.ts` (`fetchTcgCsvComps`) for free daily TCGplayer Pokémon/MTG market pricing
 
+## Phase 32: `sharp` OCR Preprocessing & eBay Modern REST Enhancements (Completed)
+- [x] **`sharp` OCR Preprocessing:** Added `src/lib/ocrPreprocess.ts` and `POST /api/scan/preprocess` (wired into `WebcamScannerModal.tsx`) to grayscale, normalize, sharpen, and 2x-upscale title & `#cardNumber` zones before `tesseract.js` OCR
+- [x] **eBay Modern REST Enhancements (`waxly-pricer`):** Added `image_url` (`item.image.imageUrl`) passthrough to `AddEditCardModal`, trading-card `category_ids` (`212,183454`) filtering, and optional Marketplace Insights (`EBAY_INSIGHTS_ENABLED=true`) sold-comp support in `services/waxly-pricer/src/adapters/ebay.ts`
+
 ## Upcoming To-Do (Next)
 - [ ] **Master Set Missing Card Actions:** Add quick "Add to Vault" (pre-filled `AddEditCardModal`) and "Check eBay Comps" actions to missing checklist items in `SetCompletionPanel.tsx`
 - [ ] **Want List / Watchlist Card Status:** Add `wanted` status (excluded from owned portfolio totals/cost basis, like `sold`) to track target buy prices and connect with Set Completion
 - [ ] **Batch Multi-Image / Folder Scan Queue:** Support dropping 10–50 card photos into `WebcamScannerModal` for sequential `/api/scan/analyze` processing
 - [ ] **Scan Session Staging Tray:** Review, edit set/number/condition, assign binder, and bulk-commit scanned batches to the vault
-- [ ] **`sharp` OCR Preprocessing:** Auto-crop, grayscale, and contrast-enhance card title & `#cardNumber` zones before `tesseract.js` OCR for stronger Sports & TCG reads
 - [ ] **CLIP Visual Card Matching (`@huggingface/transformers`):** CPU-friendly local ONNX image embeddings matched against installed `catalog_cards` thumbnails for 90%+ MTG/Pokémon reprint identification without a GPU
 - [ ] **AI Pre-Grade Condition Hints:** Optional centering/corners/edges/surface pre-grade assessment in `/api/scan/analyze` for raw cards
-- [ ] **eBay Modern REST Enhancements (`waxly-pricer`):** Return `image_url` (`item.image.imageUrl`) from eBay Browse API for Sports card thumbnails in `AddEditCardModal`, add trading-card `category_ids` filtering, and add optional Marketplace Insights (`/buy/marketplace_insights`) sold-comp support if approved
 
 

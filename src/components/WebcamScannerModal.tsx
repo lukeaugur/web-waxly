@@ -147,12 +147,37 @@ export function WebcamScannerModal({
       const dataUrl = captureFrameDataUrl();
       const certInfo = await trySlabBarcode(dataUrl);
 
+      let ocrInputs = [dataUrl];
+      try {
+        const preRes = await fetch("/api/scan/preprocess", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ imageBase64: dataUrl }),
+        });
+        if (preRes.ok) {
+          const zones = (await preRes.json()) as {
+            titleZone?: string;
+            numberZone?: string;
+            fullNormalized?: string;
+          };
+          const zoneList = [zones.titleZone, zones.numberZone, zones.fullNormalized].filter(
+            (z): z is string => Boolean(z)
+          );
+          if (zoneList.length > 0) ocrInputs = zoneList;
+        }
+      } catch {
+        // Fall back to raw frame if preprocess endpoint is unavailable
+      }
+
       const { createWorker } = await import("tesseract.js");
       const worker = await createWorker("eng");
-      const {
-        data: { text },
-      } = await worker.recognize(dataUrl);
+      const texts: string[] = [];
+      for (const img of ocrInputs) {
+        const res = await worker.recognize(img);
+        if (res.data.text) texts.push(res.data.text);
+      }
       await worker.terminate();
+      const text = texts.join("\n");
 
       const draft = parseOcrTextToCardDraft(text, categoryHint);
       if (certInfo) {

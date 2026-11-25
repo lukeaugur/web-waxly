@@ -1,6 +1,6 @@
 {
   "project": "web-waxly",
-  "phase": "31-complete",
+  "phase": "32-complete",
   "target_os": "macOS 27.2",
   "stack": {
     "framework": "Next.js 16 (App Router) + TypeScript 6",
@@ -25,9 +25,7 @@
     "Want List / Watchlist Card Status",
     "Batch Multi-Image / Folder Scan Queue",
     "Scan Session Staging Tray",
-    "sharp OCR Preprocessing",
     "CLIP Visual Card Matching (Transformers.js)",
-    "AI Pre-Grade Condition Hints",
-    "eBay Modern REST Enhancements (waxly-pricer)"
+    "AI Pre-Grade Condition Hints"
   ]
 }

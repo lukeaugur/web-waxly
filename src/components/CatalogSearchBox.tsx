@@ -101,7 +101,7 @@ export function CatalogSearchBox({
             setName: s.platform ? `${s.platform} comp` : "",
             cardNumber: parsed.cardNumber,
             year: parsed.year,
-            imageUrl: null,
+            imageUrl: s.imageUrl ?? null,
             usdCents: s.priceCents,
             usdFoilCents: null,
           };

@@ -7,6 +7,7 @@ export interface PricerSaleRecord {
   platform: string;
   grade: string | null;
   listing_url: string | null;
+  image_url?: string | null;
 }
 
 export interface PricerSalesResponse {
