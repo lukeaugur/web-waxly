@@ -176,5 +176,6 @@
 - [ ] **`sharp` OCR Preprocessing:** Auto-crop, grayscale, and contrast-enhance card title & `#cardNumber` zones before `tesseract.js` OCR for stronger Sports & TCG reads
 - [ ] **CLIP Visual Card Matching (`@huggingface/transformers`):** CPU-friendly local ONNX image embeddings matched against installed `catalog_cards` thumbnails for 90%+ MTG/Pokémon reprint identification without a GPU
 - [ ] **AI Pre-Grade Condition Hints:** Optional centering/corners/edges/surface pre-grade assessment in `/api/scan/analyze` for raw cards
+- [ ] **eBay Modern REST Enhancements (`waxly-pricer`):** Return `image_url` (`item.image.imageUrl`) from eBay Browse API for Sports card thumbnails in `AddEditCardModal`, add trading-card `category_ids` filtering, and add optional Marketplace Insights (`/buy/marketplace_insights`) sold-comp support if approved
 
 
