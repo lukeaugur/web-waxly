@@ -1,0 +1,132 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { createDb, type WaxlyDb } from "@/db";
+
+let activeDb: WaxlyDb;
+let activeSqlite: { close: () => void } | null = null;
+
+vi.mock("@/db", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/db")>();
+  return {
+    ...actual,
+    getDb: () => activeDb,
+  };
+});
+
+import { GET as listCards, POST as createCard } from "../route";
+import { DELETE as deleteCard, GET as getCard, PATCH as patchCard } from "../[id]/route";
+import { POST as bulkCards } from "../bulk/route";
+
+describe("Cards API routes (/api/cards, /api/cards/[id], /api/cards/bulk)", () => {
+  afterEach(() => {
+    activeSqlite?.close();
+    activeSqlite = null;
+  });
+
+  function setupDb() {
+    const { db, sqlite } = createDb(":memory:");
+    activeDb = db;
+    activeSqlite = sqlite;
+    return db;
+  }
+
+  it("validates POST /api/cards, returns 201, and lists/filters via GET", async () => {
+    setupDb();
+
+    const badRes = await createCard(
+      new Request("http://localhost/api/cards", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ category: "mtg", name: "" }),
+      })
+    );
+    expect(badRes.status).toBe(400);
+
+    const createRes = await createCard(
+      new Request("http://localhost/api/cards", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          category: "mtg",
+          name: "Black Lotus",
+          setName: "Alpha",
+          cardNumber: "232",
+          condition: "NM",
+          status: "vaulted",
+          quantity: 1,
+          costBasisCents: 100000,
+          marketValueCents: 500000,
+        }),
+      })
+    );
+    expect(createRes.status).toBe(201);
+    const created = (await createRes.json()) as { card: { id: string; name: string } };
+    expect(created.card.name).toBe("Black Lotus");
+
+    const listRes = await listCards(new Request("http://localhost/api/cards?q=Lotus&limit=10"));
+    expect(listRes.status).toBe(200);
+    const listData = (await listRes.json()) as { total: number; cards: Array<{ id: string }> };
+    expect(listData.total).toBe(1);
+    expect(listData.cards[0]?.id).toBe(created.card.id);
+  });
+
+  it("handles GET/PATCH/DELETE on /api/cards/[id] including 404 and bulk actions", async () => {
+    setupDb();
+
+    const missingRes = await getCard(new Request("http://localhost/api/cards/nope"), {
+      params: Promise.resolve({ id: "nope" }),
+    });
+    expect(missingRes.status).toBe(404);
+
+    const createRes = await createCard(
+      new Request("http://localhost/api/cards", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          category: "pokemon",
+          name: "Charizard",
+          marketValueCents: 25000,
+        }),
+      })
+    );
+    const { card } = (await createRes.json()) as { card: { id: string } };
+
+    const patchRes = await patchCard(
+      new Request(`http://localhost/api/cards/${card.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ marketValueCents: 30000 }),
+      }),
+      { params: Promise.resolve({ id: card.id }) }
+    );
+    expect(patchRes.status).toBe(200);
+
+    const detailRes = await getCard(new Request(`http://localhost/api/cards/${card.id}`), {
+      params: Promise.resolve({ id: card.id }),
+    });
+    const detail = (await detailRes.json()) as {
+      card: { marketValueCents: number };
+      snapshots: Array<{ marketValueCents: number }>;
+    };
+    expect(detail.card.marketValueCents).toBe(30000);
+    expect(detail.snapshots).toHaveLength(2);
+
+    const bulkRes = await bulkCards(
+      new Request("http://localhost/api/cards/bulk", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          cardIds: [card.id],
+          action: "status",
+          status: "wanted",
+        }),
+      })
+    );
+    expect(bulkRes.status).toBe(200);
+    expect(((await bulkRes.json()) as { affected: number }).affected).toBe(1);
+
+    const delRes = await deleteCard(new Request(`http://localhost/api/cards/${card.id}`), {
+      params: Promise.resolve({ id: card.id }),
+    });
+    expect(delRes.status).toBe(200);
+  });
+});

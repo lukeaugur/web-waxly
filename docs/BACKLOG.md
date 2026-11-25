@@ -195,6 +195,12 @@
 - [x] **Unified Workspace Test Gate (`waxly-pricer`):** Updated root `pnpm check` to run `pnpm --dir services/waxly-pricer check` (`typecheck` + `vitest run`)
 - [x] **Approve `onnxruntime-node` Native Builds:** Added `pnpm.onlyBuiltDependencies` (`better-sqlite3`, `onnxruntime-node`, `sharp`) in `package.json`
 
+## Phase 39: API Route, Sidecar HTTP, Component & E2E Test Expansion (Completed)
+- [x] **API Route Integration Tests:** Added `src/app/api/cards/__tests__/cards.route.test.ts`, `src/app/api/auth/__tests__/authAndBackup.route.test.ts`, and `src/app/api/scan/__tests__/scan.route.test.ts`
+- [x] **Sidecar HTTP & Helper Tests (`waxly-pricer`):** Extracted `createPricerServer` in `services/waxly-pricer/src/server.ts` and added `server.test.ts` & `queryParser.test.ts`
+- [x] **Standalone UI Component Tests:** Added `VaultAuthGate.test.tsx`, `SellSignalsPanel.test.tsx`, `VaultHygienePanel.test.tsx`, `BulkActionsBar.test.tsx`, `PreGradeHintBanner.test.tsx`, and `TheCardApiLookupPanel.test.tsx`
+- [x] **Playwright E2E Coverage:** Added `e2e/want-list-and-sets.spec.ts` and `e2e/batch-scanner.spec.ts`
+
 ## Upcoming To-Do (Next)
 - _All planned backlog items are complete._
 

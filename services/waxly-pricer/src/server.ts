@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import http from "node:http";
 import path from "node:path";
+import type Database from "better-sqlite3";
 import { z } from "zod";
 import { importPriceCsv } from "./adapters/csvImport.js";
 import { testEbayConnection } from "./adapters/ebay.js";
@@ -25,21 +26,6 @@ if (process.env.NODE_ENV !== "production") {
 const IMPORTS_DIR =
   process.env.PRICER_IMPORTS_DIR ?? path.join(path.dirname(DB_PATH), "imports");
 const CACHE_TTL_MS = Number.parseInt(process.env.PRICER_CACHE_TTL_MS ?? String(12 * 3600 * 1000), 10);
-
-const db = openPricerDb(DB_PATH);
-
-// Auto-ingest any CSV files placed in PRICER_IMPORTS_DIR on startup
-if (fs.existsSync(IMPORTS_DIR)) {
-  for (const file of fs.readdirSync(IMPORTS_DIR)) {
-    if (!file.toLowerCase().endsWith(".csv")) continue;
-    try {
-      const content = fs.readFileSync(path.join(IMPORTS_DIR, file), "utf8");
-      importPriceCsv(db, content, file);
-    } catch {
-      // Ignore malformed import file on startup
-    }
-  }
-}
 
 const csvUploadSchema = z.object({
   filename: z.string().trim().min(1).max(120).optional().default("upload.csv"),
@@ -69,7 +55,9 @@ async function readJsonBody(req: http.IncomingMessage): Promise<unknown> {
   return JSON.parse(Buffer.concat(chunks).toString("utf8"));
 }
 
-const server = http.createServer(async (req, res) => {
+/** Creates the HTTP server for waxly-pricer backed by the given SQLite handle. */
+export function createPricerServer(db: Database.Database): http.Server {
+  return http.createServer(async (req, res) => {
   try {
     const reqUrl = new URL(req.url ?? "/", `http://${req.headers.host ?? "localhost"}`);
 
@@ -214,8 +202,27 @@ const server = http.createServer(async (req, res) => {
       error: err instanceof Error ? err.message : "Internal server error",
     });
   }
-});
+  });
+}
 
-server.listen(PORT, "0.0.0.0", () => {
-  console.log(`waxly-pricer listening on http://0.0.0.0:${PORT}`);
-});
+if (!process.env.VITEST) {
+  const db = openPricerDb(DB_PATH);
+
+  // Auto-ingest any CSV files placed in PRICER_IMPORTS_DIR on startup
+  if (fs.existsSync(IMPORTS_DIR)) {
+    for (const file of fs.readdirSync(IMPORTS_DIR)) {
+      if (!file.toLowerCase().endsWith(".csv")) continue;
+      try {
+        const content = fs.readFileSync(path.join(IMPORTS_DIR, file), "utf8");
+        importPriceCsv(db, content, file);
+      } catch {
+        // Ignore malformed import file on startup
+      }
+    }
+  }
+
+  const server = createPricerServer(db);
+  server.listen(PORT, "0.0.0.0", () => {
+    console.log(`waxly-pricer listening on http://0.0.0.0:${PORT}`);
+  });
+}
