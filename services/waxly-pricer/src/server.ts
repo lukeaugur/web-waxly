@@ -9,6 +9,7 @@ import {
 } from "./adapters/webChecklists.js";
 import { openPricerDb } from "./db.js";
 import { lookupMarketSales } from "./pricer.js";
+import { parseCardQuery } from "./queryParser.js";
 
 const PORT = Number.parseInt(process.env.PRICER_PORT ?? "4000", 10);
 const DB_PATH = process.env.PRICER_DB_PATH ?? path.join(process.cwd(), "data", "pricer.db");
@@ -73,12 +74,16 @@ const server = http.createServer(async (req, res) => {
       const checklistCount = (
         db.prepare("SELECT count(*) as c FROM checklist_cache").get() as { c: number }
       ).c;
+      const observationsCount = (
+        db.prepare("SELECT count(*) as c FROM price_observations").get() as { c: number }
+      ).c;
       return sendJson(res, 200, {
         ok: true,
         service: "waxly-pricer",
         cachedQueries: cacheCount,
         csvIndexedCards: csvCount,
         cachedChecklists: checklistCount,
+        observationsCount,
         ebayConfigured: Boolean(process.env.EBAY_CLIENT_ID && process.env.EBAY_CLIENT_SECRET),
       });
     }
@@ -106,6 +111,26 @@ const server = http.createServer(async (req, res) => {
       );
 
       return sendJson(res, 200, result);
+    }
+
+    if (req.method === "GET" && reqUrl.pathname === "/v1/market/history") {
+      const q = reqUrl.searchParams.get("q")?.trim() ?? "";
+      if (!q) {
+        return sendJson(res, 400, { error: "Query parameter 'q' is required" });
+      }
+      const limit = Number.parseInt(reqUrl.searchParams.get("limit") ?? "50", 10);
+      const safeLimit = Number.isFinite(limit) ? Math.min(Math.max(limit, 1), 200) : 50;
+      const normalized = parseCardQuery(q).normalized;
+      const observations = db
+        .prepare(
+          `SELECT id, title, price_cents, platform, grade, source, observed_at
+           FROM price_observations
+           WHERE query_normalized = ?
+           ORDER BY observed_at DESC
+           LIMIT ?`
+        )
+        .all(normalized, safeLimit);
+      return sendJson(res, 200, { query: q, observations });
     }
 
     if (req.method === "GET" && reqUrl.pathname === "/v1/catalog/sets") {

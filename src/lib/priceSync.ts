@@ -110,6 +110,9 @@ async function fetchCardMarketPriceCents(params: {
     year: card.year,
     setName: card.setName,
     cardNumber: card.cardNumber,
+    parallel: typeof attrs.parallel === "string" ? attrs.parallel : null,
+    gradeCompany: typeof attrs.gradeCompany === "string" ? attrs.gradeCompany : null,
+    gradeValue: typeof attrs.gradeValue === "string" ? attrs.gradeValue : null,
   });
   const res = await lookupTheCardApiPricing({
     apiKey: theCardApiKey,

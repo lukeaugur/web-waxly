@@ -45,6 +45,19 @@ export function openPricerDb(dbPath: string): Database.Database {
       payload_json TEXT NOT NULL,
       fetched_at INTEGER NOT NULL
     );
+
+    CREATE TABLE IF NOT EXISTS price_observations (
+      id TEXT PRIMARY KEY,
+      query_normalized TEXT NOT NULL,
+      title TEXT NOT NULL,
+      price_cents INTEGER NOT NULL,
+      platform TEXT NOT NULL,
+      grade TEXT,
+      source TEXT NOT NULL,
+      observed_at INTEGER NOT NULL
+    );
+
+    CREATE INDEX IF NOT EXISTS price_observations_q_idx ON price_observations(query_normalized, observed_at);
   `);
 
   return db;

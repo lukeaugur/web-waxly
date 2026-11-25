@@ -58,12 +58,22 @@ export function buildTheCardApiQuery(input: {
   year?: number | null;
   setName?: string | null;
   cardNumber?: string | null;
+  parallel?: string | null;
+  gradeCompany?: string | null;
+  gradeValue?: string | null;
 }): string {
   const parts: string[] = [];
   if (input.year) parts.push(String(input.year));
   if (input.setName?.trim()) parts.push(input.setName.trim());
   if (input.name.trim()) parts.push(input.name.trim());
+  if (input.parallel?.trim()) parts.push(input.parallel.trim());
   if (input.cardNumber?.trim()) parts.push(`#${input.cardNumber.trim().replace(/^#/, "")}`);
+  if (input.gradeCompany?.trim()) {
+    const gradeStr = [input.gradeCompany.trim(), input.gradeValue?.trim()]
+      .filter(Boolean)
+      .join(" ");
+    if (gradeStr) parts.push(gradeStr);
+  }
   return parts.join(" ").trim();
 }
 

@@ -193,6 +193,9 @@ export function AddEditCardModal({
       year: year.trim() ? Number(year.trim()) : null,
       setName,
       cardNumber,
+      parallel,
+      gradeCompany,
+      gradeValue,
     });
     if (!query) return;
     setLookingUpPrice(true);

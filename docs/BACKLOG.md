@@ -163,6 +163,11 @@
 - [x] **Persistent `source_url` & Re-sync:** Added `source_url` column to `catalog_sets` (`src/db/schema.ts`, `drizzle/0009_wide_fat_cobra.sql`), `importCatalogSetFromPricerUrl`, and `sourceUrl` Re-sync support in `setCatalog.ts` & `/api/catalog/sets`
 - [x] **Settings UI:** Added **Import Set via Pricer** (search sets or paste checklist URL) in `SetCatalogManager.tsx`
 
+## Phase 31: Parallel/Grade Querying, Observation History & TCGCSV Adapter (Completed)
+- [x] **Parallel & Grade-Aware Queries:** Updated `buildTheCardApiQuery` (`src/lib/thecardapi.ts`, `priceSync.ts`, `AddEditCardModal.tsx`) to include `parallel` and `gradeCompany`/`gradeValue`, plus `filterSalesByGrade` bucketing in `waxly-pricer`
+- [x] **Append-Only Observation Log:** Added `price_observations` table in `services/waxly-pricer/src/db.ts` and `GET /v1/market/history` endpoint in `server.ts`
+- [x] **Free `TCGCSV` Adapter:** Added `services/waxly-pricer/src/adapters/tcgcsv.ts` (`fetchTcgCsvComps`) for free daily TCGplayer Pokémon/MTG market pricing
+
 ## Upcoming To-Do (Next)
 - [ ] **Master Set Missing Card Actions:** Add quick "Add to Vault" (pre-filled `AddEditCardModal`) and "Check eBay Comps" actions to missing checklist items in `SetCompletionPanel.tsx`
 - [ ] **Want List / Watchlist Card Status:** Add `wanted` status (excluded from owned portfolio totals/cost basis, like `sold`) to track target buy prices and connect with Set Completion

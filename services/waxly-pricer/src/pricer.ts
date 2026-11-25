@@ -1,9 +1,11 @@
+import crypto from "node:crypto";
 import type Database from "better-sqlite3";
 import { queryCsvPriceIndex } from "./adapters/csvImport.js";
 import { fetchEbayComps } from "./adapters/ebay.js";
 import { fetchScryfallComps } from "./adapters/scryfall.js";
+import { fetchTcgCsvComps } from "./adapters/tcgcsv.js";
 import { fetchSportsCardsProComps } from "./adapters/webComps.js";
-import { parseCardQuery } from "./queryParser.js";
+import { filterSalesByGrade, parseCardQuery } from "./queryParser.js";
 import type { PricerSaleRecord, PricerSalesResponse } from "./types.js";
 
 export interface PricerConfig {
@@ -11,6 +13,7 @@ export interface PricerConfig {
   ebayClientId?: string;
   ebayClientSecret?: string;
   enableWebScraper?: boolean;
+  enableTcgCsv?: boolean;
   skipRateLimit?: boolean;
   fetchFn?: typeof fetch;
 }
@@ -105,7 +108,24 @@ export async function lookupMarketSales(
     }
   }
 
-  // 4. Scryfall fallback for MTG / TCG queries
+  // 4. Free TCGCSV mirror (Pokemon & MTG TCGplayer prices)
+  if (
+    sales.length === 0 &&
+    config.enableTcgCsv !== false &&
+    (platform === "all" || platform === "tcgplayer")
+  ) {
+    try {
+      const tcgSales = await fetchTcgCsvComps(db, parsed.raw, limit, config.fetchFn);
+      if (tcgSales.length > 0) {
+        sales = tcgSales;
+        source = "tcgcsv";
+      }
+    } catch {
+      // Fall through to Scryfall
+    }
+  }
+
+  // 5. Scryfall fallback for MTG / TCG queries
   if (sales.length === 0 && (platform === "all" || platform === "tcgplayer")) {
     try {
       const scrySales = await fetchScryfallComps(parsed.raw, limit, config.fetchFn);
@@ -119,10 +139,32 @@ export async function lookupMarketSales(
   }
 
   if (sales.length > 0) {
-    db.prepare(
-      `INSERT OR REPLACE INTO comp_cache (cache_key, query, platform, source, payload_json, fetched_at)
-       VALUES (?, ?, ?, ?, ?, ?)`
-    ).run(cacheKey, parsed.raw, platform, source, JSON.stringify(sales), now);
+    sales = filterSalesByGrade(sales, parsed.grade);
+    const recordTx = db.transaction(() => {
+      db.prepare(
+        `INSERT OR REPLACE INTO comp_cache (cache_key, query, platform, source, payload_json, fetched_at)
+         VALUES (?, ?, ?, ?, ?, ?)`
+      ).run(cacheKey, parsed.raw, platform, source, JSON.stringify(sales), now);
+
+      const insertObs = db.prepare(
+        `INSERT INTO price_observations
+           (id, query_normalized, title, price_cents, platform, grade, source, observed_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+      );
+      for (const s of sales) {
+        insertObs.run(
+          crypto.randomUUID(),
+          parsed.normalized,
+          s.title,
+          s.price_cents,
+          s.platform,
+          s.grade,
+          source,
+          now
+        );
+      }
+    });
+    recordTx();
   }
 
   return {

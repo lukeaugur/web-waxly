@@ -20,6 +20,18 @@ describe("thecardapi helper", () => {
     ).toBe("2023 Topps Mike Trout #27");
 
     expect(buildTheCardApiQuery({ name: "Black Lotus" })).toBe("Black Lotus");
+
+    expect(
+      buildTheCardApiQuery({
+        name: "Victor Wembanyama",
+        year: 2023,
+        setName: "Panini Select",
+        parallel: "Silver Prizm",
+        cardNumber: "1",
+        gradeCompany: "PSA",
+        gradeValue: "10",
+      })
+    ).toBe("2023 Panini Select Victor Wembanyama Silver Prizm #1 PSA 10");
   });
 
   it("calculates median cents for odd and even arrays", () => {

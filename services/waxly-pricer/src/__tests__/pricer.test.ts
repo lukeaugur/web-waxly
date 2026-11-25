@@ -1,8 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { importPriceCsv } from "../adapters/csvImport.js";
+import { fetchTcgCsvComps } from "../adapters/tcgcsv.js";
 import { openPricerDb } from "../db.js";
 import { lookupMarketSales } from "../pricer.js";
-import { isNoiseListing, parseCardQuery } from "../queryParser.js";
+import { filterSalesByGrade, isNoiseListing, parseCardQuery } from "../queryParser.js";
 
 describe("waxly-pricer", () => {
   const handles: Array<{ close: () => void }> = [];
@@ -80,11 +81,71 @@ describe("waxly-pricer", () => {
     const res = await lookupMarketSales(
       db,
       { query: "Sol Ring", platform: "all", limit: 5 },
-      { cacheTtlMs: 60_000, enableWebScraper: false, fetchFn: mockFetch }
+      { cacheTtlMs: 60_000, enableWebScraper: false, enableTcgCsv: false, fetchFn: mockFetch }
     );
 
     expect(res.source).toBe("scryfall");
     expect(res.sales[0].price_cents).toBe(195);
     expect(res.sales[0].platform).toBe("tcgplayer");
+
+    // Verify price_observations retained the observation
+    const obs = db.prepare("SELECT * FROM price_observations").all() as Array<{ price_cents: number }>;
+    expect(obs).toHaveLength(1);
+    expect(obs[0].price_cents).toBe(195);
+  });
+
+  it("buckets comps by Raw vs. Graded so PSA 10 sales do not skew Raw medians", () => {
+    const mixed = [
+      { title: "2023 Panini Select Victor Wembanyama #1 Base", grade: "Raw", price_cents: 1500 },
+      { title: "2023 Panini Select Victor Wembanyama #1 PSA 10", grade: "PSA 10", price_cents: 18000 },
+    ];
+
+    const rawBucket = filterSalesByGrade(mixed, null);
+    expect(rawBucket).toHaveLength(1);
+    expect(rawBucket[0].price_cents).toBe(1500);
+
+    const psa10Bucket = filterSalesByGrade(mixed, "PSA 10");
+    expect(psa10Bucket).toHaveLength(1);
+    expect(psa10Bucket[0].price_cents).toBe(18000);
+  });
+
+  it("fetches Pokemon & MTG market prices from TCGCSV mirrors", async () => {
+    const db = openPricerDb(":memory:");
+    handles.push(db);
+
+    const mockFetch = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({ results: [{ groupId: 23237, name: "Scarlet & Violet 151" }] }),
+          { status: 200 }
+        )
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            results: [{ productId: 999, name: "Charizard ex - 199/165", url: "https://tcgplayer.com/999" }],
+          }),
+          { status: 200 }
+        )
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            results: [{ productId: 999, marketPrice: 124.5, subTypeName: "Holofoil" }],
+          }),
+          { status: 200 }
+        )
+      );
+
+    const sales = await fetchTcgCsvComps(
+      db,
+      "Scarlet & Violet 151 Charizard ex",
+      5,
+      mockFetch
+    );
+    expect(sales).toHaveLength(1);
+    expect(sales[0].price_cents).toBe(12450);
+    expect(sales[0].platform).toBe("tcgplayer");
   });
 });

@@ -42,3 +42,31 @@ export function parseCardQuery(raw: string): ParsedCardQuery {
     tokens,
   };
 }
+
+const SLAB_GRADE_RE = /\b(PSA|BGS|SGC|CGC)\s*(\d+(?:\.\d+)?)\b/i;
+
+/**
+ * Buckets comps by Raw vs. Graded so PSA 10 sales don't skew Raw card medians (and vice versa).
+ */
+export function filterSalesByGrade<T extends { title: string; grade: string | null }>(
+  sales: T[],
+  requestedGrade: string | null
+): T[] {
+  if (sales.length === 0) return sales;
+
+  if (requestedGrade) {
+    const target = requestedGrade.toUpperCase();
+    const matched = sales.filter((s) => {
+      const g = (s.grade ?? "").toUpperCase();
+      const t = s.title.toUpperCase();
+      return g.includes(target) || t.includes(target);
+    });
+    return matched.length > 0 ? matched : sales;
+  }
+
+  const rawOnly = sales.filter((s) => {
+    const g = s.grade ?? "";
+    return !SLAB_GRADE_RE.test(g) && !SLAB_GRADE_RE.test(s.title);
+  });
+  return rawOnly.length > 0 ? rawOnly : sales;
+}
