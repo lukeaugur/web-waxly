@@ -22,6 +22,10 @@
   },
   "active_tasks": [
     "Master Set Missing Card Actions",
-    "Want List / Watchlist Card Status"
+    "Want List / Watchlist Card Status",
+    "Batch Multi-Image / Folder Scan Queue",
+    "Scan Session Staging Tray",
+    "Local Vision LLM Support",
+    "AI Pre-Grade Condition Hints"
   ]
 }
