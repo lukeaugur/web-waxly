@@ -2,6 +2,7 @@ import type Database from "better-sqlite3";
 import { queryCsvPriceIndex } from "./adapters/csvImport.js";
 import { fetchEbayComps } from "./adapters/ebay.js";
 import { fetchScryfallComps } from "./adapters/scryfall.js";
+import { fetchSportsCardsProComps } from "./adapters/webComps.js";
 import { parseCardQuery } from "./queryParser.js";
 import type { PricerSaleRecord, PricerSalesResponse } from "./types.js";
 
@@ -9,6 +10,8 @@ export interface PricerConfig {
   cacheTtlMs: number;
   ebayClientId?: string;
   ebayClientSecret?: string;
+  enableWebScraper?: boolean;
+  skipRateLimit?: boolean;
   fetchFn?: typeof fetch;
 }
 
@@ -82,7 +85,27 @@ export async function lookupMarketSales(
     }
   }
 
-  // 3. Scryfall fallback for MTG / TCG queries
+  // 3. Polite SportsCardsPro web scraper (for sports & general cards when enabled)
+  if (
+    sales.length === 0 &&
+    config.enableWebScraper !== false &&
+    (platform === "all" || platform === "sportscardspro" || platform === "ebay")
+  ) {
+    try {
+      const webSales = await fetchSportsCardsProComps(parsed.raw, limit, {
+        fetchFn: config.fetchFn,
+        skipRateLimit: config.skipRateLimit,
+      });
+      if (webSales.length > 0) {
+        sales = webSales;
+        source = "sportscardspro-web";
+      }
+    } catch {
+      // Fall through to Scryfall
+    }
+  }
+
+  // 4. Scryfall fallback for MTG / TCG queries
   if (sales.length === 0 && (platform === "all" || platform === "tcgplayer")) {
     try {
       const scrySales = await fetchScryfallComps(parsed.raw, limit, config.fetchFn);

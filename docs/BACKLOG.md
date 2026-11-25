@@ -154,6 +154,10 @@
 - [x] **SQLite Cache, CSV Indexer & Adapters:** Built `openPricerDb`, `parseCardQuery`/`isNoiseListing`, `importPriceCsv`/`queryCsvPriceIndex`, `fetchEbayComps` (official eBay Browse API), and `fetchScryfallComps` with Vitest coverage (`services/waxly-pricer/src/__tests__/pricer.test.ts`)
 - [x] **Docker Compose Wiring:** Added `waxly-pricer` service and `CUSTOM_PRICING_API_URL=http://waxly-pricer:4000/v1/market/sales` in `compose.yaml`
 
+## Phase 29: `waxly-pricer` Web Scrapers for Pricing & Checklists (Completed)
+- [x] **Rate-Limited Pricing Scraper:** Added `cheerio`-based `webComps.ts` (`parseSportsCardsProSearchHtml`, `fetchSportsCardsProComps`) with per-host rate limiting (`rateLimit.ts`), noise filtering, and graceful bot-gate fallback wired into `pricer.ts`
+- [x] **Checklist Scraper & Cache:** Added `webChecklists.ts` (`parseChecklistHtml`, `fetchSetChecklistFromUrl`) with SQLite `checklist_cache` (7-day TTL) and `GET /v1/catalog/checklist?url=...` in `server.ts`
+
 ## Upcoming To-Do (Next)
 - [ ] **Master Set Missing Card Actions:** Add quick "Add to Vault" (pre-filled `AddEditCardModal`) and "Check eBay Comps" actions to missing checklist items in `SetCompletionPanel.tsx`
 - [ ] **Want List / Watchlist Card Status:** Add `wanted` status (excluded from owned portfolio totals/cost basis, like `sold`) to track target buy prices and connect with Set Completion

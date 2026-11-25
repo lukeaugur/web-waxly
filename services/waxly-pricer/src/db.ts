@@ -38,6 +38,13 @@ export function openPricerDb(dbPath: string): Database.Database {
 
     CREATE INDEX IF NOT EXISTS csv_price_index_name_idx ON csv_price_index(normalized_name);
     CREATE INDEX IF NOT EXISTS comp_cache_fetched_idx ON comp_cache(fetched_at);
+
+    CREATE TABLE IF NOT EXISTS checklist_cache (
+      url TEXT PRIMARY KEY,
+      set_name TEXT NOT NULL DEFAULT '',
+      payload_json TEXT NOT NULL,
+      fetched_at INTEGER NOT NULL
+    );
   `);
 
   return db;

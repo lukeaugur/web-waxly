@@ -3,6 +3,7 @@ import http from "node:http";
 import path from "node:path";
 import { z } from "zod";
 import { importPriceCsv } from "./adapters/csvImport.js";
+import { fetchSetChecklistFromUrl } from "./adapters/webChecklists.js";
 import { openPricerDb } from "./db.js";
 import { lookupMarketSales } from "./pricer.js";
 
@@ -32,6 +33,12 @@ const csvUploadSchema = z.object({
   csv: z.string().min(1),
 });
 
+const checklistUrlSchema = z
+  .string()
+  .trim()
+  .url()
+  .refine((u) => /^https?:\/\//i.test(u), "Only http(s) URLs are supported");
+
 function sendJson(res: http.ServerResponse, status: number, body: unknown) {
   const json = JSON.stringify(body);
   res.writeHead(status, {
@@ -60,11 +67,15 @@ const server = http.createServer(async (req, res) => {
       const csvCount = (
         db.prepare("SELECT count(*) as c FROM csv_price_index").get() as { c: number }
       ).c;
+      const checklistCount = (
+        db.prepare("SELECT count(*) as c FROM checklist_cache").get() as { c: number }
+      ).c;
       return sendJson(res, 200, {
         ok: true,
         service: "waxly-pricer",
         cachedQueries: cacheCount,
         csvIndexedCards: csvCount,
+        cachedChecklists: checklistCount,
         ebayConfigured: Boolean(process.env.EBAY_CLIENT_ID && process.env.EBAY_CLIENT_SECRET),
       });
     }
@@ -92,6 +103,16 @@ const server = http.createServer(async (req, res) => {
       );
 
       return sendJson(res, 200, result);
+    }
+
+    if (req.method === "GET" && reqUrl.pathname === "/v1/catalog/checklist") {
+      const rawUrl = reqUrl.searchParams.get("url") ?? "";
+      const parsedUrl = checklistUrlSchema.safeParse(rawUrl);
+      if (!parsedUrl.success) {
+        return sendJson(res, 400, { error: "Valid http(s) 'url' query parameter is required" });
+      }
+      const checklist = await fetchSetChecklistFromUrl(db, parsedUrl.data);
+      return sendJson(res, 200, checklist);
     }
 
     if (req.method === "POST" && reqUrl.pathname === "/v1/imports/csv") {

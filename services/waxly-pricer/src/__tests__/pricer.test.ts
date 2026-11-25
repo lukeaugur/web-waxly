@@ -80,7 +80,7 @@ describe("waxly-pricer", () => {
     const res = await lookupMarketSales(
       db,
       { query: "Sol Ring", platform: "all", limit: 5 },
-      { cacheTtlMs: 60_000, fetchFn: mockFetch }
+      { cacheTtlMs: 60_000, enableWebScraper: false, fetchFn: mockFetch }
     );
 
     expect(res.source).toBe("scryfall");
