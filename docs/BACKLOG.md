@@ -187,7 +187,12 @@
 - [x] **Shared Status & Attribute Helpers:** Added `NON_OWNED_STATUSES`, `isOwnedCardStatus()`, and `buildCardAttributes()` in `src/lib/validation.ts`, replacing duplicated `"sold"`/`"wanted"` filters and category attribute builders across `page.tsx`, `binders/page.tsx`, `import/csv/route.ts`, `cardsQuery.ts`, `bindersQuery.ts`, `setCompletion.ts`, `BindersView.tsx`, `CollectionView.tsx`, `AddEditCardModal.tsx`, and `WebcamScannerModal.tsx`
 - [x] **Documentation Alignment:** Updated `README.md` and created `docs/ARCHITECTURE.md` covering the full App Router, SQLite/Drizzle schema, Hybrid Scanner/CLIP pipeline, and `waxly-pricer` sidecar architecture
 
+## Phase 37: UI Component Decomposition (Completed)
+- [x] **Decompose Oversized UI Components:** Extracted `SecretKeyInput`, `PricingPreferencesSection`, `FeatureUsageSection`, and `VisionAiKeysCard` from `SettingsView.tsx`; `TheCardApiLookupPanel` and `PreGradeHintBanner` from `AddEditCardModal.tsx`; and `CardPriceSparkline` and `CardSaleForm` from `CardDetailDrawer.tsx`
+
 ## Upcoming To-Do (Next)
-- _All planned backlog items are complete._
+- [ ] **Dedicated CLIP Embeddings Table & Background Pre-Indexing:** Move `clip_embeddings_v1` from `app_settings` JSON into a `catalog_card_embeddings` SQLite table and pre-index installed sets
+- [ ] **Unified Workspace Test Gate (`waxly-pricer`):** Include `services/waxly-pricer` Vitest suite in the root `pnpm check` gate
+- [ ] **Approve `onnxruntime-node` Native Builds:** Configure `pnpm.onlyBuiltDependencies` in `package.json` for `onnxruntime-node` native CPU acceleration in Docker & local installs
 
 

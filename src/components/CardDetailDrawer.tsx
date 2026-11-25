@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Camera,
   DollarSign,
@@ -17,17 +17,17 @@ import {
 import type { CardRow, PriceSnapshotRow } from "@/db/schema";
 import { buildCertVerifyUrl } from "@/lib/certLookup";
 import { buildCardCompQuery, getEbaySoldUrl } from "@/lib/comps";
-import { calculateCardMomentum } from "@/lib/hygiene";
 import { calculateNetProceedsCents, evaluateCardRisk } from "@/lib/intelligence";
 import { formatCents, parseDollarsToCents } from "@/lib/portfolio";
 import { getPriceSyncDisplay } from "@/lib/syncStatus";
-import { calculateCardAth } from "@/lib/tickerAndAth";
 import {
   BUY_THESIS_LABELS,
   CARD_STATUS_LABELS,
   parseCardAttributes,
   type BuyThesis,
 } from "@/lib/validation";
+import { CardPriceSparkline } from "./cards/CardPriceSparkline";
+import { CardSaleForm } from "./cards/CardSaleForm";
 
 interface CardDetailDrawerProps {
   card: CardRow;
@@ -38,17 +38,6 @@ interface CardDetailDrawerProps {
   onCardSold?: () => void;
 }
 
-const SPARK_W = 360;
-const SPARK_H = 88;
-const SPARK_PAD = 8;
-
-function formatSnapshotDate(ms: number): string {
-  return new Intl.DateTimeFormat("en-US", {
-    month: "short",
-    day: "numeric",
-  }).format(new Date(ms));
-}
-
 export function CardDetailDrawer({
   card,
   collectionName,
@@ -57,7 +46,6 @@ export function CardDetailDrawer({
   onCardUpdated,
   onCardSold,
 }: CardDetailDrawerProps) {
-  const gradId = useId();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const [fetchedCard, setFetchedCard] = useState<CardRow | null>(null);
@@ -144,41 +132,6 @@ export function CardDetailDrawer({
       attributes: attrs,
     })
   );
-
-  const momentum = useMemo(() => calculateCardMomentum(snapshots), [snapshots]);
-  const ath = useMemo(
-    () => calculateCardAth(currentCard.marketValueCents, snapshots),
-    [currentCard.marketValueCents, snapshots]
-  );
-
-  const sparkline = useMemo(() => {
-    if (snapshots.length < 2) return null;
-    const values = snapshots.map((s) => s.marketValueCents);
-    const min = Math.min(...values);
-    const max = Math.max(...values);
-    const span = max - min;
-    const pad = span > 0 ? span * 0.15 : Math.max(100, max * 0.1);
-    const yMin = Math.max(0, min - pad);
-    const yMax = max + pad;
-    const effSpan = Math.max(1, yMax - yMin);
-
-    const coords = snapshots.map((s, idx) => {
-      const x =
-        SPARK_PAD + (idx / (snapshots.length - 1)) * (SPARK_W - SPARK_PAD * 2);
-      const y =
-        SPARK_PAD + (1 - (s.marketValueCents - yMin) / effSpan) * (SPARK_H - SPARK_PAD * 2);
-      return { x, y, snap: s };
-    });
-
-    const linePath = coords
-      .map((c, i) => `${i === 0 ? "M" : "L"} ${c.x.toFixed(1)} ${c.y.toFixed(1)}`)
-      .join(" ");
-    const areaPath = `${linePath} L ${coords[coords.length - 1].x.toFixed(1)} ${(
-      SPARK_H - SPARK_PAD
-    ).toFixed(1)} L ${coords[0].x.toFixed(1)} ${(SPARK_H - SPARK_PAD).toFixed(1)} Z`;
-
-    return { coords, linePath, areaPath, min, max };
-  }, [snapshots]);
 
   async function handleResync() {
     setSyncing(true);
@@ -509,111 +462,11 @@ export function CardDetailDrawer({
           )}
         </div>
 
-        {/* Per-Card Price History Sparkline */}
-        <div className="mb-5 rounded-2xl border border-zinc-800/90 bg-zinc-900/50 p-4">
-          <div className="mb-2 flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <h3 className="text-sm font-semibold text-white">Price History</h3>
-              {momentum && (
-                <span
-                  className={`rounded-full px-2 py-0.5 text-[10px] font-medium tabular-nums ${
-                    momentum.direction === "rising"
-                      ? "bg-emerald-500/15 text-emerald-300"
-                      : momentum.direction === "cooling"
-                        ? "bg-rose-500/15 text-rose-300"
-                        : "bg-zinc-800 text-zinc-400"
-                  }`}
-                >
-                  {momentum.direction === "rising"
-                    ? `↗ ${momentum.label} (+${momentum.deltaPercent}%)`
-                    : momentum.direction === "cooling"
-                      ? `↘ ${momentum.label} (${momentum.deltaPercent}%)`
-                      : `→ ${momentum.label}`}
-                </span>
-              )}
-            </div>
-            <span className="text-xs text-zinc-500">{snapshots.length} snapshots</span>
-          </div>
-
-          {loadingSnapshots ? (
-            <p className="py-6 text-center text-xs text-zinc-500">Loading snapshots...</p>
-          ) : snapshots.length === 0 ? (
-            <p className="py-6 text-center text-xs text-zinc-500">
-              No snapshots recorded yet.
-            </p>
-          ) : snapshots.length === 1 || !sparkline ? (
-            <p className="py-4 text-center text-xs text-zinc-400 tabular-nums">
-              1 snapshot on {formatSnapshotDate(snapshots[0].recordedAt)}:{" "}
-              <span className="font-semibold text-amber-300">
-                {formatCents(snapshots[0].marketValueCents)}
-              </span>{" "}
-              ({snapshots[0].source})
-            </p>
-          ) : (
-            <>
-              <svg
-                viewBox={`0 0 ${SPARK_W} ${SPARK_H}`}
-                className="h-22 w-full overflow-visible"
-                role="img"
-                aria-label="Per-card price history sparkline"
-              >
-                <defs>
-                  <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#fbbf24" stopOpacity="0.28" />
-                    <stop offset="100%" stopColor="#fbbf24" stopOpacity="0" />
-                  </linearGradient>
-                </defs>
-                <path d={sparkline.areaPath} fill={`url(#${gradId})`} />
-                <path
-                  d={sparkline.linePath}
-                  fill="none"
-                  stroke="#fbbf24"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-                {sparkline.coords.map((c) => (
-                  <circle
-                    key={c.snap.id}
-                    cx={c.x}
-                    cy={c.y}
-                    r="2.5"
-                    fill="#fbbf24"
-                    stroke="#09090b"
-                    strokeWidth="1"
-                  />
-                ))}
-              </svg>
-              <div className="mt-2 flex items-center justify-between text-[11px] text-zinc-500 tabular-nums">
-                <span>Low: {formatCents(sparkline.min)}</span>
-                {ath && (
-                  <span className={ath.atAth ? "font-semibold text-emerald-400" : "text-zinc-400"}>
-                    {ath.atAth
-                      ? "At All-Time High!"
-                      : `ATH: ${formatCents(ath.athCents)} (${ath.offPeakPercent}%)`}
-                  </span>
-                )}
-                <span>High: {formatCents(sparkline.max)}</span>
-              </div>
-              <ul className="mt-3 max-h-28 divide-y divide-zinc-800/60 overflow-y-auto text-xs">
-                {[...snapshots]
-                  .reverse()
-                  .slice(0, 5)
-                  .map((s) => (
-                    <li key={s.id} className="flex items-center justify-between py-1.5">
-                      <span className="text-zinc-400">
-                        {formatSnapshotDate(s.recordedAt)} ·{" "}
-                        <span className="uppercase text-zinc-500">{s.source}</span>
-                      </span>
-                      <span className="font-medium tabular-nums text-zinc-200">
-                        {formatCents(s.marketValueCents)}
-                      </span>
-                    </li>
-                  ))}
-              </ul>
-            </>
-          )}
-        </div>
+        <CardPriceSparkline
+          marketValueCents={currentCard.marketValueCents}
+          snapshots={snapshots}
+          loadingSnapshots={loadingSnapshots}
+        />
 
         {currentCard.notes && (
           <div className="mb-5 rounded-xl border border-zinc-800/80 bg-zinc-900/30 p-3.5">
@@ -629,84 +482,24 @@ export function CardDetailDrawer({
         )}
 
         {showSellForm && (
-          <form
+          <CardSaleForm
+            maxQuantity={currentCard.quantity}
+            sellQty={sellQty}
+            sellPrice={sellPrice}
+            sellFees={sellFees}
+            sellShipping={sellShipping}
+            sellPlatform={sellPlatform}
+            sellNotes={sellNotes}
+            selling={selling}
+            onQtyChange={setSellQty}
+            onPriceChange={setSellPrice}
+            onFeesChange={setSellFees}
+            onShippingChange={setSellShipping}
+            onPlatformChange={setSellPlatform}
+            onNotesChange={setSellNotes}
+            onCancel={() => setShowSellForm(false)}
             onSubmit={handleLogSale}
-            className="mb-4 space-y-3 rounded-2xl border border-emerald-500/30 bg-zinc-900/70 p-4"
-          >
-            <div className="flex items-center justify-between">
-              <h3 className="text-sm font-semibold text-white">Log Card Sale</h3>
-              <button
-                type="button"
-                onClick={() => setShowSellForm(false)}
-                className="text-xs text-zinc-400 hover:text-white"
-              >
-                Cancel
-              </button>
-            </div>
-            <div className="grid grid-cols-3 gap-2">
-              <div>
-                <label className="mb-1 block text-[11px] text-zinc-400">Qty (max {currentCard.quantity})</label>
-                <input
-                  type="number"
-                  min={1}
-                  max={currentCard.quantity}
-                  value={sellQty}
-                  onChange={(e) => setSellQty(e.target.value)}
-                  className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-2.5 py-1.5 text-xs text-white"
-                />
-              </div>
-              <div>
-                <label className="mb-1 block text-[11px] text-zinc-400">Sale Price / Unit ($)</label>
-                <input
-                  value={sellPrice}
-                  onChange={(e) => setSellPrice(e.target.value)}
-                  className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-2.5 py-1.5 text-xs text-white"
-                />
-              </div>
-              <div>
-                <label className="mb-1 block text-[11px] text-zinc-400">Platform</label>
-                <input
-                  value={sellPlatform}
-                  onChange={(e) => setSellPlatform(e.target.value)}
-                  placeholder="eBay, Local..."
-                  className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-2.5 py-1.5 text-xs text-white"
-                />
-              </div>
-            </div>
-            <div className="grid grid-cols-2 gap-2">
-              <div>
-                <label className="mb-1 block text-[11px] text-zinc-400">Fees ($)</label>
-                <input
-                  value={sellFees}
-                  onChange={(e) => setSellFees(e.target.value)}
-                  placeholder="0.00"
-                  className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-2.5 py-1.5 text-xs text-white"
-                />
-              </div>
-              <div>
-                <label className="mb-1 block text-[11px] text-zinc-400">Shipping ($)</label>
-                <input
-                  value={sellShipping}
-                  onChange={(e) => setSellShipping(e.target.value)}
-                  placeholder="0.00"
-                  className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-2.5 py-1.5 text-xs text-white"
-                />
-              </div>
-            </div>
-            <input
-              value={sellNotes}
-              onChange={(e) => setSellNotes(e.target.value)}
-              placeholder="Optional sale notes..."
-              className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-2.5 py-1.5 text-xs text-white"
-            />
-            <button
-              type="submit"
-              disabled={selling}
-              className="w-full rounded-xl bg-emerald-500 px-3 py-2 text-xs font-semibold text-zinc-950 transition hover:bg-emerald-400 disabled:opacity-50"
-            >
-              {selling ? "Recording Sale..." : "Confirm Sale & Update Inventory"}
-            </button>
-          </form>
+          />
         )}
 
         {/* Quick Actions */}

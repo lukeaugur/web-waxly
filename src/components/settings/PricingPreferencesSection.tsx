@@ -1,0 +1,193 @@
+"use client";
+
+import { Loader2, RefreshCw, Save, SlidersHorizontal } from "lucide-react";
+import type { PublicSettingsSnapshot } from "@/lib/settings";
+
+interface PricingPreferencesSectionProps {
+  settings: PublicSettingsSnapshot;
+  platform: "all" | "ebay" | "tcgplayer";
+  autoSnapshot: "true" | "false";
+  dailySyncEnabled: "true" | "false";
+  feePercent: string;
+  shippingCents: string;
+  syncingPrices: boolean;
+  savingKey: string | null;
+  onPlatformChange: (value: "all" | "ebay" | "tcgplayer") => void;
+  onAutoSnapshotChange: (value: "true" | "false") => void;
+  onDailySyncChange: (value: "true" | "false") => void;
+  onFeePercentChange: (value: string) => void;
+  onShippingCentsChange: (value: string) => void;
+  onSyncNow: () => void;
+  onSavePreferences: () => void;
+}
+
+/** Marketplace, snapshot, daily sync, and liquidation fee preference controls. */
+export function PricingPreferencesSection({
+  settings,
+  platform,
+  autoSnapshot,
+  dailySyncEnabled,
+  feePercent,
+  shippingCents,
+  syncingPrices,
+  savingKey,
+  onPlatformChange,
+  onAutoSnapshotChange,
+  onDailySyncChange,
+  onFeePercentChange,
+  onShippingCentsChange,
+  onSyncNow,
+  onSavePreferences,
+}: PricingPreferencesSectionProps) {
+  return (
+    <section className="rounded-2xl border border-zinc-800/90 bg-zinc-900/70 p-6 shadow-xl">
+      <div className="mb-5 flex items-center gap-2.5 border-b border-zinc-800 pb-4">
+        <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-zinc-700 bg-zinc-950 text-zinc-300">
+          <SlidersHorizontal className="h-4 w-4" />
+        </div>
+        <div>
+          <h3 className="text-base font-semibold text-white">Pricing &amp; Lookup Preferences</h3>
+          <p className="text-xs text-zinc-400">
+            Customize how Waxly queries sold comps and records market value updates.
+          </p>
+        </div>
+      </div>
+
+      <div className="grid gap-5 md:grid-cols-3">
+        <div>
+          <label
+            htmlFor="thecardapi-platform"
+            className="mb-1.5 block text-xs font-medium text-zinc-300"
+          >
+            Preferred Marketplace Filter (The Card API)
+          </label>
+          <select
+            id="thecardapi-platform"
+            value={platform}
+            onChange={(e) => onPlatformChange(e.target.value as "all" | "ebay" | "tcgplayer")}
+            className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3.5 py-2 text-sm text-zinc-100 focus:border-amber-400/60 focus:outline-none"
+          >
+            <option value="all">All Marketplaces (eBay, TCGplayer, Auctions)</option>
+            <option value="ebay">eBay Only</option>
+            <option value="tcgplayer">TCGplayer Only</option>
+          </select>
+        </div>
+
+        <div>
+          <label
+            htmlFor="auto-price-snapshot"
+            className="mb-1.5 block text-xs font-medium text-zinc-300"
+          >
+            Record Price Snapshot on Update
+          </label>
+          <select
+            id="auto-price-snapshot"
+            value={autoSnapshot}
+            onChange={(e) => onAutoSnapshotChange(e.target.value as "true" | "false")}
+            className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3.5 py-2 text-sm text-zinc-100 focus:border-amber-400/60 focus:outline-none"
+          >
+            <option value="true">Enabled (Recommended)</option>
+            <option value="false">Disabled</option>
+          </select>
+        </div>
+
+        <div>
+          <label
+            htmlFor="daily-price-sync"
+            className="mb-1.5 block text-xs font-medium text-zinc-300"
+          >
+            Daily Price Database Sync
+          </label>
+          <select
+            id="daily-price-sync"
+            value={dailySyncEnabled}
+            onChange={(e) => onDailySyncChange(e.target.value as "true" | "false")}
+            className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3.5 py-2 text-sm text-zinc-100 focus:border-amber-400/60 focus:outline-none"
+          >
+            <option value="true">Enabled (Runs every 24h)</option>
+            <option value="false">Disabled (Manual only)</option>
+          </select>
+        </div>
+      </div>
+
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-zinc-800/80 pt-4">
+        <div className="text-xs text-zinc-400">
+          {settings.last_price_sync_at ? (
+            <>
+              Last sync:{" "}
+              <span className="text-zinc-200">
+                {new Date(settings.last_price_sync_at).toLocaleString()}
+              </span>
+              {settings.last_price_sync_summary && (
+                <span className="ml-1.5 text-emerald-300">
+                  ({settings.last_price_sync_summary})
+                </span>
+              )}
+            </>
+          ) : (
+            "No daily sync has run yet."
+          )}
+        </div>
+
+        <div className="grid gap-4 border-t border-zinc-800/80 pt-4 sm:grid-cols-2">
+          <div>
+            <label className="mb-1 block text-xs font-medium text-zinc-300">
+              Net Liquidation Fee (%)
+            </label>
+            <input
+              value={feePercent}
+              onChange={(e) => onFeePercentChange(e.target.value)}
+              aria-label="Net Liquidation Fee Percent"
+              placeholder="13.25"
+              className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-zinc-100"
+            />
+            <p className="mt-1 text-[11px] text-zinc-500">
+              Marketplace fee % (e.g., eBay ~13.25%, TCGplayer ~12.75%).
+            </p>
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-medium text-zinc-300">
+              Shipping &amp; Supplies per Sale (cents)
+            </label>
+            <input
+              value={shippingCents}
+              onChange={(e) => onShippingCentsChange(e.target.value)}
+              aria-label="Shipping Cost Cents"
+              placeholder="150"
+              className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-zinc-100"
+            />
+            <p className="mt-1 text-[11px] text-zinc-500">
+              Default 150 cents ($1.50) per card/lot sold.
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            disabled={syncingPrices}
+            onClick={onSyncNow}
+            className="inline-flex items-center gap-2 rounded-xl border border-emerald-500/35 bg-emerald-500/10 px-4 py-2 text-sm font-semibold text-emerald-300 transition hover:bg-emerald-500/20 disabled:opacity-50"
+          >
+            {syncingPrices ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <RefreshCw className="h-4 w-4" />
+            )}
+            {syncingPrices ? "Syncing..." : "Sync All Cards Now"}
+          </button>
+
+          <button
+            type="button"
+            disabled={savingKey !== null}
+            onClick={onSavePreferences}
+            className="inline-flex items-center gap-2 rounded-xl border border-amber-400/40 bg-amber-400/15 px-4 py-2 text-sm font-semibold text-amber-300 transition hover:bg-amber-400/25 disabled:opacity-50"
+          >
+            <Save className="h-4 w-4" />
+            Save Preferences
+          </button>
+        </div>
+      </div>
+    </section>
+  );
+}

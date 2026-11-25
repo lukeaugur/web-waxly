@@ -4,70 +4,25 @@ import { useState } from "react";
 import {
   CheckCircle2,
   ExternalLink,
-  Eye,
-  EyeOff,
   KeyRound,
   Loader2,
   PlugZap,
-  RefreshCw,
   Save,
-  SlidersHorizontal,
-  Sparkles,
   Trash2,
 } from "lucide-react";
 import type { PublicSettingsSnapshot } from "@/lib/settings";
-import {
-  TRACKED_FEATURE_LABELS,
-  TRACKED_FEATURES,
-  type FeatureUsageCounts,
-} from "@/lib/usageStats";
+import type { FeatureUsageCounts } from "@/lib/usageStats";
 import { AppShell } from "./AppShell";
 import { BackupRestoreSection } from "./BackupRestoreSection";
 import { SetCatalogManager } from "./SetCatalogManager";
+import { FeatureUsageSection } from "./settings/FeatureUsageSection";
+import { PricingPreferencesSection } from "./settings/PricingPreferencesSection";
+import { SecretKeyInput } from "./settings/SecretKeyInput";
+import { VisionAiKeysCard } from "./settings/VisionAiKeysCard";
 
 interface SettingsViewProps {
   initialSettings: PublicSettingsSnapshot;
   usageStats?: FeatureUsageCounts;
-}
-
-function SecretKeyInput({
-  label,
-  toggleAriaLabel,
-  value,
-  onChange,
-  placeholder,
-  compact = false,
-}: {
-  label: string;
-  toggleAriaLabel?: string;
-  value: string;
-  onChange: (value: string) => void;
-  placeholder: string;
-  compact?: boolean;
-}) {
-  const [visible, setVisible] = useState(false);
-  return (
-    <div className="relative flex-1">
-      <input
-        type={visible ? "text" : "password"}
-        aria-label={label}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        placeholder={placeholder}
-        className={`w-full rounded-xl border border-zinc-800 bg-zinc-900 ${
-          compact ? "px-3 py-2 pr-9" : "px-3.5 py-2 pr-10"
-        } text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-amber-400/60 focus:outline-none`}
-      />
-      <button
-        type="button"
-        aria-label={toggleAriaLabel ?? (visible ? `Hide ${label}` : `Show ${label}`)}
-        onClick={() => setVisible((v) => !v)}
-        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-200"
-      >
-        {visible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-      </button>
-    </div>
-  );
 }
 
 export function SettingsView({ initialSettings, usageStats }: SettingsViewProps) {
@@ -712,301 +667,52 @@ export function SettingsView({ initialSettings, usageStats }: SettingsViewProps)
               </div>
             </div>
 
-            {/* AI Vision Scanner Keys */}
-            <div className="rounded-xl border border-zinc-800 bg-zinc-950/70 p-5">
-              <div className="mb-3 flex items-center gap-2">
-                <Sparkles className="h-4 w-4 text-amber-300" />
-                <h4 className="text-sm font-semibold text-white">
-                  AI Vision Scanner Keys (Optional)
-                </h4>
-              </div>
-              <p className="mb-4 text-xs text-zinc-400">
-                Webcam scanning works locally with OCR &amp; slab barcodes by default. Add a Gemini or OpenAI key for higher-accuracy AI card identification.
-              </p>
-
-              <div className="grid gap-4 md:grid-cols-2">
-                {/* Gemini */}
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <label className="text-xs font-medium text-zinc-300">Google Gemini API Key</label>
-                    <span className="text-[11px] text-zinc-400">
-                      {settings.gemini_api_key.configured
-                        ? `Saved (${settings.gemini_api_key.masked})`
-                        : "Not set"}
-                    </span>
-                  </div>
-                  <div className="flex gap-2">
-                    <SecretKeyInput
-                      label="Gemini API Key"
-                      toggleAriaLabel="Toggle Gemini key visibility"
-                      value={geminiApiKey}
-                      onChange={setGeminiApiKey}
-                      placeholder="AIza..."
-                      compact
-                    />
-                    <button
-                      type="button"
-                      disabled={!geminiApiKey.trim() || savingKey !== null}
-                      onClick={() =>
-                        savePatch({ gemini_api_key: geminiApiKey.trim() }, "Gemini API Key", () =>
-                          setGeminiApiKey("")
-                        )
-                      }
-                      className="rounded-xl border border-zinc-700 bg-zinc-900 px-3 py-2 text-xs font-semibold text-zinc-200 hover:border-amber-400/50 hover:text-amber-300 disabled:opacity-50"
-                    >
-                      Save
-                    </button>
-                    {settings.gemini_api_key.configured && settings.gemini_api_key.source === "db" && (
-                      <button
-                        type="button"
-                        aria-label="Clear Gemini API key"
-                        onClick={() => savePatch({ gemini_api_key: "" }, "Gemini API Key")}
-                        className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-2.5 py-2 text-xs text-rose-300 hover:bg-rose-500/20"
-                      >
-                        Clear
-                      </button>
-                    )}
-                  </div>
-                </div>
-
-                {/* OpenAI */}
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <label className="text-xs font-medium text-zinc-300">OpenAI API Key</label>
-                    <span className="text-[11px] text-zinc-400">
-                      {settings.openai_api_key.configured
-                        ? `Saved (${settings.openai_api_key.masked})`
-                        : "Not set"}
-                    </span>
-                  </div>
-                  <div className="flex gap-2">
-                    <SecretKeyInput
-                      label="OpenAI API Key"
-                      toggleAriaLabel="Toggle OpenAI key visibility"
-                      value={openaiApiKey}
-                      onChange={setOpenaiApiKey}
-                      placeholder="sk-..."
-                      compact
-                    />
-                    <button
-                      type="button"
-                      disabled={!openaiApiKey.trim() || savingKey !== null}
-                      onClick={() =>
-                        savePatch({ openai_api_key: openaiApiKey.trim() }, "OpenAI API Key", () =>
-                          setOpenaiApiKey("")
-                        )
-                      }
-                      className="rounded-xl border border-zinc-700 bg-zinc-900 px-3 py-2 text-xs font-semibold text-zinc-200 hover:border-amber-400/50 hover:text-amber-300 disabled:opacity-50"
-                    >
-                      Save
-                    </button>
-                    {settings.openai_api_key.configured && settings.openai_api_key.source === "db" && (
-                      <button
-                        type="button"
-                        aria-label="Clear OpenAI API key"
-                        onClick={() => savePatch({ openai_api_key: "" }, "OpenAI API Key")}
-                        className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-2.5 py-2 text-xs text-rose-300 hover:bg-rose-500/20"
-                      >
-                        Clear
-                      </button>
-                    )}
-                  </div>
-                </div>
-              </div>
-            </div>
+            <VisionAiKeysCard
+              settings={settings}
+              geminiApiKey={geminiApiKey}
+              openaiApiKey={openaiApiKey}
+              savingKey={savingKey}
+              onGeminiChange={setGeminiApiKey}
+              onOpenaiChange={setOpenaiApiKey}
+              onSaveKey={(patch, label, clear) => void savePatch(patch, label, clear)}
+            />
           </div>
         </section>
 
-        {/* Section 2: Pricing & Lookup Preferences */}
-        <section className="rounded-2xl border border-zinc-800/90 bg-zinc-900/70 p-6 shadow-xl">
-          <div className="mb-5 flex items-center gap-2.5 border-b border-zinc-800 pb-4">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-zinc-700 bg-zinc-950 text-zinc-300">
-              <SlidersHorizontal className="h-4 w-4" />
-            </div>
-            <div>
-              <h3 className="text-base font-semibold text-white">Pricing &amp; Lookup Preferences</h3>
-              <p className="text-xs text-zinc-400">
-                Customize how Waxly queries sold comps and records market value updates.
-              </p>
-            </div>
-          </div>
-
-          <div className="grid gap-5 md:grid-cols-3">
-            <div>
-              <label
-                htmlFor="thecardapi-platform"
-                className="mb-1.5 block text-xs font-medium text-zinc-300"
-              >
-                Preferred Marketplace Filter (The Card API)
-              </label>
-              <select
-                id="thecardapi-platform"
-                value={platform}
-                onChange={(e) => setPlatform(e.target.value as "all" | "ebay" | "tcgplayer")}
-                className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3.5 py-2 text-sm text-zinc-100 focus:border-amber-400/60 focus:outline-none"
-              >
-                <option value="all">All Marketplaces (eBay, TCGplayer, Auctions)</option>
-                <option value="ebay">eBay Only</option>
-                <option value="tcgplayer">TCGplayer Only</option>
-              </select>
-            </div>
-
-            <div>
-              <label
-                htmlFor="auto-price-snapshot"
-                className="mb-1.5 block text-xs font-medium text-zinc-300"
-              >
-                Record Price Snapshot on Update
-              </label>
-              <select
-                id="auto-price-snapshot"
-                value={autoSnapshot}
-                onChange={(e) => setAutoSnapshot(e.target.value as "true" | "false")}
-                className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3.5 py-2 text-sm text-zinc-100 focus:border-amber-400/60 focus:outline-none"
-              >
-                <option value="true">Enabled (Recommended)</option>
-                <option value="false">Disabled</option>
-              </select>
-            </div>
-
-            <div>
-              <label
-                htmlFor="daily-price-sync"
-                className="mb-1.5 block text-xs font-medium text-zinc-300"
-              >
-                Daily Price Database Sync
-              </label>
-              <select
-                id="daily-price-sync"
-                value={dailySyncEnabled}
-                onChange={(e) => setDailySyncEnabled(e.target.value as "true" | "false")}
-                className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3.5 py-2 text-sm text-zinc-100 focus:border-amber-400/60 focus:outline-none"
-              >
-                <option value="true">Enabled (Runs every 24h)</option>
-                <option value="false">Disabled (Manual only)</option>
-              </select>
-            </div>
-          </div>
-
-          <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-zinc-800/80 pt-4">
-            <div className="text-xs text-zinc-400">
-              {settings.last_price_sync_at ? (
-                <>
-                  Last sync:{" "}
-                  <span className="text-zinc-200">
-                    {new Date(settings.last_price_sync_at).toLocaleString()}
-                  </span>
-                  {settings.last_price_sync_summary && (
-                    <span className="ml-1.5 text-emerald-300">
-                      ({settings.last_price_sync_summary})
-                    </span>
-                  )}
-                </>
-              ) : (
-                "No daily sync has run yet."
-              )}
-            </div>
-
-            <div className="grid gap-4 border-t border-zinc-800/80 pt-4 sm:grid-cols-2">
-              <div>
-                <label className="mb-1 block text-xs font-medium text-zinc-300">
-                  Net Liquidation Fee (%)
-                </label>
-                <input
-                  value={feePercent}
-                  onChange={(e) => setFeePercent(e.target.value)}
-                  aria-label="Net Liquidation Fee Percent"
-                  placeholder="13.25"
-                  className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-zinc-100"
-                />
-                <p className="mt-1 text-[11px] text-zinc-500">
-                  Marketplace fee % (e.g., eBay ~13.25%, TCGplayer ~12.75%).
-                </p>
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-medium text-zinc-300">
-                  Shipping &amp; Supplies per Sale (cents)
-                </label>
-                <input
-                  value={shippingCents}
-                  onChange={(e) => setShippingCents(e.target.value)}
-                  aria-label="Shipping Cost Cents"
-                  placeholder="150"
-                  className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-zinc-100"
-                />
-                <p className="mt-1 text-[11px] text-zinc-500">
-                  Default 150 cents ($1.50) per card/lot sold.
-                </p>
-              </div>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2.5">
-              <button
-                type="button"
-                disabled={syncingPrices}
-                onClick={handleSyncNow}
-                className="inline-flex items-center gap-2 rounded-xl border border-emerald-500/35 bg-emerald-500/10 px-4 py-2 text-sm font-semibold text-emerald-300 transition hover:bg-emerald-500/20 disabled:opacity-50"
-              >
-                {syncingPrices ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <RefreshCw className="h-4 w-4" />
-                )}
-                {syncingPrices ? "Syncing..." : "Sync All Cards Now"}
-              </button>
-
-              <button
-                type="button"
-                disabled={savingKey !== null}
-                onClick={() =>
-                  savePatch(
-                    {
-                      thecardapi_platform: platform,
-                      auto_price_snapshot: autoSnapshot,
-                      daily_price_sync_enabled: dailySyncEnabled,
-                      liquidation_fee_percent: feePercent.trim() || "13.25",
-                      liquidation_shipping_cents: shippingCents.trim() || "150",
-                    },
-                    "Preferences"
-                  )
-                }
-                className="inline-flex items-center gap-2 rounded-xl border border-amber-400/40 bg-amber-400/15 px-4 py-2 text-sm font-semibold text-amber-300 transition hover:bg-amber-400/25 disabled:opacity-50"
-              >
-                <Save className="h-4 w-4" />
-                Save Preferences
-              </button>
-            </div>
-          </div>
-        </section>
+        <PricingPreferencesSection
+          settings={settings}
+          platform={platform}
+          autoSnapshot={autoSnapshot}
+          dailySyncEnabled={dailySyncEnabled}
+          feePercent={feePercent}
+          shippingCents={shippingCents}
+          syncingPrices={syncingPrices}
+          savingKey={savingKey}
+          onPlatformChange={setPlatform}
+          onAutoSnapshotChange={setAutoSnapshot}
+          onDailySyncChange={setDailySyncEnabled}
+          onFeePercentChange={setFeePercent}
+          onShippingCentsChange={setShippingCents}
+          onSyncNow={handleSyncNow}
+          onSavePreferences={() =>
+            savePatch(
+              {
+                thecardapi_platform: platform,
+                auto_price_snapshot: autoSnapshot,
+                daily_price_sync_enabled: dailySyncEnabled,
+                liquidation_fee_percent: feePercent.trim() || "13.25",
+                liquidation_shipping_cents: shippingCents.trim() || "150",
+              },
+              "Preferences"
+            )
+          }
+        />
 
         <SetCatalogManager />
 
         <BackupRestoreSection />
 
-        {usageStats && (
-          <section
-            aria-label="Local Feature Usage"
-            className="rounded-2xl border border-zinc-800/90 bg-zinc-900/50 p-6"
-          >
-            <h3 className="text-base font-semibold text-white">Local Feature Usage</h3>
-            <p className="mt-0.5 text-xs text-zinc-400">
-              Private local counters showing which capture and workflow tools you use most.
-            </p>
-            <div className="mt-4 grid gap-3 sm:grid-cols-5">
-              {TRACKED_FEATURES.map((key) => (
-                <div
-                  key={key}
-                  className="rounded-xl border border-zinc-800 bg-zinc-950/70 p-3"
-                >
-                  <p className="text-[11px] text-zinc-400">{TRACKED_FEATURE_LABELS[key]}</p>
-                  <p className="mt-1 text-xl font-bold tabular-nums text-amber-300">
-                    {usageStats[key]}
-                  </p>
-                </div>
-              ))}
-            </div>
-          </section>
-        )}
+        {usageStats && <FeatureUsageSection usageStats={usageStats} />}
       </div>
     </AppShell>
   );

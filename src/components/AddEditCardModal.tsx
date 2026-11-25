@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import { DollarSign, ExternalLink, Loader2, X } from "lucide-react";
 import type { CardRow, CatalogSetRow, CollectionRow } from "@/db/schema";
 import { buildCardCompQuery, getEbaySoldUrl } from "@/lib/comps";
@@ -26,6 +25,8 @@ import {
   type CardStatus,
 } from "@/lib/validation";
 import { CatalogSearchBox, type CatalogMatch } from "./CatalogSearchBox";
+import { PreGradeHintBanner } from "./cards/PreGradeHintBanner";
+import { TheCardApiLookupPanel } from "./cards/TheCardApiLookupPanel";
 
 interface AddEditCardModalProps {
   card: CardRow | null;
@@ -701,81 +702,12 @@ export function AddEditCardModal({
             </div>
           </div>
 
-          {priceLookupError && (
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-400/30 bg-amber-400/10 px-3 py-2 text-xs text-amber-200">
-              <span>{priceLookupError.message}</span>
-              {priceLookupError.missingKey && (
-                <Link
-                  href="/settings"
-                  onClick={onClose}
-                  className="font-semibold text-amber-300 underline hover:text-amber-200"
-                >
-                  Open Configuration →
-                </Link>
-              )}
-            </div>
-          )}
-
-          {priceResult && (
-            <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-3 text-xs">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <span className="font-semibold text-emerald-300">
-                    The Card API ({priceResult.summary.sampleCount} sales):
-                  </span>{" "}
-                  {priceResult.summary.sampleCount > 0 ? (
-                    <span className="text-zinc-200">
-                      Median{" "}
-                      <strong className="text-white">
-                        {formatCents(priceResult.summary.medianCents)}
-                      </strong>{" "}
-                      • Range {formatCents(priceResult.summary.lowCents)}–
-                      {formatCents(priceResult.summary.highCents)}
-                    </span>
-                  ) : (
-                    <span className="text-zinc-400">No recent sales found for &ldquo;{priceResult.query}&rdquo;.</span>
-                  )}
-                </div>
-                {priceResult.summary.medianCents > 0 && (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setMarketValue((priceResult.summary.medianCents / 100).toFixed(2))
-                    }
-                    className="rounded-lg bg-emerald-500/20 px-2.5 py-1 font-semibold text-emerald-300 transition hover:bg-emerald-500/30"
-                  >
-                    Apply Median ({formatCents(priceResult.summary.medianCents)})
-                  </button>
-                )}
-              </div>
-              {priceResult.summary.sampleCount > 0 && (
-                <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px] text-zinc-400">
-                  {priceResult.summary.confidence && (
-                    <span className="rounded bg-zinc-900 px-1.5 py-0.5 capitalize text-zinc-300">
-                      Confidence: {priceResult.summary.confidence}
-                    </span>
-                  )}
-                  {(priceResult.summary.outliersRemoved ?? 0) > 0 && (
-                    <span className="rounded bg-amber-400/10 px-1.5 py-0.5 text-amber-300">
-                      {priceResult.summary.outliersRemoved} outlier(s) filtered
-                    </span>
-                  )}
-                  {priceResult.liquidity && (
-                    <span className="rounded bg-zinc-900 px-1.5 py-0.5 text-zinc-300">
-                      Liquidity: {priceResult.liquidity.label}
-                    </span>
-                  )}
-                  {priceResult.arbitrage &&
-                    priceResult.arbitrage.recommendedPlatform !== "even" && (
-                      <span className="rounded bg-emerald-500/10 px-1.5 py-0.5 text-emerald-300">
-                        Best net: {priceResult.arbitrage.recommendedPlatform.toUpperCase()} (+
-                        {priceResult.arbitrage.advantagePercent}%)
-                      </span>
-                    )}
-                </div>
-              )}
-            </div>
-          )}
+          <TheCardApiLookupPanel
+            priceLookupError={priceLookupError}
+            priceResult={priceResult}
+            onCloseModal={onClose}
+            onApplyMedian={setMarketValue}
+          />
 
           {card && (() => {
             const syncInfo = getPriceSyncDisplay(card.lastPriceSyncAt, card.lastPriceSyncStatus);
@@ -797,43 +729,7 @@ export function AddEditCardModal({
             );
           })()}
 
-          {initialDraft?.preGrade && (
-            <div className="rounded-xl border border-amber-400/30 bg-amber-400/5 p-3 text-xs">
-              <div className="mb-1.5 flex items-center justify-between gap-2">
-                <span className="font-semibold text-amber-300">AI Pre-Grade Condition Hint</span>
-                {initialDraft.preGrade.estimatedGrade && (
-                  <span className="rounded-md border border-amber-400/40 bg-amber-400/15 px-2 py-0.5 font-semibold text-amber-200">
-                    Est. {initialDraft.preGrade.estimatedGrade}
-                  </span>
-                )}
-              </div>
-              <div className="grid grid-cols-2 gap-1.5 text-zinc-300 sm:grid-cols-4">
-                {initialDraft.preGrade.centering && (
-                  <div>
-                    <span className="text-zinc-500">Centering:</span> {initialDraft.preGrade.centering}
-                  </div>
-                )}
-                {initialDraft.preGrade.corners && (
-                  <div>
-                    <span className="text-zinc-500">Corners:</span> {initialDraft.preGrade.corners}
-                  </div>
-                )}
-                {initialDraft.preGrade.edges && (
-                  <div>
-                    <span className="text-zinc-500">Edges:</span> {initialDraft.preGrade.edges}
-                  </div>
-                )}
-                {initialDraft.preGrade.surface && (
-                  <div>
-                    <span className="text-zinc-500">Surface:</span> {initialDraft.preGrade.surface}
-                  </div>
-                )}
-              </div>
-              {initialDraft.preGrade.summary && (
-                <p className="mt-1.5 text-zinc-400">{initialDraft.preGrade.summary}</p>
-              )}
-            </div>
-          )}
+          {initialDraft?.preGrade && <PreGradeHintBanner preGrade={initialDraft.preGrade} />}
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
