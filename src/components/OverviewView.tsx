@@ -22,7 +22,12 @@ import {
   DEFAULT_LIQUIDATION_CONFIG,
   type LiquidationFeeConfig,
 } from "@/lib/intelligence";
-import { calculatePortfolioSummary, formatCents, type SalesSummary } from "@/lib/portfolio";
+import {
+  calculatePortfolioSummary,
+  formatCents,
+  type PortfolioSummary,
+  type SalesSummary,
+} from "@/lib/portfolio";
 import type { PortfolioHistoryPoint } from "@/lib/portfolioHistory";
 import type { ScannedCardDraft } from "@/lib/scanner";
 import type { SellSignal } from "@/lib/sellSignals";
@@ -39,6 +44,7 @@ import { WeeklyDigestPanel } from "./WeeklyDigestPanel";
 
 interface OverviewViewProps {
   initialCards: CardRow[];
+  initialSummary?: PortfolioSummary;
   collections: CollectionRow[];
   initialHistory?: PortfolioHistoryPoint[];
   initialSalesSummary?: SalesSummary | null;
@@ -51,6 +57,7 @@ interface OverviewViewProps {
 
 export function OverviewView({
   initialCards,
+  initialSummary,
   collections,
   initialHistory = [],
   initialSalesSummary = null,
@@ -73,18 +80,19 @@ export function OverviewView({
   const [showScannerModal, setShowScannerModal] = useState(false);
   const [showCsvModal, setShowCsvModal] = useState(false);
 
-  const summary = useMemo(
-    () =>
-      calculatePortfolioSummary(
-        cards.map((c) => ({
-          category: c.category,
-          quantity: c.quantity,
-          costBasisCents: c.costBasisCents,
-          marketValueCents: c.marketValueCents,
-        }))
-      ),
-    [cards]
-  );
+  const summary = useMemo(() => {
+    if (initialSummary && cards === initialCards) {
+      return initialSummary;
+    }
+    return calculatePortfolioSummary(
+      cards.map((c) => ({
+        category: c.category,
+        quantity: c.quantity,
+        costBasisCents: c.costBasisCents,
+        marketValueCents: c.marketValueCents,
+      }))
+    );
+  }, [cards, initialCards, initialSummary]);
 
   const topCards = useMemo(
     () =>

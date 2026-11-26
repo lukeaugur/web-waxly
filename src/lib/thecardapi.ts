@@ -1,3 +1,4 @@
+import type { PricerSaleRecord } from "@waxly/contracts";
 import { calculateLiquidityScore, type LiquidityScore } from "./intelligence";
 
 export const THECARDAPI_SALES_URL = "https://www.thecardapi.com/api/v1/market/sales";
@@ -164,7 +165,7 @@ export function calculatePlatformArbitrage(
   };
 }
 
-interface RawSaleRecord {
+interface RawSaleRecord extends Partial<Omit<PricerSaleRecord, "id" | "price_cents" | "sold_at">> {
   id?: string | number;
   title?: string;
   listing_title?: string;

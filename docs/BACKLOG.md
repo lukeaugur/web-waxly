@@ -212,11 +212,11 @@
 - [x] **Binary `BLOB` CLIP Embeddings:** Added `embeddingBlob` (`drizzle/0011_military_madame_hydra.sql`) to `catalog_card_embeddings` and updated `src/lib/clipMatcher.ts` to store/read zero-parse `Float32Array` buffers
 
 ## Phase 42: SQL-First Portfolio KPIs & Shared Workspace Contracts (Completed)
-- [x] **SQL-First Portfolio KPIs:** Added `queryPortfolioSummarySql()` (`src/lib/portfolioQuery.ts`) computing category/vault totals directly in SQLite (`GROUP BY category`)
-- [x] **Shared Workspace Contracts:** Added `pnpm-workspace.yaml` and `packages/contracts` (`@waxly/contracts`) for shared `PricerSaleRecord`, `PricerSalesResponse`, and `ParsedCardQuery` types
+- [x] **SQL-First Portfolio KPIs:** Added `queryPortfolioSummarySql()` (`src/lib/portfolioQuery.ts`) wired into `src/app/page.tsx` & `OverviewView.tsx`
+- [x] **Shared Workspace Contracts:** Added `pnpm-workspace.yaml` and `packages/contracts` (`@waxly/contracts`), imported by `src/lib/thecardapi.ts`
 
 ## Phase 43: SQLite Background Job Queue (Completed)
-- [x] **Background Job Queue:** Added `jobs` table (`src/db/schema.ts`), `src/lib/jobQueue.ts`, and `GET`/`POST /api/jobs` (`202 Accepted`) for non-blocking `price_sync` and `clip_preindex` jobs
+- [x] **Background Job Queue:** Added `jobs` table (`src/db/schema.ts`), `src/lib/jobQueue.ts`, `GET`/`POST /api/jobs` (`202 Accepted`), and `runBackgroundJob()` polling (`src/lib/pollJob.ts`) wired into `SettingsView.tsx` & `SetCatalogManager.tsx`
 
 ## Upcoming To-Do (Next)
 - _Optional future polish:_ Promote `image_url`, `grade_company`, `grade_value`, `cert_number`, and `buy_thesis` from `cards.attributes` JSON to indexed columns when needed.

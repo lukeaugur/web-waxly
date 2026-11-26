@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { CheckCircle2, Database, Download, Loader2, Plus, RefreshCw, ScanSearch, Trash2 } from "lucide-react";
 import type { CatalogSetRow } from "@/db/schema";
+import { runBackgroundJob } from "@/lib/pollJob";
 import { CATEGORIES, CATEGORY_LABELS, type CardCategory } from "@/lib/validation";
 
 function parseChecklistLines(raw: string): Array<{ cardNumber: string; name: string }> {
@@ -305,17 +306,10 @@ export function SetCatalogManager() {
             setStatusMsg(null);
             setErrorMsg(null);
             try {
-              const res = await fetch("/api/scan/clip/preindex", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ limit: 100 }),
-              });
-              const d = (await res.json()) as {
+              const d = await runBackgroundJob<{
                 indexed?: number;
                 remaining?: number;
-                error?: string;
-              };
-              if (!res.ok) throw new Error(d.error || "CLIP pre-indexing failed");
+              }>("clip_preindex", { limit: 100 });
               setStatusMsg(
                 `Indexed ${String(d.indexed ?? 0)} card artwork embedding(s) for CLIP (${String(d.remaining ?? 0)} remaining).`
               );

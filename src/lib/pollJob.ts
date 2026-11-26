@@ -1,0 +1,53 @@
+export interface BackgroundJobRecord {
+  id: string;
+  type: "price_sync" | "clip_preindex";
+  status: "pending" | "running" | "completed" | "failed";
+  progress: number;
+  total: number;
+  resultJson: string;
+  error: string | null;
+}
+
+/**
+ * Enqueues a background job via `POST /api/jobs` and polls `GET /api/jobs`
+ * until it completes or fails, returning the parsed JSON result.
+ */
+export async function runBackgroundJob<TResult = Record<string, unknown>>(
+  type: "price_sync" | "clip_preindex",
+  payload: Record<string, unknown> = {},
+  options: { pollIntervalMs?: number; timeoutMs?: number } = {}
+): Promise<TResult> {
+  const pollIntervalMs = options.pollIntervalMs ?? 600;
+  const timeoutMs = options.timeoutMs ?? 120_000;
+
+  const startRes = await fetch("/api/jobs", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ type, ...payload }),
+  });
+  const startData = (await startRes.json()) as { job?: BackgroundJobRecord; error?: string };
+  if (!startRes.ok || !startData.job) {
+    throw new Error(startData.error || `Failed to enqueue ${type} job`);
+  }
+
+  const jobId = startData.job.id;
+  const deadline = Date.now() + timeoutMs;
+
+  while (Date.now() < deadline) {
+    await new Promise((r) => setTimeout(r, pollIntervalMs));
+    const listRes = await fetch("/api/jobs");
+    if (!listRes.ok) continue;
+    const listData = (await listRes.json()) as { jobs?: BackgroundJobRecord[] };
+    const current = listData.jobs?.find((j) => j.id === jobId);
+    if (!current) continue;
+
+    if (current.status === "completed") {
+      return JSON.parse(current.resultJson || "{}") as TResult;
+    }
+    if (current.status === "failed") {
+      throw new Error(current.error || `${type} job failed`);
+    }
+  }
+
+  throw new Error(`${type} job timed out`);
+}

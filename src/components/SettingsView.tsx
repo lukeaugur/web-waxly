@@ -11,6 +11,7 @@ import {
   Trash2,
 } from "lucide-react";
 import type { PublicSettingsSnapshot } from "@/lib/settings";
+import { runBackgroundJob } from "@/lib/pollJob";
 import type { FeatureUsageCounts } from "@/lib/usageStats";
 import { AppShell } from "./AppShell";
 import { BackupRestoreSection } from "./BackupRestoreSection";
@@ -167,29 +168,26 @@ export function SettingsView({ initialSettings, usageStats }: SettingsViewProps)
     setSyncingPrices(true);
     setStatusMessage(null);
     try {
-      const res = await fetch("/api/pricing/sync", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ force: true }),
-      });
-      const data = (await res.json()) as {
-        summary?: { updated: number; skipped: number; failed: number };
-        settings?: PublicSettingsSnapshot;
-        error?: string;
-      };
-      if (!res.ok || !data.summary) {
-        setStatusMessage({ type: "error", text: data.error || "Price sync failed." });
-        return;
-      }
-      if (data.settings) {
-        setSettings(data.settings);
+      const summary = await runBackgroundJob<{
+        updated: number;
+        skipped: number;
+        failed: number;
+      }>("price_sync", { force: true });
+
+      const settingsRes = await fetch("/api/settings").catch(() => null);
+      if (settingsRes?.ok) {
+        const sData = (await settingsRes.json()) as { settings?: PublicSettingsSnapshot };
+        if (sData.settings) setSettings(sData.settings);
       }
       setStatusMessage({
         type: "success",
-        text: `Price sync complete: ${data.summary.updated} updated, ${data.summary.skipped} skipped.`,
+        text: `Price sync complete: ${summary.updated} updated, ${summary.skipped} skipped.`,
       });
-    } catch {
-      setStatusMessage({ type: "error", text: "Network error during price sync." });
+    } catch (err) {
+      setStatusMessage({
+        type: "error",
+        text: err instanceof Error ? err.message : "Network error during price sync.",
+      });
     } finally {
       setSyncingPrices(false);
     }

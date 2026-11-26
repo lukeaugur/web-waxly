@@ -6,6 +6,7 @@ import { calculateTopMovers } from "@/lib/analytics";
 import { buildWeeklyDigest } from "@/lib/digest";
 import { auditVaultHygiene } from "@/lib/hygiene";
 import { calculateSalesSummary } from "@/lib/portfolio";
+import { queryPortfolioSummarySql } from "@/lib/portfolioQuery";
 import { getOrBackfillPortfolioHistory } from "@/lib/portfolioHistory";
 import { detectSellSignals } from "@/lib/sellSignals";
 import { getLiquidationFeeConfig } from "@/lib/settings";
@@ -36,6 +37,7 @@ export default function HomePage() {
     .from(sales)
     .all();
 
+  const initialSummary = queryPortfolioSummarySql(db);
   const initialHistory = getOrBackfillPortfolioHistory(db);
   const initialSalesSummary = calculateSalesSummary(allSales);
   const initialTopMovers = calculateTopMovers(allCards, recentSnapshots, 30);
@@ -54,6 +56,7 @@ export default function HomePage() {
   return (
     <OverviewView
       initialCards={allCards}
+      initialSummary={initialSummary}
       collections={allCollections}
       initialHistory={initialHistory}
       initialSalesSummary={initialSalesSummary}
