@@ -27,3 +27,4 @@
 4. **Tests:** Every new lib helper, API route, or component must include a **feature-scoped** Vitest test (`*.test.ts(x)` — never phase-wide test files) and pass `pnpm check`.
 5. **Docs & Best Practices:** Always use the Context7 MCP (when available) to validate up-to-date library APIs and modern coding best practices.
 6. **Tracking & Git Commits:** EVERYTHING we do (new features, fixes, refactors, and identified follow-up/to-do items) MUST be tracked in `docs/BACKLOG.md` and `docs/STATE.json` so app scope, completed work, and remaining tasks stay accurate across sessions. Commit changes at the end of every phase or task.
+7. **Dependabot & Dependency Hygiene:** At the start of every new session or feature, check GitHub Dependabot alerts/PRs (`gh api repos/lukeaugur/web-waxly/dependabot/alerts?state=open` & `gh pr list`) and `pnpm audit`, and ask the user whether to align and patch any outdated or vulnerable dependencies right away.
