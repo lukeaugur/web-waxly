@@ -218,6 +218,10 @@
 ## Phase 43: SQLite Background Job Queue (Completed)
 - [x] **Background Job Queue:** Added `jobs` table (`src/db/schema.ts`), `src/lib/jobQueue.ts`, `GET`/`POST /api/jobs` (`202 Accepted`), and `runBackgroundJob()` polling (`src/lib/pollJob.ts`) wired into `SettingsView.tsx` & `SetCatalogManager.tsx`
 
+## Phase 44: Dependabot & GitHub CI Automation (Completed)
+- [x] **Resolved 8 Dependabot Alerts:** Upgraded `vitest` to `5.1.1` in `services/waxly-pricer` and added `minimatch >=11.0.1` / `esbuild >=0.25.0` overrides in `pnpm-workspace.yaml` (`0` vulnerabilities via `pnpm audit`)
+- [x] **Configured Dependabot & CI:** Added `.github/dependabot.yml` (grouped weekly updates for `/`, `/services/waxly-pricer`, Dockerfiles, and GitHub Actions) and `.github/workflows/ci.yml` (`pnpm check` + `pnpm build`)
+
 ## Upcoming To-Do (Next)
 - _Optional future polish:_ Promote `image_url`, `grade_company`, `grade_value`, `cert_number`, and `buy_thesis` from `cards.attributes` JSON to indexed columns when needed.
 
