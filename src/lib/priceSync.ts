@@ -275,75 +275,58 @@ export async function runDailyPriceSync(
   const targetCards = batchSize > 0 ? staleQueue.slice(0, batchSize) : staleQueue;
   const remainingStale = Math.max(0, staleQueue.length - targetCards.length);
 
-  // Cache identical card queries within one sync run to save API quota
-  const priceCache = new Map<string, number | null>();
+  // Deduplicate identical card queries within one sync run and fetch with bounded concurrency (4)
+  const priceCache = new Map<string, { priceCents: number | null; missingKey?: boolean; error?: string }>();
+  const uniqueTasks = new Map<string, (typeof targetCards)[number]>();
 
-  for (const card of targetCards) {
-
+  const cardWithKeys = targetCards.map((card) => {
     const attrs = parseCardAttributes(card.attributes);
     const finish = typeof attrs.finish === "string" ? attrs.finish : "nonfoil";
     const cacheKey = `${card.category}|${card.name.toLowerCase()}|${card.setName.toLowerCase()}|${card.cardNumber}|${card.condition}|${finish}`;
+    if (!uniqueTasks.has(cacheKey)) {
+      uniqueTasks.set(cacheKey, card);
+    }
+    return { card, cacheKey };
+  });
+
+  const uniqueEntries = Array.from(uniqueTasks.entries());
+  const SYNC_CONCURRENCY = 4;
+  for (let i = 0; i < uniqueEntries.length; i += SYNC_CONCURRENCY) {
+    const chunk = uniqueEntries.slice(i, i + SYNC_CONCURRENCY);
+    await Promise.all(
+      chunk.map(async ([cacheKey, sampleCard]) => {
+        try {
+          const fetched = await fetchCardMarketPriceCents({
+            card: sampleCard,
+            justTcgApiKey,
+            theCardApiKey,
+            customPricingApiUrl,
+            platform,
+            fetchFn,
+          });
+          priceCache.set(cacheKey, {
+            priceCents: fetched.priceCents,
+            missingKey: fetched.missingKey,
+          });
+        } catch (err) {
+          priceCache.set(cacheKey, {
+            priceCents: null,
+            error: err instanceof Error ? err.message : "Lookup failed",
+          });
+        }
+      })
+    );
+  }
+
+  for (const { card, cacheKey } of cardWithKeys) {
+    const cached = priceCache.get(cacheKey);
+    if (cached?.missingKey) {
+      skipped++;
+      continue;
+    }
 
     checked++;
-    let newPriceCents: number | null = null;
-
-    try {
-      if (priceCache.has(cacheKey)) {
-        newPriceCents = priceCache.get(cacheKey) ?? null;
-      } else {
-        const fetched = await fetchCardMarketPriceCents({
-          card,
-          justTcgApiKey,
-          theCardApiKey,
-          customPricingApiUrl,
-          platform,
-          fetchFn,
-        });
-        if (fetched.missingKey) {
-          priceCache.set(cacheKey, null);
-          skipped++;
-          checked--;
-          continue;
-        }
-        newPriceCents = fetched.priceCents;
-        priceCache.set(cacheKey, newPriceCents);
-      }
-
-      if (newPriceCents !== null && newPriceCents > 0) {
-        const resolvedCents = newPriceCents;
-        db.transaction((tx) => {
-          tx.update(cards)
-            .set({
-              marketValueCents: resolvedCents,
-              lastPriceSyncAt: now,
-              lastPriceSyncStatus: "updated",
-              updatedAt: now,
-            })
-            .where(eq(cards.id, card.id))
-            .run();
-
-          tx.insert(priceSnapshots)
-            .values({
-              id: crypto.randomUUID(),
-              cardId: card.id,
-              marketValueCents: resolvedCents,
-              source: "api",
-              recordedAt: now,
-            })
-            .run();
-        });
-        updated++;
-      } else {
-        db.update(cards)
-          .set({
-            lastPriceSyncAt: now,
-            lastPriceSyncStatus: "no_data",
-          })
-          .where(eq(cards.id, card.id))
-          .run();
-        skipped++;
-      }
-    } catch (err) {
+    if (cached?.error) {
       failed++;
       db.update(cards)
         .set({
@@ -352,9 +335,46 @@ export async function runDailyPriceSync(
         })
         .where(eq(cards.id, card.id))
         .run();
-      const msg = `${card.name}: ${err instanceof Error ? err.message : "Lookup failed"}`;
+      const msg = `${card.name}: ${cached.error}`;
       errors.push(msg);
       logger.error("priceSync", msg);
+      continue;
+    }
+
+    const newPriceCents = cached?.priceCents ?? null;
+    if (newPriceCents !== null && newPriceCents > 0) {
+      const resolvedCents = newPriceCents;
+      db.transaction((tx) => {
+        tx.update(cards)
+          .set({
+            marketValueCents: resolvedCents,
+            lastPriceSyncAt: now,
+            lastPriceSyncStatus: "updated",
+            updatedAt: now,
+          })
+          .where(eq(cards.id, card.id))
+          .run();
+
+        tx.insert(priceSnapshots)
+          .values({
+            id: crypto.randomUUID(),
+            cardId: card.id,
+            marketValueCents: resolvedCents,
+            source: "api",
+            recordedAt: now,
+          })
+          .run();
+      });
+      updated++;
+    } else {
+      db.update(cards)
+        .set({
+          lastPriceSyncAt: now,
+          lastPriceSyncStatus: "no_data",
+        })
+        .where(eq(cards.id, card.id))
+        .run();
+      skipped++;
     }
   }
 

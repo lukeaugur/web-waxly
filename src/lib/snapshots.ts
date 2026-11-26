@@ -26,8 +26,13 @@ export function groupSnapshotsByCard<T extends { cardId: string }>(
  */
 export function getSnapshotsSince(
   db: WaxlyDb,
-  sinceMs: number
+  sinceMs: number,
+  cardIds?: readonly string[]
 ): TickerSnapshotInput[] {
+  if (cardIds && cardIds.length === 0) return [];
+  const whereClause = cardIds
+    ? and(gte(priceSnapshots.recordedAt, sinceMs), inArray(priceSnapshots.cardId, [...cardIds]))
+    : gte(priceSnapshots.recordedAt, sinceMs);
   return db
     .select({
       cardId: priceSnapshots.cardId,
@@ -35,7 +40,7 @@ export function getSnapshotsSince(
       recordedAt: priceSnapshots.recordedAt,
     })
     .from(priceSnapshots)
-    .where(gte(priceSnapshots.recordedAt, sinceMs))
+    .where(whereClause)
     .orderBy(asc(priceSnapshots.recordedAt))
     .all();
 }
@@ -46,9 +51,10 @@ export function getSnapshotsSince(
 export function getRecentSnapshotsDays(
   db: WaxlyDb,
   days = 30,
-  nowMs: number = Date.now()
+  nowMs: number = Date.now(),
+  cardIds?: readonly string[]
 ): TickerSnapshotInput[] {
-  return getSnapshotsSince(db, nowMs - days * ONE_DAY_MS);
+  return getSnapshotsSince(db, nowMs - days * ONE_DAY_MS, cardIds);
 }
 
 /**

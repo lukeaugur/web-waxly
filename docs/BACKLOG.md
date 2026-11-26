@@ -201,6 +201,12 @@
 - [x] **Standalone UI Component Tests:** Added `VaultAuthGate.test.tsx`, `SellSignalsPanel.test.tsx`, `VaultHygienePanel.test.tsx`, `BulkActionsBar.test.tsx`, `PreGradeHintBanner.test.tsx`, and `TheCardApiLookupPanel.test.tsx`
 - [x] **Playwright E2E Coverage:** Added `e2e/want-list-and-sets.spec.ts` and `e2e/batch-scanner.spec.ts`
 
+## Phase 40: Performance, Batch OCR Reuse & Docker Native Runtime (Completed)
+- [x] **Batch OCR Worker Reuse:** Reused a single `tesseract.js` worker across `handleBatchFiles` in `WebcamScannerModal.tsx` instead of spawning/terminating per photo
+- [x] **CLIP `Float32Array` Cache & Pre-Index Wiring:** Added per-DB `WeakMap` `Float32Array` caching + 4-way concurrent pre-indexing in `clipMatcher.ts`, and wired **Pre-Index CLIP Visuals** in `SetCatalogManager.tsx`
+- [x] **Bounded Concurrency in `priceSync.ts`:** Deduplicated unique card queries and ran `fetchCardMarketPriceCents` with 4-way concurrency
+- [x] **Scoped `/collection` Snapshots & `bookworm-slim` Dockerfile:** Scoped `getRecentSnapshotsDays` in `collection/page.tsx` to displayed card IDs, switched `Dockerfile` to `node:24-bookworm-slim` for native `onnxruntime-node` glibc support, and persisted `HF_HOME=/app/data/hf-cache`
+
 ## Upcoming To-Do (Next)
 - _All planned backlog items are complete._
 

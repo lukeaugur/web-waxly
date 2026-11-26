@@ -14,7 +14,18 @@ export interface ClipCandidate {
   category: CardCategory;
   imageUrl: string | null;
   marketValueCents: number;
-  embedding: number[];
+  embedding: ArrayLike<number>;
+}
+
+const embeddingMemoryCache = new WeakMap<object, Map<string, Float32Array>>();
+
+function getDbEmbeddingMap(db: WaxlyDb): Map<string, Float32Array> {
+  let map = embeddingMemoryCache.get(db);
+  if (!map) {
+    map = new Map();
+    embeddingMemoryCache.set(db, map);
+  }
+  return map;
 }
 
 export interface ClipMatchResult {
@@ -30,7 +41,7 @@ export interface ClipMatchResult {
 }
 
 /** Computes cosine similarity in [-1, 1] between two equal-length vectors. */
-export function cosineSimilarity(a: readonly number[], b: readonly number[]): number {
+export function cosineSimilarity(a: ArrayLike<number>, b: ArrayLike<number>): number {
   if (a.length === 0 || a.length !== b.length) return 0;
   let dot = 0;
   let normA = 0;
@@ -48,7 +59,7 @@ export function cosineSimilarity(a: readonly number[], b: readonly number[]): nu
 
 /** Ranks catalog candidates by cosine similarity to the query embedding. */
 export function rankVisualMatches(
-  queryVector: readonly number[],
+  queryVector: ArrayLike<number>,
   candidates: readonly ClipCandidate[],
   topK = 5
 ): ClipMatchResult[] {
@@ -95,11 +106,21 @@ export async function computeImageEmbedding(imageInput: string): Promise<number[
   return Array.from(output.data);
 }
 
-function parseEmbeddingJson(raw: string | null): number[] | null {
+function parseEmbeddingJson(
+  db: WaxlyDb,
+  cardId: string,
+  raw: string | null
+): Float32Array | null {
+  const cache = getDbEmbeddingMap(db);
+  const mem = cache.get(cardId);
+  if (mem) return mem;
   if (!raw) return null;
   try {
     const parsed = JSON.parse(raw) as unknown;
-    return Array.isArray(parsed) && parsed.length > 0 ? (parsed as number[]) : null;
+    if (!Array.isArray(parsed) || parsed.length === 0) return null;
+    const vec = new Float32Array(parsed as number[]);
+    cache.set(cardId, vec);
+    return vec;
   } catch {
     return null;
   }
@@ -107,6 +128,7 @@ function parseEmbeddingJson(raw: string | null): number[] | null {
 
 function upsertCardEmbedding(db: WaxlyDb, cardId: string, vec: number[], now: number) {
   const serialized = JSON.stringify(vec);
+  getDbEmbeddingMap(db).set(cardId, new Float32Array(vec));
   db.insert(catalogCardEmbeddings)
     .values({
       cardId,
@@ -163,19 +185,25 @@ export async function preindexInstalledCatalogEmbeddings(
   const batch = missingRows.slice(0, limit);
   let indexed = 0;
   let skipped = 0;
+  const CONCURRENCY = 4;
 
-  for (const row of batch) {
-    if (!row.imageUrl) {
-      skipped++;
-      continue;
-    }
-    try {
-      const vec = await embedder(row.imageUrl);
-      upsertCardEmbedding(db, row.id, vec, Date.now());
-      indexed++;
-    } catch {
-      skipped++;
-    }
+  for (let i = 0; i < batch.length; i += CONCURRENCY) {
+    const chunk = batch.slice(i, i + CONCURRENCY);
+    await Promise.all(
+      chunk.map(async (row) => {
+        if (!row.imageUrl) {
+          skipped++;
+          return;
+        }
+        try {
+          const vec = await embedder(row.imageUrl);
+          upsertCardEmbedding(db, row.id, vec, Date.now());
+          indexed++;
+        } catch {
+          skipped++;
+        }
+      })
+    );
   }
 
   return {
@@ -243,11 +271,12 @@ export async function matchImageAgainstCatalog(
 
   for (const row of rows) {
     if (!row.imageUrl) continue;
-    let vec = parseEmbeddingJson(row.embeddingJson);
+    let vec: ArrayLike<number> | null = parseEmbeddingJson(db, row.id, row.embeddingJson);
     if (!vec && newlyComputed < maxNew) {
       try {
-        vec = await embedder(row.imageUrl);
-        upsertCardEmbedding(db, row.id, vec, Date.now());
+        const computed = await embedder(row.imageUrl);
+        upsertCardEmbedding(db, row.id, computed, Date.now());
+        vec = computed;
         newlyComputed++;
       } catch {
         // Skip unreachable thumbnail URLs without failing the scan

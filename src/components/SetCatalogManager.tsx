@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { CheckCircle2, Database, Download, Loader2, Plus, RefreshCw, Trash2 } from "lucide-react";
+import { CheckCircle2, Database, Download, Loader2, Plus, RefreshCw, ScanSearch, Trash2 } from "lucide-react";
 import type { CatalogSetRow } from "@/db/schema";
 import { CATEGORIES, CATEGORY_LABELS, type CardCategory } from "@/lib/validation";
 
@@ -295,6 +295,44 @@ export function SetCatalogManager() {
             <RefreshCw className="h-3.5 w-3.5" />
           )}
           Update Installed Sets
+        </button>
+
+        <button
+          type="button"
+          disabled={busyKey !== null || installedCount === 0}
+          onClick={async () => {
+            setBusyKey("preindex-clip");
+            setStatusMsg(null);
+            setErrorMsg(null);
+            try {
+              const res = await fetch("/api/scan/clip/preindex", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ limit: 100 }),
+              });
+              const d = (await res.json()) as {
+                indexed?: number;
+                remaining?: number;
+                error?: string;
+              };
+              if (!res.ok) throw new Error(d.error || "CLIP pre-indexing failed");
+              setStatusMsg(
+                `Indexed ${String(d.indexed ?? 0)} card artwork embedding(s) for CLIP (${String(d.remaining ?? 0)} remaining).`
+              );
+            } catch (err) {
+              setErrorMsg(err instanceof Error ? err.message : "CLIP pre-indexing failed");
+            } finally {
+              setBusyKey(null);
+            }
+          }}
+          className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-700 bg-zinc-950 px-3.5 py-2 text-xs font-medium text-zinc-200 transition hover:border-amber-400/40 hover:text-amber-300 disabled:opacity-50"
+        >
+          {busyKey === "preindex-clip" ? (
+            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+          ) : (
+            <ScanSearch className="h-3.5 w-3.5" />
+          )}
+          Pre-Index CLIP Visuals
         </button>
       </div>
 

@@ -146,7 +146,12 @@ export function WebcamScannerModal({
     }
   }
 
-  async function scanDataUrlLocal(dataUrl: string): Promise<ScannedCardDraft> {
+  async function scanDataUrlLocal(
+    dataUrl: string,
+    sharedWorker?: {
+      recognize: (img: string) => Promise<{ data: { text?: string } }>;
+    }
+  ): Promise<ScannedCardDraft> {
     const certInfo = await trySlabBarcode(dataUrl);
 
     let ocrInputs = [dataUrl];
@@ -171,14 +176,22 @@ export function WebcamScannerModal({
       // Fall back to raw frame if preprocess endpoint is unavailable
     }
 
-    const { createWorker } = await import("tesseract.js");
-    const worker = await createWorker("eng");
+    let ownWorker: Awaited<ReturnType<typeof import("tesseract.js")["createWorker"]>> | null = null;
+    const worker =
+      sharedWorker ??
+      (ownWorker = await (await import("tesseract.js")).createWorker("eng"));
+
     const texts: string[] = [];
-    for (const img of ocrInputs) {
-      const res = await worker.recognize(img);
-      if (res.data.text) texts.push(res.data.text);
+    try {
+      for (const img of ocrInputs) {
+        const res = await worker.recognize(img);
+        if (res.data.text) texts.push(res.data.text);
+      }
+    } finally {
+      if (ownWorker) {
+        await ownWorker.terminate();
+      }
     }
-    await worker.terminate();
     const text = texts.join("\n");
 
     const draft = parseOcrTextToCardDraft(text, categoryHint);
@@ -293,6 +306,10 @@ export function WebcamScannerModal({
     setError(null);
     setBatchProgress({ current: 0, total: imageFiles.length });
 
+    let batchOcrWorker: Awaited<
+      ReturnType<typeof import("tesseract.js")["createWorker"]>
+    > | null = null;
+
     try {
       for (let i = 0; i < imageFiles.length; i++) {
         const file = imageFiles[i];
@@ -317,7 +334,11 @@ export function WebcamScannerModal({
           }
         }
         if (!draft) {
-          draft = await scanDataUrlLocal(dataUrl);
+          if (!batchOcrWorker) {
+            const { createWorker } = await import("tesseract.js");
+            batchOcrWorker = await createWorker("eng");
+          }
+          draft = await scanDataUrlLocal(dataUrl, batchOcrWorker);
         }
         setScanQueue((prev) => [...prev, makeStagedItem(draft)]);
       }
@@ -325,6 +346,9 @@ export function WebcamScannerModal({
     } catch (err) {
       setError(err instanceof Error ? err.message : "Batch image scan failed");
     } finally {
+      if (batchOcrWorker) {
+        await batchOcrWorker.terminate().catch(() => {});
+      }
       setBatchProgress(null);
       setScanning(false);
     }

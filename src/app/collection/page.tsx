@@ -33,7 +33,12 @@ export default async function CollectionPage({
   });
   const allCollections = db.select().from(collections).orderBy(asc(collections.name)).all();
 
-  const recentSnapshots = getRecentSnapshotsDays(db, 30);
+  const recentSnapshots = getRecentSnapshotsDays(
+    db,
+    30,
+    undefined,
+    initialCards.map((c) => c.id)
+  );
   const snapsByCard = groupSnapshotsByCard(recentSnapshots);
   const momentumByCardId: Record<string, CardMomentum> = {};
   for (const card of initialCards) {
