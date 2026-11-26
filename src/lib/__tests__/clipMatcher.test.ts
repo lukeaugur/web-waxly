@@ -115,7 +115,10 @@ describe("clipMatcher", () => {
 
       expect(first.matches[0]?.name).toBe("Llanowar Elves");
       expect(first.indexedCount).toBe(2);
-      expect(db.select().from(catalogCardEmbeddings).all()).toHaveLength(2);
+      const storedRows = db.select().from(catalogCardEmbeddings).all();
+      expect(storedRows).toHaveLength(2);
+      expect(storedRows[0]?.embeddingBlob).toBeInstanceOf(Buffer);
+      expect(storedRows[0]?.embeddingJson).toBe("");
       const callsAfterFirst = embedCalls;
 
       // Second scan reuses persisted catalog_card_embeddings (only 1 embed call for query)

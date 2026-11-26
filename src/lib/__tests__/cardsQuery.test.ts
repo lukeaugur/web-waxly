@@ -86,6 +86,11 @@ describe("Server-side cards pagination & filtering", () => {
       const wantedOnly = queryCardsPage(db, { status: "wanted" });
       expect(wantedOnly.total).toBe(1);
       expect(wantedOnly.cards[0]?.id).toBe("c5");
+
+      // FTS5 prefix search across name
+      const ftsMatch = queryCardsPage(db, { q: "Char" });
+      expect(ftsMatch.total).toBe(1);
+      expect(ftsMatch.cards[0]?.id).toBe("c3");
     } finally {
       sqlite.close();
     }

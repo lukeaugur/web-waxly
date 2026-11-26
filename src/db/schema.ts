@@ -1,4 +1,4 @@
-import { index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+import { blob, index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 
 export const collections = sqliteTable("collections", {
   id: text("id").primaryKey(),
@@ -169,10 +169,29 @@ export const catalogCardEmbeddings = sqliteTable(
       .primaryKey()
       .references(() => catalogCards.id, { onDelete: "cascade" }),
     modelId: text("model_id").notNull(),
-    embeddingJson: text("embedding_json").notNull(),
+    embeddingJson: text("embedding_json").notNull().default(""),
+    embeddingBlob: blob("embedding_blob", { mode: "buffer" }),
     updatedAt: integer("updated_at", { mode: "number" }).notNull(),
   },
   (table) => [index("catalog_card_embeddings_model_idx").on(table.modelId)]
+);
+
+export const jobs = sqliteTable(
+  "jobs",
+  {
+    id: text("id").primaryKey(),
+    type: text("type", { enum: ["price_sync", "clip_preindex"] }).notNull(),
+    status: text("status", { enum: ["pending", "running", "completed", "failed"] })
+      .notNull()
+      .default("pending"),
+    progress: integer("progress").notNull().default(0),
+    total: integer("total").notNull().default(0),
+    resultJson: text("result_json").notNull().default("{}"),
+    error: text("error"),
+    createdAt: integer("created_at", { mode: "number" }).notNull(),
+    updatedAt: integer("updated_at", { mode: "number" }).notNull(),
+  },
+  (table) => [index("jobs_status_created_idx").on(table.status, table.createdAt)]
 );
 
 export type CollectionRow = typeof collections.$inferSelect;

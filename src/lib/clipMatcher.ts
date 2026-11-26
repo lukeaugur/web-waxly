@@ -106,17 +106,26 @@ export async function computeImageEmbedding(imageInput: string): Promise<number[
   return Array.from(output.data);
 }
 
-function parseEmbeddingJson(
+function parseEmbedding(
   db: WaxlyDb,
   cardId: string,
-  raw: string | null
+  blob: Buffer | null,
+  rawJson: string | null
 ): Float32Array | null {
   const cache = getDbEmbeddingMap(db);
   const mem = cache.get(cardId);
   if (mem) return mem;
-  if (!raw) return null;
+
+  if (blob && blob.byteLength >= 4 && blob.byteLength % 4 === 0) {
+    const copy = new Uint8Array(blob).buffer;
+    const vec = new Float32Array(copy);
+    cache.set(cardId, vec);
+    return vec;
+  }
+
+  if (!rawJson) return null;
   try {
-    const parsed = JSON.parse(raw) as unknown;
+    const parsed = JSON.parse(rawJson) as unknown;
     if (!Array.isArray(parsed) || parsed.length === 0) return null;
     const vec = new Float32Array(parsed as number[]);
     cache.set(cardId, vec);
@@ -127,20 +136,23 @@ function parseEmbeddingJson(
 }
 
 function upsertCardEmbedding(db: WaxlyDb, cardId: string, vec: number[], now: number) {
-  const serialized = JSON.stringify(vec);
-  getDbEmbeddingMap(db).set(cardId, new Float32Array(vec));
+  const f32 = new Float32Array(vec);
+  const buf = Buffer.from(f32.buffer, f32.byteOffset, f32.byteLength);
+  getDbEmbeddingMap(db).set(cardId, f32);
   db.insert(catalogCardEmbeddings)
     .values({
       cardId,
       modelId: CLIP_MODEL_ID,
-      embeddingJson: serialized,
+      embeddingJson: "",
+      embeddingBlob: buf,
       updatedAt: now,
     })
     .onConflictDoUpdate({
       target: catalogCardEmbeddings.cardId,
       set: {
         modelId: CLIP_MODEL_ID,
-        embeddingJson: serialized,
+        embeddingJson: "",
+        embeddingBlob: buf,
         updatedAt: now,
       },
     })
@@ -249,6 +261,7 @@ export async function matchImageAgainstCatalog(
       category: catalogCards.category,
       imageUrl: catalogCards.imageUrl,
       marketValueCents: catalogCards.marketValueCents,
+      embeddingBlob: catalogCardEmbeddings.embeddingBlob,
       embeddingJson: catalogCardEmbeddings.embeddingJson,
     })
     .from(catalogCards)
@@ -271,7 +284,12 @@ export async function matchImageAgainstCatalog(
 
   for (const row of rows) {
     if (!row.imageUrl) continue;
-    let vec: ArrayLike<number> | null = parseEmbeddingJson(db, row.id, row.embeddingJson);
+    let vec: ArrayLike<number> | null = parseEmbedding(
+      db,
+      row.id,
+      row.embeddingBlob,
+      row.embeddingJson
+    );
     if (!vec && newlyComputed < maxNew) {
       try {
         const computed = await embedder(row.imageUrl);

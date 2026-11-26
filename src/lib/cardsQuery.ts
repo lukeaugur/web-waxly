@@ -1,5 +1,6 @@
 import { and, asc, desc, eq, isNull, like, notInArray, or, sql, type SQL } from "drizzle-orm";
 import type { WaxlyDb } from "@/db";
+import { buildFts5MatchQuery } from "@/db/fts";
 import { cards, type CardRow } from "@/db/schema";
 import {
   CARD_STATUSES,
@@ -63,14 +64,21 @@ export function queryCardsPage(
   }
 
   if (q) {
-    const pattern = `%${q}%`;
-    const searchCond = or(
-      like(cards.name, pattern),
-      like(cards.setName, pattern),
-      like(cards.attributes, pattern),
-      like(cards.notes, pattern)
-    );
-    if (searchCond) filters.push(searchCond);
+    const ftsQuery = buildFts5MatchQuery(q);
+    if (ftsQuery) {
+      filters.push(
+        sql`${cards.id} IN (SELECT card_id FROM cards_fts WHERE cards_fts MATCH ${ftsQuery})`
+      );
+    } else {
+      const pattern = `%${q}%`;
+      const searchCond = or(
+        like(cards.name, pattern),
+        like(cards.setName, pattern),
+        like(cards.attributes, pattern),
+        like(cards.notes, pattern)
+      );
+      if (searchCond) filters.push(searchCond);
+    }
   }
 
   const whereClause = filters.length > 0 ? and(...filters) : undefined;

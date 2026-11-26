@@ -4,6 +4,7 @@ import path from "node:path";
 import Database from "better-sqlite3";
 import { drizzle, type BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import { migrate } from "drizzle-orm/better-sqlite3/migrator";
+import { ensureCardsFts5 } from "./fts";
 import * as schema from "./schema";
 
 export type WaxlyDb = BetterSQLite3Database<typeof schema>;
@@ -80,6 +81,7 @@ export function createDb(dbPath: string): { db: WaxlyDb; sqlite: Database.Databa
     bootstrapLegacyDbIfNeeded(sqlite, migrationsFolder);
     migrate(db, { migrationsFolder });
   }
+  ensureCardsFts5(sqlite);
 
   return { db, sqlite };
 }
