@@ -222,6 +222,10 @@
 - [x] **Resolved 8 Dependabot Alerts:** Upgraded `vitest` to `5.1.1` in `services/waxly-pricer` and added `minimatch >=11.0.1` / `esbuild >=0.25.0` overrides in `pnpm-workspace.yaml` (`0` vulnerabilities via `pnpm audit`)
 - [x] **Configured Dependabot & CI:** Added `.github/dependabot.yml` (grouped weekly updates for `/`, `/services/waxly-pricer`, Dockerfiles, and GitHub Actions) and `.github/workflows/ci.yml` (`pnpm check` + `pnpm build`)
 
+## Phase 45: GitHub Wiki & Automated Docs Sync (Completed)
+- [x] **Wiki Source of Truth (`docs/wiki/`):** Created 8 Wiki pages (`Home.md`, `_Sidebar.md`, `Installation-and-Docker.md`, `Configuration-and-API-Keys.md`, `Card-Scanner-and-CLIP.md`, `Pricing-Sidecar-waxly-pricer.md`, `CSV-Import-and-Backup.md`, `Architecture-and-Development.md`) and linked from `README.md`
+- [x] **Automated Wiki Sync:** Added `.github/workflows/sync-wiki.yml` (`contents: write`, `persist-credentials: false`) to mirror `docs/wiki/*.md` to `web-waxly.wiki.git` on `main` pushes
+
 ## Upcoming To-Do (Next)
 - _Optional future polish:_ Promote `image_url`, `grade_company`, `grade_value`, `cert_number`, and `buy_thesis` from `cards.attributes` JSON to indexed columns when needed.
 

@@ -9,7 +9,7 @@ A local-first trading card collection & portfolio tracker for Magic: The Gatheri
 - **Hybrid Card Scanner:** Webcam + multi-photo batch queue (`BatchScanStagingTray`) supporting `sharp` zone preprocessing + Tesseract.js OCR, ZXing slab barcode cert lookup, local CPU **CLIP Visual Matching** (`@huggingface/transformers`), and optional Vision AI (Gemini/OpenAI) with **Pre-Grade Condition Hints**.
 - **Catalogs & Pricing Sidecar (`/settings`):** Scryfall, Pokémon TCG, JustTCG, TradingCardAPI, TheCardAPI, full-vault JSON Backup/Restore, and the companion `services/waxly-pricer` sidecar (eBay Browse API, TCGCSV, Scryfall, SportsCardsPro).
 
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/PRICING_SIDECAR.md](docs/PRICING_SIDECAR.md) for architecture and sidecar details.
+See the **[Waxly Wiki](https://github.com/lukeaugur/web-waxly/wiki)** ([docs/wiki/](docs/wiki/)), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), and [docs/PRICING_SIDECAR.md](docs/PRICING_SIDECAR.md) for full setup, scanner, and sidecar guides.
 
 ## Stack
 - **Framework:** Next.js 16 (App Router, `output: "standalone"`) + TypeScript 6 + Tailwind CSS v4

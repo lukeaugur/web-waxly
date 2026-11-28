@@ -1,0 +1,24 @@
+# Architecture & Development
+
+## Tech Stack
+- **Frontend & API:** Next.js 16 (App Router, Turbopack, `output: "standalone"`), React 19, TypeScript 6, Tailwind CSS v4 (Obsidian & Amber theme)
+- **Database:** SQLite (`better-sqlite3` with WAL mode + foreign keys) + Drizzle ORM + FTS5 (`cards_fts`)
+- **Validation:** Zod (`src/lib/validation.ts`)
+- **Testing:** Vitest + React Testing Library + Playwright E2E
+
+## Key Engineering Invariants
+1. **Integer Cents Only:** All money values (`costBasisCents`, `marketValueCents`, `salePriceCents`, `feesCents`, `shippingCents`) are stored and computed in integer cents.
+2. **Owned vs. Non-Owned Statuses:** `NON_OWNED_STATUSES = ["sold", "wanted"]` and `isOwnedCardStatus()` ensure `sold` and `wanted` cards are excluded from owned totals and set completion.
+3. **Transactional Multi-Row Writes:** Bulk updates, sales, CSV imports, and backup restores run inside `db.transaction(...)`.
+4. **FTS5 + Binary CLIP Storage:** `cards_fts` stays synced via SQLite triggers; `catalog_card_embeddings` stores raw `Float32Array` `BLOB`s.
+
+## Commands
+```bash
+pnpm check        # eslint + tsc --noEmit + root vitest + waxly-pricer check
+pnpm build        # Next.js production standalone build
+pnpm db:generate  # Generate Drizzle SQLite migration after editing src/db/schema.ts
+pnpm db:seed      # Seed sample vault data
+pnpm test:e2e     # Run Playwright E2E suite (port 3100)
+```
+
+For deeper internals, see [docs/ARCHITECTURE.md](https://github.com/lukeaugur/web-waxly/blob/main/docs/ARCHITECTURE.md) and [docs/DECISIONS.md](https://github.com/lukeaugur/web-waxly/blob/main/docs/DECISIONS.md).
