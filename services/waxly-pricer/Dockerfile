@@ -17,11 +17,12 @@ ENV NODE_ENV=production
 ENV PRICER_PORT=4000
 ENV PRICER_DB_PATH=/app/data/pricer.db
 
-COPY --from=base /app/package.json ./package.json
-COPY --from=base /app/node_modules ./node_modules
-COPY --from=base /app/dist ./dist
+COPY --from=base --chown=node:node /app/package.json ./package.json
+COPY --from=base --chown=node:node /app/node_modules ./node_modules
+COPY --from=base --chown=node:node /app/dist ./dist
 
-RUN mkdir -p /app/data/imports
+RUN mkdir -p /app/data/imports && chown -R node:node /app/data
+USER node
 EXPOSE 4000
 
 CMD ["node", "dist/server.js"]

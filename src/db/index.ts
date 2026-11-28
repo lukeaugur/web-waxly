@@ -43,12 +43,17 @@ function bootstrapLegacyDbIfNeeded(sqlite: Database.Database, migrationsFolder: 
     entries?: Array<{ when: number; tag: string }>;
   };
   const firstEntry = journal.entries?.[0];
-  if (!firstEntry) return;
+  if (!firstEntry || !/^[A-Za-z0-9_-]+$/.test(firstEntry.tag)) return;
 
-  const sqlPath = path.join(migrationsFolder, `${firstEntry.tag}.sql`);
-  if (!fs.existsSync(sqlPath)) return;
+  const resolvedBase = path.resolve(migrationsFolder);
+  const resolvedSqlPath = path.resolve(resolvedBase, `${firstEntry.tag}.sql`);
+  if (!resolvedSqlPath.startsWith(`${resolvedBase}${path.sep}`)) return;
+  if (!fs.existsSync(resolvedSqlPath)) return;
 
-  const hash = crypto.createHash("sha256").update(fs.readFileSync(sqlPath, "utf8")).digest("hex");
+  const hash = crypto
+    .createHash("sha256")
+    .update(fs.readFileSync(resolvedSqlPath, "utf8"))
+    .digest("hex");
 
   sqlite.exec(`
     CREATE TABLE IF NOT EXISTS __drizzle_migrations (
