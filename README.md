@@ -85,3 +85,7 @@ server {
     }
 }
 ```
+
+## License
+[MIT](LICENSE)
+
