@@ -172,29 +172,30 @@ export function parseChecklistHtml(html: string): {
   return { setName, cards };
 }
 
-const ALLOWED_CHECKLIST_HOSTS = new Set([
-  "sportscardspro.com",
-  "www.sportscardspro.com",
-  "pricecharting.com",
-  "www.pricecharting.com",
-  "tcdb.com",
-  "www.tcdb.com",
-  "tcgplayer.com",
-  "www.tcgplayer.com",
-]);
+const ALLOWED_CHECKLIST_ORIGINS: Record<string, string> = {
+  "sportscardspro.com": "https://sportscardspro.com",
+  "www.sportscardspro.com": "https://www.sportscardspro.com",
+  "pricecharting.com": "https://pricecharting.com",
+  "www.pricecharting.com": "https://www.pricecharting.com",
+  "tcdb.com": "https://tcdb.com",
+  "www.tcdb.com": "https://www.tcdb.com",
+  "tcgplayer.com": "https://tcgplayer.com",
+  "www.tcgplayer.com": "https://www.tcgplayer.com",
+};
 
 function validateChecklistUrl(rawUrl: string): string {
   const parsed = new URL(rawUrl);
   if (parsed.protocol !== "https:") {
     throw new Error("Checklist URL must use https:");
   }
-  if (!ALLOWED_CHECKLIST_HOSTS.has(parsed.hostname.toLowerCase())) {
+  const safeOrigin = ALLOWED_CHECKLIST_ORIGINS[parsed.hostname.toLowerCase()];
+  if (!safeOrigin) {
     throw new Error(`Disallowed checklist host: ${parsed.hostname}`);
   }
   if (parsed.username || parsed.password) {
     throw new Error("Checklist URL must not contain credentials");
   }
-  return `${parsed.origin}${parsed.pathname}${parsed.search}`;
+  return new URL(`${parsed.pathname}${parsed.search}`, safeOrigin).toString();
 }
 
 /** Fetches and caches a set checklist from a public HTML URL (respecting rate limits & bot blocks). */
