@@ -53,7 +53,7 @@ describe("runDailyPriceSync", () => {
 
       const mockFetch = vi.fn(async (input: RequestInfo | URL) => {
         const url = String(input);
-        if (url.includes("api.justtcg.com")) {
+        if (new URL(url).hostname === "api.justtcg.com") {
           return new Response(
             JSON.stringify({
               data: [

@@ -112,7 +112,7 @@ describe("waxly-pricer web scrapers", () => {
 
     const first = await fetchSetChecklistFromUrl(
       db,
-      "https://example.com/2024-topps-chrome",
+      "https://www.sportscardspro.com/2024-topps-chrome",
       { fetchFn: mockFetch, skipRateLimit: true }
     );
     expect(first.cached).toBe(false);
@@ -120,7 +120,7 @@ describe("waxly-pricer web scrapers", () => {
 
     const second = await fetchSetChecklistFromUrl(
       db,
-      "https://example.com/2024-topps-chrome",
+      "https://www.sportscardspro.com/2024-topps-chrome",
       { fetchFn: mockFetch, skipRateLimit: true }
     );
     expect(second.cached).toBe(true);

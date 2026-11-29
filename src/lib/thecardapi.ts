@@ -214,7 +214,37 @@ export async function lookupTheCardApiPricing(options: {
 
   const limit = Math.min(Math.max(options.limit ?? 15, 1), 50);
   const platform = options.platform ?? "all";
-  const url = new URL(options.endpointUrl?.trim() || THECARDAPI_SALES_URL);
+  const rawEndpoint = options.endpointUrl?.trim() || THECARDAPI_SALES_URL;
+  let parsed: URL;
+  try {
+    parsed = new URL(rawEndpoint);
+  } catch {
+    throw new TheCardApiError("Invalid pricing endpoint URL", 400);
+  }
+  if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+    throw new TheCardApiError("Pricing endpoint URL must use http or https", 400);
+  }
+  if (parsed.username || parsed.password) {
+    throw new TheCardApiError("Pricing endpoint URL must not contain credentials", 400);
+  }
+  const host = parsed.hostname.toLowerCase();
+  const isLocalSidecar =
+    host === "waxly-pricer" || host === "localhost" || host === "127.0.0.1";
+  const isBlockedMetadataOrPrivate =
+    host === "169.254.169.254" ||
+    host === "metadata.google.internal" ||
+    host === "0.0.0.0" ||
+    host === "[::1]" ||
+    host === "::1" ||
+    /^10\./.test(host) ||
+    /^192\.168\./.test(host) ||
+    /^172\.(1[6-9]|2\d|3[01])\./.test(host) ||
+    /^169\.254\./.test(host);
+  if (!isLocalSidecar && (parsed.protocol !== "https:" || isBlockedMetadataOrPrivate)) {
+    throw new TheCardApiError("Disallowed pricing endpoint URL", 400);
+  }
+
+  const url = new URL(`${parsed.origin}${parsed.pathname}`);
   url.searchParams.set("q", query);
   url.searchParams.set("limit", String(limit));
   if (platform !== "all") {

@@ -172,6 +172,31 @@ export function parseChecklistHtml(html: string): {
   return { setName, cards };
 }
 
+const ALLOWED_CHECKLIST_HOSTS = new Set([
+  "sportscardspro.com",
+  "www.sportscardspro.com",
+  "pricecharting.com",
+  "www.pricecharting.com",
+  "tcdb.com",
+  "www.tcdb.com",
+  "tcgplayer.com",
+  "www.tcgplayer.com",
+]);
+
+function validateChecklistUrl(rawUrl: string): string {
+  const parsed = new URL(rawUrl);
+  if (parsed.protocol !== "https:") {
+    throw new Error("Checklist URL must use https:");
+  }
+  if (!ALLOWED_CHECKLIST_HOSTS.has(parsed.hostname.toLowerCase())) {
+    throw new Error(`Disallowed checklist host: ${parsed.hostname}`);
+  }
+  if (parsed.username || parsed.password) {
+    throw new Error("Checklist URL must not contain credentials");
+  }
+  return `${parsed.origin}${parsed.pathname}${parsed.search}`;
+}
+
 /** Fetches and caches a set checklist from a public HTML URL (respecting rate limits & bot blocks). */
 export async function fetchSetChecklistFromUrl(
   db: Database.Database,
@@ -182,6 +207,7 @@ export async function fetchSetChecklistFromUrl(
     skipRateLimit?: boolean;
   }
 ): Promise<ScrapedChecklistResult> {
+  const safeUrl = validateChecklistUrl(url);
   const ttl = options?.cacheTtlMs ?? 7 * 24 * 3600 * 1000;
   const now = Date.now();
 
@@ -203,7 +229,7 @@ export async function fetchSetChecklistFromUrl(
   }
 
   const doFetch = options?.fetchFn ?? fetch;
-  const res = await doFetch(url, {
+  const res = await doFetch(safeUrl, {
     headers: {
       "User-Agent": "WaxlyPricer/0.1 (self-hosted collector checklist parser)",
       Accept: "text/html,application/xhtml+xml",
