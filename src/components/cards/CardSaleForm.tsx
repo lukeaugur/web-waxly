@@ -44,11 +44,11 @@ export function CardSaleForm({
       className="mb-4 space-y-3 rounded-2xl border border-emerald-500/30 bg-card p-4"
     >
       <div className="flex items-center justify-between">
-        <h3 className="text-sm font-semibold text-white">Log Card Sale</h3>
+        <h3 className="text-sm font-semibold text-foreground">Log Card Sale</h3>
         <button
           type="button"
           onClick={onCancel}
-          className="text-xs text-muted-foreground hover:text-white"
+          className="text-xs text-muted-foreground hover:text-foreground"
         >
           Cancel
         </button>
@@ -64,7 +64,7 @@ export function CardSaleForm({
             max={maxQuantity}
             value={sellQty}
             onChange={(e) => onQtyChange(e.target.value)}
-            className="w-full rounded-lg border border-input bg-background px-2.5 py-1.5 text-xs text-white"
+            className="w-full rounded-lg border border-input bg-background px-2.5 py-1.5 text-xs text-foreground"
           />
         </div>
         <div>
@@ -72,7 +72,7 @@ export function CardSaleForm({
           <input
             value={sellPrice}
             onChange={(e) => onPriceChange(e.target.value)}
-            className="w-full rounded-lg border border-input bg-background px-2.5 py-1.5 text-xs text-white"
+            className="w-full rounded-lg border border-input bg-background px-2.5 py-1.5 text-xs text-foreground"
           />
         </div>
         <div>
@@ -81,7 +81,7 @@ export function CardSaleForm({
             value={sellPlatform}
             onChange={(e) => onPlatformChange(e.target.value)}
             placeholder="eBay, Local..."
-            className="w-full rounded-lg border border-input bg-background px-2.5 py-1.5 text-xs text-white"
+            className="w-full rounded-lg border border-input bg-background px-2.5 py-1.5 text-xs text-foreground"
           />
         </div>
       </div>
@@ -92,7 +92,7 @@ export function CardSaleForm({
             value={sellFees}
             onChange={(e) => onFeesChange(e.target.value)}
             placeholder="0.00"
-            className="w-full rounded-lg border border-input bg-background px-2.5 py-1.5 text-xs text-white"
+            className="w-full rounded-lg border border-input bg-background px-2.5 py-1.5 text-xs text-foreground"
           />
         </div>
         <div>
@@ -101,7 +101,7 @@ export function CardSaleForm({
             value={sellShipping}
             onChange={(e) => onShippingChange(e.target.value)}
             placeholder="0.00"
-            className="w-full rounded-lg border border-input bg-background px-2.5 py-1.5 text-xs text-white"
+            className="w-full rounded-lg border border-input bg-background px-2.5 py-1.5 text-xs text-foreground"
           />
         </div>
       </div>
@@ -109,7 +109,7 @@ export function CardSaleForm({
         value={sellNotes}
         onChange={(e) => onNotesChange(e.target.value)}
         placeholder="Optional sale notes..."
-        className="w-full rounded-lg border border-input bg-background px-2.5 py-1.5 text-xs text-white"
+        className="w-full rounded-lg border border-input bg-background px-2.5 py-1.5 text-xs text-foreground"
       />
       <button
         type="submit"

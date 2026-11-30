@@ -154,7 +154,7 @@ export function CatalogSearchBox({
 
   return (
     <div className="rounded-xl border border-border bg-background p-3">
-      <label className="mb-1.5 block text-xs font-medium text-amber-300">{cfg.label}</label>
+      <label className="mb-1.5 block text-xs font-medium text-amber-700 dark:text-amber-300">{cfg.label}</label>
       <div className="flex gap-2">
         <input
           value={query}
@@ -166,7 +166,7 @@ export function CatalogSearchBox({
             }
           }}
           placeholder={cfg.placeholder}
-          className="flex-1 rounded-lg border border-input bg-background px-3 py-1.5 text-sm text-white"
+          className="flex-1 rounded-lg border border-input bg-background px-3 py-1.5 text-sm text-foreground"
         />
         <button
           type="button"
@@ -188,12 +188,12 @@ export function CatalogSearchBox({
                 className="flex w-full items-center justify-between px-3 py-2 text-left text-xs hover:bg-muted"
               >
                 <span>
-                  <strong className="text-white">{match.name}</strong>{" "}
+                  <strong className="text-foreground">{match.name}</strong>{" "}
                   <span className="text-muted-foreground">
                     — {match.setName} #{match.cardNumber}
                   </span>
                 </span>
-                <span className="font-medium text-amber-300">
+                <span className="font-medium text-amber-700 dark:text-amber-300">
                   {match.usdCents !== null
                     ? formatCents(match.usdCents)
                     : match.usdFoilCents !== null

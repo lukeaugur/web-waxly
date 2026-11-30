@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { getRequestUserId, unauthorizedResponse } from "@/lib/authContext";
 import { decodeImageDataUrl, preprocessCardImageForOcr } from "@/lib/ocrPreprocess";
 
 const preprocessSchema = z.object({
@@ -7,6 +8,9 @@ const preprocessSchema = z.object({
 });
 
 export async function POST(request: Request) {
+  const userId = await getRequestUserId(request);
+  if (!userId) return unauthorizedResponse();
+
   try {
     const body = await request.json();
     const parsed = preprocessSchema.safeParse(body);

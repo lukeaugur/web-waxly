@@ -51,19 +51,19 @@ export function CollectionModal({ onClose, onCreated }: CollectionModalProps) {
     >
       <div className="w-full max-w-md rounded-2xl border border-border bg-card p-6 shadow-2xl">
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-lg font-semibold text-white">New Binder / Vault</h2>
+          <h2 className="text-lg font-semibold text-foreground">New Binder / Vault</h2>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-white"
+            className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
         {error && (
-          <div className="mb-4 rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-sm text-rose-300">
+          <div className="mb-4 rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-sm text-rose-700 dark:text-rose-300">
             {error}
           </div>
         )}
@@ -76,7 +76,7 @@ export function CollectionModal({ onClose, onCreated }: CollectionModalProps) {
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="e.g. Modern Binder, PSA Vault"
-              className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm text-white focus:border-amber-400/60 focus:outline-none"
+              className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground focus:border-amber-400/60 focus:outline-none"
             />
           </div>
 
@@ -85,7 +85,7 @@ export function CollectionModal({ onClose, onCreated }: CollectionModalProps) {
             <select
               value={type}
               onChange={(e) => setType(e.target.value as CollectionType)}
-              className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm text-white focus:border-amber-400/60 focus:outline-none"
+              className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground focus:border-amber-400/60 focus:outline-none"
             >
               {COLLECTION_TYPES.map((t) => (
                 <option key={t} value={t}>
@@ -101,7 +101,7 @@ export function CollectionModal({ onClose, onCreated }: CollectionModalProps) {
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Optional storage location or notes"
-              className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm text-white focus:border-amber-400/60 focus:outline-none"
+              className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground focus:border-amber-400/60 focus:outline-none"
             />
           </div>
 

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getDb } from "@/db";
+import { getRequestUserId, unauthorizedResponse } from "@/lib/authContext";
 import { matchImageAgainstCatalog } from "@/lib/clipMatcher";
 import { incrementFeatureUsage } from "@/lib/usageStats";
 import { CATEGORIES } from "@/lib/validation";
@@ -12,6 +13,9 @@ const clipRequestSchema = z.object({
 });
 
 export async function POST(request: Request) {
+  const userId = await getRequestUserId(request);
+  if (!userId) return unauthorizedResponse();
+
   try {
     const body = await request.json();
     const parsed = clipRequestSchema.safeParse(body);

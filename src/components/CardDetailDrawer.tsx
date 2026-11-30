@@ -280,14 +280,14 @@ export function CardDetailDrawer({
         <div className="mb-5 flex items-start justify-between gap-3">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-md bg-muted px-2 py-0.5 text-xs font-medium uppercase text-amber-300">
+              <span className="rounded-md bg-muted px-2 py-0.5 text-xs font-medium uppercase text-amber-700 dark:text-amber-300">
                 {currentCard.category}
               </span>
               <span className="rounded-md border border-border bg-card px-2 py-0.5 text-xs text-foreground/90">
                 {currentCard.condition}
                 {gradeCompany && gradeValue ? ` · ${gradeCompany} ${gradeValue}` : ""}
               </span>
-              <span className="rounded-md border border-amber-400/25 bg-amber-400/10 px-2 py-0.5 text-xs font-medium text-amber-300">
+              <span className="rounded-md border border-amber-400/25 bg-amber-400/10 px-2 py-0.5 text-xs font-medium text-amber-700 dark:text-amber-300">
                 {CARD_STATUS_LABELS[currentCard.status] ?? "Vaulted"}
               </span>
               {riskAlert && (
@@ -295,9 +295,9 @@ export function CardDetailDrawer({
                   title={riskAlert.detail}
                   className={`rounded-md border px-2 py-0.5 text-xs font-medium ${
                     riskAlert.level === "amber"
-                      ? "border-amber-400/30 bg-amber-400/10 text-amber-300"
+                      ? "border-amber-400/30 bg-amber-400/10 text-amber-700 dark:text-amber-300"
                       : riskAlert.level === "emerald"
-                        ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
+                        ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
                         : "border-input bg-card text-muted-foreground"
                   }`}
                 >
@@ -320,7 +320,7 @@ export function CardDetailDrawer({
                 </span>
               )}
             </div>
-            <h2 className="mt-2 text-xl font-bold text-white">{currentCard.name}</h2>
+            <h2 className="mt-2 text-xl font-bold text-foreground">{currentCard.name}</h2>
             <p className="text-sm text-muted-foreground">
               {currentCard.setName || "Unlisted set"}
               {currentCard.cardNumber ? ` #${currentCard.cardNumber}` : ""}
@@ -331,7 +331,7 @@ export function CardDetailDrawer({
             type="button"
             onClick={onClose}
             aria-label="Close card details"
-            className="rounded-lg border border-border p-1.5 text-muted-foreground transition hover:border-input hover:text-white"
+            className="rounded-lg border border-border p-1.5 text-muted-foreground transition hover:border-input hover:text-foreground"
           >
             <X className="h-4 w-4" />
           </button>
@@ -375,7 +375,7 @@ export function CardDetailDrawer({
                 type="button"
                 disabled={uploadingPhoto}
                 onClick={() => fileInputRef.current?.click()}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-input bg-card px-3 py-1.5 text-xs font-medium text-foreground transition hover:border-amber-400/50 hover:text-amber-300 disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-input bg-card px-3 py-1.5 text-xs font-medium text-foreground transition hover:border-amber-400/50 hover:text-amber-700 dark:text-amber-300 disabled:opacity-50"
               >
                 <Camera className="h-3.5 w-3.5" />
                 {uploadingPhoto ? "Uploading..." : imageUrl ? "Replace Photo" : "Upload Photo"}
@@ -399,12 +399,12 @@ export function CardDetailDrawer({
         <div className="mb-5 grid grid-cols-2 gap-3">
           <div className="rounded-xl border border-border bg-card p-3.5">
             <p className="text-xs text-muted-foreground">Market Value (Qty {currentCard.quantity})</p>
-            <p className="mt-1 text-lg font-bold tabular-nums text-white">
+            <p className="mt-1 text-lg font-bold tabular-nums text-foreground">
               {formatCents(totalMarket)}
             </p>
             <p className="text-xs tabular-nums text-muted-foreground">
               {formatCents(currentCard.marketValueCents)} ea · Net:{" "}
-              <span className="text-amber-300">{formatCents(totalNet)}</span>
+              <span className="text-amber-700 dark:text-amber-300">{formatCents(totalNet)}</span>
             </p>
           </div>
           <div className="rounded-xl border border-border bg-card p-3.5">
@@ -453,7 +453,7 @@ export function CardDetailDrawer({
               href={buildCertVerifyUrl(certNumber, gradeCompany ?? undefined)}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 font-medium text-amber-300 hover:text-amber-200"
+              className="inline-flex items-center gap-1 font-medium text-amber-700 dark:text-amber-300 hover:text-amber-200"
             >
               <ShieldCheck className="h-3.5 w-3.5" />
               Verify Cert #{certNumber}
@@ -508,7 +508,7 @@ export function CardDetailDrawer({
             href={compsUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-input bg-card px-3 py-2 text-xs font-medium text-foreground transition hover:border-amber-400/50 hover:text-amber-300"
+            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-input bg-card px-3 py-2 text-xs font-medium text-foreground transition hover:border-amber-400/50 hover:text-amber-700 dark:text-amber-300"
           >
             eBay Comps
             <ExternalLink className="h-3.5 w-3.5" />
@@ -517,7 +517,7 @@ export function CardDetailDrawer({
             type="button"
             disabled={syncing}
             onClick={handleResync}
-            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-amber-400/40 bg-card px-3 py-2 text-xs font-medium text-amber-300 transition hover:border-amber-400 disabled:opacity-50"
+            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-amber-400/40 bg-card px-3 py-2 text-xs font-medium text-amber-700 dark:text-amber-300 transition hover:border-amber-400 disabled:opacity-50"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${syncing ? "animate-spin" : ""}`} />
             {syncing ? "Syncing..." : "Re-Sync Price"}
@@ -525,7 +525,7 @@ export function CardDetailDrawer({
           <button
             type="button"
             onClick={() => setShowSellForm((prev) => !prev)}
-            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-emerald-500/40 bg-card px-3 py-2 text-xs font-medium text-emerald-300 transition hover:border-emerald-400"
+            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-emerald-500/40 bg-card px-3 py-2 text-xs font-medium text-emerald-700 dark:text-emerald-300 transition hover:border-emerald-400"
           >
             <DollarSign className="h-3.5 w-3.5" />
             Log Sale

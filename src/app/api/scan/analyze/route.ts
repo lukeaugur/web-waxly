@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getDb } from "@/db";
+import { getRequestUserId, unauthorizedResponse } from "@/lib/authContext";
 import { getEffectiveSetting } from "@/lib/settings";
 import { incrementFeatureUsage } from "@/lib/usageStats";
 import { CATEGORIES, CONDITIONS } from "@/lib/validation";
@@ -35,17 +36,20 @@ const aiCardResponseSchema = z.object({
     .optional(),
 });
 
-function getProviderConfig(): { provider: "gemini" | "openai"; apiKey: string } | null {
+function getProviderConfig(userId: string): { provider: "gemini" | "openai"; apiKey: string } | null {
   const db = getDb();
-  const gemini = getEffectiveSetting(db, "gemini_api_key").value;
+  const gemini = getEffectiveSetting(db, "gemini_api_key", userId).value;
   if (gemini) return { provider: "gemini", apiKey: gemini };
-  const openai = getEffectiveSetting(db, "openai_api_key").value;
+  const openai = getEffectiveSetting(db, "openai_api_key", userId).value;
   if (openai) return { provider: "openai", apiKey: openai };
   return null;
 }
 
-export async function GET() {
-  const config = getProviderConfig();
+export async function GET(request: Request) {
+  const userId = await getRequestUserId(request);
+  if (!userId) return unauthorizedResponse();
+
+  const config = getProviderConfig(userId);
   return NextResponse.json({
     aiEnabled: config !== null,
     provider: config?.provider ?? null,
@@ -53,7 +57,10 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  const config = getProviderConfig();
+  const userId = await getRequestUserId(request);
+  if (!userId) return unauthorizedResponse();
+
+  const config = getProviderConfig(userId);
   if (!config) {
     return NextResponse.json(
       { error: "No GEMINI_API_KEY or OPENAI_API_KEY configured; use local OCR." },

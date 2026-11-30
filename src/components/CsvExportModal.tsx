@@ -53,7 +53,7 @@ export function CsvExportModal({ cardCount, onClose, onExport }: CsvExportModalP
       <div className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-border bg-card p-6 shadow-2xl">
         <div className="mb-4 flex items-center justify-between">
           <div>
-            <h2 className="text-lg font-semibold text-white">Export CSV</h2>
+            <h2 className="text-lg font-semibold text-foreground">Export CSV</h2>
             <p className="text-xs text-muted-foreground">
               Exporting {cardCount} filtered card{cardCount === 1 ? "" : "s"}.
             </p>
@@ -62,7 +62,7 @@ export function CsvExportModal({ cardCount, onClose, onExport }: CsvExportModalP
             type="button"
             onClick={onClose}
             aria-label="Close export modal"
-            className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-white"
+            className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
           >
             <X className="h-5 w-5" />
           </button>
@@ -79,7 +79,7 @@ export function CsvExportModal({ cardCount, onClose, onExport }: CsvExportModalP
             onClick={() => setCustomizeFields((prev) => !prev)}
             className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition ${
               customizeFields
-                ? "border-amber-400/60 bg-amber-400/15 text-amber-300"
+                ? "border-amber-400/60 bg-amber-400/15 text-amber-700 dark:text-amber-300"
                 : "border-input bg-muted text-foreground hover:bg-zinc-700"
             }`}
           >

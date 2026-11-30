@@ -154,7 +154,7 @@ export function CollectionTable({
                   <button
                     type="button"
                     onClick={() => onSelectCard(card)}
-                    className="text-left font-medium text-foreground transition-colors hover:text-amber-600 hover:underline dark:hover:text-amber-300"
+                    className="text-left font-medium text-foreground transition-colors hover:text-amber-600 hover:underline dark:hover:text-amber-700 dark:text-amber-300"
                   >
                     {card.name}
                   </button>
@@ -231,7 +231,7 @@ export function CollectionTable({
                     type="button"
                     onClick={() => onQuantityStep(card, 1)}
                     aria-label={`Increase quantity for ${card.name}`}
-                    className="rounded px-1.5 py-0.5 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-amber-600 dark:hover:text-amber-300"
+                    className="rounded px-1.5 py-0.5 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-amber-600 dark:hover:text-amber-700 dark:text-amber-300"
                   >
                     +
                   </button>
@@ -302,7 +302,7 @@ export function CollectionTable({
                     rel="noopener noreferrer"
                     title="Check eBay Sold Comps"
                     aria-label={`Check sold comps for ${card.name}`}
-                    className={`${buttonVariants({ variant: "ghost", size: "icon" })} h-8 w-8 text-muted-foreground hover:text-amber-600 dark:hover:text-amber-300`}
+                    className={`${buttonVariants({ variant: "ghost", size: "icon" })} h-8 w-8 text-muted-foreground hover:text-amber-600 dark:hover:text-amber-700 dark:text-amber-300`}
                   >
                     <ExternalLink className="h-4 w-4" />
                   </a>
@@ -312,7 +312,7 @@ export function CollectionTable({
                     size="icon"
                     onClick={() => onEditCard(card)}
                     aria-label={`Edit ${card.name}`}
-                    className="h-8 w-8 text-muted-foreground hover:text-amber-600 dark:hover:text-amber-300"
+                    className="h-8 w-8 text-muted-foreground hover:text-amber-600 dark:hover:text-amber-700 dark:text-amber-300"
                   >
                     <Pencil className="h-4 w-4" />
                   </Button>

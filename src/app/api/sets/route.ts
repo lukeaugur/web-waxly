@@ -87,7 +87,7 @@ export async function GET(req: NextRequest) {
   if (!userId) return unauthorizedResponse();
 
   const db = getDb();
-  return NextResponse.json({ masterSets: listMasterSets(db) });
+  return NextResponse.json({ masterSets: listMasterSets(db, userId) });
 }
 
 export async function POST(req: NextRequest) {
@@ -119,7 +119,7 @@ export async function POST(req: NextRequest) {
         } else if (input.category === "pokemon") {
           fetched = await fetchPokemonChecklist(input.setCode);
         } else {
-          const tcaKey = getEffectiveSetting(db, "tradingcardapi_api_key").value;
+          const tcaKey = getEffectiveSetting(db, "tradingcardapi_api_key", userId).value;
           if (tcaKey.trim()) {
             const items = await fetchTradingCardApiChecklist(tcaKey, input.setCode);
             if (items.length > 0) {
@@ -138,12 +138,16 @@ export async function POST(req: NextRequest) {
         // Fallback gracefully to manual targetCardCount when external catalog is unreachable
       }
     }
-    const { set, sets } = saveMasterSet(db, {
-      ...input,
-      setName,
-      targetCardCount,
-      checklist,
-    });
+    const { set, sets } = saveMasterSet(
+      db,
+      {
+        ...input,
+        setName,
+        targetCardCount,
+        checklist,
+      },
+      userId
+    );
 
     return NextResponse.json({ masterSet: set, masterSets: sets }, { status: 201 });
   } catch {
@@ -164,7 +168,7 @@ export async function DELETE(req: NextRequest) {
     }
 
     const db = getDb();
-    const sets = deleteMasterSet(db, parsed.data.id);
+    const sets = deleteMasterSet(db, parsed.data.id, userId);
     return NextResponse.json({ masterSets: sets });
   } catch {
     return NextResponse.json({ error: "Failed to delete master set" }, { status: 400 });

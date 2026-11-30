@@ -128,7 +128,7 @@ export function PortfolioHistoryChart({ history }: PortfolioHistoryChartProps) {
         <div>
           <div className="flex items-center gap-2">
             <LineChart className="h-4 w-4 text-amber-400" />
-            <h2 className="text-base font-semibold text-white">Portfolio Value History</h2>
+            <h2 className="text-base font-semibold text-foreground">Portfolio Value History</h2>
             {periodDelta && (
               <span
                 className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium tabular-nums ${
@@ -156,7 +156,7 @@ export function PortfolioHistoryChart({ history }: PortfolioHistoryChartProps) {
                 {formatShortDate(activePoint.date)}
               </span>
               {" · "}Market:{" "}
-              <span className="font-semibold text-amber-300">
+              <span className="font-semibold text-amber-700 dark:text-amber-300">
                 {formatCents(activePoint.marketValueCents)}
               </span>
               {activePoint.costBasisCents > 0 && (
@@ -208,7 +208,7 @@ export function PortfolioHistoryChart({ history }: PortfolioHistoryChartProps) {
         <div className="flex h-36 flex-col items-center justify-center rounded-xl border border-dashed border-border bg-background px-4 text-center">
           <p className="text-sm font-medium text-foreground tabular-nums">
             {formatShortDate(visiblePoints[0].date)} —{" "}
-            <span className="text-amber-300">
+            <span className="text-amber-700 dark:text-amber-300">
               {formatCents(visiblePoints[0].marketValueCents)}
             </span>
           </p>

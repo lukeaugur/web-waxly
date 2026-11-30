@@ -46,7 +46,7 @@ export function PricingPreferencesSection({
           <SlidersHorizontal className="h-4 w-4" />
         </div>
         <div>
-          <h3 className="text-base font-semibold text-white">Pricing &amp; Lookup Preferences</h3>
+          <h3 className="text-base font-semibold text-foreground">Pricing &amp; Lookup Preferences</h3>
           <p className="text-xs text-muted-foreground">
             Customize how Waxly queries sold comps and records market value updates.
           </p>
@@ -119,7 +119,7 @@ export function PricingPreferencesSection({
                 {new Date(settings.last_price_sync_at).toLocaleString()}
               </span>
               {settings.last_price_sync_summary && (
-                <span className="ml-1.5 text-emerald-300">
+                <span className="ml-1.5 text-emerald-700 dark:text-emerald-300">
                   ({settings.last_price_sync_summary})
                 </span>
               )}
@@ -167,7 +167,7 @@ export function PricingPreferencesSection({
             type="button"
             disabled={syncingPrices}
             onClick={onSyncNow}
-            className="inline-flex items-center gap-2 rounded-xl border border-emerald-500/35 bg-emerald-500/10 px-4 py-2 text-sm font-semibold text-emerald-300 transition hover:bg-emerald-500/20 disabled:opacity-50"
+            className="inline-flex items-center gap-2 rounded-xl border border-emerald-500/35 bg-emerald-500/10 px-4 py-2 text-sm font-semibold text-emerald-700 dark:text-emerald-300 transition hover:bg-emerald-500/20 disabled:opacity-50"
           >
             {syncingPrices ? (
               <Loader2 className="h-4 w-4 animate-spin" />
@@ -181,7 +181,7 @@ export function PricingPreferencesSection({
             type="button"
             disabled={savingKey !== null}
             onClick={onSavePreferences}
-            className="inline-flex items-center gap-2 rounded-xl border border-amber-400/40 bg-amber-400/15 px-4 py-2 text-sm font-semibold text-amber-300 transition hover:bg-amber-400/25 disabled:opacity-50"
+            className="inline-flex items-center gap-2 rounded-xl border border-amber-400/40 bg-amber-400/15 px-4 py-2 text-sm font-semibold text-amber-700 dark:text-amber-300 transition hover:bg-amber-400/25 disabled:opacity-50"
           >
             <Save className="h-4 w-4" />
             Save Preferences

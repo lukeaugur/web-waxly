@@ -27,7 +27,7 @@ export function TheCardApiLookupPanel({
             <Link
               href="/settings"
               onClick={onCloseModal}
-              className="font-semibold text-amber-300 underline hover:text-amber-200"
+              className="font-semibold text-amber-700 dark:text-amber-300 underline hover:text-amber-200"
             >
               Open Configuration →
             </Link>
@@ -39,13 +39,13 @@ export function TheCardApiLookupPanel({
         <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-3 text-xs">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <span className="font-semibold text-emerald-300">
+              <span className="font-semibold text-emerald-700 dark:text-emerald-300">
                 The Card API ({priceResult.summary.sampleCount} sales):
               </span>{" "}
               {priceResult.summary.sampleCount > 0 ? (
                 <span className="text-foreground">
                   Median{" "}
-                  <strong className="text-white">
+                  <strong className="text-foreground">
                     {formatCents(priceResult.summary.medianCents)}
                   </strong>{" "}
                   • Range {formatCents(priceResult.summary.lowCents)}–
@@ -63,7 +63,7 @@ export function TheCardApiLookupPanel({
                 onClick={() =>
                   onApplyMedian((priceResult.summary.medianCents / 100).toFixed(2))
                 }
-                className="rounded-lg bg-emerald-500/20 px-2.5 py-1 font-semibold text-emerald-300 transition hover:bg-emerald-500/30"
+                className="rounded-lg bg-emerald-500/20 px-2.5 py-1 font-semibold text-emerald-700 dark:text-emerald-300 transition hover:bg-emerald-500/30"
               >
                 Apply Median ({formatCents(priceResult.summary.medianCents)})
               </button>
@@ -77,7 +77,7 @@ export function TheCardApiLookupPanel({
                 </span>
               )}
               {(priceResult.summary.outliersRemoved ?? 0) > 0 && (
-                <span className="rounded bg-amber-400/10 px-1.5 py-0.5 text-amber-300">
+                <span className="rounded bg-amber-400/10 px-1.5 py-0.5 text-amber-700 dark:text-amber-300">
                   {priceResult.summary.outliersRemoved} outlier(s) filtered
                 </span>
               )}
@@ -88,7 +88,7 @@ export function TheCardApiLookupPanel({
               )}
               {priceResult.arbitrage &&
                 priceResult.arbitrage.recommendedPlatform !== "even" && (
-                  <span className="rounded bg-emerald-500/10 px-1.5 py-0.5 text-emerald-300">
+                  <span className="rounded bg-emerald-500/10 px-1.5 py-0.5 text-emerald-700 dark:text-emerald-300">
                     Best net: {priceResult.arbitrage.recommendedPlatform.toUpperCase()} (+
                     {priceResult.arbitrage.advantagePercent}%)
                   </span>

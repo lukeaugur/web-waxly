@@ -405,7 +405,7 @@ export function OverviewView({
                           <button
                             type="button"
                             onClick={() => setDetailCard(card)}
-                            className="text-left font-medium text-foreground transition-colors hover:text-amber-600 hover:underline dark:hover:text-amber-300"
+                            className="text-left font-medium text-foreground transition-colors hover:text-amber-600 hover:underline dark:hover:text-amber-700 dark:text-amber-300"
                           >
                             {card.name}
                           </button>
@@ -459,7 +459,7 @@ export function OverviewView({
                         <button
                           type="button"
                           onClick={() => setDetailCard(card)}
-                          className="text-left font-medium text-foreground transition-colors hover:text-amber-600 hover:underline dark:hover:text-amber-300"
+                          className="text-left font-medium text-foreground transition-colors hover:text-amber-600 hover:underline dark:hover:text-amber-700 dark:text-amber-300"
                         >
                           {card.name}
                         </button>

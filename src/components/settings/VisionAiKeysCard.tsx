@@ -27,8 +27,8 @@ export function VisionAiKeysCard({
   return (
     <div className="rounded-xl border border-border bg-background p-5">
       <div className="mb-3 flex items-center gap-2">
-        <Sparkles className="h-4 w-4 text-amber-300" />
-        <h4 className="text-sm font-semibold text-white">
+        <Sparkles className="h-4 w-4 text-amber-700 dark:text-amber-300" />
+        <h4 className="text-sm font-semibold text-foreground">
           AI Vision Scanner Keys (Optional)
         </h4>
       </div>
@@ -63,7 +63,7 @@ export function VisionAiKeysCard({
                   onGeminiChange("")
                 )
               }
-              className="rounded-xl border border-input bg-card px-3 py-2 text-xs font-semibold text-foreground hover:border-amber-400/50 hover:text-amber-300 disabled:opacity-50"
+              className="rounded-xl border border-input bg-card px-3 py-2 text-xs font-semibold text-foreground hover:border-amber-400/50 hover:text-amber-700 dark:text-amber-300 disabled:opacity-50"
             >
               Save
             </button>
@@ -72,7 +72,7 @@ export function VisionAiKeysCard({
                 type="button"
                 aria-label="Clear Gemini API key"
                 onClick={() => onSaveKey({ gemini_api_key: "" }, "Gemini API Key")}
-                className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-2.5 py-2 text-xs text-rose-300 hover:bg-rose-500/20"
+                className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-2.5 py-2 text-xs text-rose-700 dark:text-rose-300 hover:bg-rose-500/20"
               >
                 Clear
               </button>
@@ -106,7 +106,7 @@ export function VisionAiKeysCard({
                   onOpenaiChange("")
                 )
               }
-              className="rounded-xl border border-input bg-card px-3 py-2 text-xs font-semibold text-foreground hover:border-amber-400/50 hover:text-amber-300 disabled:opacity-50"
+              className="rounded-xl border border-input bg-card px-3 py-2 text-xs font-semibold text-foreground hover:border-amber-400/50 hover:text-amber-700 dark:text-amber-300 disabled:opacity-50"
             >
               Save
             </button>
@@ -115,7 +115,7 @@ export function VisionAiKeysCard({
                 type="button"
                 aria-label="Clear OpenAI API key"
                 onClick={() => onSaveKey({ openai_api_key: "" }, "OpenAI API Key")}
-                className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-2.5 py-2 text-xs text-rose-300 hover:bg-rose-500/20"
+                className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-2.5 py-2 text-xs text-rose-700 dark:text-rose-300 hover:bg-rose-500/20"
               >
                 Clear
               </button>

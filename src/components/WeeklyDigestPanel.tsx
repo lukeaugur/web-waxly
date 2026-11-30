@@ -16,7 +16,7 @@ export function WeeklyDigestPanel({ digest, onDismiss }: WeeklyDigestPanelProps)
       className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-400/25 bg-amber-400/5 px-5 py-3.5 text-xs"
     >
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-        <span className="font-semibold text-amber-300">This Week ({digest.weekKey})</span>
+        <span className="font-semibold text-amber-700 dark:text-amber-300">This Week ({digest.weekKey})</span>
         <span className="tabular-nums text-foreground">
           7D Change:{" "}
           <strong
@@ -53,7 +53,7 @@ export function WeeklyDigestPanel({ digest, onDismiss }: WeeklyDigestPanelProps)
         type="button"
         onClick={onDismiss}
         aria-label="Dismiss weekly digest"
-        className="rounded-lg p-1 text-muted-foreground hover:bg-muted hover:text-white"
+        className="rounded-lg p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
       >
         <X className="h-3.5 w-3.5" />
       </button>

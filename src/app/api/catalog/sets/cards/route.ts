@@ -1,9 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getDb } from "@/db";
+import { getRequestUserId, unauthorizedResponse } from "@/lib/authContext";
 import { searchCatalogCards } from "@/lib/setCatalog";
 import { CATEGORIES, type CardCategory } from "@/lib/validation";
 
 export async function GET(req: NextRequest) {
+  const userId = await getRequestUserId(req);
+  if (!userId) return unauthorizedResponse();
+
   const params = req.nextUrl.searchParams;
   const rawCat = params.get("category");
   const category =

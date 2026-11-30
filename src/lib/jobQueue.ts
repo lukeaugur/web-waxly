@@ -7,11 +7,12 @@ export type JobType = "price_sync" | "clip_preindex";
 export type JobStatus = "pending" | "running" | "completed" | "failed";
 
 /** Creates a new background job row in SQLite. */
-export function createJob(db: WaxlyDb, type: JobType, total = 0) {
+export function createJob(db: WaxlyDb, type: JobType, total = 0, userId?: string) {
   const id = crypto.randomUUID();
   const now = Date.now();
   const row = {
     id,
+    userId: userId ?? null,
     type,
     status: "pending" as const,
     progress: 0,
@@ -68,10 +69,10 @@ export function failJob(db: WaxlyDb, id: string, err: unknown): void {
 }
 
 /** Lists the most recent background jobs ordered newest-first. */
-export function listRecentJobs(db: WaxlyDb, limit = 20) {
-  return db
-    .select()
-    .from(jobs)
+export function listRecentJobs(db: WaxlyDb, limit = 20, userId?: string) {
+  const base = db.select().from(jobs);
+  const query = userId ? base.where(eq(jobs.userId, userId)) : base;
+  return query
     .orderBy(desc(jobs.createdAt))
     .limit(Math.max(1, Math.min(100, limit)))
     .all();

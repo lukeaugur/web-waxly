@@ -200,7 +200,7 @@ export function SetCatalogManager() {
     <section className="rounded-2xl border border-border bg-card p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="flex items-center gap-2 text-base font-semibold text-white">
+          <h2 className="flex items-center gap-2 text-base font-semibold text-foreground">
             <Database className="h-4 w-4 text-amber-400" />
             Local Set Catalog &amp; Autofill
           </h2>
@@ -215,7 +215,7 @@ export function SetCatalogManager() {
             <button
               type="button"
               onClick={() => setShowPricerImport((prev) => !prev)}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-amber-400/40 bg-amber-400/10 px-3 py-1.5 text-xs font-medium text-amber-300 transition hover:bg-amber-400/20"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-amber-400/40 bg-amber-400/10 px-3 py-1.5 text-xs font-medium text-amber-700 dark:text-amber-300 transition hover:bg-amber-400/20"
             >
               <Download className="h-3.5 w-3.5" />
               {showPricerImport ? "Close Pricer Import" : "Import Set via Pricer"}
@@ -224,7 +224,7 @@ export function SetCatalogManager() {
           <button
             type="button"
             onClick={() => setShowCustomForm((prev) => !prev)}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-input bg-background px-3 py-1.5 text-xs font-medium text-foreground transition hover:border-amber-400/50 hover:text-amber-300"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-input bg-background px-3 py-1.5 text-xs font-medium text-foreground transition hover:border-amber-400/50 hover:text-amber-700 dark:text-amber-300"
           >
             <Plus className="h-3.5 w-3.5" />
             {showCustomForm ? "Close Custom Set" : "Add Custom / Sports Set"}
@@ -243,7 +243,7 @@ export function SetCatalogManager() {
               (d) => `Synced ${String(d.syncedCount ?? 0)} catalog sets into directory.`
             )
           }
-          className="inline-flex items-center gap-1.5 rounded-xl border border-amber-400/40 bg-amber-400/15 px-3.5 py-2 text-xs font-semibold text-amber-300 transition hover:bg-amber-400/25 disabled:opacity-50"
+          className="inline-flex items-center gap-1.5 rounded-xl border border-amber-400/40 bg-amber-400/15 px-3.5 py-2 text-xs font-semibold text-amber-700 dark:text-amber-300 transition hover:bg-amber-400/25 disabled:opacity-50"
         >
           {busyKey === "sync-directory" ? (
             <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -268,7 +268,7 @@ export function SetCatalogManager() {
                 }.`
             )
           }
-          className="inline-flex items-center gap-1.5 rounded-xl border border-input bg-background px-3.5 py-2 text-xs font-medium text-foreground transition hover:border-amber-400/40 hover:text-amber-300 disabled:opacity-50"
+          className="inline-flex items-center gap-1.5 rounded-xl border border-input bg-background px-3.5 py-2 text-xs font-medium text-foreground transition hover:border-amber-400/40 hover:text-amber-700 dark:text-amber-300 disabled:opacity-50"
         >
           {busyKey === "install-owned" ? (
             <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -288,7 +288,7 @@ export function SetCatalogManager() {
               (d) => `Updated ${String(d.updatedSets ?? 0)} installed set(s).`
             )
           }
-          className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/35 bg-emerald-500/10 px-3.5 py-2 text-xs font-medium text-emerald-300 transition hover:bg-emerald-500/20 disabled:opacity-50"
+          className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/35 bg-emerald-500/10 px-3.5 py-2 text-xs font-medium text-emerald-700 dark:text-emerald-300 transition hover:bg-emerald-500/20 disabled:opacity-50"
         >
           {busyKey === "update-installed" ? (
             <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -319,7 +319,7 @@ export function SetCatalogManager() {
               setBusyKey(null);
             }
           }}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-input bg-background px-3.5 py-2 text-xs font-medium text-foreground transition hover:border-amber-400/40 hover:text-amber-300 disabled:opacity-50"
+          className="inline-flex items-center gap-1.5 rounded-xl border border-input bg-background px-3.5 py-2 text-xs font-medium text-foreground transition hover:border-amber-400/40 hover:text-amber-700 dark:text-amber-300 disabled:opacity-50"
         >
           {busyKey === "preindex-clip" ? (
             <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -331,12 +331,12 @@ export function SetCatalogManager() {
       </div>
 
       {statusMsg && (
-        <div className="mt-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-300">
+        <div className="mt-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-700 dark:text-emerald-300">
           {statusMsg}
         </div>
       )}
       {errorMsg && (
-        <div className="mt-3 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-300">
+        <div className="mt-3 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-700 dark:text-rose-300">
           {errorMsg}
         </div>
       )}
@@ -344,7 +344,7 @@ export function SetCatalogManager() {
       {showPricerImport && pricerAvailable && (
         <div className="mt-4 space-y-3 rounded-xl border border-amber-400/25 bg-background p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs font-semibold text-amber-300">
+            <span className="text-xs font-semibold text-amber-700 dark:text-amber-300">
               Search or Import Set Checklist via waxly-pricer
             </span>
             <select
@@ -367,7 +367,7 @@ export function SetCatalogManager() {
               onChange={(e) => setPricerSearchQuery(e.target.value)}
               placeholder="Search set (e.g. 2023 Panini Select)..."
               aria-label="Search sets via Pricer"
-              className="min-w-[200px] flex-1 rounded-lg border border-border bg-background px-3 py-1.5 text-xs text-white"
+              className="min-w-[200px] flex-1 rounded-lg border border-border bg-background px-3 py-1.5 text-xs text-foreground"
             />
             <button
               type="button"
@@ -407,7 +407,7 @@ export function SetCatalogManager() {
               onChange={(e) => setPricerUrl(e.target.value)}
               placeholder="Or paste checklist URL (https://...)..."
               aria-label="Checklist URL to import"
-              className="min-w-[220px] flex-1 rounded-lg border border-border bg-background px-3 py-1.5 text-xs text-white"
+              className="min-w-[220px] flex-1 rounded-lg border border-border bg-background px-3 py-1.5 text-xs text-foreground"
             />
             <button
               type="button"
@@ -450,7 +450,7 @@ export function SetCatalogManager() {
                 value={customName}
                 onChange={(e) => setCustomName(e.target.value)}
                 placeholder="e.g. Topps Chrome"
-                className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-white"
+                className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground"
               />
             </div>
             <div>
@@ -460,7 +460,7 @@ export function SetCatalogManager() {
                 aria-label="Custom set year"
                 value={customYear}
                 onChange={(e) => setCustomYear(e.target.value)}
-                className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-white"
+                className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground"
               />
             </div>
           </div>
@@ -497,7 +497,7 @@ export function SetCatalogManager() {
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Filter sets by name or code..."
           aria-label="Filter catalog sets"
-          className="min-w-[200px] flex-1 rounded-lg border border-border bg-background px-3 py-1.5 text-sm text-white placeholder:text-muted-foreground"
+          className="min-w-[200px] flex-1 rounded-lg border border-border bg-background px-3 py-1.5 text-sm text-foreground placeholder:text-muted-foreground"
         />
         <select
           value={category}
@@ -541,7 +541,7 @@ export function SetCatalogManager() {
             >
               <div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-medium text-white">{s.name}</span>
+                  <span className="font-medium text-foreground">{s.name}</span>
                   <span className="rounded border border-border bg-card px-1.5 py-0.5 font-mono text-[10px] uppercase text-muted-foreground">
                     {s.setCode}
                   </span>
@@ -549,7 +549,7 @@ export function SetCatalogManager() {
                     {CATEGORY_LABELS[s.category]}
                   </span>
                   {s.installed && (
-                    <span className="inline-flex items-center gap-1 rounded border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-medium text-emerald-300">
+                    <span className="inline-flex items-center gap-1 rounded border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-medium text-emerald-700 dark:text-emerald-300">
                       <CheckCircle2 className="h-3 w-3" />
                       Installed
                     </span>
@@ -573,7 +573,7 @@ export function SetCatalogManager() {
                         (d) => `Installed ${s.name} (${String(d.cardCount ?? 0)} cards).`
                       )
                     }
-                    className="rounded-lg border border-input bg-card px-2.5 py-1 text-[11px] font-medium text-foreground transition hover:border-amber-400/50 hover:text-amber-300 disabled:opacity-50"
+                    className="rounded-lg border border-input bg-card px-2.5 py-1 text-[11px] font-medium text-foreground transition hover:border-amber-400/50 hover:text-amber-700 dark:text-amber-300 disabled:opacity-50"
                   >
                     {busyKey === `install:${s.id}`
                       ? "Installing..."

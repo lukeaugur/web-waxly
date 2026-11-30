@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import type { WaxlyDb } from "@/db";
 import { appSettings, type CardRow } from "@/db/schema";
@@ -91,10 +91,10 @@ function parseMasterSetsJson(raw: string | undefined): TrackedMasterSet[] {
   }
 }
 
-function writeMasterSets(db: WaxlyDb, sets: TrackedMasterSet[]): void {
+function writeMasterSets(db: WaxlyDb, sets: TrackedMasterSet[], userId: string = ""): void {
   const value = JSON.stringify(sets);
   db.insert(appSettings)
-    .values({ userId: "", key: MASTER_SETS_SETTING_KEY, value, updatedAt: Date.now() })
+    .values({ userId, key: MASTER_SETS_SETTING_KEY, value, updatedAt: Date.now() })
     .onConflictDoUpdate({
       target: [appSettings.userId, appSettings.key],
       set: { value, updatedAt: Date.now() },
@@ -102,20 +102,21 @@ function writeMasterSets(db: WaxlyDb, sets: TrackedMasterSet[]): void {
     .run();
 }
 
-export function listMasterSets(db: WaxlyDb): TrackedMasterSet[] {
+export function listMasterSets(db: WaxlyDb, userId: string = ""): TrackedMasterSet[] {
   const row = db
     .select()
     .from(appSettings)
-    .where(eq(appSettings.key, MASTER_SETS_SETTING_KEY))
+    .where(and(eq(appSettings.userId, userId), eq(appSettings.key, MASTER_SETS_SETTING_KEY)))
     .get();
   return parseMasterSetsJson(row?.value).sort((a, b) => b.updatedAt - a.updatedAt);
 }
 
 export function saveMasterSet(
   db: WaxlyDb,
-  input: z.infer<typeof masterSetInputSchema>
+  input: z.infer<typeof masterSetInputSchema>,
+  userId: string = ""
 ): { set: TrackedMasterSet; sets: TrackedMasterSet[] } {
-  const existing = listMasterSets(db);
+  const existing = listMasterSets(db, userId);
   const now = Date.now();
   const normalizedName = input.setName.trim().toLowerCase();
   const matchIdx = existing.findIndex(
@@ -137,14 +138,18 @@ export function saveMasterSet(
       ? existing.map((s, i) => (i === matchIdx ? saved : s))
       : [saved, ...existing];
 
-  writeMasterSets(db, next);
+  writeMasterSets(db, next, userId);
   return { set: saved, sets: next.sort((a, b) => b.updatedAt - a.updatedAt) };
 }
 
-export function deleteMasterSet(db: WaxlyDb, id: string): TrackedMasterSet[] {
-  const existing = listMasterSets(db);
+export function deleteMasterSet(
+  db: WaxlyDb,
+  id: string,
+  userId: string = ""
+): TrackedMasterSet[] {
+  const existing = listMasterSets(db, userId);
   const next = existing.filter((s) => s.id !== id);
-  writeMasterSets(db, next);
+  writeMasterSets(db, next, userId);
   return next;
 }
 

@@ -138,12 +138,12 @@ export function CsvImportModal({ onClose, onImported }: CsvImportModalProps) {
     >
       <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-border bg-card p-6 shadow-2xl">
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-lg font-semibold text-white">Bulk CSV Import</h2>
+          <h2 className="text-lg font-semibold text-foreground">Bulk CSV Import</h2>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-white"
+            className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
           >
             <X className="h-5 w-5" />
           </button>
@@ -162,7 +162,7 @@ export function CsvImportModal({ onClose, onImported }: CsvImportModalProps) {
                 onClick={handleToggleCustomize}
                 className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition ${
                   customizeFields
-                    ? "border-amber-400/60 bg-amber-400/15 text-amber-300"
+                    ? "border-amber-400/60 bg-amber-400/15 text-amber-700 dark:text-amber-300"
                     : "border-input bg-muted text-foreground hover:bg-zinc-700"
                 }`}
               >
@@ -199,7 +199,7 @@ export function CsvImportModal({ onClose, onImported }: CsvImportModalProps) {
                 <button
                   type="button"
                   onClick={() => setMappingPairs(buildSuggestedPairs(csv))}
-                  className="ml-2 inline-flex items-center gap-1 rounded border border-input px-2 py-0.5 text-[11px] text-foreground/90 hover:border-amber-400/50 hover:text-amber-300"
+                  className="ml-2 inline-flex items-center gap-1 rounded border border-input px-2 py-0.5 text-[11px] text-foreground/90 hover:border-amber-400/50 hover:text-amber-700 dark:text-amber-300"
                 >
                   <RotateCcw className="h-3 w-3" />
                   Auto-Map
@@ -287,7 +287,7 @@ export function CsvImportModal({ onClose, onImported }: CsvImportModalProps) {
                   onClick={() =>
                     setMappingPairs((prev) => [...prev, { sourceHeader: "", targetField: "" }])
                   }
-                  className="inline-flex items-center gap-1 rounded-lg border border-input bg-card px-2.5 py-1 text-xs text-foreground hover:border-amber-400/50 hover:text-amber-300"
+                  className="inline-flex items-center gap-1 rounded-lg border border-input bg-card px-2.5 py-1 text-xs text-foreground hover:border-amber-400/50 hover:text-amber-700 dark:text-amber-300"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   Add Mapping
@@ -296,7 +296,7 @@ export function CsvImportModal({ onClose, onImported }: CsvImportModalProps) {
                 {liveValidation && (
                   <div className="text-[11px]">
                     {liveValidation.missingRequired.length > 0 ? (
-                      <span className="text-amber-300">
+                      <span className="text-amber-700 dark:text-amber-300">
                         Required: {liveValidation.missingRequired.join(", ")}
                       </span>
                     ) : (
@@ -320,7 +320,7 @@ export function CsvImportModal({ onClose, onImported }: CsvImportModalProps) {
               </div>
 
               {liveValidation && liveValidation.firstErrors.length > 0 && (
-                <p className="mt-1.5 text-[11px] text-rose-300">
+                <p className="mt-1.5 text-[11px] text-rose-700 dark:text-rose-300">
                   Line {liveValidation.firstErrors[0].line}:{" "}
                   {liveValidation.firstErrors[0].message}
                 </p>
@@ -346,7 +346,7 @@ export function CsvImportModal({ onClose, onImported }: CsvImportModalProps) {
           </label>
 
           {error && (
-            <div className="rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-sm text-rose-300">
+            <div className="rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-sm text-rose-700 dark:text-rose-300">
               {error}
             </div>
           )}
@@ -358,7 +358,7 @@ export function CsvImportModal({ onClose, onImported }: CsvImportModalProps) {
                 {result.merged > 0 ? ` (merged ${result.merged} duplicate(s))` : ""}.
               </p>
               {result.errors.length > 0 && (
-                <ul className="mt-2 list-disc pl-5 text-xs text-amber-300">
+                <ul className="mt-2 list-disc pl-5 text-xs text-amber-700 dark:text-amber-300">
                   {result.errors.map((err) => (
                     <li key={err.line}>
                       Line {err.line}: {err.message}

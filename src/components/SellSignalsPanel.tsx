@@ -18,7 +18,7 @@ export function SellSignalsPanel({ signals, onSelectCard }: SellSignalsPanelProp
       className="mb-8 rounded-2xl border border-emerald-500/30 bg-emerald-500/5 p-5"
     >
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="flex items-center gap-2 text-base font-semibold text-emerald-300">
+        <h2 className="flex items-center gap-2 text-base font-semibold text-emerald-700 dark:text-emerald-300">
           <TrendingUp className="h-4 w-4" />
           Sell Signals (&ldquo;Take Profit&rdquo;)
         </h2>
@@ -36,14 +36,14 @@ export function SellSignalsPanel({ signals, onSelectCard }: SellSignalsPanelProp
               <button
                 type="button"
                 onClick={() => onSelectCard(sig.cardId)}
-                className="text-left font-medium text-white hover:text-amber-300 hover:underline"
+                className="text-left font-medium text-foreground hover:text-amber-700 dark:text-amber-300 hover:underline"
               >
                 {sig.name}
               </button>
               <p className="text-xs text-emerald-400">{sig.reasons.join(" · ")}</p>
             </div>
             <div className="text-right tabular-nums">
-              <p className="font-semibold text-white">{formatCents(sig.marketValueCents)}</p>
+              <p className="font-semibold text-foreground">{formatCents(sig.marketValueCents)}</p>
               <p className="text-[11px] text-emerald-400">
                 +{formatCents(sig.totalGainCents)}
               </p>

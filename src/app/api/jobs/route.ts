@@ -23,7 +23,7 @@ export async function GET(request: Request) {
   if (!userId) return unauthorizedResponse();
 
   const db = getDb();
-  return NextResponse.json({ jobs: listRecentJobs(db, 20) });
+  return NextResponse.json({ jobs: listRecentJobs(db, 20, userId) });
 }
 
 export async function POST(request: Request) {
@@ -37,7 +37,7 @@ export async function POST(request: Request) {
   }
 
   const db = getDb();
-  const job = createJob(db, parsed.data.type);
+  const job = createJob(db, parsed.data.type, 0, userId);
 
   // Run asynchronously after returning 202 so HTTP requests never time out on large vaults
   queueMicrotask(() => {

@@ -60,7 +60,7 @@ export function BackupRestoreSection() {
       <div className="mb-4 flex items-center gap-2">
         <HardDrive className="h-5 w-5 text-amber-400" />
         <div>
-          <h3 className="text-base font-semibold text-white">Vault Backup &amp; Restore</h3>
+          <h3 className="text-base font-semibold text-foreground">Vault Backup &amp; Restore</h3>
           <p className="text-xs text-muted-foreground">
             Export or restore your complete local vault (binders, cards, price snapshots, and
             sales). API keys and local uploaded photos in{" "}
@@ -102,7 +102,7 @@ export function BackupRestoreSection() {
             type="button"
             disabled={restoring}
             onClick={() => backupInputRef.current?.click()}
-            className="inline-flex items-center gap-2 rounded-xl border border-input bg-card px-3.5 py-2 text-sm font-medium text-foreground transition hover:border-amber-400/50 hover:text-amber-300 disabled:opacity-50"
+            className="inline-flex items-center gap-2 rounded-xl border border-input bg-card px-3.5 py-2 text-sm font-medium text-foreground transition hover:border-amber-400/50 hover:text-amber-700 dark:text-amber-300 disabled:opacity-50"
           >
             {restoring ? (
               <Loader2 className="h-4 w-4 animate-spin" />

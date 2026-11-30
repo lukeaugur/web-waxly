@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import type { WaxlyDb } from "@/db";
 import { appSettings } from "@/db/schema";
@@ -51,12 +51,13 @@ function parsePresetsJson(raw: string | undefined): CsvMappingPreset[] {
 
 export function getCsvMappingPresets(
   db: WaxlyDb,
-  direction?: "import" | "export"
+  direction?: "import" | "export",
+  userId: string = ""
 ): CsvMappingPreset[] {
   const row = db
     .select({ value: appSettings.value })
     .from(appSettings)
-    .where(eq(appSettings.key, CSV_PRESETS_SETTING_KEY))
+    .where(and(eq(appSettings.userId, userId), eq(appSettings.key, CSV_PRESETS_SETTING_KEY)))
     .get();
   const all = parsePresetsJson(row?.value);
   return direction ? all.filter((p) => p.direction === direction) : all;
@@ -64,7 +65,8 @@ export function getCsvMappingPresets(
 
 export function saveCsvMappingPreset(
   db: WaxlyDb,
-  input: z.infer<typeof csvPresetInputSchema>
+  input: z.infer<typeof csvPresetInputSchema>,
+  userId: string = ""
 ): { preset: CsvMappingPreset; presets: CsvMappingPreset[] } {
   const now = Date.now();
   const normalizedName = input.name.trim();
@@ -73,7 +75,7 @@ export function saveCsvMappingPreset(
     const row = tx
       .select({ value: appSettings.value })
       .from(appSettings)
-      .where(eq(appSettings.key, CSV_PRESETS_SETTING_KEY))
+      .where(and(eq(appSettings.userId, userId), eq(appSettings.key, CSV_PRESETS_SETTING_KEY)))
       .get();
 
     const existing = parsePresetsJson(row?.value);
@@ -99,7 +101,7 @@ export function saveCsvMappingPreset(
 
     tx.insert(appSettings)
       .values({
-        userId: "",
+        userId,
         key: CSV_PRESETS_SETTING_KEY,
         value: JSON.stringify(next),
         updatedAt: now,
@@ -114,19 +116,23 @@ export function saveCsvMappingPreset(
   });
 }
 
-export function deleteCsvMappingPreset(db: WaxlyDb, id: string): CsvMappingPreset[] {
+export function deleteCsvMappingPreset(
+  db: WaxlyDb,
+  id: string,
+  userId: string = ""
+): CsvMappingPreset[] {
   const now = Date.now();
   return db.transaction((tx) => {
     const row = tx
       .select({ value: appSettings.value })
       .from(appSettings)
-      .where(eq(appSettings.key, CSV_PRESETS_SETTING_KEY))
+      .where(and(eq(appSettings.userId, userId), eq(appSettings.key, CSV_PRESETS_SETTING_KEY)))
       .get();
 
     const next = parsePresetsJson(row?.value).filter((p) => p.id !== id);
     tx.insert(appSettings)
       .values({
-        userId: "",
+        userId,
         key: CSV_PRESETS_SETTING_KEY,
         value: JSON.stringify(next),
         updatedAt: now,

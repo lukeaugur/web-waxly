@@ -25,7 +25,7 @@ export async function GET(request: Request) {
       : undefined;
 
   const db = getDb();
-  const presets = getCsvMappingPresets(db, direction);
+  const presets = getCsvMappingPresets(db, direction, userId);
   return NextResponse.json({ presets });
 }
 
@@ -44,7 +44,7 @@ export async function POST(request: Request) {
     }
 
     const db = getDb();
-    const result = saveCsvMappingPreset(db, parsed.data);
+    const result = saveCsvMappingPreset(db, parsed.data, userId);
     return NextResponse.json(result, { status: 201 });
   } catch (error) {
     logger.error("api/import/csv/presets", "POST failed", error);
@@ -53,6 +53,9 @@ export async function POST(request: Request) {
 }
 
 export async function DELETE(request: Request) {
+  const userId = await getRequestUserId(request);
+  if (!userId) return unauthorizedResponse();
+
   try {
     const body = await request.json();
     const parsed = csvPresetDeleteSchema.safeParse(body);
@@ -61,7 +64,7 @@ export async function DELETE(request: Request) {
     }
 
     const db = getDb();
-    const presets = deleteCsvMappingPreset(db, parsed.data.id);
+    const presets = deleteCsvMappingPreset(db, parsed.data.id, userId);
     return NextResponse.json({ presets });
   } catch (error) {
     logger.error("api/import/csv/presets", "DELETE failed", error);

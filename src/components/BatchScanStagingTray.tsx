@@ -39,7 +39,7 @@ export function BatchScanStagingTray({
   return (
     <div className="mb-4 rounded-xl border border-border bg-background p-3">
       <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-300">
+        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-700 dark:text-amber-300">
           <Layers className="h-3.5 w-3.5" />
           Scan Staging Tray ({items.length})
         </span>
@@ -75,7 +75,7 @@ export function BatchScanStagingTray({
               onChange={(e) => onUpdateItem(item.id, { name: e.target.value })}
               placeholder={`Card #${idx + 1} name`}
               aria-label={`Staged card ${idx + 1} name`}
-              className="rounded border border-input bg-background px-2 py-1 text-white focus:border-amber-400/60 focus:outline-none sm:col-span-4"
+              className="rounded border border-input bg-background px-2 py-1 text-foreground focus:border-amber-400/60 focus:outline-none sm:col-span-4"
             />
             <input
               type="text"
@@ -111,7 +111,7 @@ export function BatchScanStagingTray({
               {item.preGrade?.estimatedGrade ? (
                 <span
                   title={item.preGrade.summary ?? "AI Pre-Grade Hint"}
-                  className="rounded border border-amber-400/30 bg-amber-400/10 px-1.5 py-0.5 text-[10px] font-medium text-amber-300"
+                  className="rounded border border-amber-400/30 bg-amber-400/10 px-1.5 py-0.5 text-[10px] font-medium text-amber-700 dark:text-amber-300"
                 >
                   {item.preGrade.estimatedGrade}
                 </span>

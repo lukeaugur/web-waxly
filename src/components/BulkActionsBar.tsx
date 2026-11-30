@@ -40,7 +40,7 @@ export function BulkActionsBar({
 
   return (
     <div className="flex flex-wrap items-center gap-2 border-b border-amber-400/20 bg-amber-400/5 px-5 py-3 text-xs">
-      <span className="font-semibold text-amber-300">{selectedCount} selected</span>
+      <span className="font-semibold text-amber-700 dark:text-amber-300">{selectedCount} selected</span>
 
       <div className="flex flex-wrap items-center gap-1.5">
         <select
@@ -116,7 +116,7 @@ export function BulkActionsBar({
         type="button"
         disabled={bulkBusy}
         onClick={() => onAction("sync")}
-        className="rounded-lg border border-amber-400/40 bg-card px-2.5 py-1 font-medium text-amber-300 hover:border-amber-400 disabled:opacity-50"
+        className="rounded-lg border border-amber-400/40 bg-card px-2.5 py-1 font-medium text-amber-700 dark:text-amber-300 hover:border-amber-400 disabled:opacity-50"
       >
         Sync Prices
       </button>
@@ -125,7 +125,7 @@ export function BulkActionsBar({
         type="button"
         disabled={bulkBusy}
         onClick={() => onAction("delete")}
-        className="rounded-lg border border-rose-500/40 bg-rose-500/10 px-2.5 py-1 font-medium text-rose-300 hover:bg-rose-500/20 disabled:opacity-50"
+        className="rounded-lg border border-rose-500/40 bg-rose-500/10 px-2.5 py-1 font-medium text-rose-700 dark:text-rose-300 hover:bg-rose-500/20 disabled:opacity-50"
       >
         Delete
       </button>

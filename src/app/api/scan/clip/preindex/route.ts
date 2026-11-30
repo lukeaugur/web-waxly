@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getDb } from "@/db";
+import { getRequestUserId, unauthorizedResponse } from "@/lib/authContext";
 import { preindexInstalledCatalogEmbeddings } from "@/lib/clipMatcher";
 import { CATEGORIES } from "@/lib/validation";
 
@@ -11,6 +12,9 @@ const preindexSchema = z.object({
 });
 
 export async function POST(request: Request) {
+  const userId = await getRequestUserId(request);
+  if (!userId) return unauthorizedResponse();
+
   try {
     const body = await request.json().catch(() => ({}));
     const parsed = preindexSchema.safeParse(body);

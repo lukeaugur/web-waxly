@@ -52,7 +52,7 @@ export default async function HomePage() {
     .all();
 
   const initialSummary = queryPortfolioSummarySql(db, userId);
-  const initialHistory = getOrBackfillPortfolioHistory(db);
+  const initialHistory = getOrBackfillPortfolioHistory(db, undefined, userId);
   const initialSalesSummary = calculateSalesSummary(allSales);
   const initialTopMovers = calculateTopMovers(allCards, recentSnapshots, 30);
   const initialSellSignals = detectSellSignals(allCards, recentSnapshots);

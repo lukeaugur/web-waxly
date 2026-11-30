@@ -69,14 +69,14 @@ export function CardPriceSparkline({
     <div className="mb-5 rounded-2xl border border-border bg-card p-4">
       <div className="mb-2 flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <h3 className="text-sm font-semibold text-white">Price History</h3>
+          <h3 className="text-sm font-semibold text-foreground">Price History</h3>
           {momentum && (
             <span
               className={`rounded-full px-2 py-0.5 text-[10px] font-medium tabular-nums ${
                 momentum.direction === "rising"
-                  ? "bg-emerald-500/15 text-emerald-300"
+                  ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
                   : momentum.direction === "cooling"
-                    ? "bg-rose-500/15 text-rose-300"
+                    ? "bg-rose-500/15 text-rose-700 dark:text-rose-300"
                     : "bg-muted text-muted-foreground"
               }`}
             >
@@ -100,7 +100,7 @@ export function CardPriceSparkline({
       ) : snapshots.length === 1 || !sparkline ? (
         <p className="py-4 text-center text-xs text-muted-foreground tabular-nums">
           1 snapshot on {formatSnapshotDate(snapshots[0].recordedAt)}:{" "}
-          <span className="font-semibold text-amber-300">
+          <span className="font-semibold text-amber-700 dark:text-amber-300">
             {formatCents(snapshots[0].marketValueCents)}
           </span>{" "}
           ({snapshots[0].source})

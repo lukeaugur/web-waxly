@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { catalogSets } from "@/db/schema";
+import { getRequestUserId, unauthorizedResponse } from "@/lib/authContext";
 import {
   importCatalogSetFromPricerUrl,
   installCatalogSet,
@@ -17,10 +18,13 @@ import { getEffectiveSetting } from "@/lib/settings";
 import { CATEGORIES, type CardCategory } from "@/lib/validation";
 
 export async function GET(req: NextRequest) {
+  const userId = await getRequestUserId(req);
+  if (!userId) return unauthorizedResponse();
+
   const db = getDb();
   const params = req.nextUrl.searchParams;
   const pricerBaseUrl = resolvePricerBaseUrl(
-    getEffectiveSetting(db, "custom_pricing_api_url").value
+    getEffectiveSetting(db, "custom_pricing_api_url", userId).value
   );
 
   const pricerQuery = params.get("pricerQuery")?.trim();
@@ -79,6 +83,9 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
+  const userId = await getRequestUserId(req);
+  if (!userId) return unauthorizedResponse();
+
   try {
     const body = await req.json();
     const parsed = setCatalogActionSchema.safeParse(body);
@@ -91,9 +98,9 @@ export async function POST(req: NextRequest) {
 
     const db = getDb();
     const data = parsed.data;
-    const tradingCardApiKey = getEffectiveSetting(db, "tradingcardapi_api_key").value;
+    const tradingCardApiKey = getEffectiveSetting(db, "tradingcardapi_api_key", userId).value;
     const pricerBaseUrl = resolvePricerBaseUrl(
-      getEffectiveSetting(db, "custom_pricing_api_url").value
+      getEffectiveSetting(db, "custom_pricing_api_url", userId).value
     );
 
     if (data.action === "sync-directory") {
@@ -187,6 +194,9 @@ export async function POST(req: NextRequest) {
 }
 
 export async function DELETE(req: NextRequest) {
+  const userId = await getRequestUserId(req);
+  if (!userId) return unauthorizedResponse();
+
   const id = req.nextUrl.searchParams.get("id");
   if (!id || !id.trim()) {
     return NextResponse.json({ error: "Set id is required" }, { status: 400 });

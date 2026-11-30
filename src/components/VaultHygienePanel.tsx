@@ -22,15 +22,15 @@ export function VaultHygienePanel({ report, onSelectCard }: VaultHygienePanelPro
       className="mb-8 rounded-2xl border border-border bg-card p-5"
     >
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-base font-semibold text-white">Vault Hygiene</h2>
+        <h2 className="text-base font-semibold text-foreground">Vault Hygiene</h2>
         <div className="flex flex-wrap items-center gap-2 text-xs">
           {report.zeroCostCount > 0 && (
-            <span className="rounded-full border border-amber-400/30 bg-amber-400/10 px-2.5 py-0.5 text-amber-300">
+            <span className="rounded-full border border-amber-400/30 bg-amber-400/10 px-2.5 py-0.5 text-amber-700 dark:text-amber-300">
               {report.zeroCostCount} missing cost basis
             </span>
           )}
           {report.zeroMarketCount > 0 && (
-            <span className="rounded-full border border-rose-500/30 bg-rose-500/10 px-2.5 py-0.5 text-rose-300">
+            <span className="rounded-full border border-rose-500/30 bg-rose-500/10 px-2.5 py-0.5 text-rose-700 dark:text-rose-300">
               {report.zeroMarketCount} $0 market value
             </span>
           )}
@@ -47,7 +47,7 @@ export function VaultHygienePanel({ report, onSelectCard }: VaultHygienePanelPro
             key={item.cardId}
             type="button"
             onClick={() => onSelectCard(item.cardId)}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-background px-2.5 py-1 text-xs text-foreground transition hover:border-amber-400/50 hover:text-amber-300"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-background px-2.5 py-1 text-xs text-foreground transition hover:border-amber-400/50 hover:text-amber-700 dark:text-amber-300"
           >
             <span className="font-medium">{item.name}</span>
             <span className="text-[10px] text-muted-foreground">

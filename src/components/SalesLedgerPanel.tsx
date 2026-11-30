@@ -29,7 +29,7 @@ export function SalesLedgerPanel({
             <p className="text-xs text-muted-foreground">
               Total Proceeds ({summary.totalQuantitySold} sold)
             </p>
-            <p className="mt-1 text-lg font-bold tabular-nums text-white">
+            <p className="mt-1 text-lg font-bold tabular-nums text-foreground">
               {formatCents(summary.totalProceedsCents)}
             </p>
           </div>
@@ -110,7 +110,7 @@ export function SalesLedgerPanel({
                   <tr key={s.id} className="hover:bg-muted">
                     <td className="px-4 py-3">
                       <div className="flex flex-wrap items-center gap-2">
-                        <p className="font-medium text-white">{s.cardName}</p>
+                        <p className="font-medium text-foreground">{s.cardName}</p>
                         {s.buyThesis && (
                           <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] text-amber-200">
                             {BUY_THESIS_LABELS[s.buyThesis as BuyThesis] ?? s.buyThesis}
@@ -123,7 +123,7 @@ export function SalesLedgerPanel({
                     <td className="px-4 py-3 text-right tabular-nums text-foreground/90">
                       {s.quantity}
                     </td>
-                    <td className="px-4 py-3 text-right font-medium tabular-nums text-white">
+                    <td className="px-4 py-3 text-right font-medium tabular-nums text-foreground">
                       {formatCents(proceeds)}
                       {feesAndShipping > 0 && (
                         <p className="text-[10px] font-normal text-muted-foreground">

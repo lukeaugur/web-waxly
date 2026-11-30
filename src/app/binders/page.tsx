@@ -39,7 +39,7 @@ export default async function BindersPage() {
     .from(cards)
     .where(and(eq(cards.userId, userId), notInArray(cards.status, [...NON_OWNED_STATUSES])))
     .all();
-  const masterSets = listMasterSets(db);
+  const masterSets = listMasterSets(db, userId);
 
   return (
     <BindersView

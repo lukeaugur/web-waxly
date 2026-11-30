@@ -1,8 +1,12 @@
 import { NextResponse } from "next/server";
+import { getRequestUserId, unauthorizedResponse } from "@/lib/authContext";
 import { logger } from "@/lib/logger";
 import { searchPokemonCards } from "@/lib/pokemonCatalog";
 
 export async function GET(request: Request) {
+  const userId = await getRequestUserId(request);
+  if (!userId) return unauthorizedResponse();
+
   const { searchParams } = new URL(request.url);
   const q = searchParams.get("q")?.trim() || "";
 

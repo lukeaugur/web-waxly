@@ -1,4 +1,4 @@
-import { asc, sql } from "drizzle-orm";
+import { and, asc, eq, sql } from "drizzle-orm";
 import type { WaxlyDb } from "@/db";
 import { cards, portfolioDailySnapshots, priceSnapshots } from "@/db/schema";
 
@@ -157,16 +157,22 @@ export function filterPortfolioHistoryByRange(
  */
 export function upsertTodayPortfolioSnapshot(
   db: WaxlyDb,
-  nowMs: number = Date.now()
+  nowMs: number = Date.now(),
+  userId?: string
 ): PortfolioHistoryPoint {
-  const agg = db
+  const aggBase = db
     .select({
       marketValueCents: sql<number>`COALESCE(SUM(CASE WHEN ${cards.status} NOT IN ('sold', 'wanted') THEN ${cards.marketValueCents} * MAX(0, ${cards.quantity}) ELSE 0 END), 0)`,
       costBasisCents: sql<number>`COALESCE(SUM(CASE WHEN ${cards.status} NOT IN ('sold', 'wanted') THEN ${cards.costBasisCents} * MAX(0, ${cards.quantity}) ELSE 0 END), 0)`,
       cardCount: sql<number>`COALESCE(SUM(CASE WHEN ${cards.status} NOT IN ('sold', 'wanted') THEN 1 ELSE 0 END), 0)`,
     })
-    .from(cards)
-    .get() ?? { marketValueCents: 0, costBasisCents: 0, cardCount: 0 };
+    .from(cards);
+  const agg =
+    (userId ? aggBase.where(eq(cards.userId, userId)) : aggBase).get() ?? {
+      marketValueCents: 0,
+      costBasisCents: 0,
+      cardCount: 0,
+    };
 
   const todayKey = toUtcDateKey(nowMs);
   const point: PortfolioHistoryPoint = {
@@ -180,7 +186,7 @@ export function upsertTodayPortfolioSnapshot(
   if (point.cardCount > 0) {
     db.insert(portfolioDailySnapshots)
       .values({
-        userId: "",
+        userId: userId ?? "",
         ...point,
         updatedAt: nowMs,
       })
@@ -206,9 +212,10 @@ export function upsertTodayPortfolioSnapshot(
  */
 export function getOrBackfillPortfolioHistory(
   db: WaxlyDb,
-  nowMs: number = Date.now()
+  nowMs: number = Date.now(),
+  userId?: string
 ): PortfolioHistoryPoint[] {
-  const existing = db
+  const existingBase = db
     .select({
       date: portfolioDailySnapshots.date,
       timestamp: portfolioDailySnapshots.timestamp,
@@ -216,11 +223,15 @@ export function getOrBackfillPortfolioHistory(
       costBasisCents: portfolioDailySnapshots.costBasisCents,
       cardCount: portfolioDailySnapshots.cardCount,
     })
-    .from(portfolioDailySnapshots)
+    .from(portfolioDailySnapshots);
+  const existing = (
+    userId ? existingBase.where(eq(portfolioDailySnapshots.userId, userId)) : existingBase
+  )
     .orderBy(asc(portfolioDailySnapshots.date))
     .all();
 
   if (existing.length === 0) {
+    const statusFilter = sql`${cards.status} NOT IN ('sold', 'wanted')`;
     const allCards = db
       .select({
         id: cards.id,
@@ -229,7 +240,7 @@ export function getOrBackfillPortfolioHistory(
         marketValueCents: cards.marketValueCents,
       })
       .from(cards)
-      .where(sql`${cards.status} NOT IN ('sold', 'wanted')`)
+      .where(userId ? and(eq(cards.userId, userId), statusFilter) : statusFilter)
       .all();
 
     if (allCards.length === 0) return [];
@@ -249,7 +260,7 @@ export function getOrBackfillPortfolioHistory(
       db.transaction((tx) => {
         for (const pt of backfilled) {
           tx.insert(portfolioDailySnapshots)
-            .values({ ...pt, updatedAt: nowMs })
+            .values({ userId: userId ?? "", ...pt, updatedAt: nowMs })
             .onConflictDoNothing()
             .run();
         }
@@ -258,7 +269,7 @@ export function getOrBackfillPortfolioHistory(
     return backfilled;
   }
 
-  const todayPoint = upsertTodayPortfolioSnapshot(db, nowMs);
+  const todayPoint = upsertTodayPortfolioSnapshot(db, nowMs, userId);
   if (todayPoint.cardCount === 0) return existing;
 
   const withoutToday = existing.filter((p) => p.date !== todayPoint.date);

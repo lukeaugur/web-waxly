@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createDb, type WaxlyDb } from "@/db";
+import { TEST_USER_ID } from "@/db/seed";
 
 let activeDb: WaxlyDb;
 let activeSqlite: { close: () => void } | null = null;
@@ -9,6 +10,14 @@ vi.mock("@/db", async (importOriginal) => {
   return {
     ...actual,
     getDb: () => activeDb,
+  };
+});
+
+vi.mock("@/lib/authContext", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/authContext")>();
+  return {
+    ...actual,
+    getRequestUserId: async () => TEST_USER_ID,
   };
 });
 
@@ -35,7 +44,7 @@ describe("Scanner API routes (/api/scan/*)", () => {
     delete process.env.GEMINI_API_KEY;
     delete process.env.OPENAI_API_KEY;
 
-    const statusRes = await getAnalyzeStatus();
+    const statusRes = await getAnalyzeStatus(new Request("http://localhost/api/scan/analyze"));
     expect(statusRes.status).toBe(200);
     expect((await statusRes.json()) as { aiEnabled: boolean }).toEqual({
       aiEnabled: false,

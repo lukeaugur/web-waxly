@@ -21,49 +21,13 @@ vi.mock("@/lib/authContext", async (importOriginal) => {
   };
 });
 
-import { DELETE as logoutAuth, GET as checkAuth, POST as loginAuth } from "../route";
 import { GET as exportBackup, POST as restoreBackup } from "../../backup/route";
 import { POST as importCsv } from "../../import/csv/route";
 
-describe("Auth, Backup, and CSV Import API routes", () => {
-  const origToken = process.env.WAXLY_ACCESS_TOKEN;
-
+describe("Backup and CSV Import API routes", () => {
   afterEach(() => {
-    process.env.WAXLY_ACCESS_TOKEN = origToken;
     activeSqlite?.close();
     activeSqlite = null;
-  });
-
-  it("enforces WAXLY_ACCESS_TOKEN on /api/auth and sets/clears auth cookie", async () => {
-    process.env.WAXLY_ACCESS_TOKEN = "super-secret-vault-token";
-
-    const unauth = await checkAuth(new Request("http://localhost/api/auth"));
-    expect((await unauth.json()) as { authRequired: boolean; authenticated: boolean }).toEqual({
-      authRequired: true,
-      authenticated: false,
-    });
-
-    const badLogin = await loginAuth(
-      new Request("http://localhost/api/auth", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ token: "wrong" }),
-      })
-    );
-    expect(badLogin.status).toBe(401);
-
-    const okLogin = await loginAuth(
-      new Request("http://localhost/api/auth", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ token: "super-secret-vault-token" }),
-      })
-    );
-    expect(okLogin.status).toBe(200);
-    expect(okLogin.headers.get("set-cookie")).toContain("waxly_token=");
-
-    const del = await logoutAuth();
-    expect(del.status).toBe(200);
   });
 
   it("handles CSV import validation/limits and backup export/restore", async () => {

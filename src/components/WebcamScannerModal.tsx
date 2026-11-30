@@ -494,13 +494,13 @@ export function WebcamScannerModal({
         <div className="mb-4 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Camera className="h-5 w-5 text-amber-400" />
-            <h2 className="text-lg font-semibold text-white">Scan Card via Webcam</h2>
+            <h2 className="text-lg font-semibold text-foreground">Scan Card via Webcam</h2>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close scanner"
-            className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-white"
+            className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
           >
             <X className="h-5 w-5" />
           </button>
@@ -512,7 +512,7 @@ export function WebcamScannerModal({
             <select
               value={categoryHint}
               onChange={(e) => setCategoryHint(e.target.value as CardCategory)}
-              className="rounded-lg border border-input bg-background px-3 py-1.5 text-xs text-white focus:border-amber-400/60 focus:outline-none"
+              className="rounded-lg border border-input bg-background px-3 py-1.5 text-xs text-foreground focus:border-amber-400/60 focus:outline-none"
             >
               {CATEGORIES.map((c) => (
                 <option key={c} value={c}>
@@ -546,7 +546,7 @@ export function WebcamScannerModal({
         </div>
 
         {error && (
-          <div className="mb-4 rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-sm text-rose-300">
+          <div className="mb-4 rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-sm text-rose-700 dark:text-rose-300">
             {error}
           </div>
         )}
@@ -590,7 +590,7 @@ export function WebcamScannerModal({
               type="button"
               disabled={scanning}
               onClick={() => fileInputRef.current?.click()}
-              className="inline-flex items-center gap-2 rounded-lg border border-input bg-card px-3 py-2 text-xs font-medium text-foreground hover:border-amber-400/50 hover:text-amber-300 disabled:opacity-40"
+              className="inline-flex items-center gap-2 rounded-lg border border-input bg-card px-3 py-2 text-xs font-medium text-foreground hover:border-amber-400/50 hover:text-amber-700 dark:text-amber-300 disabled:opacity-40"
             >
               <Upload className="h-3.5 w-3.5" />
               {batchProgress
@@ -611,7 +611,7 @@ export function WebcamScannerModal({
                 type="button"
                 disabled={!cameraReady || scanning}
                 onClick={() => void handleAiScan()}
-                className="inline-flex items-center gap-2 rounded-lg border border-amber-400/40 bg-amber-400/10 px-4 py-2 text-sm font-medium text-amber-300 hover:bg-amber-400/20 disabled:opacity-40"
+                className="inline-flex items-center gap-2 rounded-lg border border-amber-400/40 bg-amber-400/10 px-4 py-2 text-sm font-medium text-amber-700 dark:text-amber-300 hover:bg-amber-400/20 disabled:opacity-40"
               >
                 <Sparkles className="h-4 w-4" />
                 AI Vision Scan
@@ -621,7 +621,7 @@ export function WebcamScannerModal({
               type="button"
               disabled={!cameraReady || scanning}
               onClick={() => void handleClipScan()}
-              className="inline-flex items-center gap-2 rounded-lg border border-input bg-card px-4 py-2 text-sm font-medium text-foreground hover:border-amber-400/50 hover:text-amber-300 disabled:opacity-40"
+              className="inline-flex items-center gap-2 rounded-lg border border-input bg-card px-4 py-2 text-sm font-medium text-foreground hover:border-amber-400/50 hover:text-amber-700 dark:text-amber-300 disabled:opacity-40"
             >
               <ScanSearch className="h-4 w-4" />
               Visual Match (CLIP)

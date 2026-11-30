@@ -10,6 +10,6 @@ export async function GET(request: Request) {
   if (!userId) return unauthorizedResponse();
 
   const db = getDb();
-  const history = getOrBackfillPortfolioHistory(db);
+  const history = getOrBackfillPortfolioHistory(db, Date.now(), userId);
   return NextResponse.json({ history });
 }

@@ -110,7 +110,7 @@ export function SetCompletionPanel({
     <section className="mt-8 rounded-2xl border border-border bg-card p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="flex items-center gap-2 text-base font-semibold text-white">
+          <h2 className="flex items-center gap-2 text-base font-semibold text-foreground">
             <Layers className="h-4 w-4 text-amber-400" />
             Master Set Completion
           </h2>
@@ -122,7 +122,7 @@ export function SetCompletionPanel({
         <button
           type="button"
           onClick={() => setShowForm((prev) => !prev)}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-amber-400/40 bg-amber-400/15 px-3.5 py-2 text-xs font-semibold text-amber-300 transition hover:bg-amber-400/25"
+          className="inline-flex items-center gap-1.5 rounded-xl border border-amber-400/40 bg-amber-400/15 px-3.5 py-2 text-xs font-semibold text-amber-700 dark:text-amber-300 transition hover:bg-amber-400/25"
         >
           <Plus className="h-3.5 w-3.5" />
           {showForm ? "Close Form" : "Track Master Set"}
@@ -144,7 +144,7 @@ export function SetCompletionPanel({
                 setTargetCardCount(String(Math.max(s.uniqueCount * 2, 50)));
                 setShowForm(true);
               }}
-              className="rounded-lg border border-border bg-background px-2.5 py-1 text-xs text-foreground/90 transition hover:border-amber-400/40 hover:text-amber-300"
+              className="rounded-lg border border-border bg-background px-2.5 py-1 text-xs text-foreground/90 transition hover:border-amber-400/40 hover:text-amber-700 dark:text-amber-300"
             >
               + {s.setName} ({s.uniqueCount} owned)
             </button>
@@ -158,7 +158,7 @@ export function SetCompletionPanel({
           className="mt-4 rounded-xl border border-border bg-background p-4"
         >
           {error && (
-            <div className="mb-3 rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-300">
+            <div className="mb-3 rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-700 dark:text-rose-300">
               {error}
             </div>
           )}
@@ -186,7 +186,7 @@ export function SetCompletionPanel({
                 value={setName}
                 onChange={(e) => setSetName(e.target.value)}
                 placeholder="e.g. Foundations, 151, Topps Chrome"
-                className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-white"
+                className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground"
               />
             </div>
             <div>
@@ -201,7 +201,7 @@ export function SetCompletionPanel({
                 aria-label="Master set target count"
                 value={targetCardCount}
                 onChange={(e) => setTargetCardCount(e.target.value)}
-                className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-white"
+                className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground"
               />
             </div>
             <div>
@@ -213,7 +213,7 @@ export function SetCompletionPanel({
                 value={setCode}
                 onChange={(e) => setSetCode(e.target.value)}
                 placeholder="e.g. fdn, sv03.5"
-                className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-white"
+                className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground"
               />
             </div>
           </div>
@@ -260,12 +260,12 @@ export function SetCompletionPanel({
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-semibold text-white">{masterSet.setName}</span>
+                      <span className="font-semibold text-foreground">{masterSet.setName}</span>
                       <span className="rounded-md border border-input bg-card px-2 py-0.5 text-[10px] font-medium text-foreground/90">
                         {CATEGORY_LABELS[masterSet.category]}
                       </span>
                       {isComplete && (
-                        <span className="inline-flex items-center gap-1 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-medium text-emerald-300">
+                        <span className="inline-flex items-center gap-1 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-medium text-emerald-700 dark:text-emerald-300">
                           <CheckCircle2 className="h-3 w-3" />
                           Complete
                         </span>
@@ -310,7 +310,7 @@ export function SetCompletionPanel({
                   </div>
                   <div>
                     <div className="text-[11px] text-muted-foreground">Est. to Complete</div>
-                    <div className="font-medium text-amber-300 tabular-nums">
+                    <div className="font-medium text-amber-700 dark:text-amber-300 tabular-nums">
                       {formatCents(item.estimatedCostToCompleteCents)}
                     </div>
                   </div>
@@ -321,7 +321,7 @@ export function SetCompletionPanel({
                     <button
                       type="button"
                       onClick={() => setExpandedId(isExpanded ? null : masterSet.id)}
-                      className="flex w-full items-center justify-between text-xs font-medium text-muted-foreground hover:text-amber-300"
+                      className="flex w-full items-center justify-between text-xs font-medium text-muted-foreground hover:text-amber-700 dark:text-amber-300"
                     >
                       <span>Missing Cards Checklist ({item.missingCards.length})</span>
                       {isExpanded ? (
@@ -369,7 +369,7 @@ export function SetCompletionPanel({
                                     })
                                   }
                                   title={`Add ${mc.name} to Vault`}
-                                  className="inline-flex items-center gap-1 rounded border border-amber-400/30 bg-amber-400/10 px-1.5 py-0.5 text-[10px] font-medium text-amber-300 transition hover:bg-amber-400/20"
+                                  className="inline-flex items-center gap-1 rounded border border-amber-400/30 bg-amber-400/10 px-1.5 py-0.5 text-[10px] font-medium text-amber-700 dark:text-amber-300 transition hover:bg-amber-400/20"
                                 >
                                   <Plus className="h-3 w-3" />
                                   Vault
@@ -387,7 +387,7 @@ export function SetCompletionPanel({
                                     })
                                   }
                                   title={`Add ${mc.name} to Want List`}
-                                  className="inline-flex items-center gap-1 rounded border border-input bg-card px-1.5 py-0.5 text-[10px] font-medium text-foreground/90 transition hover:border-amber-400/40 hover:text-amber-300"
+                                  className="inline-flex items-center gap-1 rounded border border-input bg-card px-1.5 py-0.5 text-[10px] font-medium text-foreground/90 transition hover:border-amber-400/40 hover:text-amber-700 dark:text-amber-300"
                                 >
                                   <BookmarkPlus className="h-3 w-3" />
                                   Want
@@ -397,7 +397,7 @@ export function SetCompletionPanel({
                                   target="_blank"
                                   rel="noopener noreferrer"
                                   title={`Check eBay sold comps for ${mc.name}`}
-                                  className="inline-flex items-center gap-1 rounded border border-input bg-card px-1.5 py-0.5 text-[10px] font-medium text-foreground/90 transition hover:border-zinc-500 hover:text-white"
+                                  className="inline-flex items-center gap-1 rounded border border-input bg-card px-1.5 py-0.5 text-[10px] font-medium text-foreground/90 transition hover:border-zinc-500 hover:text-foreground"
                                 >
                                   <ExternalLink className="h-3 w-3" />
                                   Comps
