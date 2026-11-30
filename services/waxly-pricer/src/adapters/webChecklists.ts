@@ -172,30 +172,42 @@ export function parseChecklistHtml(html: string): {
   return { setName, cards };
 }
 
-const ALLOWED_CHECKLIST_ORIGINS: Record<string, string> = {
-  "sportscardspro.com": "https://sportscardspro.com",
-  "www.sportscardspro.com": "https://www.sportscardspro.com",
-  "pricecharting.com": "https://pricecharting.com",
-  "www.pricecharting.com": "https://www.pricecharting.com",
-  "tcdb.com": "https://tcdb.com",
-  "www.tcdb.com": "https://www.tcdb.com",
-  "tcgplayer.com": "https://tcgplayer.com",
-  "www.tcgplayer.com": "https://www.tcgplayer.com",
-};
+const ALLOWED_CHECKLIST_ORIGINS = new Map<string, string>([
+  ["sportscardspro.com", "https://sportscardspro.com"],
+  ["www.sportscardspro.com", "https://www.sportscardspro.com"],
+  ["pricecharting.com", "https://pricecharting.com"],
+  ["www.pricecharting.com", "https://www.pricecharting.com"],
+  ["tcdb.com", "https://tcdb.com"],
+  ["www.tcdb.com", "https://www.tcdb.com"],
+  ["tcgplayer.com", "https://tcgplayer.com"],
+  ["www.tcgplayer.com", "https://www.tcgplayer.com"],
+]);
 
-function validateChecklistUrl(rawUrl: string): string {
+function validateChecklistUrl(rawUrl: string): URL {
   const parsed = new URL(rawUrl);
   if (parsed.protocol !== "https:") {
     throw new Error("Checklist URL must use https:");
   }
-  const safeOrigin = ALLOWED_CHECKLIST_ORIGINS[parsed.hostname.toLowerCase()];
+  if (parsed.username || parsed.password || parsed.port) {
+    throw new Error("Checklist URL must not contain credentials or custom ports");
+  }
+  const safeOrigin = ALLOWED_CHECKLIST_ORIGINS.get(parsed.hostname.toLowerCase());
   if (!safeOrigin) {
     throw new Error(`Disallowed checklist host: ${parsed.hostname}`);
   }
-  if (parsed.username || parsed.password) {
-    throw new Error("Checklist URL must not contain credentials");
+  if (
+    !parsed.pathname.startsWith("/") ||
+    parsed.pathname.startsWith("//") ||
+    parsed.pathname.includes("..") ||
+    rawUrl.includes("..") ||
+    /%2e%2e/i.test(rawUrl)
+  ) {
+    throw new Error("Invalid checklist path");
   }
-  return new URL(`${parsed.pathname}${parsed.search}`, safeOrigin).toString();
+  const safeTarget = new URL(safeOrigin);
+  safeTarget.pathname = parsed.pathname;
+  safeTarget.search = parsed.search;
+  return safeTarget;
 }
 
 /** Fetches and caches a set checklist from a public HTML URL (respecting rate limits & bot blocks). */
@@ -209,16 +221,17 @@ export async function fetchSetChecklistFromUrl(
   }
 ): Promise<ScrapedChecklistResult> {
   const safeUrl = validateChecklistUrl(url);
+  const safeUrlString = safeUrl.toString();
   const ttl = options?.cacheTtlMs ?? 7 * 24 * 3600 * 1000;
   const now = Date.now();
 
   const cached = db
     .prepare(`SELECT set_name, payload_json, fetched_at FROM checklist_cache WHERE url = ?`)
-    .get(url) as { set_name: string; payload_json: string; fetched_at: number } | undefined;
+    .get(safeUrlString) as { set_name: string; payload_json: string; fetched_at: number } | undefined;
 
   if (cached && now - cached.fetched_at < ttl) {
     return {
-      url,
+      url: safeUrlString,
       cached: true,
       setName: cached.set_name,
       cards: JSON.parse(cached.payload_json) as ScrapedChecklistCard[],
@@ -226,15 +239,16 @@ export async function fetchSetChecklistFromUrl(
   }
 
   if (!options?.skipRateLimit) {
-    await waitForHostSlot(url);
+    await waitForHostSlot(safeUrlString);
   }
 
   const doFetch = options?.fetchFn ?? fetch;
-  const res = await doFetch(safeUrl, {
+  const res = await doFetch(safeUrlString, {
     headers: {
       "User-Agent": "WaxlyPricer/0.1 (self-hosted collector checklist parser)",
       Accept: "text/html,application/xhtml+xml",
     },
+    redirect: "error",
     signal: AbortSignal.timeout(10_000),
   });
 
@@ -250,11 +264,11 @@ export async function fetchSetChecklistFromUrl(
     db.prepare(
       `INSERT OR REPLACE INTO checklist_cache (url, set_name, payload_json, fetched_at)
        VALUES (?, ?, ?, ?)`
-    ).run(url, parsed.setName, JSON.stringify(parsed.cards), now);
+    ).run(safeUrlString, parsed.setName, JSON.stringify(parsed.cards), now);
   }
 
   return {
-    url,
+    url: safeUrlString,
     cached: false,
     setName: parsed.setName,
     cards: parsed.cards,

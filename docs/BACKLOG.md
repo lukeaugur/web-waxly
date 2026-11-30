@@ -254,6 +254,10 @@
 - [x] **100% `withAuth` API Route Adoption:** Migrated all remaining protected API routes (`cards`, `cards/[id]`, `cards/[id]/photo`, `cards/[id]/sell`, `cards/[id]/sync`, `cards/bulk`, `catalog/*`, `pricing/*`, `scan/*`, `sets`, `settings/test`, `import/csv`) to `withAuth`
 - [x] **Scanner Hook, `useCallback` & Vitest Split:** Extracted `useWebcamStream.ts` from `WebcamScannerModal.tsx`, memoized `buildCardsQueryUrl` with `useCallback` in `CollectionView.tsx` (removing `react-hooks/exhaustive-deps` suppression), and split `vitest.config.mts` into `node` (`*.test.ts`) and `jsdom` (`*.test.tsx`) projects
 
+## Phase 54: GitHub Security & Dependency Alignment (Completed)
+- [x] **CodeQL Alert #5 (`js/request-forgery` SSRF Fix):** Hardened `validateChecklistUrl` and `fetchSetChecklistFromUrl` in `services/waxly-pricer/src/adapters/webChecklists.ts` using `Map`-backed origin allowlists, credential/port/path-traversal guards, `redirect: "error"`, and unit tests in `scrapers.test.ts`
+- [x] **Dependabot Updates:** Merged Dependabot PRs #12 (`node:26-bookworm-slim`), #15 (`@types/better-sqlite3`), and #17 (`dev-dependencies`), and aligned `lucide-react` (`^1.82.0`), `@types/node` (`^26.6.11`), and `vitest` (`^5.1.2`) across `/` and `/services/waxly-pricer`
+
 ## Upcoming To-Do (Next)
 - _Optional future polish:_ Promote `image_url`, `grade_company`, `grade_value`, `cert_number`, and `buy_thesis` from `cards.attributes` JSON to indexed columns when needed.
 

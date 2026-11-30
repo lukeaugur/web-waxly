@@ -137,4 +137,50 @@ describe("waxly-pricer web scrapers", () => {
       },
     ]);
   });
+
+  it("rejects non-HTTPS, internal/disallowed hosts, credentials, and path traversal in checklist URLs", async () => {
+    const db = openPricerDb(":memory:");
+    handles.push(db);
+    const mockFetch = vi.fn<typeof fetch>();
+
+    await expect(
+      fetchSetChecklistFromUrl(db, "http://www.sportscardspro.com/console/test", {
+        fetchFn: mockFetch,
+        skipRateLimit: true,
+      })
+    ).rejects.toThrow("https:");
+
+    await expect(
+      fetchSetChecklistFromUrl(db, "https://127.0.0.1/admin", {
+        fetchFn: mockFetch,
+        skipRateLimit: true,
+      })
+    ).rejects.toThrow("Disallowed checklist host");
+
+    await expect(
+      fetchSetChecklistFromUrl(db, "https://user:pass@www.sportscardspro.com/console/test", {
+        fetchFn: mockFetch,
+        skipRateLimit: true,
+      })
+    ).rejects.toThrow("credentials");
+
+    await expect(
+      fetchSetChecklistFromUrl(db, "https://www.sportscardspro.com/console/../secret", {
+        fetchFn: mockFetch,
+        skipRateLimit: true,
+      })
+    ).rejects.toThrow("Invalid checklist path");
+
+    expect(mockFetch).not.toHaveBeenCalled();
+
+    mockFetch.mockResolvedValueOnce(new Response(SAMPLE_CHECKLIST_HTML, { status: 200 }));
+    await fetchSetChecklistFromUrl(db, "https://www.sportscardspro.com/console/2024-topps-chrome", {
+      fetchFn: mockFetch,
+      skipRateLimit: true,
+    });
+    expect(mockFetch).toHaveBeenCalledWith(
+      "https://www.sportscardspro.com/console/2024-topps-chrome",
+      expect.objectContaining({ redirect: "error" })
+    );
+  });
 });
