@@ -1,17 +1,20 @@
 import { describe, expect, it } from "vitest";
 import { createDb } from "@/db";
 import { cards } from "@/db/schema";
+import { ensureTestUser, TEST_USER_ID } from "@/db/seed";
 import { queryPortfolioSummarySql } from "../portfolioQuery";
 
 describe("queryPortfolioSummarySql", () => {
   it("aggregates active card KPIs by category in SQLite and excludes sold & wanted cards", () => {
     const { db, sqlite } = createDb(":memory:");
     try {
+      ensureTestUser(db);
       const now = 1000;
       db.insert(cards)
         .values([
           {
             id: "c1",
+            userId: TEST_USER_ID,
             category: "mtg",
             name: "Black Lotus",
             status: "vaulted",
@@ -23,6 +26,7 @@ describe("queryPortfolioSummarySql", () => {
           },
           {
             id: "c2",
+            userId: TEST_USER_ID,
             category: "baseball",
             name: "Shohei Ohtani",
             status: "for_trade",
@@ -34,6 +38,7 @@ describe("queryPortfolioSummarySql", () => {
           },
           {
             id: "c3",
+            userId: TEST_USER_ID,
             category: "mtg",
             name: "Sold Card",
             status: "sold",
@@ -45,6 +50,7 @@ describe("queryPortfolioSummarySql", () => {
           },
           {
             id: "c4",
+            userId: TEST_USER_ID,
             category: "pokemon",
             name: "Wanted Charizard",
             status: "wanted",

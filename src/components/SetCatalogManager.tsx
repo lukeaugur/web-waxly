@@ -5,6 +5,8 @@ import { CheckCircle2, Database, Download, Loader2, Plus, RefreshCw, ScanSearch,
 import type { CatalogSetRow } from "@/db/schema";
 import { runBackgroundJob } from "@/lib/pollJob";
 import { CATEGORIES, CATEGORY_LABELS, type CardCategory } from "@/lib/validation";
+import { CustomSetForm } from "./catalog/CustomSetForm";
+import { PricerSetImportForm } from "./catalog/PricerSetImportForm";
 
 function parseChecklistLines(raw: string): Array<{ cardNumber: string; name: string }> {
   return raw
@@ -342,153 +344,33 @@ export function SetCatalogManager() {
       )}
 
       {showPricerImport && pricerAvailable && (
-        <div className="mt-4 space-y-3 rounded-xl border border-amber-400/25 bg-background p-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs font-semibold text-amber-700 dark:text-amber-300">
-              Search or Import Set Checklist via waxly-pricer
-            </span>
-            <select
-              aria-label="Pricer import category"
-              value={pricerCategory}
-              onChange={(e) => setPricerCategory(e.target.value as CardCategory)}
-              className="rounded-lg border border-border bg-background px-2.5 py-1 text-xs text-foreground"
-            >
-              {CATEGORIES.map((c) => (
-                <option key={c} value={c}>
-                  {CATEGORY_LABELS[c]}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="flex flex-wrap gap-2">
-            <input
-              value={pricerSearchQuery}
-              onChange={(e) => setPricerSearchQuery(e.target.value)}
-              placeholder="Search set (e.g. 2023 Panini Select)..."
-              aria-label="Search sets via Pricer"
-              className="min-w-[200px] flex-1 rounded-lg border border-border bg-background px-3 py-1.5 text-xs text-foreground"
-            />
-            <button
-              type="button"
-              disabled={busyKey !== null || !pricerSearchQuery.trim()}
-              onClick={() => void handleSearchPricerSets()}
-              className="rounded-lg border border-input bg-card px-3 py-1.5 text-xs font-medium text-foreground hover:border-amber-400/50 disabled:opacity-50"
-            >
-              {busyKey === "pricer-search" ? "Searching..." : "Search Sets"}
-            </button>
-          </div>
-
-          {pricerSearchResults.length > 0 && (
-            <ul className="max-h-40 divide-y divide-border overflow-y-auto rounded-lg border border-border bg-card">
-              {pricerSearchResults.map((item) => (
-                <li
-                  key={item.url}
-                  className="flex items-center justify-between gap-2 px-3 py-2 text-xs"
-                >
-                  <span className="truncate text-foreground">{item.name}</span>
-                  <button
-                    type="button"
-                    disabled={busyKey !== null}
-                    onClick={() => void handleImportPricerUrl(item.url, item.name)}
-                    className="shrink-0 rounded-md bg-amber-400 px-2.5 py-1 text-[11px] font-semibold text-zinc-950 hover:bg-amber-300 disabled:opacity-50"
-                  >
-                    Import Set
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-
-          <div className="flex flex-wrap gap-2 border-t border-border pt-3">
-            <input
-              type="url"
-              value={pricerUrl}
-              onChange={(e) => setPricerUrl(e.target.value)}
-              placeholder="Or paste checklist URL (https://...)..."
-              aria-label="Checklist URL to import"
-              className="min-w-[220px] flex-1 rounded-lg border border-border bg-background px-3 py-1.5 text-xs text-foreground"
-            />
-            <button
-              type="button"
-              disabled={busyKey !== null || !pricerUrl.trim()}
-              onClick={() => void handleImportPricerUrl(pricerUrl)}
-              className="rounded-lg bg-amber-400 px-3 py-1.5 text-xs font-semibold text-zinc-950 hover:bg-amber-300 disabled:opacity-50"
-            >
-              Import URL
-            </button>
-          </div>
-        </div>
+        <PricerSetImportForm
+          pricerCategory={pricerCategory}
+          onCategoryChange={setPricerCategory}
+          pricerSearchQuery={pricerSearchQuery}
+          onSearchQueryChange={setPricerSearchQuery}
+          pricerUrl={pricerUrl}
+          onUrlChange={setPricerUrl}
+          pricerSearchResults={pricerSearchResults}
+          busyKey={busyKey}
+          onSearch={() => void handleSearchPricerSets()}
+          onImportUrl={(url, nameOverride) => void handleImportPricerUrl(url, nameOverride)}
+        />
       )}
 
       {showCustomForm && (
-        <form
+        <CustomSetForm
+          customCategory={customCategory}
+          onCategoryChange={setCustomCategory}
+          customName={customName}
+          onNameChange={setCustomName}
+          customYear={customYear}
+          onYearChange={setCustomYear}
+          customChecklist={customChecklist}
+          onChecklistChange={setCustomChecklist}
+          busy={busyKey !== null}
           onSubmit={(e) => void handleCreateCustom(e)}
-          className="mt-4 space-y-3 rounded-xl border border-border bg-background p-4"
-        >
-          <div className="grid gap-3 sm:grid-cols-3">
-            <div>
-              <label className="mb-1 block text-xs font-medium text-foreground/90">Category</label>
-              <select
-                aria-label="Custom set category"
-                value={customCategory}
-                onChange={(e) => setCustomCategory(e.target.value as CardCategory)}
-                className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground"
-              >
-                {CATEGORIES.map((c) => (
-                  <option key={c} value={c}>
-                    {CATEGORY_LABELS[c]}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-medium text-foreground/90">Set Name *</label>
-              <input
-                required
-                aria-label="Custom set name"
-                value={customName}
-                onChange={(e) => setCustomName(e.target.value)}
-                placeholder="e.g. Topps Chrome"
-                className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground"
-              />
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-medium text-foreground/90">Release Year</label>
-              <input
-                type="number"
-                aria-label="Custom set year"
-                value={customYear}
-                onChange={(e) => setCustomYear(e.target.value)}
-                className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground"
-              />
-            </div>
-          </div>
-
-          <div>
-            <label className="mb-1 block text-xs font-medium text-foreground/90">
-              Checklist (optional — one per line: <code>#1, Shohei Ohtani</code> or card name)
-            </label>
-            <textarea
-              rows={4}
-              aria-label="Custom set checklist"
-              value={customChecklist}
-              onChange={(e) => setCustomChecklist(e.target.value)}
-              placeholder={"1, Shohei Ohtani\n150, Paul Skenes"}
-              className="w-full rounded-lg border border-border bg-background px-3 py-2 font-mono text-xs text-foreground"
-            />
-          </div>
-
-          <div className="flex justify-end">
-            <button
-              type="submit"
-              disabled={busyKey !== null}
-              className="rounded-xl bg-amber-400 px-4 py-2 text-xs font-semibold text-zinc-950 hover:bg-amber-300 disabled:opacity-50"
-            >
-              Save Custom Set
-            </button>
-          </div>
-        </form>
+        />
       )}
 
       <div className="mt-4 flex flex-wrap items-center gap-2.5">

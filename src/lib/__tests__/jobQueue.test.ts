@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createDb } from "@/db";
+import { ensureTestUser } from "@/db/seed";
 import {
   completeJob,
   createJob,
@@ -12,6 +13,7 @@ describe("jobQueue", () => {
   it("creates, updates, completes, and fails background jobs in SQLite", () => {
     const { db, sqlite } = createDb(":memory:");
     try {
+      ensureTestUser(db);
       const job1 = createJob(db, "price_sync", 10);
       expect(job1.status).toBe("pending");
 

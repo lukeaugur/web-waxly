@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
 import { createDb } from "@/db";
 import { cards, sales } from "@/db/schema";
-import { seedDatabase } from "@/db/seed";
+import { ensureTestUser, seedDatabase, TEST_USER_ID } from "@/db/seed";
 import { calculateSalesSummary } from "../portfolio";
 import { recordCardSale, undoCardSale } from "../sales";
 
@@ -53,6 +53,7 @@ describe("Sales ledger & realized gains", () => {
     db.insert(sales)
       .values({
         id: "sale-1",
+        userId: TEST_USER_ID,
         cardId: target.id,
         cardName: target.name,
         category: target.category,
@@ -74,11 +75,13 @@ describe("Sales ledger & realized gains", () => {
   it("soft-archives sold-out cards on final sale and restores them when undoing sale", () => {
     const { db, sqlite } = createDb(":memory:");
     handles.push(sqlite);
+    ensureTestUser(db);
     const now = Date.now();
 
     db.insert(cards)
       .values({
         id: "card-1",
+        userId: TEST_USER_ID,
         category: "mtg",
         name: "Rhystic Study",
         setName: "Prophecy",

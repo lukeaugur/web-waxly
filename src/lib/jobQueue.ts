@@ -7,12 +7,12 @@ export type JobType = "price_sync" | "clip_preindex";
 export type JobStatus = "pending" | "running" | "completed" | "failed";
 
 /** Creates a new background job row in SQLite. */
-export function createJob(db: WaxlyDb, type: JobType, total = 0, userId?: string) {
+export function createJob(db: WaxlyDb, type: JobType, total = 0, userId = "waxly-test-user") {
   const id = crypto.randomUUID();
   const now = Date.now();
   const row = {
     id,
-    userId: userId ?? null,
+    userId,
     type,
     status: "pending" as const,
     progress: 0,

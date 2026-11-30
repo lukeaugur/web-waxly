@@ -133,7 +133,7 @@ export function restoreVaultBackup(
   db: WaxlyDb,
   backup: VaultBackup,
   mode: "merge" | "replace" = "merge",
-  userId?: string
+  userId: string
 ): {
   collectionsCount: number;
   cardsCount: number;
@@ -155,7 +155,7 @@ export function restoreVaultBackup(
     if (backup.collections.length > 0) {
       for (const col of backup.collections) {
         tx.insert(collections)
-          .values({ ...col, userId: userId ?? null })
+          .values({ ...col, userId })
           .onConflictDoNothing()
           .run();
       }
@@ -166,7 +166,7 @@ export function restoreVaultBackup(
         tx.insert(cards)
           .values({
             ...card,
-            userId: userId ?? null,
+            userId,
             lastPriceSyncAt: card.lastPriceSyncAt ?? null,
             lastPriceSyncStatus: card.lastPriceSyncStatus ?? null,
           })
@@ -184,7 +184,7 @@ export function restoreVaultBackup(
     if (backup.sales.length > 0) {
       for (const sale of backup.sales) {
         tx.insert(sales)
-          .values({ ...sale, userId: userId ?? null })
+          .values({ ...sale, userId })
           .onConflictDoNothing()
           .run();
       }

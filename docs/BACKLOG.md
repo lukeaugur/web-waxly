@@ -245,9 +245,9 @@
 - [x] **App Router `loading.tsx` & `error.tsx`:** Added `RouteLoadingSkeleton.tsx` & `RouteErrorBoundary.tsx` (`RouteBoundaries.test.tsx`) wired to `loading.tsx`/`error.tsx` for `/`, `/collection`, `/binders`, `/data`, and `/settings`
 - [x] **Abortable Client Fetch:** Added `AbortController` cancellation for rapid search/filter requests in `CollectionView.tsx` and `CatalogSearchBox.tsx`
 
-## Phase 52: Oversized Component Decomposition & Schema Hardening
-- [ ] **Decompose Oversized Components:** Split `AddEditCardModal.tsx` (847 lines), `OverviewView.tsx` (674 lines), `WebcamScannerModal.tsx` (643 lines), and `SetCatalogManager.tsx` (603 lines)
-- [ ] **Enforce `NOT NULL` `userId` Columns:** Tighten `collections.userId`, `cards.userId`, `sales.userId`, and `jobs.userId` to `.notNull()` with migration safety
+## Phase 52: Oversized Component Decomposition & Schema Hardening (Completed)
+- [x] **Decompose Oversized Components:** Extracted `PortfolioKpiGrid.tsx` & `PortfolioInsightsTabs.tsx` from `OverviewView.tsx`, `PricerSetImportForm.tsx` & `CustomSetForm.tsx` from `SetCatalogManager.tsx`, `CardAttributesSection.tsx` & `CardPriceSyncBadge.tsx` from `AddEditCardModal.tsx`, and `ScannerActionBar.tsx` from `WebcamScannerModal.tsx`
+- [x] **Enforce `NOT NULL` `userId` Columns:** Tightened `collections.userId`, `cards.userId`, `sales.userId`, and `jobs.userId` to `.notNull()` (`drizzle/0015_lively_exiles.sql` with `WHERE user_id IS NULL` pre-cleanup) and updated test fixtures to `TEST_USER_ID`
 
 ## Upcoming To-Do (Next)
 - _Optional future polish:_ Promote `image_url`, `grade_company`, `grade_value`, `cert_number`, and `buy_thesis` from `cards.attributes` JSON to indexed columns when needed.

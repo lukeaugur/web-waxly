@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
 import { createDb } from "@/db";
 import { cards, portfolioDailySnapshots, priceSnapshots } from "@/db/schema";
+import { ensureTestUser, TEST_USER_ID } from "@/db/seed";
 import {
   buildPortfolioHistory,
   filterPortfolioHistoryByRange,
@@ -142,6 +143,7 @@ describe("Materialized portfolio_daily_snapshots", () => {
   it("backfills from price_snapshots once and preserves historical days when quantities change", () => {
     const { db, sqlite } = createDb(":memory:");
     try {
+      ensureTestUser(db);
       const d1 = day("2026-11-10", 12);
       const d2 = day("2026-11-20", 12);
       const today = day("2026-11-22", 12);
@@ -149,6 +151,7 @@ describe("Materialized portfolio_daily_snapshots", () => {
       db.insert(cards)
         .values({
           id: "c1",
+          userId: TEST_USER_ID,
           category: "mtg",
           name: "Sheoldred",
           quantity: 2,

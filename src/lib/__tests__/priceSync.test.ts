@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import { createDb } from "@/db";
 import { cards, priceSnapshots } from "@/db/schema";
+import { ensureTestUser, TEST_USER_ID } from "@/db/seed";
 import { runDailyPriceSync } from "../priceSync";
 import { upsertSettings } from "../settings";
 
@@ -9,11 +10,13 @@ describe("runDailyPriceSync", () => {
   it("updates MTG (JustTCG) and Sports (TheCardAPI) prices and records price_snapshots", async () => {
     const { db, sqlite } = createDb(":memory:");
     try {
+      ensureTestUser(db);
       const now = Date.now();
       db.insert(cards)
         .values([
           {
             id: "mtg-1",
+            userId: TEST_USER_ID,
             category: "mtg",
             name: "Sheoldred, the Apocalypse",
             setName: "Dominaria United",
@@ -29,6 +32,7 @@ describe("runDailyPriceSync", () => {
           },
           {
             id: "bb-1",
+            userId: TEST_USER_ID,
             category: "baseball",
             name: "Shohei Ohtani",
             setName: "Topps",
@@ -105,12 +109,14 @@ describe("runDailyPriceSync", () => {
   it("syncs stalest cards first up to batchSize and reports remainingStale", async () => {
     const { db, sqlite } = createDb(":memory:");
     try {
+      ensureTestUser(db);
       const now = Date.now();
       const day = 86_400_000;
       db.insert(cards)
         .values([
           {
             id: "old-card",
+            userId: TEST_USER_ID,
             category: "mtg",
             name: "Sol Ring",
             setName: "C21",
@@ -127,6 +133,7 @@ describe("runDailyPriceSync", () => {
           },
           {
             id: "never-synced",
+            userId: TEST_USER_ID,
             category: "mtg",
             name: "Rhystic Study",
             setName: "PCY",
@@ -167,10 +174,12 @@ describe("runDailyPriceSync", () => {
   it("skips price-locked cards even when force=true", async () => {
     const { db, sqlite } = createDb(":memory:");
     try {
+      ensureTestUser(db);
       const now = Date.now();
       db.insert(cards)
         .values({
           id: "locked-card",
+          userId: TEST_USER_ID,
           category: "mtg",
           name: "Custom Slab",
           setName: "Alpha",

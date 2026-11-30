@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createDb } from "@/db";
 import { cards, priceSnapshots } from "@/db/schema";
+import { ensureTestUser, TEST_USER_ID } from "@/db/seed";
 import {
   compactOldPriceSnapshots,
   getCardAthMapFromDb,
@@ -25,6 +26,7 @@ describe("Snapshot grouping & scoped SQL queries", () => {
   it("queries scoped ticker snapshots (24h window + latest pre-window baseline) and SQL ATH", () => {
     const { db, sqlite } = createDb(":memory:");
     try {
+      ensureTestUser(db);
       const now = 10_000_000_000;
       const hour = 3_600_000;
 
@@ -32,6 +34,7 @@ describe("Snapshot grouping & scoped SQL queries", () => {
         .values([
           {
             id: "c1",
+            userId: TEST_USER_ID,
             category: "mtg",
             name: "Active Card",
             costBasisCents: 1000,
@@ -41,6 +44,7 @@ describe("Snapshot grouping & scoped SQL queries", () => {
           },
           {
             id: "c2",
+            userId: TEST_USER_ID,
             category: "mtg",
             name: "Stale Card",
             costBasisCents: 1000,
@@ -83,6 +87,7 @@ describe("Snapshot grouping & scoped SQL queries", () => {
   it("compacts >90d snapshots to weekly while preserving weekly peak (ATH) and latest", () => {
     const { db, sqlite } = createDb(":memory:");
     try {
+      ensureTestUser(db);
       const now = Date.parse("2026-11-20T12:00:00Z");
       const day = 86_400_000;
       // 3 snapshots in the same old ISO week (>120 days ago) + 2 recent snapshots (<10 days ago)
@@ -93,6 +98,7 @@ describe("Snapshot grouping & scoped SQL queries", () => {
       db.insert(cards)
         .values({
           id: "c1",
+          userId: TEST_USER_ID,
           category: "mtg",
           name: "Old Card",
           costBasisCents: 1000,

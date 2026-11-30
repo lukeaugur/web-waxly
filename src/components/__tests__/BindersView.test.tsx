@@ -14,7 +14,7 @@ describe("BindersView", () => {
         initialCollections={[
           {
             id: "col-1",
-            userId: null,
+            userId: "test-user",
             name: "Main Binder",
             type: "binder",
             description: "MTG staples",

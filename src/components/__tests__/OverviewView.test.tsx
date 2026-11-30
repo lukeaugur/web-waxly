@@ -10,7 +10,7 @@ vi.mock("next/navigation", () => ({
 const sampleCards = [
   {
     id: "1",
-    userId: null,
+    userId: "test-user",
     collectionId: "col-1",
     category: "mtg" as const,
     name: "Black Lotus",

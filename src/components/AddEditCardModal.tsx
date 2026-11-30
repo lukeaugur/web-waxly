@@ -8,12 +8,9 @@ import { findMatchingCard } from "@/lib/duplicates";
 import { formatCents, parseDollarsToCents } from "@/lib/portfolio";
 import type { ScannedCardDraft } from "@/lib/scanner";
 import type { CatalogCardWithSet } from "@/lib/setCatalog";
-import { getPriceSyncDisplay } from "@/lib/syncStatus";
 import { buildTheCardApiQuery, type TheCardApiLookupResult } from "@/lib/thecardapi";
 import {
   buildCardAttributes,
-  BUY_THESES,
-  BUY_THESIS_LABELS,
   CARD_STATUS_LABELS,
   CARD_STATUSES,
   CATEGORIES,
@@ -25,6 +22,8 @@ import {
   type CardStatus,
 } from "@/lib/validation";
 import { CatalogSearchBox, type CatalogMatch } from "./CatalogSearchBox";
+import { CardAttributesSection } from "./cards/CardAttributesSection";
+import { CardPriceSyncBadge } from "./cards/CardPriceSyncBadge";
 import { PreGradeHintBanner } from "./cards/PreGradeHintBanner";
 import { TheCardApiLookupPanel } from "./cards/TheCardApiLookupPanel";
 
@@ -709,110 +708,34 @@ export function AddEditCardModal({
             onApplyMedian={setMarketValue}
           />
 
-          {card && (() => {
-            const syncInfo = getPriceSyncDisplay(card.lastPriceSyncAt, card.lastPriceSyncStatus);
-            const toneClasses =
-              syncInfo.tone === "emerald"
-                ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
-                : syncInfo.tone === "amber"
-                  ? "border-amber-400/30 bg-amber-400/10 text-amber-200"
-                  : syncInfo.tone === "rose"
-                    ? "border-rose-500/30 bg-rose-500/10 text-rose-700 dark:text-rose-300"
-                    : "border-border bg-background text-muted-foreground";
-            return (
-              <div className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs ${toneClasses}`}>
-                <span className="font-medium">{syncInfo.detailText}</span>
-                <span className="rounded-md border border-current/25 px-2 py-0.5 text-[11px] font-semibold">
-                  {syncInfo.badgeText}
-                </span>
-              </div>
-            );
-          })()}
+          {card && (
+            <CardPriceSyncBadge
+              lastPriceSyncAt={card.lastPriceSyncAt}
+              lastPriceSyncStatus={card.lastPriceSyncStatus}
+            />
+          )}
 
           {initialDraft?.preGrade && <PreGradeHintBanner preGrade={initialDraft.preGrade} />}
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <label className="mb-1 block text-xs font-medium text-foreground/90">
-                Buy Thesis (Journal)
-              </label>
-              <select
-                value={buyThesis}
-                onChange={(e) => setBuyThesis(e.target.value)}
-                aria-label="Buy Thesis"
-                className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground"
-              >
-                <option value="">None</option>
-                {BUY_THESES.map((t) => (
-                  <option key={t} value={t}>
-                    {BUY_THESIS_LABELS[t]}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          {category === "mtg" || category === "pokemon" ? (
-            <div>
-              <label className="mb-1 block text-xs font-medium text-foreground/90">Finish</label>
-              <select
-                value={finish}
-                onChange={(e) => setFinish(e.target.value)}
-                className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground"
-              >
-                <option value="nonfoil">Nonfoil</option>
-                <option value="foil">Foil</option>
-                <option value="etched">Etched Foil</option>
-              </select>
-            </div>
-          ) : (
-            <div className="space-y-3 rounded-xl border border-border bg-background p-3">
-              <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                Sports Details
-              </p>
-              <div className="grid gap-3 sm:grid-cols-2">
-                <input
-                  value={player}
-                  onChange={(e) => setPlayer(e.target.value)}
-                  placeholder="Player"
-                  className="rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground"
-                />
-                <input
-                  value={team}
-                  onChange={(e) => setTeam(e.target.value)}
-                  placeholder="Team"
-                  className="rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground"
-                />
-                <input
-                  value={parallel}
-                  onChange={(e) => setParallel(e.target.value)}
-                  placeholder="Parallel (e.g. Silver Prizm)"
-                  className="rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground"
-                />
-                <label className="flex items-center gap-2 text-sm text-foreground/90">
-                  <input
-                    type="checkbox"
-                    checked={isRookie}
-                    onChange={(e) => setIsRookie(e.target.checked)}
-                    className="h-4 w-4 rounded border-input bg-background"
-                  />
-                  Rookie Card (RC)
-                </label>
-                <input
-                  value={gradeCompany}
-                  onChange={(e) => setGradeCompany(e.target.value)}
-                  placeholder="Grade Co. (PSA, BGS)"
-                  className="rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground"
-                />
-                <input
-                  value={gradeValue}
-                  onChange={(e) => setGradeValue(e.target.value)}
-                  placeholder="Grade (e.g. 10, 9.5)"
-                  className="rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground"
-                />
-              </div>
-            </div>
-          )}
+          <CardAttributesSection
+            category={category}
+            buyThesis={buyThesis}
+            onBuyThesisChange={setBuyThesis}
+            finish={finish}
+            onFinishChange={setFinish}
+            player={player}
+            onPlayerChange={setPlayer}
+            team={team}
+            onTeamChange={setTeam}
+            parallel={parallel}
+            onParallelChange={setParallel}
+            isRookie={isRookie}
+            onIsRookieChange={setIsRookie}
+            gradeCompany={gradeCompany}
+            onGradeCompanyChange={setGradeCompany}
+            gradeValue={gradeValue}
+            onGradeValueChange={setGradeValue}
+          />
 
           <div>
             <label className="mb-1 block text-xs font-medium text-foreground/90">Notes</label>

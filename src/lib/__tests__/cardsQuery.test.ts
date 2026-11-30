@@ -1,17 +1,20 @@
 import { describe, expect, it } from "vitest";
 import { createDb } from "@/db";
 import { cards } from "@/db/schema";
+import { ensureTestUser, TEST_USER_ID } from "@/db/seed";
 import { queryCardsPage } from "../cardsQuery";
 
 describe("Server-side cards pagination & filtering", () => {
   it("filters out sold cards by default, sorts, and returns accurate total + page slice", () => {
     const { db, sqlite } = createDb(":memory:");
     try {
+      ensureTestUser(db);
       const now = 10_000_000;
       db.insert(cards)
         .values([
           {
             id: "c1",
+            userId: TEST_USER_ID,
             category: "mtg",
             name: "Alpha Card",
             status: "vaulted",
@@ -23,6 +26,7 @@ describe("Server-side cards pagination & filtering", () => {
           },
           {
             id: "c2",
+            userId: TEST_USER_ID,
             category: "mtg",
             name: "Beta Card",
             status: "vaulted",
@@ -34,6 +38,7 @@ describe("Server-side cards pagination & filtering", () => {
           },
           {
             id: "c3",
+            userId: TEST_USER_ID,
             category: "pokemon",
             name: "Charizard",
             status: "vaulted",
@@ -45,6 +50,7 @@ describe("Server-side cards pagination & filtering", () => {
           },
           {
             id: "c4",
+            userId: TEST_USER_ID,
             category: "mtg",
             name: "Sold Card",
             status: "sold",
@@ -56,6 +62,7 @@ describe("Server-side cards pagination & filtering", () => {
           },
           {
             id: "c5",
+            userId: TEST_USER_ID,
             category: "mtg",
             name: "Wanted Card",
             status: "wanted",

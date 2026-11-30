@@ -28,7 +28,7 @@ describe("BulkActionsBar", () => {
       <BulkActionsBar
         selectedCount={3}
         collections={[
-          { id: "b1", userId: null, name: "Vault", type: "binder", description: "", createdAt: 1000 },
+          { id: "b1", userId: "test-user", name: "Vault", type: "binder", description: "", createdAt: 1000 },
         ]}
         bulkBinder="b1"
         onBulkBinderChange={vi.fn()}

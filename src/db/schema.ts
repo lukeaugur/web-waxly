@@ -112,7 +112,9 @@ export const collections = sqliteTable(
   "collections",
   {
     id: text("id").primaryKey(),
-    userId: text("user_id").references(() => user.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
     name: text("name").notNull(),
     type: text("type", { enum: ["binder", "box", "deck", "vault"] })
       .notNull()
@@ -127,7 +129,9 @@ export const cards = sqliteTable(
   "cards",
   {
     id: text("id").primaryKey(),
-    userId: text("user_id").references(() => user.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
     collectionId: text("collection_id").references(() => collections.id, {
       onDelete: "set null",
     }),
@@ -207,7 +211,9 @@ export const sales = sqliteTable(
   "sales",
   {
     id: text("id").primaryKey(),
-    userId: text("user_id").references(() => user.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
     cardId: text("card_id"),
     cardName: text("card_name").notNull(),
     category: text("category", {
@@ -311,7 +317,9 @@ export const jobs = sqliteTable(
   "jobs",
   {
     id: text("id").primaryKey(),
-    userId: text("user_id").references(() => user.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
     type: text("type", { enum: ["price_sync", "clip_preindex"] }).notNull(),
     status: text("status", { enum: ["pending", "running", "completed", "failed"] })
       .notNull()

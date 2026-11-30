@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { createDb } from "@/db";
 import { cards, collections } from "@/db/schema";
+import { ensureTestUser, TEST_USER_ID } from "@/db/seed";
 import { queryBinderStats } from "../bindersQuery";
 
 describe("queryBinderStats", () => {
@@ -15,10 +16,12 @@ describe("queryBinderStats", () => {
   it("aggregates active cards by collectionId and excludes sold cards", () => {
     const { db, sqlite } = createDb(":memory:");
     handles.push(sqlite);
+    ensureTestUser(db);
 
     db.insert(collections)
       .values({
         id: "b1",
+        userId: TEST_USER_ID,
         name: "Vault",
         type: "binder",
         description: "",
@@ -30,6 +33,7 @@ describe("queryBinderStats", () => {
       .values([
         {
           id: "c1",
+          userId: TEST_USER_ID,
           collectionId: "b1",
           category: "mtg",
           name: "Card A",
@@ -47,6 +51,7 @@ describe("queryBinderStats", () => {
         },
         {
           id: "c2",
+          userId: TEST_USER_ID,
           collectionId: "b1",
           category: "mtg",
           name: "Card Sold",
@@ -64,6 +69,7 @@ describe("queryBinderStats", () => {
         },
         {
           id: "c3",
+          userId: TEST_USER_ID,
           collectionId: null,
           category: "pokemon",
           name: "Loose Card",
@@ -81,6 +87,7 @@ describe("queryBinderStats", () => {
         },
         {
           id: "c4",
+          userId: TEST_USER_ID,
           collectionId: "b1",
           category: "mtg",
           name: "Card Wanted",
