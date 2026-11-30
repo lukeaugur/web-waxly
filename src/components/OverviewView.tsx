@@ -36,7 +36,6 @@ import { AddEditCardModal } from "./AddEditCardModal";
 import { AppShell } from "./AppShell";
 import { CardDetailDrawer } from "./CardDetailDrawer";
 import { PortfolioHistoryChart } from "./PortfolioHistoryChart";
-import { PriceTickerBanner } from "./PriceTickerBanner";
 import { SellSignalsPanel } from "./SellSignalsPanel";
 import { VaultHygienePanel } from "./VaultHygienePanel";
 import { WeeklyDigestPanel } from "./WeeklyDigestPanel";
@@ -162,8 +161,6 @@ export function OverviewView({
       collections={collections}
       onCardsChanged={refreshCards}
     >
-      <PriceTickerBanner />
-
       {initialWeeklyDigest && !digestDismissed && (
         <WeeklyDigestPanel
           digest={initialWeeklyDigest}

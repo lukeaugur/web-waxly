@@ -108,12 +108,12 @@ export function AppShell({
 
   function renderQuickActions() {
     return (
-      <div className="flex items-center gap-1.5 border-b border-border px-3 py-3">
+      <div className="grid grid-cols-2 gap-2 border-b border-border px-3 py-3">
         <Button
           type="button"
           size="sm"
           onClick={() => openAddModal(null)}
-          className="h-9 flex-1 gap-1.5 font-semibold"
+          className="h-9 w-full gap-1.5 font-semibold"
         >
           <Plus className="h-4 w-4" />
           Add Card
@@ -125,7 +125,7 @@ export function AppShell({
           onClick={openScannerModal}
           aria-label="Scan Card"
           title="Scan Card"
-          className="h-9 gap-1.5 border-amber-500/40 px-2.5 text-amber-700 hover:bg-amber-500/10 dark:text-amber-300"
+          className="h-9 w-full gap-1.5 border-amber-500/40 text-amber-700 hover:bg-amber-500/10 dark:text-amber-300"
         >
           <Camera className="h-4 w-4" />
           <span>Scan</span>
