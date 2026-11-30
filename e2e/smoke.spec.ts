@@ -1,5 +1,14 @@
 import { expect, test } from "@playwright/test";
 
+test("shows login page when unauthenticated", async ({ browser }) => {
+  const ctx = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+  const page = await ctx.newPage();
+  await page.goto("/");
+  await expect(page.getByText("Sign in to your vault")).toBeVisible();
+  await expect(page.getByRole("button", { name: /Continue with Google/i })).toBeVisible();
+  await ctx.close();
+});
+
 test("can add, filter, and delete a card through the UI", async ({ page, request }) => {
   const health = await request.get("/api/health");
   expect(health.ok()).toBeTruthy();
@@ -7,7 +16,7 @@ test("can add, filter, and delete a card through the UI", async ({ page, request
   const cardName = `Playwright Test Card ${Date.now()}`;
 
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Waxly" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Waxly" })).toBeVisible();
 
   await page.getByRole("button", { name: "Add Card" }).click();
   const dialog = page.getByRole("dialog", { name: "Add Card" });

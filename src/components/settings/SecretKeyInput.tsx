@@ -30,15 +30,15 @@ export function SecretKeyInput({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className={`w-full rounded-xl border border-zinc-800 bg-zinc-900 ${
+        className={`w-full rounded-xl border border-border bg-card ${
           compact ? "px-3 py-2 pr-9" : "px-3.5 py-2 pr-10"
-        } text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-amber-400/60 focus:outline-none`}
+        } text-sm text-foreground placeholder:text-muted-foreground focus:border-amber-400/60 focus:outline-none`}
       />
       <button
         type="button"
         aria-label={toggleAriaLabel ?? (visible ? `Hide ${label}` : `Show ${label}`)}
         onClick={() => setVisible((v) => !v)}
-        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-200"
+        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
       >
         {visible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
       </button>

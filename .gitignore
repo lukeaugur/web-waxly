@@ -17,6 +17,7 @@ tsconfig.tsbuildinfo
 # Testing & Coverage
 coverage/
 playwright-report/
+playwright/.auth/
 test-results/
 .vitest/
 

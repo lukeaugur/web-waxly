@@ -25,22 +25,22 @@ export function SalesLedgerPanel({
     <div className="p-5">
       {summary && (
         <div className="mb-4 grid gap-3 sm:grid-cols-3">
-          <div className="rounded-xl border border-zinc-800 bg-zinc-950/60 p-3.5">
-            <p className="text-xs text-zinc-400">
+          <div className="rounded-xl border border-border bg-background p-3.5">
+            <p className="text-xs text-muted-foreground">
               Total Proceeds ({summary.totalQuantitySold} sold)
             </p>
             <p className="mt-1 text-lg font-bold tabular-nums text-white">
               {formatCents(summary.totalProceedsCents)}
             </p>
           </div>
-          <div className="rounded-xl border border-zinc-800 bg-zinc-950/60 p-3.5">
-            <p className="text-xs text-zinc-400">Sold Cost Basis</p>
-            <p className="mt-1 text-lg font-bold tabular-nums text-zinc-200">
+          <div className="rounded-xl border border-border bg-background p-3.5">
+            <p className="text-xs text-muted-foreground">Sold Cost Basis</p>
+            <p className="mt-1 text-lg font-bold tabular-nums text-foreground">
               {formatCents(summary.totalCostBasisCents)}
             </p>
           </div>
-          <div className="rounded-xl border border-zinc-800 bg-zinc-950/60 p-3.5">
-            <p className="text-xs text-zinc-400">Realized Gain / Loss</p>
+          <div className="rounded-xl border border-border bg-background p-3.5">
+            <p className="text-xs text-muted-foreground">Realized Gain / Loss</p>
             <p
               className={`mt-1 text-lg font-bold tabular-nums ${
                 summary.realizedGainLossCents >= 0 ? "text-emerald-400" : "text-rose-400"
@@ -54,8 +54,8 @@ export function SalesLedgerPanel({
       )}
 
       {thesisRoi.length > 0 && (
-        <div className="mb-4 rounded-xl border border-zinc-800 bg-zinc-950/50 p-3.5">
-          <p className="mb-2 text-xs font-medium uppercase tracking-wider text-zinc-400">
+        <div className="mb-4 rounded-xl border border-border bg-background p-3.5">
+          <p className="mb-2 text-xs font-medium uppercase tracking-wider text-muted-foreground">
             Realized ROI by Buy Thesis
           </p>
           <div className="flex flex-wrap gap-2">
@@ -64,10 +64,10 @@ export function SalesLedgerPanel({
               return (
                 <div
                   key={t.thesis}
-                  className="rounded-lg border border-zinc-800 bg-zinc-900/80 px-3 py-1.5 text-xs"
+                  className="rounded-lg border border-border bg-card px-3 py-1.5 text-xs"
                 >
-                  <span className="font-medium text-zinc-200">{t.label}</span>{" "}
-                  <span className="text-zinc-500">({t.count} sold)</span>:{" "}
+                  <span className="font-medium text-foreground">{t.label}</span>{" "}
+                  <span className="text-muted-foreground">({t.count} sold)</span>:{" "}
                   <span className={pos ? "font-semibold text-emerald-400" : "font-semibold text-rose-400"}>
                     {pos ? "+" : ""}
                     {formatCents(t.realizedGainLossCents)}
@@ -81,15 +81,15 @@ export function SalesLedgerPanel({
       )}
 
       {loading ? (
-        <p className="py-10 text-center text-sm text-zinc-500">Loading sales ledger...</p>
+        <p className="py-10 text-center text-sm text-muted-foreground">Loading sales ledger...</p>
       ) : sales.length === 0 ? (
-        <p className="py-10 text-center text-sm text-zinc-500">
+        <p className="py-10 text-center text-sm text-muted-foreground">
           No sales logged yet. Open any card and click <strong>Log Sale</strong> to record a sale.
         </p>
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead className="border-b border-zinc-800/80 text-xs uppercase tracking-wider text-zinc-500">
+            <thead className="border-b border-border text-xs uppercase tracking-wider text-muted-foreground">
               <tr>
                 <th className="px-4 py-3">Card</th>
                 <th className="px-4 py-3">Platform</th>
@@ -100,33 +100,33 @@ export function SalesLedgerPanel({
                 <th className="px-4 py-3 text-right">Action</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-zinc-800/60">
+            <tbody className="divide-y divide-border">
               {sales.map((s) => {
                 const proceeds = s.salePriceCents * s.quantity;
                 const feesAndShipping = (s.feesCents ?? 0) + (s.shippingCents ?? 0);
                 const cost = s.costBasisCents * s.quantity;
                 const pnl = proceeds - feesAndShipping - cost;
                 return (
-                  <tr key={s.id} className="hover:bg-zinc-800/30">
+                  <tr key={s.id} className="hover:bg-muted">
                     <td className="px-4 py-3">
                       <div className="flex flex-wrap items-center gap-2">
                         <p className="font-medium text-white">{s.cardName}</p>
                         {s.buyThesis && (
-                          <span className="rounded bg-zinc-800 px-1.5 py-0.5 text-[10px] text-amber-200">
+                          <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] text-amber-200">
                             {BUY_THESIS_LABELS[s.buyThesis as BuyThesis] ?? s.buyThesis}
                           </span>
                         )}
                       </div>
-                      {s.setName && <p className="text-xs text-zinc-500">{s.setName}</p>}
+                      {s.setName && <p className="text-xs text-muted-foreground">{s.setName}</p>}
                     </td>
-                    <td className="px-4 py-3 text-zinc-300">{s.platform || "—"}</td>
-                    <td className="px-4 py-3 text-right tabular-nums text-zinc-300">
+                    <td className="px-4 py-3 text-foreground/90">{s.platform || "—"}</td>
+                    <td className="px-4 py-3 text-right tabular-nums text-foreground/90">
                       {s.quantity}
                     </td>
                     <td className="px-4 py-3 text-right font-medium tabular-nums text-white">
                       {formatCents(proceeds)}
                       {feesAndShipping > 0 && (
-                        <p className="text-[10px] font-normal text-zinc-500">
+                        <p className="text-[10px] font-normal text-muted-foreground">
                           -{formatCents(feesAndShipping)} fees/ship
                         </p>
                       )}
@@ -139,7 +139,7 @@ export function SalesLedgerPanel({
                       {pnl >= 0 ? "+" : ""}
                       {formatCents(pnl)}
                     </td>
-                    <td className="px-4 py-3 text-right text-xs text-zinc-400">
+                    <td className="px-4 py-3 text-right text-xs text-muted-foreground">
                       {new Date(s.soldAt).toLocaleDateString()}
                     </td>
                     <td className="px-4 py-3 text-right">
@@ -147,7 +147,7 @@ export function SalesLedgerPanel({
                         type="button"
                         onClick={() => onDeleteSale(s.id)}
                         aria-label={`Delete sale for ${s.cardName}`}
-                        className="rounded-lg p-1.5 text-zinc-400 hover:bg-rose-500/10 hover:text-rose-400"
+                        className="rounded-lg p-1.5 text-muted-foreground hover:bg-rose-500/10 hover:text-rose-400"
                       >
                         <Trash2 className="h-4 w-4" />
                       </button>

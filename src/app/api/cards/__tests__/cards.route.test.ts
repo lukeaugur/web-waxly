@@ -1,14 +1,24 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createDb, type WaxlyDb } from "@/db";
+import { ensureTestUser, TEST_USER_ID } from "@/db/seed";
 
 let activeDb: WaxlyDb;
 let activeSqlite: { close: () => void } | null = null;
+let activeUserId: string | null = TEST_USER_ID;
 
 vi.mock("@/db", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db")>();
   return {
     ...actual,
     getDb: () => activeDb,
+  };
+});
+
+vi.mock("@/lib/authContext", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/authContext")>();
+  return {
+    ...actual,
+    getRequestUserId: async () => activeUserId,
   };
 });
 
@@ -24,10 +34,19 @@ describe("Cards API routes (/api/cards, /api/cards/[id], /api/cards/bulk)", () =
 
   function setupDb() {
     const { db, sqlite } = createDb(":memory:");
+    ensureTestUser(db);
+    activeUserId = TEST_USER_ID;
     activeDb = db;
     activeSqlite = sqlite;
     return db;
   }
+
+  it("returns 401 when unauthenticated", async () => {
+    setupDb();
+    activeUserId = null;
+    const res = await listCards(new Request("http://localhost/api/cards"));
+    expect(res.status).toBe(401);
+  });
 
   it("validates POST /api/cards, returns 201, and lists/filters via GET", async () => {
     setupDb();

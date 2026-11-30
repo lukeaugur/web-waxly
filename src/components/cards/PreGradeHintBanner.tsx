@@ -18,30 +18,30 @@ export function PreGradeHintBanner({ preGrade }: PreGradeHintBannerProps) {
           </span>
         )}
       </div>
-      <div className="grid grid-cols-2 gap-1.5 text-zinc-300 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-1.5 text-foreground/90 sm:grid-cols-4">
         {preGrade.centering && (
           <div>
-            <span className="text-zinc-500">Centering:</span> {preGrade.centering}
+            <span className="text-muted-foreground">Centering:</span> {preGrade.centering}
           </div>
         )}
         {preGrade.corners && (
           <div>
-            <span className="text-zinc-500">Corners:</span> {preGrade.corners}
+            <span className="text-muted-foreground">Corners:</span> {preGrade.corners}
           </div>
         )}
         {preGrade.edges && (
           <div>
-            <span className="text-zinc-500">Edges:</span> {preGrade.edges}
+            <span className="text-muted-foreground">Edges:</span> {preGrade.edges}
           </div>
         )}
         {preGrade.surface && (
           <div>
-            <span className="text-zinc-500">Surface:</span> {preGrade.surface}
+            <span className="text-muted-foreground">Surface:</span> {preGrade.surface}
           </div>
         )}
       </div>
       {preGrade.summary && (
-        <p className="mt-1.5 text-zinc-400">{preGrade.summary}</p>
+        <p className="mt-1.5 text-muted-foreground">{preGrade.summary}</p>
       )}
     </div>
   );

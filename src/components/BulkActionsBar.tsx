@@ -47,7 +47,7 @@ export function BulkActionsBar({
           value={bulkBinder}
           onChange={(e) => onBulkBinderChange(e.target.value)}
           aria-label="Bulk target binder"
-          className="rounded-lg border border-zinc-700 bg-zinc-950 px-2 py-1 text-xs text-zinc-200"
+          className="rounded-lg border border-input bg-background px-2 py-1 text-xs text-foreground"
         >
           <option value="">Unassigned</option>
           {collections.map((col) => (
@@ -60,7 +60,7 @@ export function BulkActionsBar({
           type="button"
           disabled={bulkBusy}
           onClick={() => onAction("move")}
-          className="rounded-lg border border-zinc-700 bg-zinc-900 px-2.5 py-1 font-medium text-zinc-200 hover:border-amber-400/50 disabled:opacity-50"
+          className="rounded-lg border border-input bg-card px-2.5 py-1 font-medium text-foreground hover:border-amber-400/50 disabled:opacity-50"
         >
           Move
         </button>
@@ -71,7 +71,7 @@ export function BulkActionsBar({
           value={bulkCondition}
           onChange={(e) => onBulkConditionChange(e.target.value as CardCondition)}
           aria-label="Bulk target condition"
-          className="rounded-lg border border-zinc-700 bg-zinc-950 px-2 py-1 text-xs text-zinc-200"
+          className="rounded-lg border border-input bg-background px-2 py-1 text-xs text-foreground"
         >
           {CONDITIONS.map((c) => (
             <option key={c} value={c}>
@@ -83,7 +83,7 @@ export function BulkActionsBar({
           type="button"
           disabled={bulkBusy}
           onClick={() => onAction("condition")}
-          className="rounded-lg border border-zinc-700 bg-zinc-900 px-2.5 py-1 font-medium text-zinc-200 hover:border-amber-400/50 disabled:opacity-50"
+          className="rounded-lg border border-input bg-card px-2.5 py-1 font-medium text-foreground hover:border-amber-400/50 disabled:opacity-50"
         >
           Set Cond.
         </button>
@@ -94,7 +94,7 @@ export function BulkActionsBar({
           value={bulkStatus}
           onChange={(e) => onBulkStatusChange(e.target.value as CardStatus)}
           aria-label="Bulk target status"
-          className="rounded-lg border border-zinc-700 bg-zinc-950 px-2 py-1 text-xs text-zinc-200"
+          className="rounded-lg border border-input bg-background px-2 py-1 text-xs text-foreground"
         >
           {CARD_STATUSES.map((st) => (
             <option key={st} value={st}>
@@ -106,7 +106,7 @@ export function BulkActionsBar({
           type="button"
           disabled={bulkBusy}
           onClick={() => onAction("status")}
-          className="rounded-lg border border-zinc-700 bg-zinc-900 px-2.5 py-1 font-medium text-zinc-200 hover:border-amber-400/50 disabled:opacity-50"
+          className="rounded-lg border border-input bg-card px-2.5 py-1 font-medium text-foreground hover:border-amber-400/50 disabled:opacity-50"
         >
           Set Status
         </button>
@@ -116,7 +116,7 @@ export function BulkActionsBar({
         type="button"
         disabled={bulkBusy}
         onClick={() => onAction("sync")}
-        className="rounded-lg border border-amber-400/40 bg-zinc-900 px-2.5 py-1 font-medium text-amber-300 hover:border-amber-400 disabled:opacity-50"
+        className="rounded-lg border border-amber-400/40 bg-card px-2.5 py-1 font-medium text-amber-300 hover:border-amber-400 disabled:opacity-50"
       >
         Sync Prices
       </button>
@@ -133,7 +133,7 @@ export function BulkActionsBar({
       <button
         type="button"
         onClick={onClear}
-        className="ml-auto text-zinc-400 hover:text-zinc-200"
+        className="ml-auto text-muted-foreground hover:text-foreground"
       >
         Clear
       </button>

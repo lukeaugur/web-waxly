@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import type { WaxlyDb } from "@/db";
 import { appSettings } from "@/db/schema";
 
@@ -34,11 +34,11 @@ function emptyUsageCounts(): FeatureUsageCounts {
   };
 }
 
-export function getFeatureUsageStats(db: WaxlyDb): FeatureUsageCounts {
+export function getFeatureUsageStats(db: WaxlyDb, userId: string = ""): FeatureUsageCounts {
   const row = db
     .select({ value: appSettings.value })
     .from(appSettings)
-    .where(eq(appSettings.key, FEATURE_USAGE_SETTING_KEY))
+    .where(and(eq(appSettings.userId, userId), eq(appSettings.key, FEATURE_USAGE_SETTING_KEY)))
     .get();
 
   const counts = emptyUsageCounts();
@@ -58,13 +58,17 @@ export function getFeatureUsageStats(db: WaxlyDb): FeatureUsageCounts {
   return counts;
 }
 
-export function incrementFeatureUsage(db: WaxlyDb, feature: TrackedFeature): void {
+export function incrementFeatureUsage(
+  db: WaxlyDb,
+  feature: TrackedFeature,
+  userId: string = ""
+): void {
   const now = Date.now();
   db.transaction((tx) => {
     const row = tx
       .select({ value: appSettings.value })
       .from(appSettings)
-      .where(eq(appSettings.key, FEATURE_USAGE_SETTING_KEY))
+      .where(and(eq(appSettings.userId, userId), eq(appSettings.key, FEATURE_USAGE_SETTING_KEY)))
       .get();
 
     const next = emptyUsageCounts();
@@ -86,12 +90,13 @@ export function incrementFeatureUsage(db: WaxlyDb, feature: TrackedFeature): voi
 
     tx.insert(appSettings)
       .values({
+        userId,
         key: FEATURE_USAGE_SETTING_KEY,
         value: JSON.stringify(next),
         updatedAt: now,
       })
       .onConflictDoUpdate({
-        target: appSettings.key,
+        target: [appSettings.userId, appSettings.key],
         set: { value: JSON.stringify(next), updatedAt: now },
       })
       .run();

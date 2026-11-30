@@ -22,7 +22,7 @@ export function SellSignalsPanel({ signals, onSelectCard }: SellSignalsPanelProp
           <TrendingUp className="h-4 w-4" />
           Sell Signals (&ldquo;Take Profit&rdquo;)
         </h2>
-        <span className="text-xs text-zinc-400">
+        <span className="text-xs text-muted-foreground">
           Cards up ≥25% (7D) or ≥2.0× cost basis
         </span>
       </div>
@@ -30,7 +30,7 @@ export function SellSignalsPanel({ signals, onSelectCard }: SellSignalsPanelProp
         {signals.map((sig) => (
           <div
             key={sig.cardId}
-            className="flex items-center justify-between rounded-xl border border-zinc-800/90 bg-zinc-950/70 px-3.5 py-2.5 text-sm"
+            className="flex items-center justify-between rounded-xl border border-border bg-background px-3.5 py-2.5 text-sm"
           >
             <div>
               <button

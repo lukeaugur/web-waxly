@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getDb } from "@/db";
+import { getRequestUserId, unauthorizedResponse } from "@/lib/authContext";
 import {
   csvPresetDeleteSchema,
   csvPresetInputSchema,
@@ -13,6 +14,9 @@ import { logger } from "@/lib/logger";
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
+  const userId = await getRequestUserId(request);
+  if (!userId) return unauthorizedResponse();
+
   const { searchParams } = new URL(request.url);
   const directionParam = searchParams.get("direction");
   const direction =
@@ -26,6 +30,9 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  const userId = await getRequestUserId(request);
+  if (!userId) return unauthorizedResponse();
+
   try {
     const body = await request.json();
     const parsed = csvPresetInputSchema.safeParse(body);

@@ -5,6 +5,7 @@ import { CardDetailDrawer } from "../CardDetailDrawer";
 
 const sampleCard: CardRow = {
   id: "card-1",
+  userId: null,
   collectionId: "col-1",
   category: "basketball",
   name: "Victor Wembanyama",

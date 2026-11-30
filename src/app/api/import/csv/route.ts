@@ -1,8 +1,9 @@
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
-import { eq, notInArray } from "drizzle-orm";
+import { and, eq, notInArray } from "drizzle-orm";
 import { getDb } from "@/db";
 import { cards, collections, priceSnapshots } from "@/db/schema";
+import { getRequestUserId, unauthorizedResponse } from "@/lib/authContext";
 import { parseCardsCsv, type CsvColumnMappingPair } from "@/lib/csv";
 import { findMatchingCard } from "@/lib/duplicates";
 import { logger } from "@/lib/logger";
@@ -11,6 +12,9 @@ import { incrementFeatureUsage } from "@/lib/usageStats";
 import { NON_OWNED_STATUSES } from "@/lib/validation";
 
 export async function POST(request: Request) {
+  const userId = await getRequestUserId(request);
+  if (!userId) return unauthorizedResponse();
+
   try {
     const body = (await request.json()) as {
       csv?: string;
@@ -35,7 +39,11 @@ export async function POST(request: Request) {
     const db = getDb();
     const now = Date.now();
     const collectionCache = new Map<string, string>();
-    for (const col of db.select({ id: collections.id, name: collections.name }).from(collections).all()) {
+    for (const col of db
+      .select({ id: collections.id, name: collections.name })
+      .from(collections)
+      .where(eq(collections.userId, userId))
+      .all()) {
       collectionCache.set(col.name.trim().toLowerCase(), col.id);
     }
 
@@ -52,7 +60,7 @@ export async function POST(request: Request) {
             quantity: cards.quantity,
           })
           .from(cards)
-          .where(notInArray(cards.status, [...NON_OWNED_STATUSES]))
+          .where(and(eq(cards.userId, userId), notInArray(cards.status, [...NON_OWNED_STATUSES])))
           .all()
       : [];
 
@@ -71,6 +79,7 @@ export async function POST(request: Request) {
             tx.insert(collections)
               .values({
                 id: collectionId,
+                userId,
                 name: row.collectionName.trim(),
                 type: "binder",
                 description: "",
@@ -116,6 +125,7 @@ export async function POST(request: Request) {
         tx.insert(cards)
           .values({
             id: cardId,
+            userId,
             collectionId,
             category: row.card.category,
             name: row.card.name,
@@ -174,7 +184,7 @@ export async function POST(request: Request) {
       });
     }
 
-    incrementFeatureUsage(db, "csv_import");
+    incrementFeatureUsage(db, "csv_import", userId);
     return NextResponse.json({
       imported: summary.imported,
       merged: summary.merged,

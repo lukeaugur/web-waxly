@@ -34,9 +34,9 @@ export function PriceTickerBanner() {
   return (
     <div
       aria-label="Vault price ticker"
-      className="group mb-3 flex items-center overflow-hidden rounded-xl border border-zinc-800/90 bg-zinc-950/90 text-xs shadow-lg"
+      className="group mb-3 flex items-center overflow-hidden rounded-xl border border-border bg-card/90 text-xs shadow-sm"
     >
-      <div className="z-10 flex shrink-0 items-center gap-1.5 border-r border-zinc-800 bg-zinc-950 px-3 py-1.5 font-semibold uppercase tracking-wider text-amber-300">
+      <div className="z-10 flex shrink-0 items-center gap-1.5 border-r border-border bg-card px-3 py-1.5 font-semibold uppercase tracking-wider text-amber-600 dark:text-amber-300">
         <Activity className="h-3.5 w-3.5" />
         <span>24h Movers</span>
       </div>
@@ -50,9 +50,15 @@ export function PriceTickerBanner() {
                 key={`${item.cardId}-${idx}`}
                 className="inline-flex items-center gap-1.5 tabular-nums"
               >
-                <span className="font-medium text-zinc-200">{item.name}</span>
-                <span className="text-zinc-400">{formatCents(item.currentCents)}</span>
-                <span className={pos ? "font-semibold text-emerald-400" : "font-semibold text-rose-400"}>
+                <span className="font-medium text-foreground">{item.name}</span>
+                <span className="text-muted-foreground">{formatCents(item.currentCents)}</span>
+                <span
+                  className={
+                    pos
+                      ? "font-semibold text-emerald-600 dark:text-emerald-400"
+                      : "font-semibold text-rose-600 dark:text-rose-400"
+                  }
+                >
                   {pos ? "▲" : "▼"} {pos ? "+" : ""}
                   {formatCents(item.deltaCents)}
                   {item.deltaPercent !== null

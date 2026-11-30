@@ -122,7 +122,7 @@ export function PortfolioHistoryChart({ history }: PortfolioHistoryChartProps) {
   return (
     <section
       aria-label="Portfolio value history"
-      className="mb-8 rounded-2xl border border-zinc-800/90 bg-zinc-900/60 p-5 backdrop-blur"
+      className="mb-8 rounded-2xl border border-border bg-card p-5 backdrop-blur"
     >
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
@@ -151,8 +151,8 @@ export function PortfolioHistoryChart({ history }: PortfolioHistoryChartProps) {
             )}
           </div>
           {activePoint && (
-            <p className="mt-1 text-xs text-zinc-400 tabular-nums">
-              <span className="font-medium text-zinc-200">
+            <p className="mt-1 text-xs text-muted-foreground tabular-nums">
+              <span className="font-medium text-foreground">
                 {formatShortDate(activePoint.date)}
               </span>
               {" · "}Market:{" "}
@@ -162,7 +162,7 @@ export function PortfolioHistoryChart({ history }: PortfolioHistoryChartProps) {
               {activePoint.costBasisCents > 0 && (
                 <>
                   {" · "}Cost Basis:{" "}
-                  <span className="text-zinc-300">
+                  <span className="text-foreground/90">
                     {formatCents(activePoint.costBasisCents)}
                   </span>
                 </>
@@ -174,7 +174,7 @@ export function PortfolioHistoryChart({ history }: PortfolioHistoryChartProps) {
         <div
           role="group"
           aria-label="Chart timeframe"
-          className="inline-flex rounded-xl border border-zinc-800 bg-zinc-950/70 p-1"
+          className="inline-flex rounded-xl border border-border bg-background p-1"
         >
           {RANGES.map((r) => {
             const active = range === r.id;
@@ -190,7 +190,7 @@ export function PortfolioHistoryChart({ history }: PortfolioHistoryChartProps) {
                 className={`rounded-lg px-2.5 py-1 text-xs font-medium transition ${
                   active
                     ? "bg-amber-400 text-zinc-950"
-                    : "text-zinc-400 hover:text-zinc-100"
+                    : "text-muted-foreground hover:text-foreground"
                 }`}
               >
                 {r.label}
@@ -201,18 +201,18 @@ export function PortfolioHistoryChart({ history }: PortfolioHistoryChartProps) {
       </div>
 
       {visiblePoints.length === 0 ? (
-        <div className="flex h-36 items-center justify-center rounded-xl border border-dashed border-zinc-800 bg-zinc-950/40 px-4 text-center text-sm text-zinc-500">
+        <div className="flex h-36 items-center justify-center rounded-xl border border-dashed border-border bg-background px-4 text-center text-sm text-muted-foreground">
           No valuation history yet. Add or sync cards to start tracking portfolio value.
         </div>
       ) : visiblePoints.length === 1 || !chartGeometry ? (
-        <div className="flex h-36 flex-col items-center justify-center rounded-xl border border-dashed border-zinc-800 bg-zinc-950/40 px-4 text-center">
-          <p className="text-sm font-medium text-zinc-200 tabular-nums">
+        <div className="flex h-36 flex-col items-center justify-center rounded-xl border border-dashed border-border bg-background px-4 text-center">
+          <p className="text-sm font-medium text-foreground tabular-nums">
             {formatShortDate(visiblePoints[0].date)} —{" "}
             <span className="text-amber-300">
               {formatCents(visiblePoints[0].marketValueCents)}
             </span>
           </p>
-          <p className="mt-1 text-xs text-zinc-500">
+          <p className="mt-1 text-xs text-muted-foreground">
             1 snapshot recorded. Daily price syncs and value updates will build your trend line over time.
           </p>
         </div>

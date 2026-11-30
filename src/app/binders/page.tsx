@@ -1,17 +1,30 @@
-import { asc, notInArray } from "drizzle-orm";
+import { and, asc, eq, notInArray } from "drizzle-orm";
+import { redirect } from "next/navigation";
 import { BindersView } from "@/components/BindersView";
 import { getDb } from "@/db";
 import { cards, collections } from "@/db/schema";
+import { getServerSession } from "@/lib/betterAuth";
 import { queryBinderStats } from "@/lib/bindersQuery";
 import { listMasterSets } from "@/lib/setCompletion";
 import { NON_OWNED_STATUSES } from "@/lib/validation";
 
 export const dynamic = "force-dynamic";
 
-export default function BindersPage() {
+export default async function BindersPage() {
+  const session = await getServerSession();
+  if (!session?.user) {
+    redirect("/");
+  }
+
+  const userId = session.user.id;
   const db = getDb();
-  const allCollections = db.select().from(collections).orderBy(asc(collections.name)).all();
-  const statsByCollection = queryBinderStats(db);
+  const allCollections = db
+    .select()
+    .from(collections)
+    .where(eq(collections.userId, userId))
+    .orderBy(asc(collections.name))
+    .all();
+  const statsByCollection = queryBinderStats(db, userId);
   const setCards = db
     .select({
       category: cards.category,
@@ -24,7 +37,7 @@ export default function BindersPage() {
       status: cards.status,
     })
     .from(cards)
-    .where(notInArray(cards.status, [...NON_OWNED_STATUSES]))
+    .where(and(eq(cards.userId, userId), notInArray(cards.status, [...NON_OWNED_STATUSES])))
     .all();
   const masterSets = listMasterSets(db);
 

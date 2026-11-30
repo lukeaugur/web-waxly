@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getDb } from "@/db";
+import { getRequestUserId, unauthorizedResponse } from "@/lib/authContext";
 import { JustTcgError, lookupJustTcgPrice } from "@/lib/justtcg";
 import { logger } from "@/lib/logger";
 import { getEffectiveSetting } from "@/lib/settings";
@@ -9,6 +10,9 @@ import { testTradingCardApiConnection, TradingCardApiError } from "@/lib/trading
 import { testApiKeySchema } from "@/lib/validation";
 
 export async function POST(request: Request) {
+  const userId = await getRequestUserId(request);
+  if (!userId) return unauthorizedResponse();
+
   try {
     const body = await request.json();
     const parsed = testApiKeySchema.safeParse(body);

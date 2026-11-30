@@ -1,5 +1,7 @@
 "use client";
 
+import { Button } from "@/components/ui/button";
+
 interface CollectionPaginationBarProps {
   totalCount: number;
   pageSize: number;
@@ -20,7 +22,7 @@ export function CollectionPaginationBar({
   if (totalCount === 0) return null;
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-zinc-800/80 px-5 py-3 text-xs text-zinc-400">
+    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-5 py-3 text-xs text-muted-foreground">
       <span className="tabular-nums">
         Showing {pageSize === 0 ? 1 : (safePage - 1) * pageSize + 1}–
         {pageSize === 0 ? totalCount : Math.min(safePage * pageSize, totalCount)} of{" "}
@@ -31,7 +33,7 @@ export function CollectionPaginationBar({
           value={String(pageSize)}
           onChange={(e) => onPageSizeChange(Number(e.target.value))}
           aria-label="Rows per page"
-          className="rounded-lg border border-zinc-700 bg-zinc-950 px-2 py-1 text-xs text-zinc-200"
+          className="h-8 rounded-md border border-input bg-background px-2 text-xs text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <option value="25">25 / page</option>
           <option value="50">50 / page</option>
@@ -40,25 +42,29 @@ export function CollectionPaginationBar({
         </select>
         {totalPages > 1 && (
           <>
-            <button
+            <Button
               type="button"
+              variant="outline"
+              size="sm"
               disabled={safePage <= 1}
               onClick={() => onPageChange(Math.max(1, safePage - 1))}
-              className="rounded-lg border border-zinc-700 bg-zinc-900 px-2.5 py-1 text-zinc-200 hover:border-amber-400/50 disabled:opacity-40"
+              className="h-8 px-2.5 text-xs"
             >
               Prev
-            </button>
-            <span className="tabular-nums text-zinc-300">
+            </Button>
+            <span className="tabular-nums text-foreground">
               {safePage} / {totalPages}
             </span>
-            <button
+            <Button
               type="button"
+              variant="outline"
+              size="sm"
               disabled={safePage >= totalPages}
               onClick={() => onPageChange(Math.min(totalPages, safePage + 1))}
-              className="rounded-lg border border-zinc-700 bg-zinc-900 px-2.5 py-1 text-zinc-200 hover:border-amber-400/50 disabled:opacity-40"
+              className="h-8 px-2.5 text-xs"
             >
               Next
-            </button>
+            </Button>
           </>
         )}
       </div>

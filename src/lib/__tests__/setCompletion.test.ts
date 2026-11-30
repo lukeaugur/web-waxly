@@ -12,6 +12,7 @@ import {
 function makeCard(overrides: Partial<CardRow> = {}): CardRow {
   return {
     id: "c1",
+    userId: null,
     collectionId: null,
     category: "mtg",
     name: "Llanowar Elves",

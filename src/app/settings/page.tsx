@@ -1,14 +1,22 @@
+import { redirect } from "next/navigation";
 import { SettingsView } from "@/components/SettingsView";
 import { getDb } from "@/db";
+import { getServerSession } from "@/lib/betterAuth";
 import { getPublicSettingsSnapshot } from "@/lib/settings";
 import { getFeatureUsageStats } from "@/lib/usageStats";
 
 export const dynamic = "force-dynamic";
 
-export default function SettingsPage() {
+export default async function SettingsPage() {
+  const session = await getServerSession();
+  if (!session?.user) {
+    redirect("/");
+  }
+
+  const userId = session.user.id;
   const db = getDb();
-  const initialSettings = getPublicSettingsSnapshot(db);
-  const usageStats = getFeatureUsageStats(db);
+  const initialSettings = getPublicSettingsSnapshot(db, userId);
+  const usageStats = getFeatureUsageStats(db, userId);
 
   return <SettingsView initialSettings={initialSettings} usageStats={usageStats} />;
 }

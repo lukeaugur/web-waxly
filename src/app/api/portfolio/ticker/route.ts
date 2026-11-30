@@ -1,13 +1,17 @@
 import { NextResponse } from "next/server";
-import { ne } from "drizzle-orm";
+import { and, eq, ne } from "drizzle-orm";
 import { getDb } from "@/db";
 import { cards } from "@/db/schema";
+import { getRequestUserId, unauthorizedResponse } from "@/lib/authContext";
 import { getRecentSnapshotsForTicker } from "@/lib/snapshots";
 import { buildPriceTickerItems } from "@/lib/tickerAndAth";
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
+export async function GET(request: Request) {
+  const userId = await getRequestUserId(request);
+  if (!userId) return unauthorizedResponse();
+
   const db = getDb();
   const allCards = db
     .select({
@@ -16,7 +20,7 @@ export async function GET() {
       marketValueCents: cards.marketValueCents,
     })
     .from(cards)
-    .where(ne(cards.status, "sold"))
+    .where(and(eq(cards.userId, userId), ne(cards.status, "sold")))
     .all();
 
   const recentSnapshots = getRecentSnapshotsForTicker(db);

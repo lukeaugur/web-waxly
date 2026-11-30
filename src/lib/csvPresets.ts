@@ -99,12 +99,13 @@ export function saveCsvMappingPreset(
 
     tx.insert(appSettings)
       .values({
+        userId: "",
         key: CSV_PRESETS_SETTING_KEY,
         value: JSON.stringify(next),
         updatedAt: now,
       })
       .onConflictDoUpdate({
-        target: appSettings.key,
+        target: [appSettings.userId, appSettings.key],
         set: { value: JSON.stringify(next), updatedAt: now },
       })
       .run();
@@ -125,12 +126,13 @@ export function deleteCsvMappingPreset(db: WaxlyDb, id: string): CsvMappingPrese
     const next = parsePresetsJson(row?.value).filter((p) => p.id !== id);
     tx.insert(appSettings)
       .values({
+        userId: "",
         key: CSV_PRESETS_SETTING_KEY,
         value: JSON.stringify(next),
         updatedAt: now,
       })
       .onConflictDoUpdate({
-        target: appSettings.key,
+        target: [appSettings.userId, appSettings.key],
         set: { value: JSON.stringify(next), updatedAt: now },
       })
       .run();

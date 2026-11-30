@@ -1,10 +1,14 @@
 import { NextResponse } from "next/server";
 import { getDb } from "@/db";
+import { getRequestUserId, unauthorizedResponse } from "@/lib/authContext";
 import { logger } from "@/lib/logger";
 import { getEffectiveSetting } from "@/lib/settings";
 import { lookupTheCardApiPricing, TheCardApiError } from "@/lib/thecardapi";
 
 export async function GET(request: Request) {
+  const userId = await getRequestUserId(request);
+  if (!userId) return unauthorizedResponse();
+
   try {
     const { searchParams } = new URL(request.url);
     const q = searchParams.get("q")?.trim() ?? "";
@@ -13,8 +17,8 @@ export async function GET(request: Request) {
     }
 
     const db = getDb();
-    const { value: apiKey } = getEffectiveSetting(db, "thecardapi_api_key");
-    const customUrl = getEffectiveSetting(db, "custom_pricing_api_url").value.trim();
+    const { value: apiKey } = getEffectiveSetting(db, "thecardapi_api_key", userId);
+    const customUrl = getEffectiveSetting(db, "custom_pricing_api_url", userId).value.trim();
     if (!apiKey && !customUrl) {
       return NextResponse.json(
         {

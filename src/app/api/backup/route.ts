@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getDb } from "@/db";
+import { getRequestUserId, unauthorizedResponse } from "@/lib/authContext";
 import { exportVaultBackup, restoreVaultBackup, vaultBackupSchema } from "@/lib/backup";
 import { logger } from "@/lib/logger";
 
@@ -11,7 +12,10 @@ const restoreRequestSchema = z.object({
   backup: vaultBackupSchema,
 });
 
-export async function GET() {
+export async function GET(request: Request) {
+  const userId = await getRequestUserId(request);
+  if (!userId) return unauthorizedResponse();
+
   const db = getDb();
   const backup = exportVaultBackup(db);
   const dateStr = new Date().toISOString().slice(0, 10);
@@ -26,6 +30,9 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  const userId = await getRequestUserId(request);
+  if (!userId) return unauthorizedResponse();
+
   try {
     const contentLength = Number(request.headers.get("content-length") ?? "0");
     if (Number.isFinite(contentLength) && contentLength > 25 * 1024 * 1024) {
@@ -41,7 +48,7 @@ export async function POST(request: Request) {
     }
 
     const db = getDb();
-    const counts = restoreVaultBackup(db, parsed.data.backup, parsed.data.mode);
+    const counts = restoreVaultBackup(db, parsed.data.backup, parsed.data.mode, userId);
     return NextResponse.json({ ok: true, ...counts });
   } catch (error) {
     logger.error("api/backup", "POST restore failed", error);

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getDb } from "@/db";
+import { getRequestUserId, unauthorizedResponse } from "@/lib/authContext";
 import { logger } from "@/lib/logger";
 import { runDailyPriceSync } from "@/lib/priceSync";
 import { getPublicSettingsSnapshot } from "@/lib/settings";
@@ -8,6 +9,9 @@ import { compactOldPriceSnapshots } from "@/lib/snapshots";
 import { incrementFeatureUsage } from "@/lib/usageStats";
 
 export async function POST(request: Request) {
+  const userId = await getRequestUserId(request);
+  if (!userId) return unauthorizedResponse();
+
   try {
     let force = false;
     let batchSize: number | undefined;

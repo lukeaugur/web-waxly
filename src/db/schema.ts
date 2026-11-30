@@ -1,19 +1,133 @@
-import { blob, index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+import { relations, sql } from "drizzle-orm";
+import {
+  blob,
+  index,
+  integer,
+  primaryKey,
+  sqliteTable,
+  text,
+  uniqueIndex,
+} from "drizzle-orm/sqlite-core";
 
-export const collections = sqliteTable("collections", {
+export const user = sqliteTable("user", {
   id: text("id").primaryKey(),
   name: text("name").notNull(),
-  type: text("type", { enum: ["binder", "box", "deck", "vault"] })
-    .notNull()
-    .default("binder"),
-  description: text("description").notNull().default(""),
-  createdAt: integer("created_at", { mode: "number" }).notNull(),
+  email: text("email").notNull().unique(),
+  emailVerified: integer("email_verified", { mode: "boolean" }).default(false).notNull(),
+  image: text("image"),
+  createdAt: integer("created_at", { mode: "timestamp_ms" })
+    .default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
+    .notNull(),
+  updatedAt: integer("updated_at", { mode: "timestamp_ms" })
+    .default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
+    .$onUpdate(() => /* @__PURE__ */ new Date())
+    .notNull(),
 });
+
+export const session = sqliteTable(
+  "session",
+  {
+    id: text("id").primaryKey(),
+    expiresAt: integer("expires_at", { mode: "timestamp_ms" }).notNull(),
+    token: text("token").notNull().unique(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" })
+      .default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
+      .notNull(),
+    updatedAt: integer("updated_at", { mode: "timestamp_ms" })
+      .$onUpdate(() => /* @__PURE__ */ new Date())
+      .notNull(),
+    ipAddress: text("ip_address"),
+    userAgent: text("user_agent"),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+  },
+  (table) => [index("session_userId_idx").on(table.userId)]
+);
+
+export const account = sqliteTable(
+  "account",
+  {
+    id: text("id").primaryKey(),
+    accountId: text("account_id").notNull(),
+    providerId: text("provider_id").notNull(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    accessToken: text("access_token"),
+    refreshToken: text("refresh_token"),
+    idToken: text("id_token"),
+    accessTokenExpiresAt: integer("access_token_expires_at", { mode: "timestamp_ms" }),
+    refreshTokenExpiresAt: integer("refresh_token_expires_at", { mode: "timestamp_ms" }),
+    scope: text("scope"),
+    password: text("password"),
+    createdAt: integer("created_at", { mode: "timestamp_ms" })
+      .default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
+      .notNull(),
+    updatedAt: integer("updated_at", { mode: "timestamp_ms" })
+      .$onUpdate(() => /* @__PURE__ */ new Date())
+      .notNull(),
+  },
+  (table) => [index("account_userId_idx").on(table.userId)]
+);
+
+export const verification = sqliteTable(
+  "verification",
+  {
+    id: text("id").primaryKey(),
+    identifier: text("identifier").notNull(),
+    value: text("value").notNull(),
+    expiresAt: integer("expires_at", { mode: "timestamp_ms" }).notNull(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" })
+      .default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
+      .notNull(),
+    updatedAt: integer("updated_at", { mode: "timestamp_ms" })
+      .default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
+      .$onUpdate(() => /* @__PURE__ */ new Date())
+      .notNull(),
+  },
+  (table) => [index("verification_identifier_idx").on(table.identifier)]
+);
+
+export const userRelations = relations(user, ({ many }) => ({
+  sessions: many(session),
+  accounts: many(account),
+}));
+
+export const sessionRelations = relations(session, ({ one }) => ({
+  user: one(user, {
+    fields: [session.userId],
+    references: [user.id],
+  }),
+}));
+
+export const accountRelations = relations(account, ({ one }) => ({
+  user: one(user, {
+    fields: [account.userId],
+    references: [user.id],
+  }),
+}));
+
+export const collections = sqliteTable(
+  "collections",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id").references(() => user.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    type: text("type", { enum: ["binder", "box", "deck", "vault"] })
+      .notNull()
+      .default("binder"),
+    description: text("description").notNull().default(""),
+    createdAt: integer("created_at", { mode: "number" }).notNull(),
+  },
+  (table) => [index("collections_user_idx").on(table.userId)]
+);
 
 export const cards = sqliteTable(
   "cards",
   {
     id: text("id").primaryKey(),
+    userId: text("user_id").references(() => user.id, { onDelete: "cascade" }),
     collectionId: text("collection_id").references(() => collections.id, {
       onDelete: "set null",
     }),
@@ -48,6 +162,7 @@ export const cards = sqliteTable(
     updatedAt: integer("updated_at", { mode: "number" }).notNull(),
   },
   (table) => [
+    index("cards_user_idx").on(table.userId),
     index("cards_category_idx").on(table.category),
     index("cards_collection_idx").on(table.collectionId),
     index("cards_updated_idx").on(table.updatedAt),
@@ -75,16 +190,22 @@ export const priceSnapshots = sqliteTable(
   ]
 );
 
-export const appSettings = sqliteTable("app_settings", {
-  key: text("key").primaryKey(),
-  value: text("value").notNull().default(""),
-  updatedAt: integer("updated_at", { mode: "number" }).notNull(),
-});
+export const appSettings = sqliteTable(
+  "app_settings",
+  {
+    userId: text("user_id").notNull().default(""),
+    key: text("key").notNull(),
+    value: text("value").notNull().default(""),
+    updatedAt: integer("updated_at", { mode: "number" }).notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.key] })]
+);
 
 export const sales = sqliteTable(
   "sales",
   {
     id: text("id").primaryKey(),
+    userId: text("user_id").references(() => user.id, { onDelete: "cascade" }),
     cardId: text("card_id"),
     cardName: text("card_name").notNull(),
     category: text("category", {
@@ -101,17 +222,25 @@ export const sales = sqliteTable(
     notes: text("notes").notNull().default(""),
     soldAt: integer("sold_at", { mode: "number" }).notNull(),
   },
-  (table) => [index("sales_sold_at_idx").on(table.soldAt)]
+  (table) => [
+    index("sales_user_idx").on(table.userId),
+    index("sales_sold_at_idx").on(table.soldAt),
+  ]
 );
 
-export const portfolioDailySnapshots = sqliteTable("portfolio_daily_snapshots", {
-  date: text("date").primaryKey(),
-  timestamp: integer("timestamp", { mode: "number" }).notNull(),
-  marketValueCents: integer("market_value_cents").notNull(),
-  costBasisCents: integer("cost_basis_cents").notNull(),
-  cardCount: integer("card_count").notNull(),
-  updatedAt: integer("updated_at", { mode: "number" }).notNull(),
-});
+export const portfolioDailySnapshots = sqliteTable(
+  "portfolio_daily_snapshots",
+  {
+    userId: text("user_id").notNull().default(""),
+    date: text("date").notNull(),
+    timestamp: integer("timestamp", { mode: "number" }).notNull(),
+    marketValueCents: integer("market_value_cents").notNull(),
+    costBasisCents: integer("cost_basis_cents").notNull(),
+    cardCount: integer("card_count").notNull(),
+    updatedAt: integer("updated_at", { mode: "number" }).notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.date] })]
+);
 
 export const catalogSets = sqliteTable(
   "catalog_sets",
@@ -180,6 +309,7 @@ export const jobs = sqliteTable(
   "jobs",
   {
     id: text("id").primaryKey(),
+    userId: text("user_id").references(() => user.id, { onDelete: "cascade" }),
     type: text("type", { enum: ["price_sync", "clip_preindex"] }).notNull(),
     status: text("status", { enum: ["pending", "running", "completed", "failed"] })
       .notNull()
@@ -191,7 +321,10 @@ export const jobs = sqliteTable(
     createdAt: integer("created_at", { mode: "number" }).notNull(),
     updatedAt: integer("updated_at", { mode: "number" }).notNull(),
   },
-  (table) => [index("jobs_status_created_idx").on(table.status, table.createdAt)]
+  (table) => [
+    index("jobs_user_idx").on(table.userId),
+    index("jobs_status_created_idx").on(table.status, table.createdAt),
+  ]
 );
 
 export type CollectionRow = typeof collections.$inferSelect;

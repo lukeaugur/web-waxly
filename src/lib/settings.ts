@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import type { WaxlyDb } from "@/db";
 import { appSettings } from "@/db/schema";
 import { DEFAULT_LIQUIDATION_CONFIG, type LiquidationFeeConfig } from "./intelligence";
@@ -61,11 +61,19 @@ export function maskSecret(value: string): string {
   return `${trimmed.slice(0, 4)}••••${trimmed.slice(-4)}`;
 }
 
-export function getEffectiveSetting(db: WaxlyDb, key: SettingKey): {
+export function getEffectiveSetting(
+  db: WaxlyDb,
+  key: SettingKey,
+  userId: string = ""
+): {
   value: string;
   source: "db" | "env" | "none";
 } {
-  const row = db.select().from(appSettings).where(eq(appSettings.key, key)).get();
+  const row = db
+    .select()
+    .from(appSettings)
+    .where(and(eq(appSettings.userId, userId), eq(appSettings.key, key)))
+    .get();
   if (row && row.value.trim().length > 0) {
     return { value: row.value.trim(), source: "db" };
   }
@@ -81,8 +89,11 @@ export function getEffectiveSetting(db: WaxlyDb, key: SettingKey): {
   return { value: meta.defaultValue, source: "none" };
 }
 
-export function getPublicSettingsSnapshot(db: WaxlyDb): PublicSettingsSnapshot {
-  const rows = db.select().from(appSettings).all();
+export function getPublicSettingsSnapshot(
+  db: WaxlyDb,
+  userId: string = ""
+): PublicSettingsSnapshot {
+  const rows = db.select().from(appSettings).where(eq(appSettings.userId, userId)).all();
   const byKey = new Map(rows.map((r) => [r.key, r.value]));
 
   function secretStatus(
@@ -135,7 +146,8 @@ export function getPublicSettingsSnapshot(db: WaxlyDb): PublicSettingsSnapshot {
 
 export function upsertSettings(
   db: WaxlyDb,
-  updates: Partial<Record<SettingKey, string>>
+  updates: Partial<Record<SettingKey, string>>,
+  userId: string = ""
 ): PublicSettingsSnapshot {
   const now = Date.now();
 
@@ -144,12 +156,14 @@ export function upsertSettings(
       if (rawValue === undefined) continue;
       const trimmed = rawValue.trim();
       if (trimmed === "") {
-        tx.delete(appSettings).where(eq(appSettings.key, key)).run();
+        tx.delete(appSettings)
+          .where(and(eq(appSettings.userId, userId), eq(appSettings.key, key)))
+          .run();
       } else {
         tx.insert(appSettings)
-          .values({ key, value: trimmed, updatedAt: now })
+          .values({ userId, key, value: trimmed, updatedAt: now })
           .onConflictDoUpdate({
-            target: appSettings.key,
+            target: [appSettings.userId, appSettings.key],
             set: { value: trimmed, updatedAt: now },
           })
           .run();
@@ -157,16 +171,21 @@ export function upsertSettings(
     }
   });
 
-  return getPublicSettingsSnapshot(db);
+  return getPublicSettingsSnapshot(db, userId);
 }
 
 /**
  * Reads the user's configured liquidation fee rate and shipping cost per card,
  * falling back to `DEFAULT_LIQUIDATION_CONFIG` when unset or invalid.
  */
-export function getLiquidationFeeConfig(db: WaxlyDb): LiquidationFeeConfig {
-  const feePercentRaw = Number(getEffectiveSetting(db, "liquidation_fee_percent").value);
-  const shippingCentsRaw = Number(getEffectiveSetting(db, "liquidation_shipping_cents").value);
+export function getLiquidationFeeConfig(
+  db: WaxlyDb,
+  userId: string = ""
+): LiquidationFeeConfig {
+  const feePercentRaw = Number(getEffectiveSetting(db, "liquidation_fee_percent", userId).value);
+  const shippingCentsRaw = Number(
+    getEffectiveSetting(db, "liquidation_shipping_cents", userId).value
+  );
   return {
     feeRatePercent: Number.isFinite(feePercentRaw)
       ? feePercentRaw

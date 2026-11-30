@@ -240,7 +240,7 @@ export function SettingsView({ initialSettings, usageStats }: SettingsViewProps)
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-xl font-semibold text-white">Configuration</h2>
-            <p className="text-sm text-zinc-400">
+            <p className="text-sm text-muted-foreground">
               Manage API keys for live card pricing, AI scanner providers, and local vault preferences.
             </p>
           </div>
@@ -259,14 +259,14 @@ export function SettingsView({ initialSettings, usageStats }: SettingsViewProps)
         </div>
 
         {/* Section 1: API Keys */}
-        <section className="rounded-2xl border border-zinc-800/90 bg-zinc-900/70 p-6 shadow-xl">
-          <div className="mb-5 flex items-center gap-2.5 border-b border-zinc-800 pb-4">
+        <section className="rounded-xl border border-border bg-card p-6 shadow-sm">
+          <div className="mb-5 flex items-center gap-2.5 border-b border-border pb-4">
             <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-amber-400/30 bg-amber-400/10 text-amber-300">
               <KeyRound className="h-4 w-4" />
             </div>
             <div>
               <h3 className="text-base font-semibold text-white">API Keys</h3>
-              <p className="text-xs text-zinc-400">
+              <p className="text-xs text-muted-foreground">
                 Keys are stored locally in your SQLite vault (`data/waxly.db`) and never exposed to the browser.
               </p>
             </div>
@@ -274,7 +274,7 @@ export function SettingsView({ initialSettings, usageStats }: SettingsViewProps)
 
           <div className="space-y-5">
             {/* The Card API */}
-            <div className="rounded-xl border border-zinc-800 bg-zinc-950/70 p-5">
+            <div className="rounded-xl border border-border bg-background p-5">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
@@ -285,12 +285,12 @@ export function SettingsView({ initialSettings, usageStats }: SettingsViewProps)
                         Connected ({settings.thecardapi_api_key.masked})
                       </span>
                     ) : (
-                      <span className="inline-flex items-center rounded-full border border-zinc-700 bg-zinc-900 px-2.5 py-0.5 text-xs font-medium text-zinc-400">
+                      <span className="inline-flex items-center rounded-full border border-input bg-card px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
                         Not Configured
                       </span>
                     )}
                   </div>
-                  <p className="mt-1 text-xs text-zinc-400">
+                  <p className="mt-1 text-xs text-muted-foreground">
                     Enables live sold comps &amp; median market pricing across eBay, TCGplayer, and auction houses.
                   </p>
                 </div>
@@ -342,7 +342,7 @@ export function SettingsView({ initialSettings, usageStats }: SettingsViewProps)
                         !customPricingApiUrl.trim())
                     }
                     onClick={handleTestTheCardApi}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-700 bg-zinc-900 px-3.5 py-2 text-sm font-medium text-zinc-200 transition hover:border-amber-400/50 hover:text-amber-200 disabled:cursor-not-allowed disabled:opacity-50"
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-input bg-card px-3.5 py-2 text-sm font-medium text-foreground transition hover:border-amber-400/50 hover:text-amber-200 disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     {testing ? (
                       <Loader2 className="h-4 w-4 animate-spin" />
@@ -384,14 +384,14 @@ export function SettingsView({ initialSettings, usageStats }: SettingsViewProps)
                 </div>
               )}
 
-              <div className="mt-4 border-t border-zinc-800/80 pt-4">
+              <div className="mt-4 border-t border-border pt-4">
                 <label
                   htmlFor="custom-pricing-api-url"
-                  className="mb-1 block text-xs font-medium text-zinc-300"
+                  className="mb-1 block text-xs font-medium text-foreground/90"
                 >
                   Custom Pricing Sidecar URL (Optional Override)
                 </label>
-                <p className="mb-2 text-[11px] text-zinc-500">
+                <p className="mb-2 text-[11px] text-muted-foreground">
                   Point Waxly at a self-hosted pricing sidecar (e.g.,{" "}
                   <code>http://waxly-pricer:4000/v1/market/sales</code>) instead of{" "}
                   <code>thecardapi.com</code>.
@@ -403,7 +403,7 @@ export function SettingsView({ initialSettings, usageStats }: SettingsViewProps)
                     value={customPricingApiUrl}
                     onChange={(e) => setCustomPricingApiUrl(e.target.value)}
                     placeholder="http://waxly-pricer:4000/v1/market/sales"
-                    className="flex-1 rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-600 focus:border-amber-400/60 focus:outline-none"
+                    className="flex-1 rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground placeholder:text-zinc-600 focus:border-amber-400/60 focus:outline-none"
                   />
                   <button
                     type="button"
@@ -424,7 +424,7 @@ export function SettingsView({ initialSettings, usageStats }: SettingsViewProps)
             </div>
 
             {/* Trading Card API (Sports Set Directories & Checklists) */}
-            <div className="rounded-xl border border-zinc-800 bg-zinc-950/70 p-5">
+            <div className="rounded-xl border border-border bg-background p-5">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
@@ -437,12 +437,12 @@ export function SettingsView({ initialSettings, usageStats }: SettingsViewProps)
                         Connected ({settings.tradingcardapi_api_key.masked})
                       </span>
                     ) : (
-                      <span className="inline-flex items-center rounded-full border border-zinc-700 bg-zinc-900 px-2.5 py-0.5 text-xs font-medium text-zinc-400">
+                      <span className="inline-flex items-center rounded-full border border-input bg-card px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
                         Optional
                       </span>
                     )}
                   </div>
-                  <p className="mt-1 text-xs text-zinc-400">
+                  <p className="mt-1 text-xs text-muted-foreground">
                     Powers Baseball, Basketball &amp; Football set directories and checklist downloads
                     in Local Set Catalog &amp; Master Set Completion.
                   </p>
@@ -495,7 +495,7 @@ export function SettingsView({ initialSettings, usageStats }: SettingsViewProps)
                       (!tradingCardApiKey.trim() && !settings.tradingcardapi_api_key.configured)
                     }
                     onClick={handleTestTradingCardApi}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-700 bg-zinc-900 px-3.5 py-2 text-sm font-medium text-zinc-200 transition hover:border-amber-400/50 hover:text-amber-200 disabled:cursor-not-allowed disabled:opacity-50"
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-input bg-card px-3.5 py-2 text-sm font-medium text-foreground transition hover:border-amber-400/50 hover:text-amber-200 disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     {testingTradingCardApi ? (
                       <Loader2 className="h-4 w-4 animate-spin" />
@@ -541,7 +541,7 @@ export function SettingsView({ initialSettings, usageStats }: SettingsViewProps)
             </div>
 
             {/* JustTCG */}
-            <div className="rounded-xl border border-zinc-800 bg-zinc-950/70 p-5">
+            <div className="rounded-xl border border-border bg-background p-5">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
@@ -552,12 +552,12 @@ export function SettingsView({ initialSettings, usageStats }: SettingsViewProps)
                         Connected ({settings.justtcg_api_key.masked})
                       </span>
                     ) : (
-                      <span className="inline-flex items-center rounded-full border border-zinc-700 bg-zinc-900 px-2.5 py-0.5 text-xs font-medium text-zinc-400">
+                      <span className="inline-flex items-center rounded-full border border-input bg-card px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
                         Optional
                       </span>
                     )}
                   </div>
-                  <p className="mt-1 text-xs text-zinc-400">
+                  <p className="mt-1 text-xs text-muted-foreground">
                     Adds condition-accurate pricing (NM/LP/MP/HP/DMG) &amp; foil variants for MTG during daily sync.
                   </p>
                 </div>
@@ -606,7 +606,7 @@ export function SettingsView({ initialSettings, usageStats }: SettingsViewProps)
                       testingJustTcg || (!justTcgApiKey.trim() && !settings.justtcg_api_key.configured)
                     }
                     onClick={handleTestJustTcg}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-700 bg-zinc-900 px-3.5 py-2 text-sm font-medium text-zinc-200 transition hover:border-amber-400/50 hover:text-amber-200 disabled:cursor-not-allowed disabled:opacity-50"
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-input bg-card px-3.5 py-2 text-sm font-medium text-foreground transition hover:border-amber-400/50 hover:text-amber-200 disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     {testingJustTcg ? (
                       <Loader2 className="h-4 w-4 animate-spin" />
@@ -650,7 +650,7 @@ export function SettingsView({ initialSettings, usageStats }: SettingsViewProps)
             </div>
 
             {/* Scryfall Built-in */}
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-zinc-800 bg-zinc-950/50 px-5 py-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-background px-5 py-4">
               <div>
                 <div className="flex items-center gap-2">
                   <h4 className="text-sm font-semibold text-white">Scryfall (MTG Catalog &amp; Pricing)</h4>
@@ -659,7 +659,7 @@ export function SettingsView({ initialSettings, usageStats }: SettingsViewProps)
                     Built-In • Active
                   </span>
                 </div>
-                <p className="mt-0.5 text-xs text-zinc-400">
+                <p className="mt-0.5 text-xs text-muted-foreground">
                   Used automatically for Magic: The Gathering card lookup and USD market values. No API key required.
                 </p>
               </div>

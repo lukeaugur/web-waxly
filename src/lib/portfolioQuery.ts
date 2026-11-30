@@ -1,4 +1,4 @@
-import { notInArray, sql } from "drizzle-orm";
+import { and, eq, notInArray, sql } from "drizzle-orm";
 import type { WaxlyDb } from "@/db";
 import { cards } from "@/db/schema";
 import type { CategoryBreakdown, PortfolioSummary } from "./portfolio";
@@ -8,7 +8,9 @@ import { CATEGORIES, NON_OWNED_STATUSES, type CardCategory } from "./validation"
  * Computes PortfolioSummary directly in SQLite (`GROUP BY category`) so `/`
  * avoids transferring and iterating full card payloads just for KPI totals.
  */
-export function queryPortfolioSummarySql(db: WaxlyDb): PortfolioSummary {
+export function queryPortfolioSummarySql(db: WaxlyDb, userId?: string): PortfolioSummary {
+  const statusFilter = notInArray(cards.status, [...NON_OWNED_STATUSES]);
+  const whereClause = userId ? and(eq(cards.userId, userId), statusFilter) : statusFilter;
   const rows = db
     .select({
       category: cards.category,
@@ -18,7 +20,7 @@ export function queryPortfolioSummarySql(db: WaxlyDb): PortfolioSummary {
       marketValueCents: sql<number>`coalesce(sum(${cards.marketValueCents} * ${cards.quantity}), 0)`,
     })
     .from(cards)
-    .where(notInArray(cards.status, [...NON_OWNED_STATUSES]))
+    .where(whereClause)
     .groupBy(cards.category)
     .all();
 

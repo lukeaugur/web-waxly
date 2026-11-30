@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
-import { inArray } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/db";
 import { cards } from "@/db/schema";
+import { getRequestUserId, unauthorizedResponse } from "@/lib/authContext";
 import { logger } from "@/lib/logger";
 import { removeCardPhotoFiles } from "@/lib/photos";
 import { syncSingleCardPrice } from "@/lib/priceSync";
@@ -10,15 +11,23 @@ import { bulkCardsSchema } from "@/lib/validation";
 
 function bulkUpdateCards(
   db: ReturnType<typeof getDb>,
+  userId: string,
   cardIds: string[],
   patch: Partial<typeof cards.$inferInsert>
 ) {
   return db.transaction((tx) =>
-    tx.update(cards).set(patch).where(inArray(cards.id, cardIds)).run()
+    tx
+      .update(cards)
+      .set(patch)
+      .where(and(eq(cards.userId, userId), inArray(cards.id, cardIds)))
+      .run()
   );
 }
 
 export async function POST(request: Request) {
+  const userId = await getRequestUserId(request);
+  if (!userId) return unauthorizedResponse();
+
   try {
     const body = await request.json();
     const parsed = bulkCardsSchema.safeParse(body);
@@ -37,7 +46,7 @@ export async function POST(request: Request) {
       if (collectionId === undefined) {
         return NextResponse.json({ error: "collectionId is required for move" }, { status: 400 });
       }
-      const result = bulkUpdateCards(db, cardIds, { collectionId, updatedAt: now });
+      const result = bulkUpdateCards(db, userId, cardIds, { collectionId, updatedAt: now });
       return NextResponse.json({ ok: true, affected: result.changes });
     }
 
@@ -45,7 +54,7 @@ export async function POST(request: Request) {
       if (!condition) {
         return NextResponse.json({ error: "condition is required" }, { status: 400 });
       }
-      const result = bulkUpdateCards(db, cardIds, { condition, updatedAt: now });
+      const result = bulkUpdateCards(db, userId, cardIds, { condition, updatedAt: now });
       return NextResponse.json({ ok: true, affected: result.changes });
     }
 
@@ -53,26 +62,41 @@ export async function POST(request: Request) {
       if (!status) {
         return NextResponse.json({ error: "status is required" }, { status: 400 });
       }
-      const result = bulkUpdateCards(db, cardIds, { status, updatedAt: now });
+      const result = bulkUpdateCards(db, userId, cardIds, { status, updatedAt: now });
       return NextResponse.json({ ok: true, affected: result.changes });
     }
 
     if (action === "delete") {
+      const owned = db
+        .select({ id: cards.id })
+        .from(cards)
+        .where(and(eq(cards.userId, userId), inArray(cards.id, cardIds)))
+        .all()
+        .map((r) => r.id);
       const result = db.transaction((tx) =>
-        tx.delete(cards).where(inArray(cards.id, cardIds)).run()
+        tx
+          .delete(cards)
+          .where(and(eq(cards.userId, userId), inArray(cards.id, owned)))
+          .run()
       );
-      for (const id of cardIds) {
+      for (const id of owned) {
         removeCardPhotoFiles(id);
       }
       return NextResponse.json({ ok: true, affected: result.changes });
     }
 
     // action === "sync"
+    const owned = db
+      .select({ id: cards.id })
+      .from(cards)
+      .where(and(eq(cards.userId, userId), inArray(cards.id, cardIds)))
+      .all()
+      .map((r) => r.id);
     let updated = 0;
     let noData = 0;
     let errors = 0;
 
-    for (const id of cardIds) {
+    for (const id of owned) {
       try {
         const res = await syncSingleCardPrice(db, id);
         if (res.status === "updated") updated++;

@@ -94,9 +94,9 @@ function parseMasterSetsJson(raw: string | undefined): TrackedMasterSet[] {
 function writeMasterSets(db: WaxlyDb, sets: TrackedMasterSet[]): void {
   const value = JSON.stringify(sets);
   db.insert(appSettings)
-    .values({ key: MASTER_SETS_SETTING_KEY, value, updatedAt: Date.now() })
+    .values({ userId: "", key: MASTER_SETS_SETTING_KEY, value, updatedAt: Date.now() })
     .onConflictDoUpdate({
-      target: appSettings.key,
+      target: [appSettings.userId, appSettings.key],
       set: { value, updatedAt: Date.now() },
     })
     .run();

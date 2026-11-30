@@ -8,6 +8,8 @@ import {
   Plus,
   Upload,
 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import type { CardRow, CollectionRow, SaleRow } from "@/db/schema";
 import { cardsToCsv, type CsvExportColumn } from "@/lib/csv";
 import type { CardMomentum } from "@/lib/hygiene";
@@ -332,43 +334,48 @@ export function CollectionView({
             type="button"
             onClick={() => setShowCsvExportModal(true)}
             disabled={filteredCards.length === 0}
-            className="inline-flex items-center gap-2 rounded-xl border border-zinc-700/90 bg-zinc-950/85 px-3.5 py-2 text-sm font-medium text-zinc-100 shadow-lg backdrop-blur-md transition hover:border-zinc-500 hover:bg-zinc-900 disabled:opacity-40"
+            className="inline-flex items-center gap-2 rounded-xl border border-input bg-background px-3.5 py-2 text-sm font-medium text-foreground shadow-lg backdrop-blur-md transition hover:border-zinc-500 hover:bg-card disabled:opacity-40"
           >
-            <Download className="h-4 w-4 text-zinc-300" />
+            <Download className="h-4 w-4 text-foreground/90" />
             Export CSV
           </button>
-          <button
+          <Button
             type="button"
+            variant="outline"
+            size="sm"
             onClick={() => setShowCsvModal(true)}
-            className="inline-flex items-center gap-2 rounded-xl border border-zinc-700/90 bg-zinc-950/85 px-3.5 py-2 text-sm font-medium text-zinc-100 shadow-lg backdrop-blur-md transition hover:border-zinc-500 hover:bg-zinc-900"
+            className="h-9 gap-1.5"
           >
-            <Upload className="h-4 w-4 text-zinc-300" />
+            <Upload className="h-4 w-4" />
             Import CSV
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
+            variant="outline"
+            size="sm"
             onClick={() => setShowScannerModal(true)}
-            className="inline-flex items-center gap-2 rounded-xl border border-amber-400/40 bg-zinc-950/85 px-3.5 py-2 text-sm font-medium text-amber-300 shadow-lg backdrop-blur-md transition hover:border-amber-400 hover:bg-zinc-900"
+            className="h-9 gap-1.5 border-amber-500/40 text-amber-700 hover:bg-amber-500/10 dark:text-amber-300"
           >
             <Camera className="h-4 w-4" />
             Scan Card
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
+            size="sm"
             onClick={() => {
               setEditingCard(null);
               setScannedDraft(null);
               setShowAddModal(true);
             }}
-            className="inline-flex items-center gap-2 rounded-xl bg-amber-400 px-4 py-2 text-sm font-semibold text-zinc-950 shadow-lg shadow-amber-500/10 transition hover:bg-amber-300"
+            className="h-9 gap-1.5 font-semibold"
           >
             <Plus className="h-4 w-4" />
             Add Card
-          </button>
+          </Button>
         </>
       }
     >
-      <section className="overflow-hidden rounded-2xl border border-zinc-800/90 bg-zinc-900/40 shadow-xl">
+      <Card className="overflow-hidden py-0 gap-0">
         <CollectionToolbar
           categoryFilter={categoryFilter}
           onCategoryFilterChange={setCategoryFilter}
@@ -409,7 +416,7 @@ export function CollectionView({
         )}
 
         {bulkMessage && (
-          <div className="border-b border-zinc-800/80 bg-zinc-950/60 px-5 py-2 text-xs text-amber-200">
+          <div className="border-b border-border bg-muted/40 px-5 py-2 text-xs text-amber-700 dark:text-amber-200">
             {bulkMessage}
           </div>
         )}
@@ -422,9 +429,9 @@ export function CollectionView({
             onDeleteSale={(saleId) => void handleDeleteSale(saleId)}
           />
         ) : filteredCards.length === 0 ? (
-          <div className="px-6 py-14 text-center text-sm text-zinc-400">
-            No matching cards found. Click <strong className="text-zinc-200">Add Card</strong> or{" "}
-            <strong className="text-zinc-200">Scan Card</strong> to add one.
+          <div className="px-6 py-14 text-center text-sm text-muted-foreground">
+            No matching cards found. Click <strong className="text-foreground">Add Card</strong> or{" "}
+            <strong className="text-foreground">Scan Card</strong> to add one.
           </div>
         ) : (
           <div className="overflow-x-auto">
@@ -473,7 +480,7 @@ export function CollectionView({
             />
           </div>
         )}
-      </section>
+      </Card>
 
       {detailCard && (
         <CardDetailDrawer

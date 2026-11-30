@@ -43,6 +43,7 @@ export function recordCardSale(
   const buyThesis = typeof attrs.buyThesis === "string" ? attrs.buyThesis : "";
   const saleRow: NewSaleRow = {
     id: randomUUID(),
+    userId: existing.userId ?? null,
     cardId: existing.id,
     cardName: existing.name,
     category: existing.category,

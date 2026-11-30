@@ -41,21 +41,21 @@ export function CardSaleForm({
   return (
     <form
       onSubmit={onSubmit}
-      className="mb-4 space-y-3 rounded-2xl border border-emerald-500/30 bg-zinc-900/70 p-4"
+      className="mb-4 space-y-3 rounded-2xl border border-emerald-500/30 bg-card p-4"
     >
       <div className="flex items-center justify-between">
         <h3 className="text-sm font-semibold text-white">Log Card Sale</h3>
         <button
           type="button"
           onClick={onCancel}
-          className="text-xs text-zinc-400 hover:text-white"
+          className="text-xs text-muted-foreground hover:text-white"
         >
           Cancel
         </button>
       </div>
       <div className="grid grid-cols-3 gap-2">
         <div>
-          <label className="mb-1 block text-[11px] text-zinc-400">
+          <label className="mb-1 block text-[11px] text-muted-foreground">
             Qty (max {maxQuantity})
           </label>
           <input
@@ -64,44 +64,44 @@ export function CardSaleForm({
             max={maxQuantity}
             value={sellQty}
             onChange={(e) => onQtyChange(e.target.value)}
-            className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-2.5 py-1.5 text-xs text-white"
+            className="w-full rounded-lg border border-input bg-background px-2.5 py-1.5 text-xs text-white"
           />
         </div>
         <div>
-          <label className="mb-1 block text-[11px] text-zinc-400">Sale Price / Unit ($)</label>
+          <label className="mb-1 block text-[11px] text-muted-foreground">Sale Price / Unit ($)</label>
           <input
             value={sellPrice}
             onChange={(e) => onPriceChange(e.target.value)}
-            className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-2.5 py-1.5 text-xs text-white"
+            className="w-full rounded-lg border border-input bg-background px-2.5 py-1.5 text-xs text-white"
           />
         </div>
         <div>
-          <label className="mb-1 block text-[11px] text-zinc-400">Platform</label>
+          <label className="mb-1 block text-[11px] text-muted-foreground">Platform</label>
           <input
             value={sellPlatform}
             onChange={(e) => onPlatformChange(e.target.value)}
             placeholder="eBay, Local..."
-            className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-2.5 py-1.5 text-xs text-white"
+            className="w-full rounded-lg border border-input bg-background px-2.5 py-1.5 text-xs text-white"
           />
         </div>
       </div>
       <div className="grid grid-cols-2 gap-2">
         <div>
-          <label className="mb-1 block text-[11px] text-zinc-400">Fees ($)</label>
+          <label className="mb-1 block text-[11px] text-muted-foreground">Fees ($)</label>
           <input
             value={sellFees}
             onChange={(e) => onFeesChange(e.target.value)}
             placeholder="0.00"
-            className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-2.5 py-1.5 text-xs text-white"
+            className="w-full rounded-lg border border-input bg-background px-2.5 py-1.5 text-xs text-white"
           />
         </div>
         <div>
-          <label className="mb-1 block text-[11px] text-zinc-400">Shipping ($)</label>
+          <label className="mb-1 block text-[11px] text-muted-foreground">Shipping ($)</label>
           <input
             value={sellShipping}
             onChange={(e) => onShippingChange(e.target.value)}
             placeholder="0.00"
-            className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-2.5 py-1.5 text-xs text-white"
+            className="w-full rounded-lg border border-input bg-background px-2.5 py-1.5 text-xs text-white"
           />
         </div>
       </div>
@@ -109,7 +109,7 @@ export function CardSaleForm({
         value={sellNotes}
         onChange={(e) => onNotesChange(e.target.value)}
         placeholder="Optional sale notes..."
-        className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-2.5 py-1.5 text-xs text-white"
+        className="w-full rounded-lg border border-input bg-background px-2.5 py-1.5 text-xs text-white"
       />
       <button
         type="submit"

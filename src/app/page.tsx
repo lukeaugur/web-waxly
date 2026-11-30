@@ -1,8 +1,10 @@
-import { asc, desc, notInArray } from "drizzle-orm";
+import { and, asc, desc, eq, notInArray } from "drizzle-orm";
+import { LoginView } from "@/components/LoginView";
 import { OverviewView } from "@/components/OverviewView";
 import { getDb } from "@/db";
 import { cards, collections, sales } from "@/db/schema";
 import { calculateTopMovers } from "@/lib/analytics";
+import { getServerSession, isGoogleAuthConfigured } from "@/lib/betterAuth";
 import { buildWeeklyDigest } from "@/lib/digest";
 import { auditVaultHygiene } from "@/lib/hygiene";
 import { calculateSalesSummary } from "@/lib/portfolio";
@@ -15,15 +17,26 @@ import { NON_OWNED_STATUSES } from "@/lib/validation";
 
 export const dynamic = "force-dynamic";
 
-export default function HomePage() {
+export default async function HomePage() {
+  const session = await getServerSession();
+  if (!session?.user) {
+    return <LoginView googleEnabled={isGoogleAuthConfigured()} />;
+  }
+
+  const userId = session.user.id;
   const db = getDb();
   const allCards = db
     .select()
     .from(cards)
-    .where(notInArray(cards.status, [...NON_OWNED_STATUSES]))
+    .where(and(eq(cards.userId, userId), notInArray(cards.status, [...NON_OWNED_STATUSES])))
     .orderBy(desc(cards.updatedAt))
     .all();
-  const allCollections = db.select().from(collections).orderBy(asc(collections.name)).all();
+  const allCollections = db
+    .select()
+    .from(collections)
+    .where(eq(collections.userId, userId))
+    .orderBy(asc(collections.name))
+    .all();
   const recentSnapshots = getRecentSnapshotsDays(db, 45);
 
   const allSales = db
@@ -35,9 +48,10 @@ export default function HomePage() {
       shippingCents: sales.shippingCents,
     })
     .from(sales)
+    .where(eq(sales.userId, userId))
     .all();
 
-  const initialSummary = queryPortfolioSummarySql(db);
+  const initialSummary = queryPortfolioSummarySql(db, userId);
   const initialHistory = getOrBackfillPortfolioHistory(db);
   const initialSalesSummary = calculateSalesSummary(allSales);
   const initialTopMovers = calculateTopMovers(allCards, recentSnapshots, 30);
@@ -51,7 +65,7 @@ export default function HomePage() {
     staleSyncCount: initialHygiene.staleSyncCount,
   });
 
-  const feeConfig = getLiquidationFeeConfig(db);
+  const feeConfig = getLiquidationFeeConfig(db, userId);
 
   return (
     <OverviewView

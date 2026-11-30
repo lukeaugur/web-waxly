@@ -226,6 +226,13 @@
 - [x] **Wiki Source of Truth (`docs/wiki/`):** Created 8 Wiki pages (`Home.md`, `_Sidebar.md`, `Installation-and-Docker.md`, `Configuration-and-API-Keys.md`, `Card-Scanner-and-CLIP.md`, `Pricing-Sidecar-waxly-pricer.md`, `CSV-Import-and-Backup.md`, `Architecture-and-Development.md`) and linked from `README.md`
 - [x] **Automated Wiki Sync:** Added `.github/workflows/sync-wiki.yml` (`contents: write`, `persist-credentials: false`) to mirror `docs/wiki/*.md` to `web-waxly.wiki.git` on `main` pushes
 
+## Tooling & MCP Integrations
+- [x] **shadcn/ui MCP Plugin:** Added workspace plugin at `.agents/plugins/shadcn/` (`plugin.json`, `mcp_config.json`) exposing the `shadcn` MCP server (`npx -y shadcn@latest mcp`)
+- [x] Initialized `components.json` (`shadcn@latest init`), `src/lib/utils.ts`, `src/components/ui/` primitives, and Obsidian & Amber CSS variables in `src/app/globals.css`
+- [x] **shadcn/ui Redesign & Dual Theme:** Removed the legacy lizard header banner in `AppShell.tsx`, standardized controls/cards/tables across `OverviewView`, `CollectionView`, `CollectionToolbar`, `CollectionTable`, `CollectionPaginationBar`, `BindersView`, `SettingsView`, and `PriceTickerBanner`, and added `ThemeProvider` + `ThemeToggle` (Dark Mode default, Light Mode toggle)
+- [x] **Better Auth & User Context:** Added Better Auth (`src/lib/betterAuth.ts`, `src/lib/authClient.ts`, `/api/auth/[...all]`), Drizzle auth tables (`user`, `session`, `account`, `verification`) + `userId` scoping (`drizzle/0013_nostalgic_jazinda.sql`), Google OAuth + Email/Password login (`LoginView` on `/` when unauthenticated and `/login`), Sign Out in `AppShell`, `401` user-scoped API guards, and seeded test user (`test@waxly.local`) in `src/db/seed.ts`
+- [x] **Post-Auth Cleanup:** Removed legacy `public/waxly-banner.jpg`, updated `src/proxy.ts`, scoped `settings.ts`/`usageStats.ts` and remaining utility routes to `userId`, converted secondary modals/panels to theme-aware tokens, updated Playwright E2E (`e2e/auth.setup.ts`), and synced `docs/wiki/`
+
 ## Upcoming To-Do (Next)
 - _Optional future polish:_ Promote `image_url`, `grade_company`, `grade_value`, `cert_number`, and `buy_thesis` from `cards.attributes` JSON to indexed columns when needed.
 

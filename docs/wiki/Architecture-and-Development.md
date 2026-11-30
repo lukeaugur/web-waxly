@@ -22,3 +22,8 @@ pnpm test:e2e     # Run Playwright E2E suite (port 3100)
 ```
 
 For deeper internals, see [docs/ARCHITECTURE.md](https://github.com/lukeaugur/web-waxly/blob/main/docs/ARCHITECTURE.md) and [docs/DECISIONS.md](https://github.com/lukeaugur/web-waxly/blob/main/docs/DECISIONS.md).
+
+
+## UI & Authentication Architecture
+- **UI System:** Built with `shadcn/ui` primitives (`src/components/ui/`) and Tailwind CSS v4 with dual **Dark** (default `#09090b` Obsidian & Amber) and **Light** themes toggled via `ThemeProvider` / `ThemeToggle`.
+- **Auth & User Context:** Server Components (`src/app/page.tsx`, `collection`, `binders`, `settings`) and API routes (`src/lib/authContext.ts`) verify the Better Auth session and scope all queries/mutations by `userId`. Unauthenticated visitors to `/` see the Waxly login page (`LoginView`).

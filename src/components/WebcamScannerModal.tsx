@@ -490,7 +490,7 @@ export function WebcamScannerModal({
       aria-label="Scan Card"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
     >
-      <div className="w-full max-w-2xl rounded-2xl border border-zinc-800 bg-zinc-900 p-6 shadow-2xl">
+      <div className="w-full max-w-2xl rounded-2xl border border-border bg-card p-6 shadow-2xl">
         <div className="mb-4 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Camera className="h-5 w-5 text-amber-400" />
@@ -500,7 +500,7 @@ export function WebcamScannerModal({
             type="button"
             onClick={onClose}
             aria-label="Close scanner"
-            className="rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-800 hover:text-white"
+            className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-white"
           >
             <X className="h-5 w-5" />
           </button>
@@ -508,11 +508,11 @@ export function WebcamScannerModal({
 
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
-            <label className="text-xs font-medium text-zinc-300">Category Hint</label>
+            <label className="text-xs font-medium text-foreground/90">Category Hint</label>
             <select
               value={categoryHint}
               onChange={(e) => setCategoryHint(e.target.value as CardCategory)}
-              className="rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-1.5 text-xs text-white focus:border-amber-400/60 focus:outline-none"
+              className="rounded-lg border border-input bg-background px-3 py-1.5 text-xs text-white focus:border-amber-400/60 focus:outline-none"
             >
               {CATEGORIES.map((c) => (
                 <option key={c} value={c}>
@@ -520,20 +520,20 @@ export function WebcamScannerModal({
                 </option>
               ))}
             </select>
-            <label className="ml-2 inline-flex cursor-pointer items-center gap-1.5 text-xs text-zinc-300">
+            <label className="ml-2 inline-flex cursor-pointer items-center gap-1.5 text-xs text-foreground/90">
               <input
                 type="checkbox"
                 checked={batchMode}
                 onChange={(e) => setBatchMode(e.target.checked)}
-                className="h-3.5 w-3.5 rounded border-zinc-700 bg-zinc-950 accent-amber-400"
+                className="h-3.5 w-3.5 rounded border-input bg-background accent-amber-400"
               />
               Batch Mode
             </label>
           </div>
-          {status && <span className="text-xs text-zinc-400">{status}</span>}
+          {status && <span className="text-xs text-muted-foreground">{status}</span>}
         </div>
 
-        <div className="relative mb-4 aspect-video w-full overflow-hidden rounded-xl border border-zinc-800 bg-zinc-950">
+        <div className="relative mb-4 aspect-video w-full overflow-hidden rounded-xl border border-border bg-background">
           <video
             ref={videoRef}
             playsInline
@@ -590,7 +590,7 @@ export function WebcamScannerModal({
               type="button"
               disabled={scanning}
               onClick={() => fileInputRef.current?.click()}
-              className="inline-flex items-center gap-2 rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-xs font-medium text-zinc-200 hover:border-amber-400/50 hover:text-amber-300 disabled:opacity-40"
+              className="inline-flex items-center gap-2 rounded-lg border border-input bg-card px-3 py-2 text-xs font-medium text-foreground hover:border-amber-400/50 hover:text-amber-300 disabled:opacity-40"
             >
               <Upload className="h-3.5 w-3.5" />
               {batchProgress
@@ -602,7 +602,7 @@ export function WebcamScannerModal({
             <button
               type="button"
               onClick={onClose}
-              className="rounded-lg border border-zinc-700 px-4 py-2 text-sm font-medium text-zinc-300 hover:bg-zinc-800"
+              className="rounded-lg border border-input px-4 py-2 text-sm font-medium text-foreground/90 hover:bg-muted"
             >
               Cancel
             </button>
@@ -621,7 +621,7 @@ export function WebcamScannerModal({
               type="button"
               disabled={!cameraReady || scanning}
               onClick={() => void handleClipScan()}
-              className="inline-flex items-center gap-2 rounded-lg border border-zinc-700 bg-zinc-900 px-4 py-2 text-sm font-medium text-zinc-200 hover:border-amber-400/50 hover:text-amber-300 disabled:opacity-40"
+              className="inline-flex items-center gap-2 rounded-lg border border-input bg-card px-4 py-2 text-sm font-medium text-foreground hover:border-amber-400/50 hover:text-amber-300 disabled:opacity-40"
             >
               <ScanSearch className="h-4 w-4" />
               Visual Match (CLIP)

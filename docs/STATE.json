@@ -1,10 +1,10 @@
 {
   "project": "web-waxly",
-  "phase": "45-complete",
+  "phase": "47-complete",
   "target_os": "macOS 27.2",
   "stack": {
     "framework": "Next.js 16 (App Router) + TypeScript 6",
-    "styling": "Tailwind CSS v4 (Obsidian & Amber)",
+    "styling": "Tailwind CSS v4 + shadcn/ui (Dark Obsidian & Amber default + Light Mode)",
     "database": "SQLite (better-sqlite3) + Drizzle ORM",
     "validation": "Zod",
     "container": "Docker (standalone) + compose.yaml",

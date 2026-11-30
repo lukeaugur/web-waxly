@@ -43,7 +43,7 @@ export function TheCardApiLookupPanel({
                 The Card API ({priceResult.summary.sampleCount} sales):
               </span>{" "}
               {priceResult.summary.sampleCount > 0 ? (
-                <span className="text-zinc-200">
+                <span className="text-foreground">
                   Median{" "}
                   <strong className="text-white">
                     {formatCents(priceResult.summary.medianCents)}
@@ -52,7 +52,7 @@ export function TheCardApiLookupPanel({
                   {formatCents(priceResult.summary.highCents)}
                 </span>
               ) : (
-                <span className="text-zinc-400">
+                <span className="text-muted-foreground">
                   No recent sales found for &ldquo;{priceResult.query}&rdquo;.
                 </span>
               )}
@@ -70,9 +70,9 @@ export function TheCardApiLookupPanel({
             )}
           </div>
           {priceResult.summary.sampleCount > 0 && (
-            <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px] text-zinc-400">
+            <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
               {priceResult.summary.confidence && (
-                <span className="rounded bg-zinc-900 px-1.5 py-0.5 capitalize text-zinc-300">
+                <span className="rounded bg-card px-1.5 py-0.5 capitalize text-foreground/90">
                   Confidence: {priceResult.summary.confidence}
                 </span>
               )}
@@ -82,7 +82,7 @@ export function TheCardApiLookupPanel({
                 </span>
               )}
               {priceResult.liquidity && (
-                <span className="rounded bg-zinc-900 px-1.5 py-0.5 text-zinc-300">
+                <span className="rounded bg-card px-1.5 py-0.5 text-foreground/90">
                   Liquidity: {priceResult.liquidity.label}
                 </span>
               )}

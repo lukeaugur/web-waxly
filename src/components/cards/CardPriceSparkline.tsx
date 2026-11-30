@@ -66,7 +66,7 @@ export function CardPriceSparkline({
   }, [snapshots]);
 
   return (
-    <div className="mb-5 rounded-2xl border border-zinc-800/90 bg-zinc-900/50 p-4">
+    <div className="mb-5 rounded-2xl border border-border bg-card p-4">
       <div className="mb-2 flex items-center justify-between">
         <div className="flex items-center gap-2">
           <h3 className="text-sm font-semibold text-white">Price History</h3>
@@ -77,7 +77,7 @@ export function CardPriceSparkline({
                   ? "bg-emerald-500/15 text-emerald-300"
                   : momentum.direction === "cooling"
                     ? "bg-rose-500/15 text-rose-300"
-                    : "bg-zinc-800 text-zinc-400"
+                    : "bg-muted text-muted-foreground"
               }`}
             >
               {momentum.direction === "rising"
@@ -88,17 +88,17 @@ export function CardPriceSparkline({
             </span>
           )}
         </div>
-        <span className="text-xs text-zinc-500">{snapshots.length} snapshots</span>
+        <span className="text-xs text-muted-foreground">{snapshots.length} snapshots</span>
       </div>
 
       {loadingSnapshots ? (
-        <p className="py-6 text-center text-xs text-zinc-500">Loading snapshots...</p>
+        <p className="py-6 text-center text-xs text-muted-foreground">Loading snapshots...</p>
       ) : snapshots.length === 0 ? (
-        <p className="py-6 text-center text-xs text-zinc-500">
+        <p className="py-6 text-center text-xs text-muted-foreground">
           No snapshots recorded yet.
         </p>
       ) : snapshots.length === 1 || !sparkline ? (
-        <p className="py-4 text-center text-xs text-zinc-400 tabular-nums">
+        <p className="py-4 text-center text-xs text-muted-foreground tabular-nums">
           1 snapshot on {formatSnapshotDate(snapshots[0].recordedAt)}:{" "}
           <span className="font-semibold text-amber-300">
             {formatCents(snapshots[0].marketValueCents)}
@@ -140,10 +140,10 @@ export function CardPriceSparkline({
               />
             ))}
           </svg>
-          <div className="mt-2 flex items-center justify-between text-[11px] text-zinc-500 tabular-nums">
+          <div className="mt-2 flex items-center justify-between text-[11px] text-muted-foreground tabular-nums">
             <span>Low: {formatCents(sparkline.min)}</span>
             {ath && (
-              <span className={ath.atAth ? "font-semibold text-emerald-400" : "text-zinc-400"}>
+              <span className={ath.atAth ? "font-semibold text-emerald-400" : "text-muted-foreground"}>
                 {ath.atAth
                   ? "At All-Time High!"
                   : `ATH: ${formatCents(ath.athCents)} (${ath.offPeakPercent}%)`}
@@ -151,17 +151,17 @@ export function CardPriceSparkline({
             )}
             <span>High: {formatCents(sparkline.max)}</span>
           </div>
-          <ul className="mt-3 max-h-28 divide-y divide-zinc-800/60 overflow-y-auto text-xs">
+          <ul className="mt-3 max-h-28 divide-y divide-border overflow-y-auto text-xs">
             {[...snapshots]
               .reverse()
               .slice(0, 5)
               .map((s) => (
                 <li key={s.id} className="flex items-center justify-between py-1.5">
-                  <span className="text-zinc-400">
+                  <span className="text-muted-foreground">
                     {formatSnapshotDate(s.recordedAt)} ·{" "}
-                    <span className="uppercase text-zinc-500">{s.source}</span>
+                    <span className="uppercase text-muted-foreground">{s.source}</span>
                   </span>
-                  <span className="font-medium tabular-nums text-zinc-200">
+                  <span className="font-medium tabular-nums text-foreground">
                     {formatCents(s.marketValueCents)}
                   </span>
                 </li>

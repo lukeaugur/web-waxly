@@ -1,15 +1,15 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { isAuthorizedApiRequest } from "@/lib/auth";
 
-const PUBLIC_PATHS = new Set(["/api/health", "/api/auth", "/unlock", "/favicon.ico"]);
+const PUBLIC_PATHS = new Set(["/api/health", "/login", "/unlock", "/favicon.ico"]);
 
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   if (
     PUBLIC_PATHS.has(pathname) ||
-    pathname.startsWith("/_next/") ||
-    pathname.startsWith("/waxly-banner")
+    pathname.startsWith("/api/auth") ||
+    pathname.startsWith("/_next/")
   ) {
     return NextResponse.next();
   }

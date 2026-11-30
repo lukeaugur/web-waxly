@@ -64,13 +64,13 @@ export function VaultAuthGate({ forceVisible = false }: { forceVisible?: boolean
     >
       <form
         onSubmit={handleUnlock}
-        className="w-full max-w-sm rounded-2xl border border-zinc-800 bg-zinc-900 p-6 shadow-2xl"
+        className="w-full max-w-sm rounded-2xl border border-border bg-card p-6 shadow-2xl"
       >
         <div className="mb-3 flex items-center gap-2 text-amber-300">
           <Lock className="h-5 w-5" />
           <h2 className="text-base font-semibold text-white">Vault Locked</h2>
         </div>
-        <p className="mb-4 text-xs text-zinc-400">
+        <p className="mb-4 text-xs text-muted-foreground">
           Enter your <code>WAXLY_ACCESS_TOKEN</code> to unlock API access.
         </p>
         <input
@@ -79,7 +79,7 @@ export function VaultAuthGate({ forceVisible = false }: { forceVisible?: boolean
           value={token}
           onChange={(e) => setToken(e.target.value)}
           placeholder="Access token..."
-          className="mb-3 w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 focus:border-amber-400/60 focus:outline-none"
+          className="mb-3 w-full rounded-xl border border-input bg-background px-3 py-2 text-sm text-foreground focus:border-amber-400/60 focus:outline-none"
         />
         {error && <p className="mb-3 text-xs text-rose-400">{error}</p>}
         <button

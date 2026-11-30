@@ -28,3 +28,11 @@ Local scanning (OCR + ZXing slab barcodes + CLIP visual matching) works complete
 - **Record Price Snapshot on Update:** Appends to `price_snapshots` whenever market value changes.
 - **Daily Price Database Sync:** Runs every 24h in the background (or trigger manually via **Sync All Cards Now**, powered by the SQLite `/api/jobs` queue).
 - **Net Liquidation Fee % & Shipping Cents:** Used for the **True Walk-Away Value** toggle on `/` and `/collection` (defaults: `13.25%` fee, `150` cents shipping).
+
+
+## Authentication (Better Auth & Google Sign-In)
+Waxly uses **Better Auth** backed by SQLite (`user`, `session`, `account`, `verification`) so all collections, cards, sales, settings, and snapshots are scoped to the authenticated user:
+- **`BETTER_AUTH_SECRET`**: Random secret string used to sign session cookies (set in `.env.local` or Docker env for production).
+- **`BETTER_AUTH_URL`**: Base URL of your Waxly instance (defaults to `http://localhost:3000`).
+- **`GOOGLE_CLIENT_ID` & `GOOGLE_CLIENT_SECRET`**: Optional Google OAuth credentials. Register `<BETTER_AUTH_URL>/api/auth/callback/google` as an authorized redirect URI in Google Cloud Console to enable **Continue with Google** on the login page.
+- **Seeded Test User:** Running `pnpm db:seed` creates `test@waxly.local` (password `WaxlyTest123!`) and assigns the seeded sample cards and binders to it for local development and E2E testing.

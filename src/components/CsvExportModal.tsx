@@ -50,11 +50,11 @@ export function CsvExportModal({ cardCount, onClose, onExport }: CsvExportModalP
       aria-label="Export CSV"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
     >
-      <div className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-zinc-800 bg-zinc-900 p-6 shadow-2xl">
+      <div className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-border bg-card p-6 shadow-2xl">
         <div className="mb-4 flex items-center justify-between">
           <div>
             <h2 className="text-lg font-semibold text-white">Export CSV</h2>
-            <p className="text-xs text-zinc-400">
+            <p className="text-xs text-muted-foreground">
               Exporting {cardCount} filtered card{cardCount === 1 ? "" : "s"}.
             </p>
           </div>
@@ -62,14 +62,14 @@ export function CsvExportModal({ cardCount, onClose, onExport }: CsvExportModalP
             type="button"
             onClick={onClose}
             aria-label="Close export modal"
-            className="rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-800 hover:text-white"
+            className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-white"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
-        <div className="mb-4 flex items-center justify-between gap-3 rounded-xl border border-zinc-800 bg-zinc-950/70 px-3.5 py-2.5">
-          <span className="text-xs text-zinc-300">
+        <div className="mb-4 flex items-center justify-between gap-3 rounded-xl border border-border bg-background px-3.5 py-2.5">
+          <span className="text-xs text-foreground/90">
             {customizeFields
               ? "Select fields on the left and customize CSV column headers on the right."
               : "Standard industry format includes all 19 Waxly columns."}
@@ -80,7 +80,7 @@ export function CsvExportModal({ cardCount, onClose, onExport }: CsvExportModalP
             className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition ${
               customizeFields
                 ? "border-amber-400/60 bg-amber-400/15 text-amber-300"
-                : "border-zinc-700 bg-zinc-800 text-zinc-200 hover:bg-zinc-700"
+                : "border-input bg-muted text-foreground hover:bg-zinc-700"
             }`}
           >
             <SlidersHorizontal className="h-3.5 w-3.5" />
@@ -89,7 +89,7 @@ export function CsvExportModal({ cardCount, onClose, onExport }: CsvExportModalP
         </div>
 
         {customizeFields && (
-          <div className="mb-4 rounded-xl border border-zinc-800 bg-zinc-950/80 p-3">
+          <div className="mb-4 rounded-xl border border-border bg-background p-3">
             <CsvPresetBar
               direction="export"
               onApplyPreset={(preset) => {
@@ -108,7 +108,7 @@ export function CsvExportModal({ cardCount, onClose, onExport }: CsvExportModalP
                 exportColumns: selectedColumns,
               })}
             />
-            <div className="mb-2 grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-1 text-[11px] font-semibold uppercase tracking-wider text-zinc-500">
+            <div className="mb-2 grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
               <span>Waxly Field</span>
               <span />
               <span>Export Column Name</span>
@@ -117,9 +117,9 @@ export function CsvExportModal({ cardCount, onClose, onExport }: CsvExportModalP
               {fields.map((field, idx) => (
                 <div
                   key={field.key}
-                  className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 rounded-lg border border-zinc-800/80 bg-zinc-900/60 px-2.5 py-1.5"
+                  className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 rounded-lg border border-border bg-card px-2.5 py-1.5"
                 >
-                  <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-zinc-200">
+                  <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-foreground">
                     <input
                       type="checkbox"
                       checked={field.enabled}
@@ -130,11 +130,11 @@ export function CsvExportModal({ cardCount, onClose, onExport }: CsvExportModalP
                           )
                         )
                       }
-                      className="h-3.5 w-3.5 rounded border-zinc-700 bg-zinc-950 accent-amber-400"
+                      className="h-3.5 w-3.5 rounded border-input bg-background accent-amber-400"
                     />
                     <span>{field.label}</span>
                   </label>
-                  <ArrowRight className="h-3.5 w-3.5 text-zinc-500" />
+                  <ArrowRight className="h-3.5 w-3.5 text-muted-foreground" />
                   <input
                     aria-label={`Export header for ${field.label}`}
                     value={field.header}
@@ -146,7 +146,7 @@ export function CsvExportModal({ cardCount, onClose, onExport }: CsvExportModalP
                         )
                       )
                     }
-                    className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-2.5 py-1 text-xs text-zinc-100 disabled:opacity-40 focus:border-amber-400/60 focus:outline-none"
+                    className="w-full rounded-lg border border-input bg-background px-2.5 py-1 text-xs text-foreground disabled:opacity-40 focus:border-amber-400/60 focus:outline-none"
                   />
                 </div>
               ))}
@@ -158,7 +158,7 @@ export function CsvExportModal({ cardCount, onClose, onExport }: CsvExportModalP
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg border border-zinc-700 px-4 py-2 text-sm font-medium text-zinc-300 hover:bg-zinc-800"
+            className="rounded-lg border border-input px-4 py-2 text-sm font-medium text-foreground/90 hover:bg-muted"
           >
             Cancel
           </button>

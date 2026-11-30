@@ -197,14 +197,14 @@ export function SetCatalogManager() {
   }
 
   return (
-    <section className="rounded-2xl border border-zinc-800/90 bg-zinc-900/50 p-6">
+    <section className="rounded-2xl border border-border bg-card p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="flex items-center gap-2 text-base font-semibold text-white">
             <Database className="h-4 w-4 text-amber-400" />
             Local Set Catalog &amp; Autofill
           </h2>
-          <p className="mt-1 text-xs text-zinc-400">
+          <p className="mt-1 text-xs text-muted-foreground">
             Sync set directories and install card checklists locally for instant set &amp; reprint
             autofill ({installedCount} installed / {totalCount} sets cached).
           </p>
@@ -224,7 +224,7 @@ export function SetCatalogManager() {
           <button
             type="button"
             onClick={() => setShowCustomForm((prev) => !prev)}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-1.5 text-xs font-medium text-zinc-200 transition hover:border-amber-400/50 hover:text-amber-300"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-input bg-background px-3 py-1.5 text-xs font-medium text-foreground transition hover:border-amber-400/50 hover:text-amber-300"
           >
             <Plus className="h-3.5 w-3.5" />
             {showCustomForm ? "Close Custom Set" : "Add Custom / Sports Set"}
@@ -268,7 +268,7 @@ export function SetCatalogManager() {
                 }.`
             )
           }
-          className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-700 bg-zinc-950 px-3.5 py-2 text-xs font-medium text-zinc-200 transition hover:border-amber-400/40 hover:text-amber-300 disabled:opacity-50"
+          className="inline-flex items-center gap-1.5 rounded-xl border border-input bg-background px-3.5 py-2 text-xs font-medium text-foreground transition hover:border-amber-400/40 hover:text-amber-300 disabled:opacity-50"
         >
           {busyKey === "install-owned" ? (
             <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -319,7 +319,7 @@ export function SetCatalogManager() {
               setBusyKey(null);
             }
           }}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-700 bg-zinc-950 px-3.5 py-2 text-xs font-medium text-zinc-200 transition hover:border-amber-400/40 hover:text-amber-300 disabled:opacity-50"
+          className="inline-flex items-center gap-1.5 rounded-xl border border-input bg-background px-3.5 py-2 text-xs font-medium text-foreground transition hover:border-amber-400/40 hover:text-amber-300 disabled:opacity-50"
         >
           {busyKey === "preindex-clip" ? (
             <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -342,7 +342,7 @@ export function SetCatalogManager() {
       )}
 
       {showPricerImport && pricerAvailable && (
-        <div className="mt-4 space-y-3 rounded-xl border border-amber-400/25 bg-zinc-950/70 p-4">
+        <div className="mt-4 space-y-3 rounded-xl border border-amber-400/25 bg-background p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-xs font-semibold text-amber-300">
               Search or Import Set Checklist via waxly-pricer
@@ -351,7 +351,7 @@ export function SetCatalogManager() {
               aria-label="Pricer import category"
               value={pricerCategory}
               onChange={(e) => setPricerCategory(e.target.value as CardCategory)}
-              className="rounded-lg border border-zinc-800 bg-zinc-950 px-2.5 py-1 text-xs text-zinc-200"
+              className="rounded-lg border border-border bg-background px-2.5 py-1 text-xs text-foreground"
             >
               {CATEGORIES.map((c) => (
                 <option key={c} value={c}>
@@ -367,26 +367,26 @@ export function SetCatalogManager() {
               onChange={(e) => setPricerSearchQuery(e.target.value)}
               placeholder="Search set (e.g. 2023 Panini Select)..."
               aria-label="Search sets via Pricer"
-              className="min-w-[200px] flex-1 rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-1.5 text-xs text-white"
+              className="min-w-[200px] flex-1 rounded-lg border border-border bg-background px-3 py-1.5 text-xs text-white"
             />
             <button
               type="button"
               disabled={busyKey !== null || !pricerSearchQuery.trim()}
               onClick={() => void handleSearchPricerSets()}
-              className="rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-1.5 text-xs font-medium text-zinc-200 hover:border-amber-400/50 disabled:opacity-50"
+              className="rounded-lg border border-input bg-card px-3 py-1.5 text-xs font-medium text-foreground hover:border-amber-400/50 disabled:opacity-50"
             >
               {busyKey === "pricer-search" ? "Searching..." : "Search Sets"}
             </button>
           </div>
 
           {pricerSearchResults.length > 0 && (
-            <ul className="max-h-40 divide-y divide-zinc-800 overflow-y-auto rounded-lg border border-zinc-800 bg-zinc-900/70">
+            <ul className="max-h-40 divide-y divide-border overflow-y-auto rounded-lg border border-border bg-card">
               {pricerSearchResults.map((item) => (
                 <li
                   key={item.url}
                   className="flex items-center justify-between gap-2 px-3 py-2 text-xs"
                 >
-                  <span className="truncate text-zinc-200">{item.name}</span>
+                  <span className="truncate text-foreground">{item.name}</span>
                   <button
                     type="button"
                     disabled={busyKey !== null}
@@ -400,14 +400,14 @@ export function SetCatalogManager() {
             </ul>
           )}
 
-          <div className="flex flex-wrap gap-2 border-t border-zinc-800/80 pt-3">
+          <div className="flex flex-wrap gap-2 border-t border-border pt-3">
             <input
               type="url"
               value={pricerUrl}
               onChange={(e) => setPricerUrl(e.target.value)}
               placeholder="Or paste checklist URL (https://...)..."
               aria-label="Checklist URL to import"
-              className="min-w-[220px] flex-1 rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-1.5 text-xs text-white"
+              className="min-w-[220px] flex-1 rounded-lg border border-border bg-background px-3 py-1.5 text-xs text-white"
             />
             <button
               type="button"
@@ -424,16 +424,16 @@ export function SetCatalogManager() {
       {showCustomForm && (
         <form
           onSubmit={(e) => void handleCreateCustom(e)}
-          className="mt-4 space-y-3 rounded-xl border border-zinc-800 bg-zinc-950/70 p-4"
+          className="mt-4 space-y-3 rounded-xl border border-border bg-background p-4"
         >
           <div className="grid gap-3 sm:grid-cols-3">
             <div>
-              <label className="mb-1 block text-xs font-medium text-zinc-300">Category</label>
+              <label className="mb-1 block text-xs font-medium text-foreground/90">Category</label>
               <select
                 aria-label="Custom set category"
                 value={customCategory}
                 onChange={(e) => setCustomCategory(e.target.value as CardCategory)}
-                className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-zinc-100"
+                className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground"
               >
                 {CATEGORIES.map((c) => (
                   <option key={c} value={c}>
@@ -443,30 +443,30 @@ export function SetCatalogManager() {
               </select>
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-zinc-300">Set Name *</label>
+              <label className="mb-1 block text-xs font-medium text-foreground/90">Set Name *</label>
               <input
                 required
                 aria-label="Custom set name"
                 value={customName}
                 onChange={(e) => setCustomName(e.target.value)}
                 placeholder="e.g. Topps Chrome"
-                className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-white"
+                className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-white"
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-zinc-300">Release Year</label>
+              <label className="mb-1 block text-xs font-medium text-foreground/90">Release Year</label>
               <input
                 type="number"
                 aria-label="Custom set year"
                 value={customYear}
                 onChange={(e) => setCustomYear(e.target.value)}
-                className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-white"
+                className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-white"
               />
             </div>
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-medium text-zinc-300">
+            <label className="mb-1 block text-xs font-medium text-foreground/90">
               Checklist (optional — one per line: <code>#1, Shohei Ohtani</code> or card name)
             </label>
             <textarea
@@ -475,7 +475,7 @@ export function SetCatalogManager() {
               value={customChecklist}
               onChange={(e) => setCustomChecklist(e.target.value)}
               placeholder={"1, Shohei Ohtani\n150, Paul Skenes"}
-              className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 font-mono text-xs text-zinc-200"
+              className="w-full rounded-lg border border-border bg-background px-3 py-2 font-mono text-xs text-foreground"
             />
           </div>
 
@@ -497,13 +497,13 @@ export function SetCatalogManager() {
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Filter sets by name or code..."
           aria-label="Filter catalog sets"
-          className="min-w-[200px] flex-1 rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-1.5 text-sm text-white placeholder:text-zinc-500"
+          className="min-w-[200px] flex-1 rounded-lg border border-border bg-background px-3 py-1.5 text-sm text-white placeholder:text-muted-foreground"
         />
         <select
           value={category}
           onChange={(e) => setCategory(e.target.value)}
           aria-label="Filter catalog category"
-          className="rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-1.5 text-sm text-zinc-200"
+          className="rounded-lg border border-border bg-background px-3 py-1.5 text-sm text-foreground"
         >
           <option value="all">All Categories</option>
           {CATEGORIES.map((c) => (
@@ -512,28 +512,28 @@ export function SetCatalogManager() {
             </option>
           ))}
         </select>
-        <label className="flex items-center gap-1.5 text-xs text-zinc-300">
+        <label className="flex items-center gap-1.5 text-xs text-foreground/90">
           <input
             type="checkbox"
             checked={installedOnly}
             onChange={(e) => setInstalledOnly(e.target.checked)}
-            className="h-4 w-4 rounded border-zinc-700 bg-zinc-950 accent-amber-400"
+            className="h-4 w-4 rounded border-input bg-background accent-amber-400"
           />
           Installed only
         </label>
       </div>
 
       {loading ? (
-        <div className="mt-4 flex items-center gap-2 text-xs text-zinc-500">
+        <div className="mt-4 flex items-center gap-2 text-xs text-muted-foreground">
           <Loader2 className="h-3.5 w-3.5 animate-spin" /> Loading catalog sets...
         </div>
       ) : sets.length === 0 ? (
-        <div className="mt-4 rounded-xl border border-dashed border-zinc-800 bg-zinc-950/40 px-4 py-6 text-center text-xs text-zinc-500">
+        <div className="mt-4 rounded-xl border border-dashed border-border bg-background px-4 py-6 text-center text-xs text-muted-foreground">
           No sets in local directory yet. Click{" "}
-          <strong className="text-zinc-300">Sync Set Directory</strong> or add a custom set.
+          <strong className="text-foreground/90">Sync Set Directory</strong> or add a custom set.
         </div>
       ) : (
-        <div className="mt-3 max-h-72 divide-y divide-zinc-800/70 overflow-y-auto rounded-xl border border-zinc-800/80 bg-zinc-950/50">
+        <div className="mt-3 max-h-72 divide-y divide-border overflow-y-auto rounded-xl border border-border bg-background">
           {sets.map((s) => (
             <div
               key={s.id}
@@ -542,10 +542,10 @@ export function SetCatalogManager() {
               <div>
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-medium text-white">{s.name}</span>
-                  <span className="rounded border border-zinc-800 bg-zinc-900 px-1.5 py-0.5 font-mono text-[10px] uppercase text-zinc-400">
+                  <span className="rounded border border-border bg-card px-1.5 py-0.5 font-mono text-[10px] uppercase text-muted-foreground">
                     {s.setCode}
                   </span>
-                  <span className="rounded border border-zinc-800 bg-zinc-900 px-1.5 py-0.5 text-[10px] text-zinc-400">
+                  <span className="rounded border border-border bg-card px-1.5 py-0.5 text-[10px] text-muted-foreground">
                     {CATEGORY_LABELS[s.category]}
                   </span>
                   {s.installed && (
@@ -555,7 +555,7 @@ export function SetCatalogManager() {
                     </span>
                   )}
                 </div>
-                <div className="mt-0.5 text-[11px] text-zinc-500">
+                <div className="mt-0.5 text-[11px] text-muted-foreground">
                   {s.releaseYear ? `${s.releaseYear} • ` : ""}
                   {s.cardCount} cards
                 </div>
@@ -573,7 +573,7 @@ export function SetCatalogManager() {
                         (d) => `Installed ${s.name} (${String(d.cardCount ?? 0)} cards).`
                       )
                     }
-                    className="rounded-lg border border-zinc-700 bg-zinc-900 px-2.5 py-1 text-[11px] font-medium text-zinc-200 transition hover:border-amber-400/50 hover:text-amber-300 disabled:opacity-50"
+                    className="rounded-lg border border-input bg-card px-2.5 py-1 text-[11px] font-medium text-foreground transition hover:border-amber-400/50 hover:text-amber-300 disabled:opacity-50"
                   >
                     {busyKey === `install:${s.id}`
                       ? "Installing..."
@@ -588,7 +588,7 @@ export function SetCatalogManager() {
                     disabled={busyKey !== null}
                     onClick={() => void handleUninstall(s.id)}
                     aria-label={`Uninstall ${s.name}`}
-                    className="rounded-lg p-1.5 text-zinc-500 transition hover:bg-rose-500/10 hover:text-rose-400 disabled:opacity-50"
+                    className="rounded-lg p-1.5 text-muted-foreground transition hover:bg-rose-500/10 hover:text-rose-400 disabled:opacity-50"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>

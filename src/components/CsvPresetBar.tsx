@@ -90,7 +90,7 @@ export function CsvPresetBar({
   }
 
   return (
-    <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 border-b border-zinc-800/80 pb-2.5">
+    <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 border-b border-border pb-2.5">
       <div className="flex items-center gap-1.5">
         <select
           aria-label={`Saved ${direction} presets`}
@@ -101,7 +101,7 @@ export function CsvPresetBar({
             const found = presets.find((p) => p.id === id);
             if (found) onApplyPreset(found);
           }}
-          className="rounded-lg border border-zinc-700 bg-zinc-950 px-2.5 py-1 text-xs text-zinc-200 focus:border-amber-400/60 focus:outline-none"
+          className="rounded-lg border border-input bg-background px-2.5 py-1 text-xs text-foreground focus:border-amber-400/60 focus:outline-none"
         >
           <option value="">Load saved preset...</option>
           {presets.map((p) => (
@@ -116,7 +116,7 @@ export function CsvPresetBar({
             disabled={busy}
             aria-label="Delete selected preset"
             onClick={handleDeletePreset}
-            className="rounded-lg border border-zinc-700 p-1 text-zinc-400 hover:border-rose-500/40 hover:text-rose-400"
+            className="rounded-lg border border-input p-1 text-muted-foreground hover:border-rose-500/40 hover:text-rose-400"
           >
             <Trash2 className="h-3.5 w-3.5" />
           </button>
@@ -129,7 +129,7 @@ export function CsvPresetBar({
           value={presetName}
           onChange={(e) => setPresetName(e.target.value)}
           placeholder="Preset name (e.g. TCGplayer)"
-          className="w-44 rounded-lg border border-zinc-700 bg-zinc-950 px-2.5 py-1 text-xs text-zinc-100 placeholder:text-zinc-500 focus:border-amber-400/60 focus:outline-none"
+          className="w-44 rounded-lg border border-input bg-background px-2.5 py-1 text-xs text-foreground placeholder:text-muted-foreground focus:border-amber-400/60 focus:outline-none"
         />
         <button
           type="button"

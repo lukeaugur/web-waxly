@@ -31,7 +31,7 @@ describe("AddEditCardModal", () => {
     render(
       <AddEditCardModal
         card={null}
-        collections={[{ id: "c1", name: "Main Binder", type: "binder", description: "", createdAt: 1 }]}
+        collections={[{ id: "c1", userId: null, name: "Main Binder", type: "binder", description: "", createdAt: 1 }]}
         onClose={vi.fn()}
         onSaved={vi.fn()}
       />

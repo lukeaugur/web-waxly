@@ -1,9 +1,10 @@
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
-import { asc, eq } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/db";
 import { cards, priceSnapshots } from "@/db/schema";
+import { getRequestUserId, unauthorizedResponse } from "@/lib/authContext";
 import { logger } from "@/lib/logger";
 import { removeCardPhotoFiles } from "@/lib/photos";
 import { createCardSchema } from "@/lib/validation";
@@ -11,12 +12,19 @@ import { createCardSchema } from "@/lib/validation";
 const updateCardSchema = createCardSchema.partial();
 
 export async function GET(
-  _request: Request,
+  request: Request,
   context: { params: Promise<{ id: string }> }
 ) {
+  const userId = await getRequestUserId(request);
+  if (!userId) return unauthorizedResponse();
+
   const { id } = await context.params;
   const db = getDb();
-  const card = db.select().from(cards).where(eq(cards.id, id)).get();
+  const card = db
+    .select()
+    .from(cards)
+    .where(and(eq(cards.id, id), eq(cards.userId, userId)))
+    .get();
   if (!card) {
     return NextResponse.json({ error: "Card not found" }, { status: 404 });
   }
@@ -35,10 +43,17 @@ export async function PATCH(
   request: Request,
   context: { params: Promise<{ id: string }> }
 ) {
+  const userId = await getRequestUserId(request);
+  if (!userId) return unauthorizedResponse();
+
   try {
     const { id } = await context.params;
     const db = getDb();
-    const existing = db.select().from(cards).where(eq(cards.id, id)).get();
+    const existing = db
+      .select()
+      .from(cards)
+      .where(and(eq(cards.id, id), eq(cards.userId, userId)))
+      .get();
     if (!existing) {
       return NextResponse.json({ error: "Card not found" }, { status: 404 });
     }
@@ -98,16 +113,23 @@ export async function PATCH(
 }
 
 export async function DELETE(
-  _request: Request,
+  request: Request,
   context: { params: Promise<{ id: string }> }
 ) {
+  const userId = await getRequestUserId(request);
+  if (!userId) return unauthorizedResponse();
+
   const { id } = await context.params;
   const db = getDb();
-  const existing = db.select().from(cards).where(eq(cards.id, id)).get();
+  const existing = db
+    .select()
+    .from(cards)
+    .where(and(eq(cards.id, id), eq(cards.userId, userId)))
+    .get();
   if (!existing) {
     return NextResponse.json({ error: "Card not found" }, { status: 404 });
   }
-  db.delete(cards).where(eq(cards.id, id)).run();
+  db.delete(cards).where(and(eq(cards.id, id), eq(cards.userId, userId))).run();
   removeCardPhotoFiles(id);
   return NextResponse.json({ ok: true });
 }

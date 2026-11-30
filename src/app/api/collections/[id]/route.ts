@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/db";
 import { collections } from "@/db/schema";
+import { getRequestUserId, unauthorizedResponse } from "@/lib/authContext";
 import { logger } from "@/lib/logger";
 import { createCollectionSchema } from "@/lib/validation";
 
@@ -12,10 +13,17 @@ export async function PATCH(
   request: Request,
   context: { params: Promise<{ id: string }> }
 ) {
+  const userId = await getRequestUserId(request);
+  if (!userId) return unauthorizedResponse();
+
   try {
     const { id } = await context.params;
     const db = getDb();
-    const existing = db.select().from(collections).where(eq(collections.id, id)).get();
+    const existing = db
+      .select()
+      .from(collections)
+      .where(and(eq(collections.id, id), eq(collections.userId, userId)))
+      .get();
     if (!existing) {
       return NextResponse.json({ error: "Collection not found" }, { status: 404 });
     }
@@ -29,8 +37,15 @@ export async function PATCH(
       );
     }
 
-    db.update(collections).set(parsed.data).where(eq(collections.id, id)).run();
-    const updated = db.select().from(collections).where(eq(collections.id, id)).get();
+    db.update(collections)
+      .set(parsed.data)
+      .where(and(eq(collections.id, id), eq(collections.userId, userId)))
+      .run();
+    const updated = db
+      .select()
+      .from(collections)
+      .where(and(eq(collections.id, id), eq(collections.userId, userId)))
+      .get();
     return NextResponse.json({ collection: updated });
   } catch (error) {
     logger.error("api/collections/[id]", "PATCH failed", error);
@@ -39,16 +54,25 @@ export async function PATCH(
 }
 
 export async function DELETE(
-  _request: Request,
+  request: Request,
   context: { params: Promise<{ id: string }> }
 ) {
+  const userId = await getRequestUserId(request);
+  if (!userId) return unauthorizedResponse();
+
   const { id } = await context.params;
   const db = getDb();
-  const existing = db.select().from(collections).where(eq(collections.id, id)).get();
+  const existing = db
+    .select()
+    .from(collections)
+    .where(and(eq(collections.id, id), eq(collections.userId, userId)))
+    .get();
   if (!existing) {
     return NextResponse.json({ error: "Collection not found" }, { status: 404 });
   }
 
-  db.delete(collections).where(eq(collections.id, id)).run();
+  db.delete(collections)
+    .where(and(eq(collections.id, id), eq(collections.userId, userId)))
+    .run();
   return NextResponse.json({ ok: true });
 }

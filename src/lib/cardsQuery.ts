@@ -13,6 +13,7 @@ import {
 } from "./validation";
 
 export interface CardsPageQuery {
+  userId?: string;
   q?: string;
   category?: string;
   condition?: string;
@@ -44,6 +45,10 @@ export function queryCardsPage(
   const sort = params.sort?.trim() || "recent";
 
   const filters: SQL[] = [];
+
+  if (params.userId) {
+    filters.push(eq(cards.userId, params.userId));
+  }
 
   if (category && category !== "all" && (CATEGORIES as readonly string[]).includes(category)) {
     filters.push(eq(cards.category, category as CardCategory));

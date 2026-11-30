@@ -136,14 +136,14 @@ export function CsvImportModal({ onClose, onImported }: CsvImportModalProps) {
       aria-label="Import CSV"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
     >
-      <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-zinc-800 bg-zinc-900 p-6 shadow-2xl">
+      <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-border bg-card p-6 shadow-2xl">
         <div className="mb-4 flex items-center justify-between">
           <h2 className="text-lg font-semibold text-white">Bulk CSV Import</h2>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-800 hover:text-white"
+            className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-white"
           >
             <X className="h-5 w-5" />
           </button>
@@ -151,7 +151,7 @@ export function CsvImportModal({ onClose, onImported }: CsvImportModalProps) {
 
         <form onSubmit={handleImport} className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-xs text-zinc-400">
+            <p className="text-xs text-muted-foreground">
               {customizeFields
                 ? "Select any CSV column on the left and map it to a Waxly field on the right."
                 : "Standard industry CSV format or customize column mappings."}
@@ -163,13 +163,13 @@ export function CsvImportModal({ onClose, onImported }: CsvImportModalProps) {
                 className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition ${
                   customizeFields
                     ? "border-amber-400/60 bg-amber-400/15 text-amber-300"
-                    : "border-zinc-700 bg-zinc-800 text-zinc-200 hover:bg-zinc-700"
+                    : "border-input bg-muted text-foreground hover:bg-zinc-700"
                 }`}
               >
                 <SlidersHorizontal className="h-3.5 w-3.5" />
                 {customizeFields ? "Standard Import" : "Customize Fields"}
               </button>
-              <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-800 px-3 py-1.5 text-xs font-medium text-zinc-200 hover:bg-zinc-700">
+              <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-input bg-muted px-3 py-1.5 text-xs font-medium text-foreground hover:bg-zinc-700">
                 <Upload className="h-3.5 w-3.5" />
                 Choose File
                 <input type="file" accept=".csv,text/csv" onChange={handleFileUpload} className="hidden" />
@@ -178,7 +178,7 @@ export function CsvImportModal({ onClose, onImported }: CsvImportModalProps) {
           </div>
 
           {customizeFields && preview.headers.length > 0 && (
-            <div className="rounded-xl border border-zinc-800 bg-zinc-950/80 p-3">
+            <div className="rounded-xl border border-border bg-background p-3">
               <CsvPresetBar
                 direction="import"
                 onApplyPreset={(preset) => {
@@ -191,7 +191,7 @@ export function CsvImportModal({ onClose, onImported }: CsvImportModalProps) {
                 })}
               />
               <div className="mb-2 flex items-center justify-between px-1">
-                <div className="grid flex-1 grid-cols-[1fr_auto_1fr] items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-zinc-500">
+                <div className="grid flex-1 grid-cols-[1fr_auto_1fr] items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                   <span>CSV File Column</span>
                   <span />
                   <span>Waxly Field</span>
@@ -199,7 +199,7 @@ export function CsvImportModal({ onClose, onImported }: CsvImportModalProps) {
                 <button
                   type="button"
                   onClick={() => setMappingPairs(buildSuggestedPairs(csv))}
-                  className="ml-2 inline-flex items-center gap-1 rounded border border-zinc-700 px-2 py-0.5 text-[11px] text-zinc-300 hover:border-amber-400/50 hover:text-amber-300"
+                  className="ml-2 inline-flex items-center gap-1 rounded border border-input px-2 py-0.5 text-[11px] text-foreground/90 hover:border-amber-400/50 hover:text-amber-300"
                 >
                   <RotateCcw className="h-3 w-3" />
                   Auto-Map
@@ -212,7 +212,7 @@ export function CsvImportModal({ onClose, onImported }: CsvImportModalProps) {
                   return (
                     <div
                       key={idx}
-                      className="grid grid-cols-[1fr_auto_1fr_auto] items-center gap-2 rounded-lg border border-zinc-800/80 bg-zinc-900/60 px-2.5 py-1.5"
+                      className="grid grid-cols-[1fr_auto_1fr_auto] items-center gap-2 rounded-lg border border-border bg-card px-2.5 py-1.5"
                     >
                       <div className="min-w-0">
                         <select
@@ -225,7 +225,7 @@ export function CsvImportModal({ onClose, onImported }: CsvImportModalProps) {
                               )
                             )
                           }
-                          className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-2 py-1.5 text-xs text-zinc-100 focus:border-amber-400/60 focus:outline-none"
+                          className="w-full rounded-lg border border-input bg-background px-2 py-1.5 text-xs text-foreground focus:border-amber-400/60 focus:outline-none"
                         >
                           <option value="">-- Select CSV Column --</option>
                           {preview.headers.map((header) => (
@@ -235,13 +235,13 @@ export function CsvImportModal({ onClose, onImported }: CsvImportModalProps) {
                           ))}
                         </select>
                         {sample && (
-                          <p className="mt-0.5 truncate px-1 text-[10px] text-zinc-500">
+                          <p className="mt-0.5 truncate px-1 text-[10px] text-muted-foreground">
                             e.g. {sample}
                           </p>
                         )}
                       </div>
 
-                      <ArrowRight className="h-3.5 w-3.5 text-zinc-500" />
+                      <ArrowRight className="h-3.5 w-3.5 text-muted-foreground" />
 
                       <select
                         aria-label={`Waxly target field row ${idx + 1}`}
@@ -255,7 +255,7 @@ export function CsvImportModal({ onClose, onImported }: CsvImportModalProps) {
                             )
                           )
                         }
-                        className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-2 py-1.5 text-xs text-zinc-100 focus:border-amber-400/60 focus:outline-none"
+                        className="w-full rounded-lg border border-input bg-background px-2 py-1.5 text-xs text-foreground focus:border-amber-400/60 focus:outline-none"
                       >
                         <option value="">-- Skip / Ignore --</option>
                         {CSV_FIELDS.map((field) => (
@@ -272,7 +272,7 @@ export function CsvImportModal({ onClose, onImported }: CsvImportModalProps) {
                         onClick={() =>
                           setMappingPairs((prev) => prev.filter((_, i) => i !== idx))
                         }
-                        className="rounded p-1 text-zinc-500 hover:bg-zinc-800 hover:text-rose-400"
+                        className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-rose-400"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -281,13 +281,13 @@ export function CsvImportModal({ onClose, onImported }: CsvImportModalProps) {
                 })}
               </div>
 
-              <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-zinc-800/80 pt-2">
+              <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-2">
                 <button
                   type="button"
                   onClick={() =>
                     setMappingPairs((prev) => [...prev, { sourceHeader: "", targetField: "" }])
                   }
-                  className="inline-flex items-center gap-1 rounded-lg border border-zinc-700 bg-zinc-900 px-2.5 py-1 text-xs text-zinc-200 hover:border-amber-400/50 hover:text-amber-300"
+                  className="inline-flex items-center gap-1 rounded-lg border border-input bg-card px-2.5 py-1 text-xs text-foreground hover:border-amber-400/50 hover:text-amber-300"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   Add Mapping
@@ -300,7 +300,7 @@ export function CsvImportModal({ onClose, onImported }: CsvImportModalProps) {
                         Required: {liveValidation.missingRequired.join(", ")}
                       </span>
                     ) : (
-                      <span className="text-zinc-400">
+                      <span className="text-muted-foreground">
                         Preview:{" "}
                         <strong className="text-emerald-400">
                           {liveValidation.validCount} valid
@@ -332,15 +332,15 @@ export function CsvImportModal({ onClose, onImported }: CsvImportModalProps) {
             rows={customizeFields ? 4 : 8}
             value={csv}
             onChange={(e) => setCsv(e.target.value)}
-            className="w-full rounded-lg border border-zinc-700 bg-zinc-950 p-3 font-mono text-xs text-zinc-200 focus:border-amber-400/60 focus:outline-none"
+            className="w-full rounded-lg border border-input bg-background p-3 font-mono text-xs text-foreground focus:border-amber-400/60 focus:outline-none"
           />
 
-          <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-zinc-300">
+          <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-foreground/90">
             <input
               type="checkbox"
               checked={mergeDuplicates}
               onChange={(e) => setMergeDuplicates(e.target.checked)}
-              className="h-3.5 w-3.5 rounded border-zinc-700 bg-zinc-950 accent-amber-400"
+              className="h-3.5 w-3.5 rounded border-input bg-background accent-amber-400"
             />
             Merge duplicate cards (increment quantity if matching card exists)
           </label>
@@ -352,7 +352,7 @@ export function CsvImportModal({ onClose, onImported }: CsvImportModalProps) {
           )}
 
           {result && (
-            <div className="rounded-lg border border-zinc-700 bg-zinc-950 p-3 text-sm">
+            <div className="rounded-lg border border-input bg-background p-3 text-sm">
               <p className="font-medium text-emerald-400">
                 Imported {result.imported} card(s)
                 {result.merged > 0 ? ` (merged ${result.merged} duplicate(s))` : ""}.
@@ -373,7 +373,7 @@ export function CsvImportModal({ onClose, onImported }: CsvImportModalProps) {
             <button
               type="button"
               onClick={result && result.imported > 0 ? onImported : onClose}
-              className="rounded-lg border border-zinc-700 px-4 py-2 text-sm font-medium text-zinc-300 hover:bg-zinc-800"
+              className="rounded-lg border border-input px-4 py-2 text-sm font-medium text-foreground/90 hover:bg-muted"
             >
               {result && result.imported > 0 ? "Done" : "Cancel"}
             </button>

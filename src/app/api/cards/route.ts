@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getDb } from "@/db";
 import { cards, priceSnapshots } from "@/db/schema";
+import { getRequestUserId, unauthorizedResponse } from "@/lib/authContext";
 import { queryCardsPage } from "@/lib/cardsQuery";
 import { logger } from "@/lib/logger";
 import { learnCardIntoCatalog } from "@/lib/setCatalog";
@@ -12,9 +13,13 @@ import { createCardSchema } from "@/lib/validation";
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
+  const userId = await getRequestUserId(request);
+  if (!userId) return unauthorizedResponse();
+
   const { searchParams } = new URL(request.url);
   const db = getDb();
   const result = queryCardsPage(db, {
+    userId,
     q: searchParams.get("q") ?? "",
     category: searchParams.get("category") ?? "",
     condition: searchParams.get("condition") ?? "",
@@ -29,6 +34,9 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  const userId = await getRequestUserId(request);
+  if (!userId) return unauthorizedResponse();
+
   try {
     const body = await request.json();
     const parsed = createCardSchema.safeParse(body);
@@ -46,6 +54,7 @@ export async function POST(request: Request) {
 
     const newCard = {
       id,
+      userId,
       collectionId: data.collectionId ?? null,
       category: data.category,
       name: data.name,
@@ -83,7 +92,7 @@ export async function POST(request: Request) {
       cardNumber: data.cardNumber,
       marketValueCents: data.marketValueCents,
     });
-    incrementFeatureUsage(db, "card_add_manual");
+    incrementFeatureUsage(db, "card_add_manual", userId);
     return NextResponse.json({ card: newCard }, { status: 201 });
   } catch (error) {
     logger.error("api/cards", "POST failed", error);

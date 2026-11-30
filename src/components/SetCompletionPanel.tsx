@@ -107,14 +107,14 @@ export function SetCompletionPanel({
   }
 
   return (
-    <section className="mt-8 rounded-2xl border border-zinc-800/90 bg-zinc-900/50 p-6">
+    <section className="mt-8 rounded-2xl border border-border bg-card p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="flex items-center gap-2 text-base font-semibold text-white">
             <Layers className="h-4 w-4 text-amber-400" />
             Master Set Completion
           </h2>
-          <p className="mt-0.5 text-xs text-zinc-400">
+          <p className="mt-0.5 text-xs text-muted-foreground">
             Track master set progress, missing cards, and estimated cost to complete.
           </p>
         </div>
@@ -131,7 +131,7 @@ export function SetCompletionPanel({
 
       {untrackedOwnedSets.length > 0 && (
         <div className="mt-4 flex flex-wrap items-center gap-2">
-          <span className="text-[11px] font-medium uppercase tracking-wider text-zinc-500">
+          <span className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
             Quick Track:
           </span>
           {untrackedOwnedSets.map((s) => (
@@ -144,7 +144,7 @@ export function SetCompletionPanel({
                 setTargetCardCount(String(Math.max(s.uniqueCount * 2, 50)));
                 setShowForm(true);
               }}
-              className="rounded-lg border border-zinc-800 bg-zinc-950/70 px-2.5 py-1 text-xs text-zinc-300 transition hover:border-amber-400/40 hover:text-amber-300"
+              className="rounded-lg border border-border bg-background px-2.5 py-1 text-xs text-foreground/90 transition hover:border-amber-400/40 hover:text-amber-300"
             >
               + {s.setName} ({s.uniqueCount} owned)
             </button>
@@ -155,7 +155,7 @@ export function SetCompletionPanel({
       {showForm && (
         <form
           onSubmit={(e) => void handleSaveSet(e)}
-          className="mt-4 rounded-xl border border-zinc-800 bg-zinc-950/70 p-4"
+          className="mt-4 rounded-xl border border-border bg-background p-4"
         >
           {error && (
             <div className="mb-3 rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-300">
@@ -164,12 +164,12 @@ export function SetCompletionPanel({
           )}
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <div>
-              <label className="mb-1 block text-xs font-medium text-zinc-300">Category</label>
+              <label className="mb-1 block text-xs font-medium text-foreground/90">Category</label>
               <select
                 aria-label="Master set category"
                 value={category}
                 onChange={(e) => setCategory(e.target.value as CardCategory)}
-                className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-zinc-100"
+                className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground"
               >
                 {CATEGORIES.map((cat) => (
                   <option key={cat} value={cat}>
@@ -179,18 +179,18 @@ export function SetCompletionPanel({
               </select>
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-zinc-300">Set Name *</label>
+              <label className="mb-1 block text-xs font-medium text-foreground/90">Set Name *</label>
               <input
                 required
                 aria-label="Master set name"
                 value={setName}
                 onChange={(e) => setSetName(e.target.value)}
                 placeholder="e.g. Foundations, 151, Topps Chrome"
-                className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-white"
+                className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-white"
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-zinc-300">
+              <label className="mb-1 block text-xs font-medium text-foreground/90">
                 Target Card Count *
               </label>
               <input
@@ -201,11 +201,11 @@ export function SetCompletionPanel({
                 aria-label="Master set target count"
                 value={targetCardCount}
                 onChange={(e) => setTargetCardCount(e.target.value)}
-                className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-white"
+                className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-white"
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-zinc-300">
+              <label className="mb-1 block text-xs font-medium text-foreground/90">
                 Set Code (Optional)
               </label>
               <input
@@ -213,19 +213,19 @@ export function SetCompletionPanel({
                 value={setCode}
                 onChange={(e) => setSetCode(e.target.value)}
                 placeholder="e.g. fdn, sv03.5"
-                className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-white"
+                className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-white"
               />
             </div>
           </div>
 
           <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
             {(category === "mtg" || category === "pokemon") && (
-              <label className="flex items-center gap-2 text-xs text-zinc-300">
+              <label className="flex items-center gap-2 text-xs text-foreground/90">
                 <input
                   type="checkbox"
                   checked={fetchChecklist}
                   onChange={(e) => setFetchChecklist(e.target.checked)}
-                  className="h-4 w-4 rounded border-zinc-700 bg-zinc-950 accent-amber-400"
+                  className="h-4 w-4 rounded border-input bg-background accent-amber-400"
                 />
                 Fetch official checklist via {category === "mtg" ? "Scryfall" : "TCGdx"} (requires Set Code)
               </label>
@@ -242,8 +242,8 @@ export function SetCompletionPanel({
       )}
 
       {completions.length === 0 ? (
-        <div className="mt-4 rounded-xl border border-dashed border-zinc-800 bg-zinc-950/40 px-4 py-8 text-center text-xs text-zinc-500">
-          No master sets tracked yet. Click <strong className="text-zinc-300">Track Master Set</strong> or choose a quick-track set above.
+        <div className="mt-4 rounded-xl border border-dashed border-border bg-background px-4 py-8 text-center text-xs text-muted-foreground">
+          No master sets tracked yet. Click <strong className="text-foreground/90">Track Master Set</strong> or choose a quick-track set above.
         </div>
       ) : (
         <div className="mt-4 grid gap-4 md:grid-cols-2">
@@ -255,13 +255,13 @@ export function SetCompletionPanel({
             return (
               <div
                 key={masterSet.id}
-                className="rounded-xl border border-zinc-800/90 bg-zinc-950/60 p-4"
+                className="rounded-xl border border-border bg-background p-4"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-semibold text-white">{masterSet.setName}</span>
-                      <span className="rounded-md border border-zinc-700 bg-zinc-900 px-2 py-0.5 text-[10px] font-medium text-zinc-300">
+                      <span className="rounded-md border border-input bg-card px-2 py-0.5 text-[10px] font-medium text-foreground/90">
                         {CATEGORY_LABELS[masterSet.category]}
                       </span>
                       {isComplete && (
@@ -271,7 +271,7 @@ export function SetCompletionPanel({
                         </span>
                       )}
                     </div>
-                    <p className="mt-1 text-xs text-zinc-400">
+                    <p className="mt-1 text-xs text-muted-foreground">
                       {item.ownedCount} / {item.targetCount} unique cards ({item.completionPercent}%)
                     </p>
                   </div>
@@ -280,13 +280,13 @@ export function SetCompletionPanel({
                     type="button"
                     onClick={() => void handleDeleteSet(masterSet.id)}
                     aria-label={`Remove ${masterSet.setName} tracker`}
-                    className="rounded-lg p-1.5 text-zinc-500 transition hover:bg-rose-500/10 hover:text-rose-400"
+                    className="rounded-lg p-1.5 text-muted-foreground transition hover:bg-rose-500/10 hover:text-rose-400"
                   >
                     <Trash2 className="h-4 w-4" />
                   </button>
                 </div>
 
-                <div className="mt-3 h-2 overflow-hidden rounded-full bg-zinc-800">
+                <div className="mt-3 h-2 overflow-hidden rounded-full bg-muted">
                   <div
                     className={`h-full transition-all ${
                       isComplete ? "bg-emerald-400" : "bg-amber-400"
@@ -297,19 +297,19 @@ export function SetCompletionPanel({
 
                 <div className="mt-3 grid grid-cols-3 gap-2 text-xs">
                   <div>
-                    <div className="text-[11px] text-zinc-500">Owned Value</div>
-                    <div className="font-medium text-zinc-200 tabular-nums">
+                    <div className="text-[11px] text-muted-foreground">Owned Value</div>
+                    <div className="font-medium text-foreground tabular-nums">
                       {formatCents(item.ownedMarketCents)}
                     </div>
                   </div>
                   <div>
-                    <div className="text-[11px] text-zinc-500">Missing</div>
-                    <div className="font-medium text-zinc-200 tabular-nums">
+                    <div className="text-[11px] text-muted-foreground">Missing</div>
+                    <div className="font-medium text-foreground tabular-nums">
                       {item.missingCount} cards
                     </div>
                   </div>
                   <div>
-                    <div className="text-[11px] text-zinc-500">Est. to Complete</div>
+                    <div className="text-[11px] text-muted-foreground">Est. to Complete</div>
                     <div className="font-medium text-amber-300 tabular-nums">
                       {formatCents(item.estimatedCostToCompleteCents)}
                     </div>
@@ -317,11 +317,11 @@ export function SetCompletionPanel({
                 </div>
 
                 {item.missingCards.length > 0 && (
-                  <div className="mt-3 border-t border-zinc-800/80 pt-2.5">
+                  <div className="mt-3 border-t border-border pt-2.5">
                     <button
                       type="button"
                       onClick={() => setExpandedId(isExpanded ? null : masterSet.id)}
-                      className="flex w-full items-center justify-between text-xs font-medium text-zinc-400 hover:text-amber-300"
+                      className="flex w-full items-center justify-between text-xs font-medium text-muted-foreground hover:text-amber-300"
                     >
                       <span>Missing Cards Checklist ({item.missingCards.length})</span>
                       {isExpanded ? (
@@ -344,7 +344,7 @@ export function SetCompletionPanel({
                           return (
                             <li
                               key={`${mc.number ?? idx}-${mc.name}`}
-                              className="flex items-center justify-between gap-2 rounded-md bg-zinc-900/80 px-2.5 py-1.5 text-zinc-300"
+                              className="flex items-center justify-between gap-2 rounded-md bg-card px-2.5 py-1.5 text-foreground/90"
                             >
                               <span className="min-w-0 truncate">
                                 {mc.number ? `#${mc.number} ` : ""}
@@ -352,7 +352,7 @@ export function SetCompletionPanel({
                               </span>
                               <div className="flex shrink-0 items-center gap-1.5">
                                 {mc.estimatedCents !== undefined && (
-                                  <span className="tabular-nums text-zinc-400">
+                                  <span className="tabular-nums text-muted-foreground">
                                     {formatCents(mc.estimatedCents)}
                                   </span>
                                 )}
@@ -387,7 +387,7 @@ export function SetCompletionPanel({
                                     })
                                   }
                                   title={`Add ${mc.name} to Want List`}
-                                  className="inline-flex items-center gap-1 rounded border border-zinc-700 bg-zinc-900 px-1.5 py-0.5 text-[10px] font-medium text-zinc-300 transition hover:border-amber-400/40 hover:text-amber-300"
+                                  className="inline-flex items-center gap-1 rounded border border-input bg-card px-1.5 py-0.5 text-[10px] font-medium text-foreground/90 transition hover:border-amber-400/40 hover:text-amber-300"
                                 >
                                   <BookmarkPlus className="h-3 w-3" />
                                   Want
@@ -397,7 +397,7 @@ export function SetCompletionPanel({
                                   target="_blank"
                                   rel="noopener noreferrer"
                                   title={`Check eBay sold comps for ${mc.name}`}
-                                  className="inline-flex items-center gap-1 rounded border border-zinc-700 bg-zinc-900 px-1.5 py-0.5 text-[10px] font-medium text-zinc-300 transition hover:border-zinc-500 hover:text-white"
+                                  className="inline-flex items-center gap-1 rounded border border-input bg-card px-1.5 py-0.5 text-[10px] font-medium text-foreground/90 transition hover:border-zinc-500 hover:text-white"
                                 >
                                   <ExternalLink className="h-3 w-3" />
                                   Comps

@@ -17,7 +17,7 @@ export function WeeklyDigestPanel({ digest, onDismiss }: WeeklyDigestPanelProps)
     >
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
         <span className="font-semibold text-amber-300">This Week ({digest.weekKey})</span>
-        <span className="tabular-nums text-zinc-200">
+        <span className="tabular-nums text-foreground">
           7D Change:{" "}
           <strong
             className={digest.sevenDayDeltaCents >= 0 ? "text-emerald-400" : "text-rose-400"}
@@ -30,7 +30,7 @@ export function WeeklyDigestPanel({ digest, onDismiss }: WeeklyDigestPanelProps)
           </strong>
         </span>
         {digest.topGainer && (
-          <span className="text-zinc-300">
+          <span className="text-foreground/90">
             Top Gainer:{" "}
             <strong className="text-emerald-400">
               {digest.topGainer.name} (+{formatCents(digest.topGainer.deltaCents)})
@@ -38,14 +38,14 @@ export function WeeklyDigestPanel({ digest, onDismiss }: WeeklyDigestPanelProps)
           </span>
         )}
         {digest.topLoser && (
-          <span className="text-zinc-300">
+          <span className="text-foreground/90">
             Top Loser:{" "}
             <strong className="text-rose-400">
               {digest.topLoser.name} ({formatCents(digest.topLoser.deltaCents)})
             </strong>
           </span>
         )}
-        <span className="text-zinc-400">
+        <span className="text-muted-foreground">
           {digest.sellSignalsCount} sell signal(s) · {digest.staleSyncCount} stale card(s)
         </span>
       </div>
@@ -53,7 +53,7 @@ export function WeeklyDigestPanel({ digest, onDismiss }: WeeklyDigestPanelProps)
         type="button"
         onClick={onDismiss}
         aria-label="Dismiss weekly digest"
-        className="rounded-lg p-1 text-zinc-400 hover:bg-zinc-800 hover:text-white"
+        className="rounded-lg p-1 text-muted-foreground hover:bg-muted hover:text-white"
       >
         <X className="h-3.5 w-3.5" />
       </button>

@@ -25,22 +25,22 @@ export function VisionAiKeysCard({
   onSaveKey,
 }: VisionAiKeysCardProps) {
   return (
-    <div className="rounded-xl border border-zinc-800 bg-zinc-950/70 p-5">
+    <div className="rounded-xl border border-border bg-background p-5">
       <div className="mb-3 flex items-center gap-2">
         <Sparkles className="h-4 w-4 text-amber-300" />
         <h4 className="text-sm font-semibold text-white">
           AI Vision Scanner Keys (Optional)
         </h4>
       </div>
-      <p className="mb-4 text-xs text-zinc-400">
+      <p className="mb-4 text-xs text-muted-foreground">
         Webcam scanning works locally with OCR &amp; slab barcodes by default. Add a Gemini or OpenAI key for higher-accuracy AI card identification.
       </p>
 
       <div className="grid gap-4 md:grid-cols-2">
         <div className="space-y-2">
           <div className="flex items-center justify-between">
-            <label className="text-xs font-medium text-zinc-300">Google Gemini API Key</label>
-            <span className="text-[11px] text-zinc-400">
+            <label className="text-xs font-medium text-foreground/90">Google Gemini API Key</label>
+            <span className="text-[11px] text-muted-foreground">
               {settings.gemini_api_key.configured
                 ? `Saved (${settings.gemini_api_key.masked})`
                 : "Not set"}
@@ -63,7 +63,7 @@ export function VisionAiKeysCard({
                   onGeminiChange("")
                 )
               }
-              className="rounded-xl border border-zinc-700 bg-zinc-900 px-3 py-2 text-xs font-semibold text-zinc-200 hover:border-amber-400/50 hover:text-amber-300 disabled:opacity-50"
+              className="rounded-xl border border-input bg-card px-3 py-2 text-xs font-semibold text-foreground hover:border-amber-400/50 hover:text-amber-300 disabled:opacity-50"
             >
               Save
             </button>
@@ -82,8 +82,8 @@ export function VisionAiKeysCard({
 
         <div className="space-y-2">
           <div className="flex items-center justify-between">
-            <label className="text-xs font-medium text-zinc-300">OpenAI API Key</label>
-            <span className="text-[11px] text-zinc-400">
+            <label className="text-xs font-medium text-foreground/90">OpenAI API Key</label>
+            <span className="text-[11px] text-muted-foreground">
               {settings.openai_api_key.configured
                 ? `Saved (${settings.openai_api_key.masked})`
                 : "Not set"}
@@ -106,7 +106,7 @@ export function VisionAiKeysCard({
                   onOpenaiChange("")
                 )
               }
-              className="rounded-xl border border-zinc-700 bg-zinc-900 px-3 py-2 text-xs font-semibold text-zinc-200 hover:border-amber-400/50 hover:text-amber-300 disabled:opacity-50"
+              className="rounded-xl border border-input bg-card px-3 py-2 text-xs font-semibold text-foreground hover:border-amber-400/50 hover:text-amber-300 disabled:opacity-50"
             >
               Save
             </button>

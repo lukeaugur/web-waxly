@@ -55,21 +55,21 @@ export function BackupRestoreSection() {
   return (
     <section
       aria-label="Vault Backup and Restore"
-      className="rounded-2xl border border-zinc-800/90 bg-zinc-900/50 p-6"
+      className="rounded-2xl border border-border bg-card p-6"
     >
       <div className="mb-4 flex items-center gap-2">
         <HardDrive className="h-5 w-5 text-amber-400" />
         <div>
           <h3 className="text-base font-semibold text-white">Vault Backup &amp; Restore</h3>
-          <p className="text-xs text-zinc-400">
+          <p className="text-xs text-muted-foreground">
             Export or restore your complete local vault (binders, cards, price snapshots, and
             sales). API keys and local uploaded photos in{" "}
-            <code className="text-zinc-300">data/uploads/</code> are excluded.
+            <code className="text-foreground/90">data/uploads/</code> are excluded.
           </p>
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-zinc-800 bg-zinc-950/60 p-4">
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-border bg-background p-4">
         <a
           href="/api/backup"
           download
@@ -84,7 +84,7 @@ export function BackupRestoreSection() {
             value={restoreMode}
             onChange={(e) => setRestoreMode(e.target.value as "merge" | "replace")}
             aria-label="Restore mode"
-            className="rounded-xl border border-zinc-700 bg-zinc-900 px-3 py-2 text-xs text-zinc-200"
+            className="rounded-xl border border-input bg-card px-3 py-2 text-xs text-foreground"
           >
             <option value="merge">Merge (keep existing)</option>
             <option value="replace">Replace (overwrite vault)</option>
@@ -102,7 +102,7 @@ export function BackupRestoreSection() {
             type="button"
             disabled={restoring}
             onClick={() => backupInputRef.current?.click()}
-            className="inline-flex items-center gap-2 rounded-xl border border-zinc-700 bg-zinc-900 px-3.5 py-2 text-sm font-medium text-zinc-200 transition hover:border-amber-400/50 hover:text-amber-300 disabled:opacity-50"
+            className="inline-flex items-center gap-2 rounded-xl border border-input bg-card px-3.5 py-2 text-sm font-medium text-foreground transition hover:border-amber-400/50 hover:text-amber-300 disabled:opacity-50"
           >
             {restoring ? (
               <Loader2 className="h-4 w-4 animate-spin" />

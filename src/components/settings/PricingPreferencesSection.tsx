@@ -40,14 +40,14 @@ export function PricingPreferencesSection({
   onSavePreferences,
 }: PricingPreferencesSectionProps) {
   return (
-    <section className="rounded-2xl border border-zinc-800/90 bg-zinc-900/70 p-6 shadow-xl">
-      <div className="mb-5 flex items-center gap-2.5 border-b border-zinc-800 pb-4">
-        <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-zinc-700 bg-zinc-950 text-zinc-300">
+    <section className="rounded-2xl border border-border bg-card p-6 shadow-xl">
+      <div className="mb-5 flex items-center gap-2.5 border-b border-border pb-4">
+        <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-input bg-background text-foreground/90">
           <SlidersHorizontal className="h-4 w-4" />
         </div>
         <div>
           <h3 className="text-base font-semibold text-white">Pricing &amp; Lookup Preferences</h3>
-          <p className="text-xs text-zinc-400">
+          <p className="text-xs text-muted-foreground">
             Customize how Waxly queries sold comps and records market value updates.
           </p>
         </div>
@@ -57,7 +57,7 @@ export function PricingPreferencesSection({
         <div>
           <label
             htmlFor="thecardapi-platform"
-            className="mb-1.5 block text-xs font-medium text-zinc-300"
+            className="mb-1.5 block text-xs font-medium text-foreground/90"
           >
             Preferred Marketplace Filter (The Card API)
           </label>
@@ -65,7 +65,7 @@ export function PricingPreferencesSection({
             id="thecardapi-platform"
             value={platform}
             onChange={(e) => onPlatformChange(e.target.value as "all" | "ebay" | "tcgplayer")}
-            className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3.5 py-2 text-sm text-zinc-100 focus:border-amber-400/60 focus:outline-none"
+            className="w-full rounded-xl border border-border bg-background px-3.5 py-2 text-sm text-foreground focus:border-amber-400/60 focus:outline-none"
           >
             <option value="all">All Marketplaces (eBay, TCGplayer, Auctions)</option>
             <option value="ebay">eBay Only</option>
@@ -76,7 +76,7 @@ export function PricingPreferencesSection({
         <div>
           <label
             htmlFor="auto-price-snapshot"
-            className="mb-1.5 block text-xs font-medium text-zinc-300"
+            className="mb-1.5 block text-xs font-medium text-foreground/90"
           >
             Record Price Snapshot on Update
           </label>
@@ -84,7 +84,7 @@ export function PricingPreferencesSection({
             id="auto-price-snapshot"
             value={autoSnapshot}
             onChange={(e) => onAutoSnapshotChange(e.target.value as "true" | "false")}
-            className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3.5 py-2 text-sm text-zinc-100 focus:border-amber-400/60 focus:outline-none"
+            className="w-full rounded-xl border border-border bg-background px-3.5 py-2 text-sm text-foreground focus:border-amber-400/60 focus:outline-none"
           >
             <option value="true">Enabled (Recommended)</option>
             <option value="false">Disabled</option>
@@ -94,7 +94,7 @@ export function PricingPreferencesSection({
         <div>
           <label
             htmlFor="daily-price-sync"
-            className="mb-1.5 block text-xs font-medium text-zinc-300"
+            className="mb-1.5 block text-xs font-medium text-foreground/90"
           >
             Daily Price Database Sync
           </label>
@@ -102,7 +102,7 @@ export function PricingPreferencesSection({
             id="daily-price-sync"
             value={dailySyncEnabled}
             onChange={(e) => onDailySyncChange(e.target.value as "true" | "false")}
-            className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3.5 py-2 text-sm text-zinc-100 focus:border-amber-400/60 focus:outline-none"
+            className="w-full rounded-xl border border-border bg-background px-3.5 py-2 text-sm text-foreground focus:border-amber-400/60 focus:outline-none"
           >
             <option value="true">Enabled (Runs every 24h)</option>
             <option value="false">Disabled (Manual only)</option>
@@ -110,12 +110,12 @@ export function PricingPreferencesSection({
         </div>
       </div>
 
-      <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-zinc-800/80 pt-4">
-        <div className="text-xs text-zinc-400">
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
+        <div className="text-xs text-muted-foreground">
           {settings.last_price_sync_at ? (
             <>
               Last sync:{" "}
-              <span className="text-zinc-200">
+              <span className="text-foreground">
                 {new Date(settings.last_price_sync_at).toLocaleString()}
               </span>
               {settings.last_price_sync_summary && (
@@ -129,9 +129,9 @@ export function PricingPreferencesSection({
           )}
         </div>
 
-        <div className="grid gap-4 border-t border-zinc-800/80 pt-4 sm:grid-cols-2">
+        <div className="grid gap-4 border-t border-border pt-4 sm:grid-cols-2">
           <div>
-            <label className="mb-1 block text-xs font-medium text-zinc-300">
+            <label className="mb-1 block text-xs font-medium text-foreground/90">
               Net Liquidation Fee (%)
             </label>
             <input
@@ -139,14 +139,14 @@ export function PricingPreferencesSection({
               onChange={(e) => onFeePercentChange(e.target.value)}
               aria-label="Net Liquidation Fee Percent"
               placeholder="13.25"
-              className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-zinc-100"
+              className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground"
             />
-            <p className="mt-1 text-[11px] text-zinc-500">
+            <p className="mt-1 text-[11px] text-muted-foreground">
               Marketplace fee % (e.g., eBay ~13.25%, TCGplayer ~12.75%).
             </p>
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-zinc-300">
+            <label className="mb-1 block text-xs font-medium text-foreground/90">
               Shipping &amp; Supplies per Sale (cents)
             </label>
             <input
@@ -154,9 +154,9 @@ export function PricingPreferencesSection({
               onChange={(e) => onShippingCentsChange(e.target.value)}
               aria-label="Shipping Cost Cents"
               placeholder="150"
-              className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-zinc-100"
+              className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground"
             />
-            <p className="mt-1 text-[11px] text-zinc-500">
+            <p className="mt-1 text-[11px] text-muted-foreground">
               Default 150 cents ($1.50) per card/lot sold.
             </p>
           </div>

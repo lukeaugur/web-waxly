@@ -1,0 +1,11 @@
+{
+  "name": "shadcn",
+  "displayName": "shadcn/ui",
+  "description": "Browse, search, and install shadcn/ui components, blocks, and templates via the official shadcn MCP server.",
+  "homepage": "https://ui.shadcn.com/docs/mcp",
+  "suggestedPrompts": [
+    "Show me all available components in the shadcn registry",
+    "Find a dialog or modal component from the shadcn registry",
+    "Install the button and card components into this project"
+  ]
+}

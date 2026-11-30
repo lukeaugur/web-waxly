@@ -13,6 +13,9 @@ import {
   Trophy,
   Upload,
 } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 import type { CardRow, CollectionRow } from "@/db/schema";
 import { calculateBinderRoi, type TopMoversResult } from "@/lib/analytics";
 import type { WeeklyVaultDigest } from "@/lib/digest";
@@ -162,33 +165,38 @@ export function OverviewView({
     <AppShell
       actions={
         <>
-          <button
+          <Button
             type="button"
+            variant="outline"
+            size="sm"
             onClick={() => setShowCsvModal(true)}
-            className="inline-flex items-center gap-2 rounded-xl border border-zinc-700/90 bg-zinc-950/85 px-3.5 py-2 text-sm font-medium text-zinc-100 shadow-lg backdrop-blur-md transition hover:border-zinc-500 hover:bg-zinc-900"
+            className="h-9 gap-1.5"
           >
-            <Upload className="h-4 w-4 text-zinc-300" />
+            <Upload className="h-4 w-4" />
             Import CSV
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
+            variant="outline"
+            size="sm"
             onClick={() => setShowScannerModal(true)}
-            className="inline-flex items-center gap-2 rounded-xl border border-amber-400/40 bg-zinc-950/85 px-3.5 py-2 text-sm font-medium text-amber-300 shadow-lg backdrop-blur-md transition hover:border-amber-400 hover:bg-zinc-900"
+            className="h-9 gap-1.5 border-amber-500/40 text-amber-700 hover:bg-amber-500/10 dark:text-amber-300"
           >
             <Camera className="h-4 w-4" />
             Scan Card
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
+            size="sm"
             onClick={() => {
               setScannedDraft(null);
               setShowAddModal(true);
             }}
-            className="inline-flex items-center gap-2 rounded-xl bg-amber-400 px-4 py-2 text-sm font-semibold text-zinc-950 shadow-lg shadow-amber-500/10 transition hover:bg-amber-300"
+            className="h-9 gap-1.5 font-semibold"
           >
             <Plus className="h-4 w-4" />
             Add Card
-          </button>
+          </Button>
         </>
       }
     >
@@ -200,20 +208,20 @@ export function OverviewView({
       )}
 
       {/* Valuation Mode Toggle */}
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div
           role="group"
           aria-label="Valuation mode"
-          className="inline-flex rounded-xl border border-zinc-800 bg-zinc-900/70 p-1"
+          className="inline-flex h-9 items-center rounded-md border border-border bg-card p-0.5"
         >
           <button
             type="button"
             onClick={() => setValuationMode("gross")}
             aria-pressed={valuationMode === "gross"}
-            className={`rounded-lg px-3 py-1 text-xs font-medium transition ${
+            className={`h-7 rounded-sm px-3 text-xs font-medium transition-colors ${
               valuationMode === "gross"
-                ? "bg-amber-400 text-zinc-950"
-                : "text-zinc-400 hover:text-zinc-100"
+                ? "bg-primary text-primary-foreground"
+                : "text-muted-foreground hover:text-foreground"
             }`}
           >
             Gross Market
@@ -222,98 +230,110 @@ export function OverviewView({
             type="button"
             onClick={() => setValuationMode("net")}
             aria-pressed={valuationMode === "net"}
-            className={`rounded-lg px-3 py-1 text-xs font-medium transition ${
+            className={`h-7 rounded-sm px-3 text-xs font-medium transition-colors ${
               valuationMode === "net"
-                ? "bg-amber-400 text-zinc-950"
-                : "text-zinc-400 hover:text-zinc-100"
+                ? "bg-primary text-primary-foreground"
+                : "text-muted-foreground hover:text-foreground"
             }`}
           >
             Net Walk-Away
           </button>
         </div>
         {valuationMode === "net" && (
-          <span className="text-xs text-amber-300/90">
+          <Badge variant="outline" className="border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300">
             Estimated payout after {feeConfig.feeRatePercent}% fees +{" "}
             {formatCents(feeConfig.shippingPerCardCents)}/lot shipping
-          </span>
+          </Badge>
         )}
       </div>
 
       {/* Portfolio KPI Cards */}
       <section
         aria-label="Portfolio summary"
-        className="mb-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
+        className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
       >
-        <div className="rounded-2xl border border-zinc-800/90 bg-zinc-900/60 p-5 backdrop-blur">
-          <p className="text-xs font-medium uppercase tracking-wider text-zinc-400">
-            {valuationMode === "net" ? "Net Walk-Away Value" : "Market Value"}
-          </p>
-          <p className="mt-2 text-2xl font-bold tabular-nums text-white">
-            {formatCents(displayMarketValueCents)}
-          </p>
-        </div>
-
-        <div className="rounded-2xl border border-zinc-800/90 bg-zinc-900/60 p-5 backdrop-blur">
-          <p className="text-xs font-medium uppercase tracking-wider text-zinc-400">Cost Basis</p>
-          <p className="mt-2 text-2xl font-bold tabular-nums text-zinc-200">
-            {formatCents(summary.totalCostBasisCents)}
-          </p>
-        </div>
-
-        <div className="rounded-2xl border border-zinc-800/90 bg-zinc-900/60 p-5 backdrop-blur">
-          <p className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wider text-zinc-400">
-            Unrealized Gain / Loss
-            {gainPositive ? (
-              <TrendingUp className="h-3.5 w-3.5 text-emerald-400" />
-            ) : (
-              <TrendingDown className="h-3.5 w-3.5 text-rose-400" />
-            )}
-          </p>
-          <p
-            className={`mt-2 text-2xl font-bold tabular-nums ${
-              gainPositive ? "text-emerald-400" : "text-rose-400"
-            }`}
-          >
-            {gainPositive ? "+" : ""}
-            {formatCents(displayGainLossCents)}
-            {displayRoiPercent !== null ? (
-              <span className="ml-1.5 text-sm font-medium opacity-80">
-                ({displayRoiPercent}%)
-              </span>
-            ) : (
-              ""
-            )}
-          </p>
-          {salesSummary && salesSummary.totalSalesCount > 0 && (
-            <p className="mt-1 text-xs tabular-nums text-zinc-400">
-              Realized:{" "}
-              <span
-                className={
-                  salesSummary.realizedGainLossCents >= 0
-                    ? "font-medium text-emerald-400"
-                    : "font-medium text-rose-400"
-                }
-              >
-                {salesSummary.realizedGainLossCents >= 0 ? "+" : ""}
-                {formatCents(salesSummary.realizedGainLossCents)}
-              </span>{" "}
-              ({salesSummary.totalQuantitySold} sold)
+        <Card className="py-5">
+          <CardContent className="px-5">
+            <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+              {valuationMode === "net" ? "Net Walk-Away Value" : "Market Value"}
             </p>
-          )}
-        </div>
+            <p className="mt-2 text-2xl font-bold tabular-nums text-foreground">
+              {formatCents(displayMarketValueCents)}
+            </p>
+          </CardContent>
+        </Card>
 
-        <div className="rounded-2xl border border-zinc-800/90 bg-zinc-900/60 p-5 backdrop-blur">
-          <p className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wider text-zinc-400">
-            <Layers className="h-3.5 w-3.5 text-amber-400" />
-            Total Cards
-          </p>
-          <p className="mt-2 text-2xl font-bold tabular-nums text-white">
-            {summary.totalQuantity}{" "}
-            <span className="text-sm font-normal text-zinc-400">
-              ({summary.uniqueCards} unique • {collections.length} binders)
-            </span>
-          </p>
-        </div>
+        <Card className="py-5">
+          <CardContent className="px-5">
+            <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+              Cost Basis
+            </p>
+            <p className="mt-2 text-2xl font-bold tabular-nums text-foreground">
+              {formatCents(summary.totalCostBasisCents)}
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card className="py-5">
+          <CardContent className="px-5">
+            <p className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wider text-muted-foreground">
+              Unrealized Gain / Loss
+              {gainPositive ? (
+                <TrendingUp className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+              ) : (
+                <TrendingDown className="h-3.5 w-3.5 text-rose-600 dark:text-rose-400" />
+              )}
+            </p>
+            <p
+              className={`mt-2 text-2xl font-bold tabular-nums ${
+                gainPositive
+                  ? "text-emerald-600 dark:text-emerald-400"
+                  : "text-rose-600 dark:text-rose-400"
+              }`}
+            >
+              {gainPositive ? "+" : ""}
+              {formatCents(displayGainLossCents)}
+              {displayRoiPercent !== null ? (
+                <span className="ml-1.5 text-sm font-medium opacity-80">
+                  ({displayRoiPercent}%)
+                </span>
+              ) : (
+                ""
+              )}
+            </p>
+            {salesSummary && salesSummary.totalSalesCount > 0 && (
+              <p className="mt-1 text-xs tabular-nums text-muted-foreground">
+                Realized:{" "}
+                <span
+                  className={
+                    salesSummary.realizedGainLossCents >= 0
+                      ? "font-medium text-emerald-600 dark:text-emerald-400"
+                      : "font-medium text-rose-600 dark:text-rose-400"
+                  }
+                >
+                  {salesSummary.realizedGainLossCents >= 0 ? "+" : ""}
+                  {formatCents(salesSummary.realizedGainLossCents)}
+                </span>{" "}
+                ({salesSummary.totalQuantitySold} sold)
+              </p>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card className="py-5">
+          <CardContent className="px-5">
+            <p className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wider text-muted-foreground">
+              <Layers className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
+              Total Cards
+            </p>
+            <p className="mt-2 text-2xl font-bold tabular-nums text-foreground">
+              {summary.totalQuantity}{" "}
+              <span className="text-sm font-normal text-muted-foreground">
+                ({summary.uniqueCards} unique • {collections.length} binders)
+              </span>
+            </p>
+          </CardContent>
+        </Card>
       </section>
 
       {/* Category Breakdown */}
@@ -332,24 +352,30 @@ export function OverviewView({
             <Link
               key={cat}
               href={`/collection?category=${cat}`}
-              className="rounded-xl border border-zinc-800/80 bg-zinc-900/40 px-4 py-3.5 text-sm transition hover:border-amber-400/40 hover:bg-zinc-900/70"
+              className="rounded-xl border border-border bg-card px-4 py-3.5 text-sm shadow-sm transition-colors hover:border-amber-500/40 hover:bg-muted/40"
             >
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="font-medium text-zinc-200">{CATEGORY_LABELS[cat]}</p>
-                  <p className="text-xs text-zinc-500">{b.totalQuantity} cards</p>
+                  <p className="font-medium text-foreground">{CATEGORY_LABELS[cat]}</p>
+                  <p className="text-xs text-muted-foreground">{b.totalQuantity} cards</p>
                 </div>
                 <div className="text-right tabular-nums">
-                  <p className="font-semibold text-white">{formatCents(b.marketValueCents)}</p>
-                  <p className={`text-xs ${catPositive ? "text-emerald-400" : "text-rose-400"}`}>
+                  <p className="font-semibold text-foreground">{formatCents(b.marketValueCents)}</p>
+                  <p
+                    className={`text-xs ${
+                      catPositive
+                        ? "text-emerald-600 dark:text-emerald-400"
+                        : "text-rose-600 dark:text-rose-400"
+                    }`}
+                  >
                     {catPositive ? "+" : ""}
                     {formatCents(b.gainLossCents)}
                   </p>
                 </div>
               </div>
-              <div className="mt-2.5 h-1 w-full overflow-hidden rounded-full bg-zinc-800">
+              <div className="mt-2.5 h-1 w-full overflow-hidden rounded-full bg-muted">
                 <div
-                  className="h-full rounded-full bg-amber-400/80 transition-all"
+                  className="h-full rounded-full bg-amber-500/80 transition-all dark:bg-amber-400/80"
                   style={{ width: `${share}%` }}
                 />
               </div>
@@ -381,206 +407,226 @@ export function OverviewView({
 
       {/* Top Value & Recent Activity */}
       <div className="grid gap-6 lg:grid-cols-2">
-        <section className="rounded-2xl border border-zinc-800/90 bg-zinc-900/40 p-5">
-          <div className="mb-4 flex items-center justify-between">
-            <h2 className="flex items-center gap-2 text-base font-semibold text-white">
-              <Trophy className="h-4 w-4 text-amber-400" />
-              Highest Value Cards
-            </h2>
-            <Link
-              href="/collection?sort=value"
-              className="inline-flex items-center gap-1 text-xs font-medium text-amber-300 hover:text-amber-200"
-            >
-              View all <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
-          </div>
-          {topCards.length === 0 ? (
-            <p className="py-6 text-center text-sm text-zinc-500">
-              No cards yet. Add or scan your first card above.
-            </p>
-          ) : (
-            <ul className="divide-y divide-zinc-800/60">
-              {topCards.map((card) => (
-                <li key={card.id} className="flex items-center justify-between py-2.5 text-sm">
-                  <div>
-                    <div className="flex items-center gap-2">
+        <Card className="py-5">
+          <CardContent className="px-5">
+            <div className="mb-4 flex items-center justify-between">
+              <h2 className="flex items-center gap-2 text-base font-semibold text-foreground">
+                <Trophy className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+                Highest Value Cards
+              </h2>
+              <Link
+                href="/collection?sort=value"
+                className="inline-flex items-center gap-1 text-xs font-medium text-amber-700 hover:text-amber-600 dark:text-amber-300 dark:hover:text-amber-200"
+              >
+                View all <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+            {topCards.length === 0 ? (
+              <p className="py-6 text-center text-sm text-muted-foreground">
+                No cards yet. Add or scan your first card above.
+              </p>
+            ) : (
+              <ul className="divide-y divide-border">
+                {topCards.map((card) => (
+                  <li key={card.id} className="flex items-center justify-between py-2.5 text-sm">
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setDetailCard(card)}
+                          className="text-left font-medium text-foreground transition-colors hover:text-amber-600 hover:underline dark:hover:text-amber-300"
+                        >
+                          {card.name}
+                        </button>
+                        {card.quantity > 1 && (
+                          <Badge variant="secondary" className="px-1.5 py-0 text-[10px] tabular-nums">
+                            ×{card.quantity}
+                          </Badge>
+                        )}
+                      </div>
+                      <p className="text-xs text-muted-foreground">
+                        {CATEGORY_LABELS[card.category]} • {card.setName || "Unlisted set"}
+                      </p>
+                    </div>
+                    <div className="text-right tabular-nums">
+                      <span className="font-semibold text-foreground">
+                        {formatCents(card.marketValueCents * card.quantity)}
+                      </span>
+                      {card.quantity > 1 && (
+                        <p className="text-[11px] text-muted-foreground">
+                          {formatCents(card.marketValueCents)} ea
+                        </p>
+                      )}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card className="py-5">
+          <CardContent className="px-5">
+            <div className="mb-4 flex items-center justify-between">
+              <h2 className="text-base font-semibold text-foreground">Recently Updated</h2>
+              <Link
+                href="/collection"
+                className="inline-flex items-center gap-1 text-xs font-medium text-amber-700 hover:text-amber-600 dark:text-amber-300 dark:hover:text-amber-200"
+              >
+                Open collection <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+            {recentCards.length === 0 ? (
+              <p className="py-6 text-center text-sm text-muted-foreground">No recent activity.</p>
+            ) : (
+              <ul className="divide-y divide-border">
+                {recentCards.map((card) => (
+                  <li key={card.id} className="flex items-center justify-between py-2.5 text-sm">
+                    <div>
                       <button
                         type="button"
                         onClick={() => setDetailCard(card)}
-                        className="text-left font-medium text-zinc-100 transition hover:text-amber-300 hover:underline"
+                        className="text-left font-medium text-foreground transition-colors hover:text-amber-600 hover:underline dark:hover:text-amber-300"
                       >
                         {card.name}
                       </button>
+                      <p className="text-xs text-muted-foreground">
+                        {card.condition} • Qty {card.quantity}
+                      </p>
+                    </div>
+                    <div className="text-right tabular-nums">
+                      <span className="text-foreground">
+                        {formatCents(card.marketValueCents * card.quantity)}
+                      </span>
                       {card.quantity > 1 && (
-                        <span className="rounded bg-zinc-800 px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-amber-300">
-                          ×{card.quantity}
-                        </span>
+                        <p className="text-[11px] text-muted-foreground">
+                          {formatCents(card.marketValueCents)} ea
+                        </p>
                       )}
                     </div>
-                    <p className="text-xs text-zinc-500">
-                      {CATEGORY_LABELS[card.category]} • {card.setName || "Unlisted set"}
-                    </p>
-                  </div>
-                  <div className="text-right tabular-nums">
-                    <span className="font-semibold text-white">
-                      {formatCents(card.marketValueCents * card.quantity)}
-                    </span>
-                    {card.quantity > 1 && (
-                      <p className="text-[11px] text-zinc-500">
-                        {formatCents(card.marketValueCents)} ea
-                      </p>
-                    )}
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-
-        <section className="rounded-2xl border border-zinc-800/90 bg-zinc-900/40 p-5">
-          <div className="mb-4 flex items-center justify-between">
-            <h2 className="text-base font-semibold text-white">Recently Updated</h2>
-            <Link
-              href="/collection"
-              className="inline-flex items-center gap-1 text-xs font-medium text-amber-300 hover:text-amber-200"
-            >
-              Open collection <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
-          </div>
-          {recentCards.length === 0 ? (
-            <p className="py-6 text-center text-sm text-zinc-500">No recent activity.</p>
-          ) : (
-            <ul className="divide-y divide-zinc-800/60">
-              {recentCards.map((card) => (
-                <li key={card.id} className="flex items-center justify-between py-2.5 text-sm">
-                  <div>
-                    <button
-                      type="button"
-                      onClick={() => setDetailCard(card)}
-                      className="text-left font-medium text-zinc-100 transition hover:text-amber-300 hover:underline"
-                    >
-                      {card.name}
-                    </button>
-                    <p className="text-xs text-zinc-500">
-                      {card.condition} • Qty {card.quantity}
-                    </p>
-                  </div>
-                  <div className="text-right tabular-nums">
-                    <span className="text-zinc-300">
-                      {formatCents(card.marketValueCents * card.quantity)}
-                    </span>
-                    {card.quantity > 1 && (
-                      <p className="text-[11px] text-zinc-500">
-                        {formatCents(card.marketValueCents)} ea
-                      </p>
-                    )}
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </CardContent>
+        </Card>
       </div>
 
       {/* Top Movers & Binder ROI */}
-      <div className="mt-6 grid gap-6 lg:grid-cols-2">
-        <section className="rounded-2xl border border-zinc-800/90 bg-zinc-900/40 p-5">
-          <div className="mb-4 flex items-center justify-between">
-            <h2 className="text-base font-semibold text-white">Top Movers (30D)</h2>
-            <span className="text-xs text-zinc-500">Based on price snapshots</span>
-          </div>
-          {!initialTopMovers ||
-          (initialTopMovers.gainers.length === 0 && initialTopMovers.losers.length === 0) ? (
-            <p className="py-6 text-center text-sm text-zinc-500">
-              Not enough price history yet. Daily syncs and price updates will surface movers here.
-            </p>
-          ) : (
-            <div className="space-y-4">
-              {initialTopMovers.gainers.length > 0 && (
-                <div>
-                  <p className="mb-2 text-xs font-medium uppercase tracking-wider text-emerald-400">
-                    Top Gainers
-                  </p>
-                  <ul className="divide-y divide-zinc-800/60">
-                    {initialTopMovers.gainers.map((m) => (
-                      <li key={m.cardId} className="flex items-center justify-between py-2 text-sm">
-                        <div>
-                          <p className="font-medium text-zinc-100">{m.name}</p>
-                          <p className="text-xs text-zinc-500">{m.setName || "Unlisted set"}</p>
-                        </div>
-                        <span className="font-semibold tabular-nums text-emerald-400">
-                          +{formatCents(m.deltaCents)}
-                          {m.deltaPercent !== null ? ` (+${m.deltaPercent}%)` : ""}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-              {initialTopMovers.losers.length > 0 && (
-                <div>
-                  <p className="mb-2 text-xs font-medium uppercase tracking-wider text-rose-400">
-                    Top Losers
-                  </p>
-                  <ul className="divide-y divide-zinc-800/60">
-                    {initialTopMovers.losers.map((m) => (
-                      <li key={m.cardId} className="flex items-center justify-between py-2 text-sm">
-                        <div>
-                          <p className="font-medium text-zinc-100">{m.name}</p>
-                          <p className="text-xs text-zinc-500">{m.setName || "Unlisted set"}</p>
-                        </div>
-                        <span className="font-semibold tabular-nums text-rose-400">
-                          {formatCents(m.deltaCents)}
-                          {m.deltaPercent !== null ? ` (${m.deltaPercent}%)` : ""}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
+      <div className="grid gap-6 lg:grid-cols-2">
+        <Card className="py-5">
+          <CardContent className="px-5">
+            <div className="mb-4 flex items-center justify-between">
+              <h2 className="text-base font-semibold text-foreground">Top Movers (30D)</h2>
+              <span className="text-xs text-muted-foreground">Based on price snapshots</span>
             </div>
-          )}
-        </section>
+            {!initialTopMovers ||
+            (initialTopMovers.gainers.length === 0 && initialTopMovers.losers.length === 0) ? (
+              <p className="py-6 text-center text-sm text-muted-foreground">
+                Not enough price history yet. Daily syncs and price updates will surface movers here.
+              </p>
+            ) : (
+              <div className="space-y-4">
+                {initialTopMovers.gainers.length > 0 && (
+                  <div>
+                    <p className="mb-2 text-xs font-medium uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+                      Top Gainers
+                    </p>
+                    <ul className="divide-y divide-border">
+                      {initialTopMovers.gainers.map((m) => (
+                        <li key={m.cardId} className="flex items-center justify-between py-2 text-sm">
+                          <div>
+                            <p className="font-medium text-foreground">{m.name}</p>
+                            <p className="text-xs text-muted-foreground">
+                              {m.setName || "Unlisted set"}
+                            </p>
+                          </div>
+                          <span className="font-semibold tabular-nums text-emerald-600 dark:text-emerald-400">
+                            +{formatCents(m.deltaCents)}
+                            {m.deltaPercent !== null ? ` (+${m.deltaPercent}%)` : ""}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                {initialTopMovers.losers.length > 0 && (
+                  <div>
+                    <p className="mb-2 text-xs font-medium uppercase tracking-wider text-rose-600 dark:text-rose-400">
+                      Top Losers
+                    </p>
+                    <ul className="divide-y divide-border">
+                      {initialTopMovers.losers.map((m) => (
+                        <li key={m.cardId} className="flex items-center justify-between py-2 text-sm">
+                          <div>
+                            <p className="font-medium text-foreground">{m.name}</p>
+                            <p className="text-xs text-muted-foreground">
+                              {m.setName || "Unlisted set"}
+                            </p>
+                          </div>
+                          <span className="font-semibold tabular-nums text-rose-600 dark:text-rose-400">
+                            {formatCents(m.deltaCents)}
+                            {m.deltaPercent !== null ? ` (${m.deltaPercent}%)` : ""}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </div>
+            )}
+          </CardContent>
+        </Card>
 
-        <section className="rounded-2xl border border-zinc-800/90 bg-zinc-900/40 p-5">
-          <div className="mb-4 flex items-center justify-between">
-            <h2 className="text-base font-semibold text-white">Binder &amp; Vault ROI</h2>
-            <Link
-              href="/binders"
-              className="inline-flex items-center gap-1 text-xs font-medium text-amber-300 hover:text-amber-200"
-            >
-              Manage binders <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
-          </div>
-          {binderRoi.length === 0 ? (
-            <p className="py-6 text-center text-sm text-zinc-500">No binder data yet.</p>
-          ) : (
-            <ul className="divide-y divide-zinc-800/60">
-              {binderRoi.slice(0, 6).map((b) => {
-                const pos = b.gainLossCents >= 0;
-                return (
-                  <li
-                    key={b.collectionId ?? "unassigned"}
-                    className="flex items-center justify-between py-2.5 text-sm"
-                  >
-                    <div>
-                      <p className="font-medium text-zinc-100">{b.name}</p>
-                      <p className="text-xs text-zinc-500">{b.totalQuantity} cards</p>
-                    </div>
-                    <div className="text-right tabular-nums">
-                      <p className="font-semibold text-white">{formatCents(b.marketValueCents)}</p>
-                      <p className={`text-xs ${pos ? "text-emerald-400" : "text-rose-400"}`}>
-                        {pos ? "+" : ""}
-                        {formatCents(b.gainLossCents)}
-                        {b.roiPercent !== null ? ` (${pos ? "+" : ""}${b.roiPercent}%)` : ""}
-                      </p>
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </section>
+        <Card className="py-5">
+          <CardContent className="px-5">
+            <div className="mb-4 flex items-center justify-between">
+              <h2 className="text-base font-semibold text-foreground">Binder &amp; Vault ROI</h2>
+              <Link
+                href="/binders"
+                className="inline-flex items-center gap-1 text-xs font-medium text-amber-700 hover:text-amber-600 dark:text-amber-300 dark:hover:text-amber-200"
+              >
+                Manage binders <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+            {binderRoi.length === 0 ? (
+              <p className="py-6 text-center text-sm text-muted-foreground">No binder data yet.</p>
+            ) : (
+              <ul className="divide-y divide-border">
+                {binderRoi.slice(0, 6).map((b) => {
+                  const pos = b.gainLossCents >= 0;
+                  return (
+                    <li
+                      key={b.collectionId ?? "unassigned"}
+                      className="flex items-center justify-between py-2.5 text-sm"
+                    >
+                      <div>
+                        <p className="font-medium text-foreground">{b.name}</p>
+                        <p className="text-xs text-muted-foreground">{b.totalQuantity} cards</p>
+                      </div>
+                      <div className="text-right tabular-nums">
+                        <p className="font-semibold text-foreground">
+                          {formatCents(b.marketValueCents)}
+                        </p>
+                        <p
+                          className={`text-xs ${
+                            pos
+                              ? "text-emerald-600 dark:text-emerald-400"
+                              : "text-rose-600 dark:text-rose-400"
+                          }`}
+                        >
+                          {pos ? "+" : ""}
+                          {formatCents(b.gainLossCents)}
+                          {b.roiPercent !== null ? ` (${pos ? "+" : ""}${b.roiPercent}%)` : ""}
+                        </p>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </CardContent>
+        </Card>
       </div>
 
       {detailCard && (

@@ -1,4 +1,4 @@
-import { notInArray, sql } from "drizzle-orm";
+import { and, eq, notInArray, sql } from "drizzle-orm";
 import type { WaxlyDb } from "@/db";
 import { cards } from "@/db/schema";
 import { NON_OWNED_STATUSES } from "./validation";
@@ -10,7 +10,12 @@ export interface BinderCollectionStats {
 }
 
 /** Aggregates active card quantity, market value, and cost basis per binder in SQL. */
-export function queryBinderStats(db: WaxlyDb): Record<string, BinderCollectionStats> {
+export function queryBinderStats(
+  db: WaxlyDb,
+  userId?: string
+): Record<string, BinderCollectionStats> {
+  const statusFilter = notInArray(cards.status, [...NON_OWNED_STATUSES]);
+  const whereClause = userId ? and(eq(cards.userId, userId), statusFilter) : statusFilter;
   const rows = db
     .select({
       collectionId: cards.collectionId,
@@ -19,7 +24,7 @@ export function queryBinderStats(db: WaxlyDb): Record<string, BinderCollectionSt
       costCents: sql<number>`coalesce(sum(${cards.costBasisCents} * ${cards.quantity}), 0)`,
     })
     .from(cards)
-    .where(notInArray(cards.status, [...NON_OWNED_STATUSES]))
+    .where(whereClause)
     .groupBy(cards.collectionId)
     .all();
 

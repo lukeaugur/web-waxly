@@ -1,6 +1,8 @@
 "use client";
 
 import { Search } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import type { CollectionRow } from "@/db/schema";
 import {
   CARD_STATUS_LABELS,
@@ -30,6 +32,9 @@ interface CollectionToolbarProps {
   onViewModeChange: (mode: "inventory" | "sales") => void;
 }
 
+const SELECT_CLASS =
+  "h-9 rounded-md border border-input bg-background px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+
 /** Category pills, search, binder/condition/status filters, sort, valuation, and view toggles. */
 export function CollectionToolbar({
   categoryFilter,
@@ -51,46 +56,50 @@ export function CollectionToolbar({
   onViewModeChange,
 }: CollectionToolbarProps) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-800/90 bg-zinc-900/70 px-5 py-4">
+    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-muted/30 px-5 py-4">
       <div className="flex flex-wrap items-center gap-1.5">
-        <button
+        <Button
           type="button"
+          size="sm"
+          variant={categoryFilter === "all" ? "secondary" : "ghost"}
           onClick={() => onCategoryFilterChange("all")}
           aria-pressed={categoryFilter === "all"}
-          className={`rounded-lg px-3 py-1.5 text-xs font-medium transition ${
+          className={
             categoryFilter === "all"
-              ? "bg-amber-400/15 text-amber-300 ring-1 ring-amber-400/30"
-              : "text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200"
-          }`}
+              ? "h-8 bg-amber-500/15 text-amber-700 ring-1 ring-amber-500/30 hover:bg-amber-500/20 dark:text-amber-300"
+              : "h-8 text-muted-foreground"
+          }
         >
           All
-        </button>
+        </Button>
         {CATEGORIES.map((cat) => (
-          <button
+          <Button
             key={cat}
             type="button"
+            size="sm"
+            variant={categoryFilter === cat ? "secondary" : "ghost"}
             onClick={() => onCategoryFilterChange(cat)}
             aria-pressed={categoryFilter === cat}
-            className={`rounded-lg px-3 py-1.5 text-xs font-medium transition ${
+            className={
               categoryFilter === cat
-                ? "bg-amber-400/15 text-amber-300 ring-1 ring-amber-400/30"
-                : "text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200"
-            }`}
+                ? "h-8 bg-amber-500/15 text-amber-700 ring-1 ring-amber-500/30 hover:bg-amber-500/20 dark:text-amber-300"
+                : "h-8 text-muted-foreground"
+            }
           >
             {CATEGORY_LABELS[cat]}
-          </button>
+          </Button>
         ))}
       </div>
 
-      <div className="flex flex-wrap items-center gap-2.5">
+      <div className="flex flex-wrap items-center gap-2">
         <div className="relative">
-          <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-zinc-500" />
-          <input
+          <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
+          <Input
             value={search}
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder="Search card, set, player..."
             aria-label="Search collection"
-            className="rounded-lg border border-zinc-700/80 bg-zinc-950 py-1.5 pl-9 pr-3 text-sm text-white placeholder:text-zinc-500 focus:border-amber-400/60 focus:outline-none"
+            className="h-9 w-56 pl-9"
           />
         </div>
 
@@ -98,7 +107,7 @@ export function CollectionToolbar({
           value={collectionFilter}
           onChange={(e) => onCollectionFilterChange(e.target.value)}
           aria-label="Filter by binder"
-          className="rounded-lg border border-zinc-700/80 bg-zinc-950 px-3 py-1.5 text-sm text-zinc-200 focus:border-amber-400/60 focus:outline-none"
+          className={SELECT_CLASS}
         >
           <option value="all">All Binders</option>
           <option value="unassigned">Unassigned</option>
@@ -113,7 +122,7 @@ export function CollectionToolbar({
           value={conditionFilter}
           onChange={(e) => onConditionFilterChange(e.target.value)}
           aria-label="Filter by condition"
-          className="rounded-lg border border-zinc-700/80 bg-zinc-950 px-3 py-1.5 text-sm text-zinc-200 focus:border-amber-400/60 focus:outline-none"
+          className={SELECT_CLASS}
         >
           <option value="all">All Conditions</option>
           {CONDITIONS.map((cond) => (
@@ -127,7 +136,7 @@ export function CollectionToolbar({
           value={statusFilter}
           onChange={(e) => onStatusFilterChange(e.target.value)}
           aria-label="Filter by status"
-          className="rounded-lg border border-zinc-700/80 bg-zinc-950 px-3 py-1.5 text-sm text-zinc-200 focus:border-amber-400/60 focus:outline-none"
+          className={SELECT_CLASS}
         >
           <option value="all">All Statuses</option>
           {CARD_STATUSES.map((st) => (
@@ -141,7 +150,7 @@ export function CollectionToolbar({
           value={sortBy}
           onChange={(e) => onSortByChange(e.target.value)}
           aria-label="Sort cards"
-          className="rounded-lg border border-zinc-700/80 bg-zinc-950 px-3 py-1.5 text-sm text-zinc-200 focus:border-amber-400/60 focus:outline-none"
+          className={SELECT_CLASS}
         >
           <option value="recent">Recently Updated</option>
           <option value="value">Market Value (High → Low)</option>
@@ -152,16 +161,16 @@ export function CollectionToolbar({
         <div
           role="group"
           aria-label="Collection valuation mode"
-          className="inline-flex rounded-lg border border-zinc-800 bg-zinc-950 p-0.5"
+          className="inline-flex h-9 items-center rounded-md border border-border bg-background p-0.5"
         >
           <button
             type="button"
             onClick={() => onValuationModeChange("gross")}
             aria-pressed={valuationMode === "gross"}
-            className={`rounded-md px-2.5 py-1 text-xs font-medium transition ${
+            className={`h-7 rounded-sm px-2.5 text-xs font-medium transition-colors ${
               valuationMode === "gross"
-                ? "bg-amber-400 text-zinc-950"
-                : "text-zinc-400 hover:text-zinc-100"
+                ? "bg-primary text-primary-foreground"
+                : "text-muted-foreground hover:text-foreground"
             }`}
           >
             Gross
@@ -170,10 +179,10 @@ export function CollectionToolbar({
             type="button"
             onClick={() => onValuationModeChange("net")}
             aria-pressed={valuationMode === "net"}
-            className={`rounded-md px-2.5 py-1 text-xs font-medium transition ${
+            className={`h-7 rounded-sm px-2.5 text-xs font-medium transition-colors ${
               valuationMode === "net"
-                ? "bg-amber-400 text-zinc-950"
-                : "text-zinc-400 hover:text-zinc-100"
+                ? "bg-primary text-primary-foreground"
+                : "text-muted-foreground hover:text-foreground"
             }`}
           >
             Net Walk-Away
@@ -183,16 +192,16 @@ export function CollectionToolbar({
         <div
           role="group"
           aria-label="Collection view mode"
-          className="inline-flex rounded-lg border border-zinc-800 bg-zinc-950 p-0.5"
+          className="inline-flex h-9 items-center rounded-md border border-border bg-background p-0.5"
         >
           <button
             type="button"
             onClick={() => onViewModeChange("inventory")}
             aria-pressed={viewMode === "inventory"}
-            className={`rounded-md px-2.5 py-1 text-xs font-medium transition ${
+            className={`h-7 rounded-sm px-2.5 text-xs font-medium transition-colors ${
               viewMode === "inventory"
-                ? "bg-amber-400 text-zinc-950"
-                : "text-zinc-400 hover:text-zinc-100"
+                ? "bg-primary text-primary-foreground"
+                : "text-muted-foreground hover:text-foreground"
             }`}
           >
             Inventory
@@ -201,10 +210,10 @@ export function CollectionToolbar({
             type="button"
             onClick={() => onViewModeChange("sales")}
             aria-pressed={viewMode === "sales"}
-            className={`rounded-md px-2.5 py-1 text-xs font-medium transition ${
+            className={`h-7 rounded-sm px-2.5 text-xs font-medium transition-colors ${
               viewMode === "sales"
-                ? "bg-amber-400 text-zinc-950"
-                : "text-zinc-400 hover:text-zinc-100"
+                ? "bg-primary text-primary-foreground"
+                : "text-muted-foreground hover:text-foreground"
             }`}
           >
             Sales Ledger

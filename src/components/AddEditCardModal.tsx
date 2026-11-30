@@ -365,7 +365,7 @@ export function AddEditCardModal({
       aria-label={card ? "Edit Card" : "Add Card"}
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
     >
-      <div className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-zinc-800 bg-zinc-900 p-6 shadow-2xl">
+      <div className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-border bg-card p-6 shadow-2xl">
         <div className="mb-5 flex items-center justify-between">
           <h2 className="text-lg font-semibold text-white">
             {card ? "Edit Card" : "Add Card"}
@@ -374,7 +374,7 @@ export function AddEditCardModal({
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-800 hover:text-white"
+            className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-white"
           >
             <X className="h-5 w-5" />
           </button>
@@ -399,7 +399,7 @@ export function AddEditCardModal({
                 type="button"
                 disabled={saving}
                 onClick={() => void saveCard(true)}
-                className="rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-1.5 font-medium text-zinc-200 hover:bg-zinc-800 disabled:opacity-50"
+                className="rounded-lg border border-input bg-card px-3 py-1.5 font-medium text-foreground hover:bg-muted disabled:opacity-50"
               >
                 Add Separate
               </button>
@@ -416,13 +416,13 @@ export function AddEditCardModal({
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-xs font-medium text-zinc-300">
+              <label className="mb-1 block text-xs font-medium text-foreground/90">
                 Category
               </label>
               <select
                 value={category}
                 onChange={(e) => setCategory(e.target.value as CardCategory)}
-                className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white"
+                className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm text-white"
               >
                 {CATEGORIES.map((c) => (
                   <option key={c} value={c}>
@@ -435,13 +435,13 @@ export function AddEditCardModal({
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-medium text-zinc-300">
+              <label className="mb-1 block text-xs font-medium text-foreground/90">
                 Collection / Binder
               </label>
               <select
                 value={collectionId}
                 onChange={(e) => setCollectionId(e.target.value)}
-                className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white"
+                className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm text-white"
               >
                 <option value="">Unassigned</option>
                 {collections.map((col) => (
@@ -461,7 +461,7 @@ export function AddEditCardModal({
           />
 
           <div className="relative">
-            <label className="mb-1 block text-xs font-medium text-zinc-300">
+            <label className="mb-1 block text-xs font-medium text-foreground/90">
               Card Name *
             </label>
             <input
@@ -473,16 +473,16 @@ export function AddEditCardModal({
                 setShowCardSuggestions(true);
               }}
               placeholder={category === "mtg" ? "Sheoldred, the Apocalypse" : "Shohei Ohtani"}
-              className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white"
+              className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm text-white"
             />
             {showCardSuggestions && localCardSuggestions.length > 0 && (
-              <div className="mt-1 max-h-44 overflow-y-auto rounded-lg border border-zinc-700 bg-zinc-950 p-1 shadow-xl">
-                <div className="flex items-center justify-between px-2 py-1 text-[10px] uppercase tracking-wider text-zinc-500">
+              <div className="mt-1 max-h-44 overflow-y-auto rounded-lg border border-input bg-background p-1 shadow-xl">
+                <div className="flex items-center justify-between px-2 py-1 text-[10px] uppercase tracking-wider text-muted-foreground">
                   <span>Installed Set Printings</span>
                   <button
                     type="button"
                     onClick={() => setShowCardSuggestions(false)}
-                    className="text-zinc-400 hover:text-zinc-200"
+                    className="text-muted-foreground hover:text-foreground"
                   >
                     Close
                   </button>
@@ -492,11 +492,11 @@ export function AddEditCardModal({
                     key={item.id}
                     type="button"
                     onClick={() => applyLocalCatalogCard(item)}
-                    className="flex w-full items-center justify-between rounded-md px-2.5 py-1.5 text-left text-xs text-zinc-200 hover:bg-zinc-800"
+                    className="flex w-full items-center justify-between rounded-md px-2.5 py-1.5 text-left text-xs text-foreground hover:bg-muted"
                   >
                     <span className="truncate">
                       <strong className="text-white">{item.name}</strong>
-                      <span className="ml-1.5 text-zinc-400">
+                      <span className="ml-1.5 text-muted-foreground">
                         • {item.setName} {item.cardNumber ? `#${item.cardNumber}` : ""}{" "}
                         {item.year ? `(${item.year})` : ""}
                       </span>
@@ -514,7 +514,7 @@ export function AddEditCardModal({
 
           <div className="grid gap-4 sm:grid-cols-3">
             <div className="relative sm:col-span-2">
-              <label className="mb-1 block text-xs font-medium text-zinc-300">Set</label>
+              <label className="mb-1 block text-xs font-medium text-foreground/90">Set</label>
               <input
                 value={setName}
                 onFocus={() => setShowSetSuggestions(true)}
@@ -524,16 +524,16 @@ export function AddEditCardModal({
                   setShowSetSuggestions(true);
                 }}
                 placeholder={category === "mtg" ? "Dominaria United" : "Topps Update"}
-                className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white"
+                className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm text-white"
               />
               {showSetSuggestions && setSuggestions.length > 0 && (
-                <div className="mt-1 max-h-40 overflow-y-auto rounded-lg border border-zinc-700 bg-zinc-950 p-1 shadow-xl">
-                  <div className="flex items-center justify-between px-2 py-1 text-[10px] uppercase tracking-wider text-zinc-500">
+                <div className="mt-1 max-h-40 overflow-y-auto rounded-lg border border-input bg-background p-1 shadow-xl">
+                  <div className="flex items-center justify-between px-2 py-1 text-[10px] uppercase tracking-wider text-muted-foreground">
                     <span>Catalog Sets</span>
                     <button
                       type="button"
                       onClick={() => setShowSetSuggestions(false)}
-                      className="text-zinc-400 hover:text-zinc-200"
+                      className="text-muted-foreground hover:text-foreground"
                     >
                       Close
                     </button>
@@ -549,15 +549,15 @@ export function AddEditCardModal({
                         setShowSetSuggestions(false);
                         if (s.installed) setShowCardSuggestions(true);
                       }}
-                      className="flex w-full items-center justify-between rounded-md px-2.5 py-1.5 text-left text-xs text-zinc-200 hover:bg-zinc-800"
+                      className="flex w-full items-center justify-between rounded-md px-2.5 py-1.5 text-left text-xs text-foreground hover:bg-muted"
                     >
                       <span className="truncate">
                         {s.name}{" "}
-                        <span className="font-mono text-[10px] uppercase text-zinc-500">
+                        <span className="font-mono text-[10px] uppercase text-muted-foreground">
                           ({s.setCode})
                         </span>
                       </span>
-                      <span className="ml-2 shrink-0 text-[10px] text-zinc-400">
+                      <span className="ml-2 shrink-0 text-[10px] text-muted-foreground">
                         {s.releaseYear ?? ""} {s.installed ? "• Installed" : ""}
                       </span>
                     </button>
@@ -566,33 +566,33 @@ export function AddEditCardModal({
               )}
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-zinc-300">Year</label>
+              <label className="mb-1 block text-xs font-medium text-foreground/90">Year</label>
               <input
                 type="number"
                 value={year}
                 onChange={(e) => setYear(e.target.value)}
                 placeholder="2023"
-                className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white"
+                className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm text-white"
               />
             </div>
           </div>
 
           <div className="grid gap-4 sm:grid-cols-3">
             <div>
-              <label className="mb-1 block text-xs font-medium text-zinc-300">Card #</label>
+              <label className="mb-1 block text-xs font-medium text-foreground/90">Card #</label>
               <input
                 value={cardNumber}
                 onChange={(e) => setCardNumber(e.target.value)}
                 placeholder="107"
-                className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white"
+                className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm text-white"
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-zinc-300">Condition</label>
+              <label className="mb-1 block text-xs font-medium text-foreground/90">Condition</label>
               <select
                 value={condition}
                 onChange={(e) => setCondition(e.target.value as CardCondition)}
-                className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white"
+                className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm text-white"
               >
                 {CONDITIONS.map((cond) => (
                   <option key={cond} value={cond}>
@@ -602,12 +602,12 @@ export function AddEditCardModal({
               </select>
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-zinc-300">Status</label>
+              <label className="mb-1 block text-xs font-medium text-foreground/90">Status</label>
               <select
                 value={status}
                 onChange={(e) => setStatus(e.target.value as CardStatus)}
                 aria-label="Status"
-                className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white"
+                className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm text-white"
               >
                 {CARD_STATUSES.map((st) => (
                   <option key={st} value={st}>
@@ -617,32 +617,32 @@ export function AddEditCardModal({
               </select>
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-zinc-300">Qty</label>
+              <label className="mb-1 block text-xs font-medium text-foreground/90">Qty</label>
               <input
                 type="number"
                 min={1}
                 value={quantity}
                 onChange={(e) => setQuantity(e.target.value)}
-                className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white"
+                className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm text-white"
               />
             </div>
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-xs font-medium text-zinc-300">
+              <label className="mb-1 block text-xs font-medium text-foreground/90">
                 Cost Basis ($)
               </label>
               <input
                 value={costBasis}
                 onChange={(e) => setCostBasis(e.target.value)}
                 placeholder="0.00"
-                className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white"
+                className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm text-white"
               />
             </div>
             <div>
               <div className="mb-1 flex items-center justify-between gap-2">
-                <label className="block text-xs font-medium text-zinc-300">
+                <label className="block text-xs font-medium text-foreground/90">
                   Market Value ($)
                 </label>
                 {cardName.trim() && (
@@ -688,14 +688,14 @@ export function AddEditCardModal({
                 value={marketValue}
                 onChange={(e) => setMarketValue(e.target.value)}
                 placeholder="0.00"
-                className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white"
+                className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm text-white"
               />
-              <label className="mt-1.5 flex items-center gap-2 text-xs text-zinc-400">
+              <label className="mt-1.5 flex items-center gap-2 text-xs text-muted-foreground">
                 <input
                   type="checkbox"
                   checked={priceLocked}
                   onChange={(e) => setPriceLocked(e.target.checked)}
-                  className="h-3.5 w-3.5 rounded border-zinc-700 bg-zinc-950 accent-amber-400"
+                  className="h-3.5 w-3.5 rounded border-input bg-background accent-amber-400"
                 />
                 Lock manual price (skip auto-sync)
               </label>
@@ -718,7 +718,7 @@ export function AddEditCardModal({
                   ? "border-amber-400/30 bg-amber-400/10 text-amber-200"
                   : syncInfo.tone === "rose"
                     ? "border-rose-500/30 bg-rose-500/10 text-rose-300"
-                    : "border-zinc-800 bg-zinc-950/60 text-zinc-400";
+                    : "border-border bg-background text-muted-foreground";
             return (
               <div className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs ${toneClasses}`}>
                 <span className="font-medium">{syncInfo.detailText}</span>
@@ -733,14 +733,14 @@ export function AddEditCardModal({
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-xs font-medium text-zinc-300">
+              <label className="mb-1 block text-xs font-medium text-foreground/90">
                 Buy Thesis (Journal)
               </label>
               <select
                 value={buyThesis}
                 onChange={(e) => setBuyThesis(e.target.value)}
                 aria-label="Buy Thesis"
-                className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white"
+                className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm text-white"
               >
                 <option value="">None</option>
                 {BUY_THESES.map((t) => (
@@ -754,11 +754,11 @@ export function AddEditCardModal({
 
           {category === "mtg" || category === "pokemon" ? (
             <div>
-              <label className="mb-1 block text-xs font-medium text-zinc-300">Finish</label>
+              <label className="mb-1 block text-xs font-medium text-foreground/90">Finish</label>
               <select
                 value={finish}
                 onChange={(e) => setFinish(e.target.value)}
-                className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white"
+                className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm text-white"
               >
                 <option value="nonfoil">Nonfoil</option>
                 <option value="foil">Foil</option>
@@ -766,8 +766,8 @@ export function AddEditCardModal({
               </select>
             </div>
           ) : (
-            <div className="space-y-3 rounded-xl border border-zinc-800 bg-zinc-950/50 p-3">
-              <p className="text-xs font-medium uppercase tracking-wider text-zinc-400">
+            <div className="space-y-3 rounded-xl border border-border bg-background p-3">
+              <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
                 Sports Details
               </p>
               <div className="grid gap-3 sm:grid-cols-2">
@@ -775,26 +775,26 @@ export function AddEditCardModal({
                   value={player}
                   onChange={(e) => setPlayer(e.target.value)}
                   placeholder="Player"
-                  className="rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white"
+                  className="rounded-lg border border-input bg-background px-3 py-2 text-sm text-white"
                 />
                 <input
                   value={team}
                   onChange={(e) => setTeam(e.target.value)}
                   placeholder="Team"
-                  className="rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white"
+                  className="rounded-lg border border-input bg-background px-3 py-2 text-sm text-white"
                 />
                 <input
                   value={parallel}
                   onChange={(e) => setParallel(e.target.value)}
                   placeholder="Parallel (e.g. Silver Prizm)"
-                  className="rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white"
+                  className="rounded-lg border border-input bg-background px-3 py-2 text-sm text-white"
                 />
-                <label className="flex items-center gap-2 text-sm text-zinc-300">
+                <label className="flex items-center gap-2 text-sm text-foreground/90">
                   <input
                     type="checkbox"
                     checked={isRookie}
                     onChange={(e) => setIsRookie(e.target.checked)}
-                    className="h-4 w-4 rounded border-zinc-700 bg-zinc-950"
+                    className="h-4 w-4 rounded border-input bg-background"
                   />
                   Rookie Card (RC)
                 </label>
@@ -802,25 +802,25 @@ export function AddEditCardModal({
                   value={gradeCompany}
                   onChange={(e) => setGradeCompany(e.target.value)}
                   placeholder="Grade Co. (PSA, BGS)"
-                  className="rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white"
+                  className="rounded-lg border border-input bg-background px-3 py-2 text-sm text-white"
                 />
                 <input
                   value={gradeValue}
                   onChange={(e) => setGradeValue(e.target.value)}
                   placeholder="Grade (e.g. 10, 9.5)"
-                  className="rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white"
+                  className="rounded-lg border border-input bg-background px-3 py-2 text-sm text-white"
                 />
               </div>
             </div>
           )}
 
           <div>
-            <label className="mb-1 block text-xs font-medium text-zinc-300">Notes</label>
+            <label className="mb-1 block text-xs font-medium text-foreground/90">Notes</label>
             <textarea
               rows={2}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white"
+              className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm text-white"
             />
           </div>
 
@@ -828,7 +828,7 @@ export function AddEditCardModal({
             <button
               type="button"
               onClick={onClose}
-              className="rounded-lg border border-zinc-700 px-4 py-2 text-sm font-medium text-zinc-300 hover:bg-zinc-800"
+              className="rounded-lg border border-input px-4 py-2 text-sm font-medium text-foreground/90 hover:bg-muted"
             >
               Cancel
             </button>

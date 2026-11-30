@@ -153,7 +153,7 @@ export function CatalogSearchBox({
   }
 
   return (
-    <div className="rounded-xl border border-zinc-800 bg-zinc-950/60 p-3">
+    <div className="rounded-xl border border-border bg-background p-3">
       <label className="mb-1.5 block text-xs font-medium text-amber-300">{cfg.label}</label>
       <div className="flex gap-2">
         <input
@@ -166,30 +166,30 @@ export function CatalogSearchBox({
             }
           }}
           placeholder={cfg.placeholder}
-          className="flex-1 rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-1.5 text-sm text-white"
+          className="flex-1 rounded-lg border border-input bg-background px-3 py-1.5 text-sm text-white"
         />
         <button
           type="button"
           onClick={() => void handleSearch()}
           disabled={searching}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-800 px-3 py-1.5 text-xs font-medium text-zinc-200 hover:bg-zinc-700 disabled:opacity-50"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-input bg-muted px-3 py-1.5 text-xs font-medium text-foreground hover:bg-zinc-700 disabled:opacity-50"
         >
           <Search className="h-3.5 w-3.5" />
           {searching ? "..." : "Lookup"}
         </button>
       </div>
       {results.length > 0 && (
-        <ul className="mt-2 max-h-40 divide-y divide-zinc-800 overflow-y-auto rounded-lg border border-zinc-800 bg-zinc-900">
+        <ul className="mt-2 max-h-40 divide-y divide-border overflow-y-auto rounded-lg border border-border bg-card">
           {results.map((match) => (
             <li key={match.id}>
               <button
                 type="button"
                 onClick={() => handlePick(match)}
-                className="flex w-full items-center justify-between px-3 py-2 text-left text-xs hover:bg-zinc-800"
+                className="flex w-full items-center justify-between px-3 py-2 text-left text-xs hover:bg-muted"
               >
                 <span>
                   <strong className="text-white">{match.name}</strong>{" "}
-                  <span className="text-zinc-400">
+                  <span className="text-muted-foreground">
                     — {match.setName} #{match.cardNumber}
                   </span>
                 </span>

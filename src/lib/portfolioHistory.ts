@@ -180,11 +180,12 @@ export function upsertTodayPortfolioSnapshot(
   if (point.cardCount > 0) {
     db.insert(portfolioDailySnapshots)
       .values({
+        userId: "",
         ...point,
         updatedAt: nowMs,
       })
       .onConflictDoUpdate({
-        target: portfolioDailySnapshots.date,
+        target: [portfolioDailySnapshots.userId, portfolioDailySnapshots.date],
         set: {
           marketValueCents: point.marketValueCents,
           costBasisCents: point.costBasisCents,

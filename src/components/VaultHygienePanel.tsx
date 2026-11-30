@@ -19,7 +19,7 @@ export function VaultHygienePanel({ report, onSelectCard }: VaultHygienePanelPro
   return (
     <section
       aria-label="Vault hygiene"
-      className="mb-8 rounded-2xl border border-zinc-800/90 bg-zinc-900/40 p-5"
+      className="mb-8 rounded-2xl border border-border bg-card p-5"
     >
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-base font-semibold text-white">Vault Hygiene</h2>
@@ -35,7 +35,7 @@ export function VaultHygienePanel({ report, onSelectCard }: VaultHygienePanelPro
             </span>
           )}
           {report.staleSyncCount > 0 && (
-            <span className="rounded-full border border-zinc-700 bg-zinc-800 px-2.5 py-0.5 text-zinc-300">
+            <span className="rounded-full border border-input bg-muted px-2.5 py-0.5 text-foreground/90">
               {report.staleSyncCount} stale (&gt;30D)
             </span>
           )}
@@ -47,10 +47,10 @@ export function VaultHygienePanel({ report, onSelectCard }: VaultHygienePanelPro
             key={item.cardId}
             type="button"
             onClick={() => onSelectCard(item.cardId)}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-800 bg-zinc-950/70 px-2.5 py-1 text-xs text-zinc-200 transition hover:border-amber-400/50 hover:text-amber-300"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-background px-2.5 py-1 text-xs text-foreground transition hover:border-amber-400/50 hover:text-amber-300"
           >
             <span className="font-medium">{item.name}</span>
-            <span className="text-[10px] text-zinc-500">
+            <span className="text-[10px] text-muted-foreground">
               ({item.issues
                 .map((i) =>
                   i === "zero_cost"

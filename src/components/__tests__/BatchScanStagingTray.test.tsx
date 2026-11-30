@@ -24,6 +24,7 @@ describe("BatchScanStagingTray", () => {
         collections={[
           {
             id: "b1",
+            userId: null,
             name: "PC Vault",
             type: "binder",
             description: "",
