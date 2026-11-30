@@ -1,12 +1,9 @@
 import { NextResponse } from "next/server";
-import { getRequestUserId, unauthorizedResponse } from "@/lib/authContext";
+import { withAuth } from "@/lib/authContext";
 import { logger } from "@/lib/logger";
 import { searchPokemonCards } from "@/lib/pokemonCatalog";
 
-export async function GET(request: Request) {
-  const userId = await getRequestUserId(request);
-  if (!userId) return unauthorizedResponse();
-
+export const GET = withAuth(async (request) => {
   const { searchParams } = new URL(request.url);
   const q = searchParams.get("q")?.trim() || "";
 
@@ -22,4 +19,4 @@ export async function GET(request: Request) {
     const message = err instanceof Error ? err.message : "Pokémon catalog lookup failed";
     return NextResponse.json({ error: message }, { status: 502 });
   }
-}
+}, "api/catalog/pokemon");

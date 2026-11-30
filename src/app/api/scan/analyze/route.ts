@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getDb } from "@/db";
-import { getRequestUserId, unauthorizedResponse } from "@/lib/authContext";
+import { withAuth } from "@/lib/authContext";
 import { getEffectiveSetting } from "@/lib/settings";
 import { incrementFeatureUsage } from "@/lib/usageStats";
 import { CATEGORIES, CONDITIONS } from "@/lib/validation";
@@ -45,21 +45,15 @@ function getProviderConfig(userId: string): { provider: "gemini" | "openai"; api
   return null;
 }
 
-export async function GET(request: Request) {
-  const userId = await getRequestUserId(request);
-  if (!userId) return unauthorizedResponse();
-
+export const GET = withAuth(async (_request, userId) => {
   const config = getProviderConfig(userId);
   return NextResponse.json({
     aiEnabled: config !== null,
     provider: config?.provider ?? null,
   });
-}
+}, "api/scan/analyze");
 
-export async function POST(request: Request) {
-  const userId = await getRequestUserId(request);
-  if (!userId) return unauthorizedResponse();
-
+export const POST = withAuth(async (request, userId) => {
   const config = getProviderConfig(userId);
   if (!config) {
     return NextResponse.json(
@@ -138,7 +132,7 @@ export async function POST(request: Request) {
     }
 
     const draft = aiCardResponseSchema.parse(JSON.parse(rawJsonText));
-    incrementFeatureUsage(getDb(), "card_scan_webcam");
+    incrementFeatureUsage(getDb(), "card_scan_webcam", userId);
     return NextResponse.json({ draft });
   } catch (err) {
     return NextResponse.json(
@@ -146,4 +140,4 @@ export async function POST(request: Request) {
       { status: 502 }
     );
   }
-}
+}, "api/scan/analyze");

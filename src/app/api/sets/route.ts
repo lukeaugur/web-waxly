@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { getDb } from "@/db";
-import { getRequestUserId, unauthorizedResponse } from "@/lib/authContext";
+import { withAuth } from "@/lib/authContext";
 import { parseDollarsToCents } from "@/lib/portfolio";
 import { SCRYFALL_HEADERS } from "@/lib/scryfall";
 import {
@@ -82,18 +82,12 @@ async function fetchPokemonChecklist(
   return checklist.length > 0 ? { setName: json.name, checklist } : null;
 }
 
-export async function GET(req: NextRequest) {
-  const userId = await getRequestUserId(req);
-  if (!userId) return unauthorizedResponse();
-
+export const GET = withAuth(async (_req, userId) => {
   const db = getDb();
   return NextResponse.json({ masterSets: listMasterSets(db, userId) });
-}
+}, "api/sets");
 
-export async function POST(req: NextRequest) {
-  const userId = await getRequestUserId(req);
-  if (!userId) return unauthorizedResponse();
-
+export const POST = withAuth(async (req, userId) => {
   try {
     const body = await req.json();
     const parsed = createSetRequestSchema.safeParse(body);
@@ -153,12 +147,9 @@ export async function POST(req: NextRequest) {
   } catch {
     return NextResponse.json({ error: "Invalid request body" }, { status: 400 });
   }
-}
+}, "api/sets");
 
-export async function DELETE(req: NextRequest) {
-  const userId = await getRequestUserId(req);
-  if (!userId) return unauthorizedResponse();
-
+export const DELETE = withAuth(async (req: NextRequest, userId) => {
   try {
     const idFromQuery = req.nextUrl.searchParams.get("id");
     const rawBody = idFromQuery ? { id: idFromQuery } : await req.json().catch(() => ({}));
@@ -173,4 +164,4 @@ export async function DELETE(req: NextRequest) {
   } catch {
     return NextResponse.json({ error: "Failed to delete master set" }, { status: 400 });
   }
-}
+}, "api/sets");

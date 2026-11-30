@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getDb } from "@/db";
 import { cards, priceSnapshots } from "@/db/schema";
-import { getRequestUserId, unauthorizedResponse } from "@/lib/authContext";
+import { withAuth } from "@/lib/authContext";
 import { queryCardsPage } from "@/lib/cardsQuery";
 import { logger } from "@/lib/logger";
 import { learnCardIntoCatalog } from "@/lib/setCatalog";
@@ -12,10 +12,7 @@ import { createCardSchema } from "@/lib/validation";
 
 export const dynamic = "force-dynamic";
 
-export async function GET(request: Request) {
-  const userId = await getRequestUserId(request);
-  if (!userId) return unauthorizedResponse();
-
+export const GET = withAuth(async (request, userId) => {
   const { searchParams } = new URL(request.url);
   const db = getDb();
   const result = queryCardsPage(db, {
@@ -31,12 +28,9 @@ export async function GET(request: Request) {
   });
 
   return NextResponse.json(result);
-}
+}, "api/cards");
 
-export async function POST(request: Request) {
-  const userId = await getRequestUserId(request);
-  if (!userId) return unauthorizedResponse();
-
+export const POST = withAuth(async (request, userId) => {
   try {
     const body = await request.json();
     const parsed = createCardSchema.safeParse(body);
@@ -98,4 +92,4 @@ export async function POST(request: Request) {
     logger.error("api/cards", "POST failed", error);
     return NextResponse.json({ error: "Invalid JSON payload" }, { status: 400 });
   }
-}
+}, "api/cards");

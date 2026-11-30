@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { catalogSets } from "@/db/schema";
-import { getRequestUserId, unauthorizedResponse } from "@/lib/authContext";
+import { withAuth } from "@/lib/authContext";
 import {
   importCatalogSetFromPricerUrl,
   installCatalogSet,
@@ -17,10 +17,7 @@ import {
 import { getEffectiveSetting } from "@/lib/settings";
 import { CATEGORIES, type CardCategory } from "@/lib/validation";
 
-export async function GET(req: NextRequest) {
-  const userId = await getRequestUserId(req);
-  if (!userId) return unauthorizedResponse();
-
+export const GET = withAuth(async (req: NextRequest, userId) => {
   const db = getDb();
   const params = req.nextUrl.searchParams;
   const pricerBaseUrl = resolvePricerBaseUrl(
@@ -70,7 +67,7 @@ export async function GET(req: NextRequest) {
     .where(eq(catalogSets.installed, true))
     .all().length;
   const sportsDirectoryAvailable = Boolean(
-    getEffectiveSetting(db, "tradingcardapi_api_key").value.trim()
+    getEffectiveSetting(db, "tradingcardapi_api_key", userId).value.trim()
   );
 
   return NextResponse.json({
@@ -80,12 +77,9 @@ export async function GET(req: NextRequest) {
     sportsDirectoryAvailable,
     pricerAvailable: Boolean(pricerBaseUrl),
   });
-}
+}, "api/catalog/sets");
 
-export async function POST(req: NextRequest) {
-  const userId = await getRequestUserId(req);
-  if (!userId) return unauthorizedResponse();
-
+export const POST = withAuth(async (req: NextRequest, userId) => {
   try {
     const body = await req.json();
     const parsed = setCatalogActionSchema.safeParse(body);
@@ -191,12 +185,9 @@ export async function POST(req: NextRequest) {
       { status: 400 }
     );
   }
-}
+}, "api/catalog/sets");
 
-export async function DELETE(req: NextRequest) {
-  const userId = await getRequestUserId(req);
-  if (!userId) return unauthorizedResponse();
-
+export const DELETE = withAuth(async (req: NextRequest) => {
   const id = req.nextUrl.searchParams.get("id");
   if (!id || !id.trim()) {
     return NextResponse.json({ error: "Set id is required" }, { status: 400 });
@@ -204,4 +195,4 @@ export async function DELETE(req: NextRequest) {
   const db = getDb();
   uninstallCatalogSet(db, id.trim());
   return NextResponse.json({ ok: true });
-}
+}, "api/catalog/sets");

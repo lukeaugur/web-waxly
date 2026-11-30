@@ -1,14 +1,11 @@
 import { NextResponse } from "next/server";
 import { getDb } from "@/db";
-import { getRequestUserId, unauthorizedResponse } from "@/lib/authContext";
+import { withAuth } from "@/lib/authContext";
 import { logger } from "@/lib/logger";
 import { getEffectiveSetting } from "@/lib/settings";
 import { lookupTheCardApiPricing, TheCardApiError } from "@/lib/thecardapi";
 
-export async function GET(request: Request) {
-  const userId = await getRequestUserId(request);
-  if (!userId) return unauthorizedResponse();
-
+export const GET = withAuth(async (request, userId) => {
   try {
     const { searchParams } = new URL(request.url);
     const q = searchParams.get("q")?.trim() ?? "";
@@ -30,7 +27,7 @@ export async function GET(request: Request) {
       );
     }
 
-    const platformSetting = getEffectiveSetting(db, "thecardapi_platform").value;
+    const platformSetting = getEffectiveSetting(db, "thecardapi_platform", userId).value;
     const platform =
       platformSetting === "ebay" || platformSetting === "tcgplayer" ? platformSetting : "all";
 
@@ -53,4 +50,4 @@ export async function GET(request: Request) {
     logger.error("api/pricing/thecardapi", "GET failed", error);
     return NextResponse.json({ error: "Failed to fetch pricing from TheCardAPI" }, { status: 500 });
   }
-}
+}, "api/pricing/thecardapi");

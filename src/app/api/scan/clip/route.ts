@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getDb } from "@/db";
-import { getRequestUserId, unauthorizedResponse } from "@/lib/authContext";
+import { withAuth } from "@/lib/authContext";
 import { matchImageAgainstCatalog } from "@/lib/clipMatcher";
 import { incrementFeatureUsage } from "@/lib/usageStats";
 import { CATEGORIES } from "@/lib/validation";
@@ -12,10 +12,7 @@ const clipRequestSchema = z.object({
   topK: z.number().int().min(1).max(10).optional(),
 });
 
-export async function POST(request: Request) {
-  const userId = await getRequestUserId(request);
-  if (!userId) return unauthorizedResponse();
-
+export const POST = withAuth(async (request, userId) => {
   try {
     const body = await request.json();
     const parsed = clipRequestSchema.safeParse(body);
@@ -29,7 +26,7 @@ export async function POST(request: Request) {
       topK: parsed.data.topK ?? 5,
     });
 
-    incrementFeatureUsage(db, "card_scan_webcam");
+    incrementFeatureUsage(db, "card_scan_webcam", userId);
     return NextResponse.json(result);
   } catch (err) {
     return NextResponse.json(
@@ -37,4 +34,4 @@ export async function POST(request: Request) {
       { status: 502 }
     );
   }
-}
+}, "api/scan/clip");

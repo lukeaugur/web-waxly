@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getDb } from "@/db";
-import { getRequestUserId, unauthorizedResponse } from "@/lib/authContext";
+import { withAuth } from "@/lib/authContext";
 import { JustTcgError, lookupJustTcgPrice } from "@/lib/justtcg";
 import { logger } from "@/lib/logger";
 import { getEffectiveSetting } from "@/lib/settings";
@@ -9,10 +9,7 @@ import { lookupTheCardApiPricing, TheCardApiError } from "@/lib/thecardapi";
 import { testTradingCardApiConnection, TradingCardApiError } from "@/lib/tradingcardapi";
 import { testApiKeySchema } from "@/lib/validation";
 
-export async function POST(request: Request) {
-  const userId = await getRequestUserId(request);
-  if (!userId) return unauthorizedResponse();
-
+export const POST = withAuth(async (request, userId) => {
   try {
     const body = await request.json();
     const parsed = testApiKeySchema.safeParse(body);
@@ -28,7 +25,7 @@ export async function POST(request: Request) {
 
     if (provider === "justtcg") {
       const apiKey =
-        parsed.data.apiKey?.trim() || getEffectiveSetting(db, "justtcg_api_key").value;
+        parsed.data.apiKey?.trim() || getEffectiveSetting(db, "justtcg_api_key", userId).value;
       if (!apiKey) {
         return NextResponse.json(
           { ok: false, error: "No JustTCG API key provided or saved." },
@@ -62,10 +59,10 @@ export async function POST(request: Request) {
     }
 
     const apiKey =
-      parsed.data.apiKey?.trim() || getEffectiveSetting(db, "thecardapi_api_key").value;
+      parsed.data.apiKey?.trim() || getEffectiveSetting(db, "thecardapi_api_key", userId).value;
     const customUrl =
       parsed.data.customUrl?.trim() ||
-      getEffectiveSetting(db, "custom_pricing_api_url").value.trim();
+      getEffectiveSetting(db, "custom_pricing_api_url", userId).value.trim();
 
     if (!apiKey && !customUrl) {
       return NextResponse.json(
@@ -105,4 +102,4 @@ export async function POST(request: Request) {
       { status: 502 }
     );
   }
-}
+}, "api/settings/test");

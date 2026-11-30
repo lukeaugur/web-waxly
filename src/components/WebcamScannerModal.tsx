@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { Camera, X } from "lucide-react";
 import type { CollectionRow } from "@/db/schema";
 import {
@@ -17,6 +17,7 @@ import {
 } from "@/lib/validation";
 import { BatchScanStagingTray, type StagedScanItem } from "./BatchScanStagingTray";
 import { ScannerActionBar } from "./scanner/ScannerActionBar";
+import { useWebcamStream } from "./scanner/useWebcamStream";
 
 interface WebcamScannerModalProps {
   collections?: CollectionRow[];
@@ -31,13 +32,9 @@ export function WebcamScannerModal({
   onScanned,
   onBatchCommitted,
 }: WebcamScannerModalProps) {
-  const videoRef = useRef<HTMLVideoElement | null>(null);
-  const streamRef = useRef<MediaStream | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const [categoryHint, setCategoryHint] = useState<CardCategory>("mtg");
-  const [cameraReady, setCameraReady] = useState(false);
-  const [aiEnabled, setAiEnabled] = useState(false);
   const [scanning, setScanning] = useState(false);
   const [batchMode, setBatchMode] = useState(false);
   const [scanQueue, setScanQueue] = useState<StagedScanItem[]>([]);
@@ -47,58 +44,10 @@ export function WebcamScannerModal({
   const [status, setStatus] = useState<string>("Initializing camera...");
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    let cancelled = false;
-
-    async function init() {
-      try {
-        const aiRes = await fetch("/api/scan/analyze").catch(() => null);
-        if (aiRes?.ok) {
-          const data = (await aiRes.json()) as { aiEnabled?: boolean };
-          if (!cancelled) setAiEnabled(Boolean(data.aiEnabled));
-        }
-
-        if (!navigator.mediaDevices?.getUserMedia) {
-          throw new Error(
-            "Webcam access requires localhost or HTTPS in your browser."
-          );
-        }
-
-        const stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: "environment", width: { ideal: 1280 }, height: { ideal: 720 } },
-          audio: false,
-        });
-
-        if (cancelled) {
-          stream.getTracks().forEach((t) => t.stop());
-          return;
-        }
-
-        streamRef.current = stream;
-        if (videoRef.current) {
-          videoRef.current.srcObject = stream;
-          await videoRef.current.play();
-        }
-        setCameraReady(true);
-        setStatus("Align card inside the gold frame, then click Scan Card.");
-      } catch (err) {
-        if (!cancelled) {
-          setError(err instanceof Error ? err.message : "Could not access webcam");
-          setStatus("");
-        }
-      }
-    }
-
-    void init();
-
-    return () => {
-      cancelled = true;
-      if (streamRef.current) {
-        streamRef.current.getTracks().forEach((t) => t.stop());
-        streamRef.current = null;
-      }
-    };
-  }, []);
+  const { videoRef, cameraReady, aiEnabled } = useWebcamStream({
+    onStatus: setStatus,
+    onError: setError,
+  });
 
   function captureFrameDataUrl(): string {
     const video = videoRef.current;

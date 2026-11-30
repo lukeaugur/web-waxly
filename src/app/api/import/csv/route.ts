@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { and, eq, notInArray } from "drizzle-orm";
 import { getDb } from "@/db";
 import { cards, collections, priceSnapshots } from "@/db/schema";
-import { getRequestUserId, unauthorizedResponse } from "@/lib/authContext";
+import { withAuth } from "@/lib/authContext";
 import { parseCardsCsv, type CsvColumnMappingPair } from "@/lib/csv";
 import { findMatchingCard } from "@/lib/duplicates";
 import { logger } from "@/lib/logger";
@@ -11,10 +11,7 @@ import { learnCardIntoCatalog } from "@/lib/setCatalog";
 import { incrementFeatureUsage } from "@/lib/usageStats";
 import { NON_OWNED_STATUSES } from "@/lib/validation";
 
-export async function POST(request: Request) {
-  const userId = await getRequestUserId(request);
-  if (!userId) return unauthorizedResponse();
-
+export const POST = withAuth(async (request, userId) => {
   try {
     const body = (await request.json()) as {
       csv?: string;
@@ -194,4 +191,4 @@ export async function POST(request: Request) {
     logger.error("api/import/csv", "POST failed", error);
     return NextResponse.json({ error: "Invalid request payload" }, { status: 400 });
   }
-}
+}, "api/import/csv");

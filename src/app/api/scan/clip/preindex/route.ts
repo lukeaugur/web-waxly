@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getDb } from "@/db";
-import { getRequestUserId, unauthorizedResponse } from "@/lib/authContext";
+import { withAuth } from "@/lib/authContext";
 import { preindexInstalledCatalogEmbeddings } from "@/lib/clipMatcher";
 import { CATEGORIES } from "@/lib/validation";
 
@@ -11,10 +11,7 @@ const preindexSchema = z.object({
   limit: z.number().int().min(1).max(500).optional(),
 });
 
-export async function POST(request: Request) {
-  const userId = await getRequestUserId(request);
-  if (!userId) return unauthorizedResponse();
-
+export const POST = withAuth(async (request) => {
   try {
     const body = await request.json().catch(() => ({}));
     const parsed = preindexSchema.safeParse(body);
@@ -31,4 +28,4 @@ export async function POST(request: Request) {
       { status: 502 }
     );
   }
-}
+}, "api/scan/clip/preindex");

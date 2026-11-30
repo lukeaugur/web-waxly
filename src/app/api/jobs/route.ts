@@ -39,7 +39,7 @@ export const POST = withAuth(async (request, userId) => {
       try {
         updateJobProgress(db, job.id, 0);
         if (parsed.data.type === "price_sync") {
-          const result = await runDailyPriceSync(db, { force: parsed.data.force });
+          const result = await runDailyPriceSync(db, { force: parsed.data.force, userId });
           completeJob(db, job.id, result);
         } else {
           const result = await preindexInstalledCatalogEmbeddings(db, {

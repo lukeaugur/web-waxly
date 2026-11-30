@@ -19,6 +19,14 @@ vi.mock("@/lib/authContext", async (importOriginal) => {
   return {
     ...actual,
     getRequestUserId: async () => activeUserId,
+    withAuth:
+      <TReq extends Request = Request, TArgs extends unknown[] = []>(
+        handler: (req: TReq, userId: string, ...args: TArgs) => Promise<Response> | Response
+      ) =>
+      async (req: TReq, ...args: TArgs) => {
+        if (!activeUserId) return actual.unauthorizedResponse();
+        return handler(req, activeUserId, ...args);
+      },
   };
 });
 

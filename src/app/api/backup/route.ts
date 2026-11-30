@@ -12,9 +12,9 @@ const restoreRequestSchema = z.object({
   backup: vaultBackupSchema,
 });
 
-export const GET = withAuth(async () => {
+export const GET = withAuth(async (_request, userId) => {
   const db = getDb();
-  const backup = exportVaultBackup(db);
+  const backup = exportVaultBackup(db, userId);
   const dateStr = new Date().toISOString().slice(0, 10);
 
   return new NextResponse(JSON.stringify(backup, null, 2), {

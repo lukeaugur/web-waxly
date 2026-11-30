@@ -3,20 +3,15 @@ import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/db";
 import { cards } from "@/db/schema";
-import { getRequestUserId, unauthorizedResponse } from "@/lib/authContext";
+import { withAuth } from "@/lib/authContext";
 import { logger } from "@/lib/logger";
 import { recordCardSale } from "@/lib/sales";
 import { incrementFeatureUsage } from "@/lib/usageStats";
 import { sellCardSchema } from "@/lib/validation";
 
-export async function POST(
-  request: Request,
-  context: { params: Promise<{ id: string }> }
-) {
-  const userId = await getRequestUserId(request);
-  if (!userId) return unauthorizedResponse();
-
-  try {
+export const POST = withAuth(
+  async (request, userId, context: { params: Promise<{ id: string }> }) => {
+    try {
     const { id } = await context.params;
     const body = await request.json();
     const parsed = sellCardSchema.safeParse(body);
@@ -60,4 +55,4 @@ export async function POST(
     logger.error("api/cards/[id]/sell", "POST failed", error);
     return NextResponse.json({ error: "Invalid request" }, { status: 400 });
   }
-}
+}, "api/cards/[id]/sell");

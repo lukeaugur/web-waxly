@@ -1,16 +1,13 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { getRequestUserId, unauthorizedResponse } from "@/lib/authContext";
+import { withAuth } from "@/lib/authContext";
 import { decodeImageDataUrl, preprocessCardImageForOcr } from "@/lib/ocrPreprocess";
 
 const preprocessSchema = z.object({
   imageBase64: z.string().min(20).max(7_000_000, "Image payload exceeds 5 MB limit"),
 });
 
-export async function POST(request: Request) {
-  const userId = await getRequestUserId(request);
-  if (!userId) return unauthorizedResponse();
-
+export const POST = withAuth(async (request) => {
   try {
     const body = await request.json();
     const parsed = preprocessSchema.safeParse(body);
@@ -24,4 +21,4 @@ export async function POST(request: Request) {
   } catch {
     return NextResponse.json({ error: "Failed to preprocess card image" }, { status: 400 });
   }
-}
+}, "api/scan/preprocess");

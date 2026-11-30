@@ -249,6 +249,11 @@
 - [x] **Decompose Oversized Components:** Extracted `PortfolioKpiGrid.tsx` & `PortfolioInsightsTabs.tsx` from `OverviewView.tsx`, `PricerSetImportForm.tsx` & `CustomSetForm.tsx` from `SetCatalogManager.tsx`, `CardAttributesSection.tsx` & `CardPriceSyncBadge.tsx` from `AddEditCardModal.tsx`, and `ScannerActionBar.tsx` from `WebcamScannerModal.tsx`
 - [x] **Enforce `NOT NULL` `userId` Columns:** Tightened `collections.userId`, `cards.userId`, `sales.userId`, and `jobs.userId` to `.notNull()` (`drizzle/0015_lively_exiles.sql` with `WHERE user_id IS NULL` pre-cleanup) and updated test fixtures to `TEST_USER_ID`
 
+## Phase 53: Multi-User Isolation, Full `withAuth` Adoption & Test Performance (Completed)
+- [x] **Multi-User `backup` & `priceSync` Isolation:** Scoped `exportVaultBackup` and `restoreVaultBackup(..., "replace", userId)` in `src/lib/backup.ts` to `userId`, and scoped `runDailyPriceSync` & `syncSingleCardPrice` in `src/lib/priceSync.ts` (plus `/api/pricing/sync`, `/api/jobs`, `/api/cards/[id]/sync`, `/api/cards/bulk`) to `userId`
+- [x] **100% `withAuth` API Route Adoption:** Migrated all remaining protected API routes (`cards`, `cards/[id]`, `cards/[id]/photo`, `cards/[id]/sell`, `cards/[id]/sync`, `cards/bulk`, `catalog/*`, `pricing/*`, `scan/*`, `sets`, `settings/test`, `import/csv`) to `withAuth`
+- [x] **Scanner Hook, `useCallback` & Vitest Split:** Extracted `useWebcamStream.ts` from `WebcamScannerModal.tsx`, memoized `buildCardsQueryUrl` with `useCallback` in `CollectionView.tsx` (removing `react-hooks/exhaustive-deps` suppression), and split `vitest.config.mts` into `node` (`*.test.ts`) and `jsdom` (`*.test.tsx`) projects
+
 ## Upcoming To-Do (Next)
 - _Optional future polish:_ Promote `image_url`, `grade_company`, `grade_value`, `cert_number`, and `buy_thesis` from `cards.attributes` JSON to indexed columns when needed.
 

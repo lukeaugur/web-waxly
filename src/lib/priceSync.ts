@@ -131,18 +131,23 @@ async function fetchCardMarketPriceCents(params: {
 export async function syncSingleCardPrice(
   db: WaxlyDb,
   cardId: string,
-  options: { fetchFn?: typeof fetch; nowMs?: number } = {}
+  options: { fetchFn?: typeof fetch; nowMs?: number; userId?: string } = {}
 ): Promise<{ status: "updated" | "no_data" | "error"; marketValueCents: number | null }> {
   const card = db.select().from(cards).where(eq(cards.id, cardId)).get();
   if (!card) {
     throw new Error("Card not found");
   }
 
+  const effectiveUserId = options.userId ?? card.userId;
   const now = options.nowMs ?? Date.now();
-  const justTcgApiKey = getEffectiveSetting(db, "justtcg_api_key").value;
-  const theCardApiKey = getEffectiveSetting(db, "thecardapi_api_key").value;
-  const customPricingApiUrl = getEffectiveSetting(db, "custom_pricing_api_url").value.trim();
-  const platformRaw = getEffectiveSetting(db, "thecardapi_platform").value;
+  const justTcgApiKey = getEffectiveSetting(db, "justtcg_api_key", effectiveUserId).value;
+  const theCardApiKey = getEffectiveSetting(db, "thecardapi_api_key", effectiveUserId).value;
+  const customPricingApiUrl = getEffectiveSetting(
+    db,
+    "custom_pricing_api_url",
+    effectiveUserId
+  ).value.trim();
+  const platformRaw = getEffectiveSetting(db, "thecardapi_platform", effectiveUserId).value;
   const platform =
     platformRaw === "ebay" || platformRaw === "tcgplayer" ? platformRaw : "all";
 
@@ -211,6 +216,7 @@ export async function runDailyPriceSync(
     staleAfterMs?: number;
     batchSize?: number;
     fetchFn?: typeof fetch;
+    userId?: string;
   }
 ): Promise<DailySyncSummary> {
   const now = Date.now();
@@ -218,15 +224,22 @@ export async function runDailyPriceSync(
   const force = options?.force ?? false;
   const batchSize = options?.batchSize ?? 50;
   const fetchFn = options?.fetchFn ?? fetch;
+  const userId = options?.userId;
 
-  const theCardApiKey = getEffectiveSetting(db, "thecardapi_api_key").value;
-  const customPricingApiUrl = getEffectiveSetting(db, "custom_pricing_api_url").value.trim();
-  const justTcgApiKey = getEffectiveSetting(db, "justtcg_api_key").value;
-  const platformSetting = getEffectiveSetting(db, "thecardapi_platform").value;
+  const theCardApiKey = getEffectiveSetting(db, "thecardapi_api_key", userId).value;
+  const customPricingApiUrl = getEffectiveSetting(
+    db,
+    "custom_pricing_api_url",
+    userId
+  ).value.trim();
+  const justTcgApiKey = getEffectiveSetting(db, "justtcg_api_key", userId).value;
+  const platformSetting = getEffectiveSetting(db, "thecardapi_platform", userId).value;
   const platform =
     platformSetting === "ebay" || platformSetting === "tcgplayer" ? platformSetting : "all";
 
-  const allCards = db.select().from(cards).all();
+  const allCards = userId
+    ? db.select().from(cards).where(eq(cards.userId, userId)).all()
+    : db.select().from(cards).all();
   const latestApiRows = db
     .select({
       cardId: priceSnapshots.cardId,

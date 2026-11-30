@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { Card } from "@/components/ui/card";
@@ -218,20 +218,32 @@ export function CollectionView({
     return filteredCards.slice(start, start + pageSize);
   }, [cards, filteredCards, pageSize, safePage, serverPaginated]);
 
-  function buildCardsQueryUrl(limitOverride?: number, offsetOverride?: number) {
-    const params = new URLSearchParams();
-    if (search.trim()) params.set("q", search.trim());
-    if (categoryFilter !== "all") params.set("category", categoryFilter);
-    if (conditionFilter !== "all") params.set("condition", conditionFilter);
-    if (statusFilter !== "all") params.set("status", statusFilter);
-    if (collectionFilter !== "all") params.set("collectionId", collectionFilter);
-    if (sortBy !== "recent") params.set("sort", sortBy);
-    const lim = limitOverride ?? pageSize;
-    const off = offsetOverride ?? (lim === 0 ? 0 : (safePage - 1) * lim);
-    params.set("limit", String(lim));
-    params.set("offset", String(off));
-    return `/api/cards?${params.toString()}`;
-  }
+  const buildCardsQueryUrl = useCallback(
+    (limitOverride?: number, offsetOverride?: number) => {
+      const params = new URLSearchParams();
+      if (search.trim()) params.set("q", search.trim());
+      if (categoryFilter !== "all") params.set("category", categoryFilter);
+      if (conditionFilter !== "all") params.set("condition", conditionFilter);
+      if (statusFilter !== "all") params.set("status", statusFilter);
+      if (collectionFilter !== "all") params.set("collectionId", collectionFilter);
+      if (sortBy !== "recent") params.set("sort", sortBy);
+      const lim = limitOverride ?? pageSize;
+      const off = offsetOverride ?? (lim === 0 ? 0 : (safePage - 1) * lim);
+      params.set("limit", String(lim));
+      params.set("offset", String(off));
+      return `/api/cards?${params.toString()}`;
+    },
+    [
+      search,
+      categoryFilter,
+      conditionFilter,
+      statusFilter,
+      collectionFilter,
+      sortBy,
+      pageSize,
+      safePage,
+    ]
+  );
 
   useEffect(() => {
     if (!serverPaginated) return;
@@ -259,8 +271,7 @@ export function CollectionView({
       clearTimeout(timer);
       controller.abort();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [serverPaginated, search, categoryFilter, conditionFilter, statusFilter, collectionFilter, sortBy, safePage, pageSize]);
+  }, [serverPaginated, buildCardsQueryUrl]);
 
   async function refreshCards() {
     const res = await fetch(serverPaginated ? buildCardsQueryUrl() : "/api/cards");

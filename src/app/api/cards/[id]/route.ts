@@ -4,49 +4,41 @@ import { and, asc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/db";
 import { cards, priceSnapshots } from "@/db/schema";
-import { getRequestUserId, unauthorizedResponse } from "@/lib/authContext";
+import { withAuth } from "@/lib/authContext";
 import { logger } from "@/lib/logger";
 import { removeCardPhotoFiles } from "@/lib/photos";
 import { createCardSchema } from "@/lib/validation";
 
 const updateCardSchema = createCardSchema.partial();
 
-export async function GET(
-  request: Request,
-  context: { params: Promise<{ id: string }> }
-) {
-  const userId = await getRequestUserId(request);
-  if (!userId) return unauthorizedResponse();
+export const GET = withAuth(
+  async (_request, userId, context: { params: Promise<{ id: string }> }) => {
+    const { id } = await context.params;
+    const db = getDb();
+    const card = db
+      .select()
+      .from(cards)
+      .where(and(eq(cards.id, id), eq(cards.userId, userId)))
+      .get();
+    if (!card) {
+      return NextResponse.json({ error: "Card not found" }, { status: 404 });
+    }
 
-  const { id } = await context.params;
-  const db = getDb();
-  const card = db
-    .select()
-    .from(cards)
-    .where(and(eq(cards.id, id), eq(cards.userId, userId)))
-    .get();
-  if (!card) {
-    return NextResponse.json({ error: "Card not found" }, { status: 404 });
-  }
+    const snapshots = db
+      .select()
+      .from(priceSnapshots)
+      .where(eq(priceSnapshots.cardId, id))
+      .orderBy(asc(priceSnapshots.recordedAt))
+      .all();
 
-  const snapshots = db
-    .select()
-    .from(priceSnapshots)
-    .where(eq(priceSnapshots.cardId, id))
-    .orderBy(asc(priceSnapshots.recordedAt))
-    .all();
+    return NextResponse.json({ card, snapshots });
+  },
+  "api/cards/[id]"
+);
 
-  return NextResponse.json({ card, snapshots });
-}
-
-export async function PATCH(
-  request: Request,
-  context: { params: Promise<{ id: string }> }
-) {
-  const userId = await getRequestUserId(request);
-  if (!userId) return unauthorizedResponse();
-
-  try {
+export const PATCH = withAuth(
+  async (request, userId, context: { params: Promise<{ id: string }> }) => {
+    try {
     const { id } = await context.params;
     const db = getDb();
     const existing = db
@@ -110,26 +102,23 @@ export async function PATCH(
     logger.error("api/cards/[id]", "PATCH failed", error);
     return NextResponse.json({ error: "Invalid request" }, { status: 400 });
   }
-}
+}, "api/cards/[id]");
 
-export async function DELETE(
-  request: Request,
-  context: { params: Promise<{ id: string }> }
-) {
-  const userId = await getRequestUserId(request);
-  if (!userId) return unauthorizedResponse();
-
-  const { id } = await context.params;
-  const db = getDb();
-  const existing = db
-    .select()
-    .from(cards)
-    .where(and(eq(cards.id, id), eq(cards.userId, userId)))
-    .get();
-  if (!existing) {
-    return NextResponse.json({ error: "Card not found" }, { status: 404 });
-  }
-  db.delete(cards).where(and(eq(cards.id, id), eq(cards.userId, userId))).run();
-  removeCardPhotoFiles(id);
-  return NextResponse.json({ ok: true });
-}
+export const DELETE = withAuth(
+  async (_request, userId, context: { params: Promise<{ id: string }> }) => {
+    const { id } = await context.params;
+    const db = getDb();
+    const existing = db
+      .select()
+      .from(cards)
+      .where(and(eq(cards.id, id), eq(cards.userId, userId)))
+      .get();
+    if (!existing) {
+      return NextResponse.json({ error: "Card not found" }, { status: 404 });
+    }
+    db.delete(cards).where(and(eq(cards.id, id), eq(cards.userId, userId))).run();
+    removeCardPhotoFiles(id);
+    return NextResponse.json({ ok: true });
+  },
+  "api/cards/[id]"
+);

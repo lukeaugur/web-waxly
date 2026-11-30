@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { and, eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { cards } from "@/db/schema";
-import { getRequestUserId, unauthorizedResponse } from "@/lib/authContext";
+import { withAuth } from "@/lib/authContext";
 import { logger } from "@/lib/logger";
 import {
   findCardPhotoFile,
@@ -17,46 +17,38 @@ import {
 } from "@/lib/photos";
 import { parseCardAttributes } from "@/lib/validation";
 
-export async function GET(
-  request: Request,
-  context: { params: Promise<{ id: string }> }
-) {
-  const userId = await getRequestUserId(request);
-  if (!userId) return unauthorizedResponse();
+export const GET = withAuth(
+  async (_request, userId, context: { params: Promise<{ id: string }> }) => {
+    const { id } = await context.params;
+    const db = getDb();
+    const owned = db
+      .select({ id: cards.id })
+      .from(cards)
+      .where(and(eq(cards.id, id), eq(cards.userId, userId)))
+      .get();
+    if (!owned) {
+      return NextResponse.json({ error: "Photo not found" }, { status: 404 });
+    }
+    const found = findCardPhotoFile(id);
+    if (!found) {
+      return NextResponse.json({ error: "Photo not found" }, { status: 404 });
+    }
 
-  const { id } = await context.params;
-  const db = getDb();
-  const owned = db
-    .select({ id: cards.id })
-    .from(cards)
-    .where(and(eq(cards.id, id), eq(cards.userId, userId)))
-    .get();
-  if (!owned) {
-    return NextResponse.json({ error: "Photo not found" }, { status: 404 });
-  }
-  const found = findCardPhotoFile(id);
-  if (!found) {
-    return NextResponse.json({ error: "Photo not found" }, { status: 404 });
-  }
+    const buffer = fs.readFileSync(/*turbopackIgnore: true*/ found.filePath);
+    return new NextResponse(buffer, {
+      status: 200,
+      headers: {
+        "Content-Type": PHOTO_EXT_TO_MIME[found.ext] ?? "application/octet-stream",
+        "Cache-Control": "private, max-age=3600",
+      },
+    });
+  },
+  "api/cards/[id]/photo"
+);
 
-  const buffer = fs.readFileSync(/*turbopackIgnore: true*/ found.filePath);
-  return new NextResponse(buffer, {
-    status: 200,
-    headers: {
-      "Content-Type": PHOTO_EXT_TO_MIME[found.ext] ?? "application/octet-stream",
-      "Cache-Control": "private, max-age=3600",
-    },
-  });
-}
-
-export async function POST(
-  request: Request,
-  context: { params: Promise<{ id: string }> }
-) {
-  const userId = await getRequestUserId(request);
-  if (!userId) return unauthorizedResponse();
-
-  try {
+export const POST = withAuth(
+  async (request, userId, context: { params: Promise<{ id: string }> }) => {
+    try {
     const { id } = await context.params;
     const safeId = sanitizeCardId(id);
     if (!safeId) {
@@ -119,36 +111,33 @@ export async function POST(
     logger.error("api/cards/[id]/photo", "POST failed", error);
     return NextResponse.json({ error: "Failed to upload photo" }, { status: 500 });
   }
-}
+}, "api/cards/[id]/photo");
 
-export async function DELETE(
-  request: Request,
-  context: { params: Promise<{ id: string }> }
-) {
-  const userId = await getRequestUserId(request);
-  if (!userId) return unauthorizedResponse();
+export const DELETE = withAuth(
+  async (_request, userId, context: { params: Promise<{ id: string }> }) => {
+    const { id } = await context.params;
+    const db = getDb();
+    const existing = db
+      .select()
+      .from(cards)
+      .where(and(eq(cards.id, id), eq(cards.userId, userId)))
+      .get();
+    if (!existing) {
+      return NextResponse.json({ error: "Card not found" }, { status: 404 });
+    }
 
-  const { id } = await context.params;
-  const db = getDb();
-  const existing = db
-    .select()
-    .from(cards)
-    .where(and(eq(cards.id, id), eq(cards.userId, userId)))
-    .get();
-  if (!existing) {
-    return NextResponse.json({ error: "Card not found" }, { status: 404 });
-  }
+    removeCardPhotoFiles(id);
+    const attrs = parseCardAttributes(existing.attributes);
+    if (typeof attrs.imageUrl === "string" && attrs.imageUrl.includes("/photo")) {
+      delete attrs.imageUrl;
+      db.update(cards)
+        .set({ attributes: JSON.stringify(attrs), updatedAt: Date.now() })
+        .where(eq(cards.id, id))
+        .run();
+    }
 
-  removeCardPhotoFiles(id);
-  const attrs = parseCardAttributes(existing.attributes);
-  if (typeof attrs.imageUrl === "string" && attrs.imageUrl.includes("/photo")) {
-    delete attrs.imageUrl;
-    db.update(cards)
-      .set({ attributes: JSON.stringify(attrs), updatedAt: Date.now() })
-      .where(eq(cards.id, id))
-      .run();
-  }
-
-  const updated = db.select().from(cards).where(eq(cards.id, id)).get();
-  return NextResponse.json({ ok: true, card: updated });
-}
+    const updated = db.select().from(cards).where(eq(cards.id, id)).get();
+    return NextResponse.json({ ok: true, card: updated });
+  },
+  "api/cards/[id]/photo"
+);

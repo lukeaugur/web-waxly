@@ -3,7 +3,7 @@ import { and, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/db";
 import { cards } from "@/db/schema";
-import { getRequestUserId, unauthorizedResponse } from "@/lib/authContext";
+import { withAuth } from "@/lib/authContext";
 import { logger } from "@/lib/logger";
 import { removeCardPhotoFiles } from "@/lib/photos";
 import { syncSingleCardPrice } from "@/lib/priceSync";
@@ -24,10 +24,7 @@ function bulkUpdateCards(
   );
 }
 
-export async function POST(request: Request) {
-  const userId = await getRequestUserId(request);
-  if (!userId) return unauthorizedResponse();
-
+export const POST = withAuth(async (request, userId) => {
   try {
     const body = await request.json();
     const parsed = bulkCardsSchema.safeParse(body);
@@ -98,7 +95,7 @@ export async function POST(request: Request) {
 
     for (const id of owned) {
       try {
-        const res = await syncSingleCardPrice(db, id);
+        const res = await syncSingleCardPrice(db, id, { userId });
         if (res.status === "updated") updated++;
         else if (res.status === "no_data") noData++;
         else errors++;
@@ -112,4 +109,4 @@ export async function POST(request: Request) {
     logger.error("api/cards/bulk", "POST failed", error);
     return NextResponse.json({ error: "Invalid request" }, { status: 400 });
   }
-}
+}, "api/cards/bulk");

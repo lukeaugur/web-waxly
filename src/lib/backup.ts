@@ -1,4 +1,4 @@
-import { inArray } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 import type { WaxlyDb } from "@/db";
 import {
@@ -112,20 +112,55 @@ export const vaultBackupSchema = z.object({
 
 export type VaultBackup = z.infer<typeof vaultBackupSchema>;
 
-export function exportVaultBackup(db: WaxlyDb): VaultBackup {
+export function exportVaultBackup(db: WaxlyDb, userId?: string): VaultBackup {
+  const userCollections = userId
+    ? db.select().from(collections).where(eq(collections.userId, userId)).all()
+    : db.select().from(collections).all();
+  const userCards = userId
+    ? db.select().from(cards).where(eq(cards.userId, userId)).all()
+    : db.select().from(cards).all();
+  const userCardIds = userCards.map((c) => c.id);
+  const userSnapshots = userId
+    ? userCardIds.length > 0
+      ? db.select().from(priceSnapshots).where(inArray(priceSnapshots.cardId, userCardIds)).all()
+      : []
+    : db.select().from(priceSnapshots).all();
+  const userSales = userId
+    ? db.select().from(sales).where(eq(sales.userId, userId)).all()
+    : db.select().from(sales).all();
+  const userDaily = userId
+    ? db
+        .select()
+        .from(portfolioDailySnapshots)
+        .where(eq(portfolioDailySnapshots.userId, userId))
+        .all()
+    : db.select().from(portfolioDailySnapshots).all();
+  const userSettings = userId
+    ? db
+        .select()
+        .from(appSettings)
+        .where(
+          and(
+            eq(appSettings.userId, userId),
+            inArray(appSettings.key, [...BACKUP_ALLOWED_SETTING_KEYS])
+          )
+        )
+        .all()
+    : db
+        .select()
+        .from(appSettings)
+        .where(inArray(appSettings.key, [...BACKUP_ALLOWED_SETTING_KEYS]))
+        .all();
+
   return {
     version: 1,
     exportedAt: new Date().toISOString(),
-    collections: db.select().from(collections).all(),
-    cards: db.select().from(cards).all(),
-    priceSnapshots: db.select().from(priceSnapshots).all(),
-    sales: db.select().from(sales).all(),
-    portfolioDailySnapshots: db.select().from(portfolioDailySnapshots).all(),
-    settings: db
-      .select()
-      .from(appSettings)
-      .where(inArray(appSettings.key, [...BACKUP_ALLOWED_SETTING_KEYS]))
-      .all(),
+    collections: userCollections,
+    cards: userCards,
+    priceSnapshots: userSnapshots,
+    sales: userSales,
+    portfolioDailySnapshots: userDaily,
+    settings: userSettings,
   };
 }
 
@@ -142,13 +177,30 @@ export function restoreVaultBackup(
 } {
   db.transaction((tx) => {
     if (mode === "replace") {
-      tx.delete(portfolioDailySnapshots).run();
-      tx.delete(sales).run();
-      tx.delete(priceSnapshots).run();
-      tx.delete(cards).run();
-      tx.delete(collections).run();
+      const existingCardIds = tx
+        .select({ id: cards.id })
+        .from(cards)
+        .where(eq(cards.userId, userId))
+        .all()
+        .map((c) => c.id);
+      tx.delete(portfolioDailySnapshots)
+        .where(eq(portfolioDailySnapshots.userId, userId))
+        .run();
+      tx.delete(sales).where(eq(sales.userId, userId)).run();
+      if (existingCardIds.length > 0) {
+        tx.delete(priceSnapshots)
+          .where(inArray(priceSnapshots.cardId, existingCardIds))
+          .run();
+      }
+      tx.delete(cards).where(eq(cards.userId, userId)).run();
+      tx.delete(collections).where(eq(collections.userId, userId)).run();
       tx.delete(appSettings)
-        .where(inArray(appSettings.key, [...BACKUP_ALLOWED_SETTING_KEYS]))
+        .where(
+          and(
+            eq(appSettings.userId, userId),
+            inArray(appSettings.key, [...BACKUP_ALLOWED_SETTING_KEYS])
+          )
+        )
         .run();
     }
 

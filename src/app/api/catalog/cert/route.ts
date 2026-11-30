@@ -1,11 +1,8 @@
 import { NextResponse } from "next/server";
-import { getRequestUserId, unauthorizedResponse } from "@/lib/authContext";
+import { withAuth } from "@/lib/authContext";
 import { lookupSlabCert } from "@/lib/certLookup";
 
-export async function GET(request: Request) {
-  const userId = await getRequestUserId(request);
-  if (!userId) return unauthorizedResponse();
-
+export const GET = withAuth(async (request) => {
   const { searchParams } = new URL(request.url);
   const cert = searchParams.get("cert")?.trim() || "";
   const company = searchParams.get("company")?.trim() || undefined;
@@ -19,4 +16,4 @@ export async function GET(request: Request) {
 
   const result = await lookupSlabCert({ certNumber: cert, company });
   return NextResponse.json(result);
-}
+}, "api/catalog/cert");
