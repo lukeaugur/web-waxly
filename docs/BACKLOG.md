@@ -240,10 +240,10 @@
 - [x] **Compound SQLite Indexes & Scoped Snapshots:** Add `(user_id, status, updated_at)` and `(user_id, category)` indexes on `cards` (`drizzle/0014_good_madame_hydra.sql`) and scope `getRecentSnapshotsDays` in `src/app/page.tsx` to the user's card IDs
 - [x] **Lazy Image Loading:** Add `loading="lazy"` and `decoding="async"` on card thumbnails and previews
 
-## Phase 51: API Auth Consolidation, Route Boundaries & Abortable Fetch
-- [ ] **Centralized `withAuth` Route Wrapper:** Consolidate repeated `getRequestUserId` + `401` + error handling in `src/lib/authContext.ts` and adopt across API routes
-- [ ] **App Router `loading.tsx` & `error.tsx`:** Add loading skeletons and error boundaries for `/`, `/collection`, `/binders`, `/data`, and `/settings`
-- [ ] **Abortable Client Fetch:** Add `AbortController` support for rapid search/filter requests in `CollectionView` and `CatalogSearchBox`
+## Phase 51: API Auth Consolidation, Route Boundaries & Abortable Fetch (Completed)
+- [x] **Centralized `withAuth` Route Wrapper:** Consolidated repeated `getRequestUserId` + `401` + error handling in `src/lib/authContext.ts` (`src/lib/__tests__/authContext.test.ts`) and adopted across core API routes (`collections`, `collections/[id]`, `sales`, `sales/[id]`, `jobs`, `portfolio/history`, `portfolio/ticker`, `import/csv/presets`, `settings`, `backup`)
+- [x] **App Router `loading.tsx` & `error.tsx`:** Added `RouteLoadingSkeleton.tsx` & `RouteErrorBoundary.tsx` (`RouteBoundaries.test.tsx`) wired to `loading.tsx`/`error.tsx` for `/`, `/collection`, `/binders`, `/data`, and `/settings`
+- [x] **Abortable Client Fetch:** Added `AbortController` cancellation for rapid search/filter requests in `CollectionView.tsx` and `CatalogSearchBox.tsx`
 
 ## Phase 52: Oversized Component Decomposition & Schema Hardening
 - [ ] **Decompose Oversized Components:** Split `AddEditCardModal.tsx` (847 lines), `OverviewView.tsx` (674 lines), `WebcamScannerModal.tsx` (643 lines), and `SetCatalogManager.tsx` (603 lines)

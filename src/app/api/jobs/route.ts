@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getDb } from "@/db";
-import { getRequestUserId, unauthorizedResponse } from "@/lib/authContext";
+import { withAuth } from "@/lib/authContext";
 import { preindexInstalledCatalogEmbeddings } from "@/lib/clipMatcher";
 import {
   completeJob,
@@ -18,18 +18,12 @@ const enqueueJobSchema = z.object({
   limit: z.number().int().min(1).max(500).optional(),
 });
 
-export async function GET(request: Request) {
-  const userId = await getRequestUserId(request);
-  if (!userId) return unauthorizedResponse();
-
+export const GET = withAuth(async (_request, userId) => {
   const db = getDb();
   return NextResponse.json({ jobs: listRecentJobs(db, 20, userId) });
-}
+}, "api/jobs");
 
-export async function POST(request: Request) {
-  const userId = await getRequestUserId(request);
-  if (!userId) return unauthorizedResponse();
-
+export const POST = withAuth(async (request, userId) => {
   const body = await request.json().catch(() => ({}));
   const parsed = enqueueJobSchema.safeParse(body);
   if (!parsed.success) {
@@ -60,4 +54,4 @@ export async function POST(request: Request) {
   });
 
   return NextResponse.json({ job }, { status: 202 });
-}
+}, "api/jobs");

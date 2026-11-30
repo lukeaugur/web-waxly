@@ -51,7 +51,10 @@ describe("AddEditCardModal", () => {
     fireEvent.click(screen.getByText("Sol Ring"));
     expect(screen.getByPlaceholderText("Sheoldred, the Apocalypse")).toHaveValue("Sol Ring");
     expect(screen.getByPlaceholderText("Dominaria United")).toHaveValue("Commander Masters");
-    expect(fetchMock).toHaveBeenCalledWith("/api/catalog/scryfall?q=Sol%20Ring");
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/catalog/scryfall?q=Sol%20Ring",
+      expect.objectContaining({ signal: expect.any(AbortSignal) })
+    );
 
     // Switch to Baseball -> Sports details appear
     fireEvent.change(screen.getByDisplayValue("Magic: The Gathering"), {
@@ -165,7 +168,8 @@ describe("AddEditCardModal", () => {
     );
     expect(screen.getByPlaceholderText("107")).toHaveValue("1");
     expect(fetchMock).toHaveBeenCalledWith(
-      "/api/pricing/thecardapi?q=2024%20Topps%20Chrome%20Ohtani"
+      "/api/pricing/thecardapi?q=2024%20Topps%20Chrome%20Ohtani",
+      expect.objectContaining({ signal: expect.any(AbortSignal) })
     );
   });
 });

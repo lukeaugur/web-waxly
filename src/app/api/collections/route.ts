@@ -4,16 +4,13 @@ import { asc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/db";
 import { collections } from "@/db/schema";
-import { getRequestUserId, unauthorizedResponse } from "@/lib/authContext";
+import { withAuth } from "@/lib/authContext";
 import { logger } from "@/lib/logger";
 import { createCollectionSchema } from "@/lib/validation";
 
 export const dynamic = "force-dynamic";
 
-export async function GET(request: Request) {
-  const userId = await getRequestUserId(request);
-  if (!userId) return unauthorizedResponse();
-
+export const GET = withAuth(async (_request, userId) => {
   const db = getDb();
   const rows = db
     .select()
@@ -22,12 +19,9 @@ export async function GET(request: Request) {
     .orderBy(asc(collections.name))
     .all();
   return NextResponse.json({ collections: rows });
-}
+}, "api/collections");
 
-export async function POST(request: Request) {
-  const userId = await getRequestUserId(request);
-  if (!userId) return unauthorizedResponse();
-
+export const POST = withAuth(async (request, userId) => {
   try {
     const body = await request.json();
     const parsed = createCollectionSchema.safeParse(body);
@@ -55,4 +49,4 @@ export async function POST(request: Request) {
     logger.error("api/collections", "POST failed", error);
     return NextResponse.json({ error: "Invalid JSON payload" }, { status: 400 });
   }
-}
+}, "api/collections");

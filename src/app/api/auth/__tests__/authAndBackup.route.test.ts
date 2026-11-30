@@ -18,6 +18,12 @@ vi.mock("@/lib/authContext", async (importOriginal) => {
   return {
     ...actual,
     getRequestUserId: async () => TEST_USER_ID,
+    withAuth:
+      <TReq extends Request = Request, TArgs extends unknown[] = []>(
+        handler: (req: TReq, userId: string, ...args: TArgs) => Promise<Response> | Response
+      ) =>
+      (req: TReq, ...args: TArgs) =>
+        handler(req, TEST_USER_ID, ...args),
   };
 });
 

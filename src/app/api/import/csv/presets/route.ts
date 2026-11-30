@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getDb } from "@/db";
-import { getRequestUserId, unauthorizedResponse } from "@/lib/authContext";
+import { withAuth } from "@/lib/authContext";
 import {
   csvPresetDeleteSchema,
   csvPresetInputSchema,
@@ -13,10 +13,7 @@ import { logger } from "@/lib/logger";
 
 export const dynamic = "force-dynamic";
 
-export async function GET(request: Request) {
-  const userId = await getRequestUserId(request);
-  if (!userId) return unauthorizedResponse();
-
+export const GET = withAuth(async (request, userId) => {
   const { searchParams } = new URL(request.url);
   const directionParam = searchParams.get("direction");
   const direction =
@@ -27,12 +24,9 @@ export async function GET(request: Request) {
   const db = getDb();
   const presets = getCsvMappingPresets(db, direction, userId);
   return NextResponse.json({ presets });
-}
+}, "api/import/csv/presets");
 
-export async function POST(request: Request) {
-  const userId = await getRequestUserId(request);
-  if (!userId) return unauthorizedResponse();
-
+export const POST = withAuth(async (request, userId) => {
   try {
     const body = await request.json();
     const parsed = csvPresetInputSchema.safeParse(body);
@@ -50,12 +44,9 @@ export async function POST(request: Request) {
     logger.error("api/import/csv/presets", "POST failed", error);
     return NextResponse.json({ error: "Failed to save preset" }, { status: 400 });
   }
-}
+}, "api/import/csv/presets");
 
-export async function DELETE(request: Request) {
-  const userId = await getRequestUserId(request);
-  if (!userId) return unauthorizedResponse();
-
+export const DELETE = withAuth(async (request, userId) => {
   try {
     const body = await request.json();
     const parsed = csvPresetDeleteSchema.safeParse(body);
@@ -70,4 +61,4 @@ export async function DELETE(request: Request) {
     logger.error("api/import/csv/presets", "DELETE failed", error);
     return NextResponse.json({ error: "Failed to delete preset" }, { status: 400 });
   }
-}
+}, "api/import/csv/presets");

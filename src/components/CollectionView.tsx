@@ -240,21 +240,24 @@ export function CollectionView({
       return;
     }
     let active = true;
+    const controller = new AbortController();
     const timer = setTimeout(async () => {
       try {
-        const res = await fetch(buildCardsQueryUrl());
+        const res = await fetch(buildCardsQueryUrl(), { signal: controller.signal });
         if (!res.ok || !active) return;
         const data = (await res.json()) as { cards: CardRow[]; total?: number };
         if (!active) return;
         setCards(data.cards);
         if (typeof data.total === "number") setServerTotal(data.total);
-      } catch {
+      } catch (err) {
+        if (err instanceof DOMException && err.name === "AbortError") return;
         // Ignore transient query errors
       }
     }, 120);
     return () => {
       active = false;
       clearTimeout(timer);
+      controller.abort();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [serverPaginated, search, categoryFilter, conditionFilter, statusFilter, collectionFilter, sortBy, safePage, pageSize]);

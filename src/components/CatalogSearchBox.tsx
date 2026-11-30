@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Search } from "lucide-react";
 import { formatCents } from "@/lib/portfolio";
 import type { TheCardApiLookupResult } from "@/lib/thecardapi";
@@ -81,14 +81,24 @@ export function CatalogSearchBox({
   const [query, setQuery] = useState("");
   const [searching, setSearching] = useState(false);
   const [results, setResults] = useState<CatalogMatch[]>([]);
+  const abortRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    return () => abortRef.current?.abort();
+  }, []);
 
   const cfg = CATALOG_CONFIG[category];
 
   async function handleSearch() {
     if (query.trim().length < 2) return;
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
     setSearching(true);
     try {
-      const res = await fetch(`${cfg.endpoint}?q=${encodeURIComponent(query.trim())}`);
+      const res = await fetch(`${cfg.endpoint}?q=${encodeURIComponent(query.trim())}`, {
+        signal: controller.signal,
+      });
       if (cfg.endpoint === "/api/pricing/thecardapi") {
         const data = (await res.json()) as Partial<TheCardApiLookupResult> & { error?: string };
         if (!res.ok) throw new Error(data.error || cfg.errorLabel);
@@ -137,9 +147,12 @@ export function CatalogSearchBox({
       }));
       setResults(mapped);
     } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") return;
       onError(err instanceof Error ? err.message : cfg.errorLabel);
     } finally {
-      setSearching(false);
+      if (abortRef.current === controller) {
+        setSearching(false);
+      }
     }
   }
 
