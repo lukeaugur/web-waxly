@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -21,8 +22,14 @@ import { WaxlyLogo } from "@/components/WaxlyLogo";
 import type { CollectionRow } from "@/db/schema";
 import { authClient } from "@/lib/authClient";
 import type { ScannedCardDraft } from "@/lib/scanner";
-import { AddEditCardModal } from "./AddEditCardModal";
-import { WebcamScannerModal } from "./WebcamScannerModal";
+const AddEditCardModal = dynamic(
+  () => import("./AddEditCardModal").then((m) => m.AddEditCardModal),
+  { ssr: false }
+);
+const WebcamScannerModal = dynamic(
+  () => import("./WebcamScannerModal").then((m) => m.WebcamScannerModal),
+  { ssr: false }
+);
 
 interface AppShellProps {
   children: React.ReactNode;

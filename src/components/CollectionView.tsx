@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { Card } from "@/components/ui/card";
 import type { CardRow, CollectionRow, SaleRow } from "@/db/schema";
@@ -17,10 +18,16 @@ import {
   type CardCondition,
   type CardStatus,
 } from "@/lib/validation";
-import { AddEditCardModal } from "./AddEditCardModal";
+const AddEditCardModal = dynamic(
+  () => import("./AddEditCardModal").then((m) => m.AddEditCardModal),
+  { ssr: false }
+);
 import { AppShell } from "./AppShell";
 import { BulkActionsBar } from "./BulkActionsBar";
-import { CardDetailDrawer } from "./CardDetailDrawer";
+const CardDetailDrawer = dynamic(
+  () => import("./CardDetailDrawer").then((m) => m.CardDetailDrawer),
+  { ssr: false }
+);
 import { CollectionPaginationBar } from "./CollectionPaginationBar";
 import { CollectionTable } from "./CollectionTable";
 import { CollectionToolbar } from "./CollectionToolbar";

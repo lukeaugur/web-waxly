@@ -235,6 +235,20 @@
 - [x] **Sidebar Shell, Data & Sync (`/data`), & Tabbed Layout:** Redesigned `AppShell.tsx` with a persistent left sidebar and slim top bar, created `/data` (`DataSyncView.tsx`) for CSV Import/Export, Vault Backup, and Set Catalogs, reorganized `OverviewView.tsx` into an 8/4 chart+category split and tabbed insights, and split `SettingsView.tsx` into `API Keys & AI`, `Pricing & Fees`, and `Usage` tabs
 - [x] **Security, Light Mode, & Component Cleanup:** Added `getRequestUserId` guards to `/api/cards/[id]/photo`, `/api/catalog/*`, and `/api/scan/*`, scoped `setCompletion`, `csvPresets`, `portfolioHistory`, and `jobQueue` to `userId`, retired legacy `WAXLY_ACCESS_TOKEN` gate (`VaultAuthGate`, `/unlock`, `/api/auth/route.ts`, `proxy.ts`), fixed Light Mode `text-white` / badge contrast across 28 components, and extracted `ApiKeysSection.tsx` from `SettingsView.tsx`
 
+## Phase 50: Performance, Dynamic Imports & SQLite Indexes (Completed)
+- [x] **Dynamic Imports for Heavy Modals:** Code-split `AddEditCardModal`, `WebcamScannerModal`, and `CardDetailDrawer` via `next/dynamic(..., { ssr: false })` in `AppShell`, `OverviewView`, and `CollectionView`
+- [x] **Compound SQLite Indexes & Scoped Snapshots:** Add `(user_id, status, updated_at)` and `(user_id, category)` indexes on `cards` (`drizzle/0014_good_madame_hydra.sql`) and scope `getRecentSnapshotsDays` in `src/app/page.tsx` to the user's card IDs
+- [x] **Lazy Image Loading:** Add `loading="lazy"` and `decoding="async"` on card thumbnails and previews
+
+## Phase 51: API Auth Consolidation, Route Boundaries & Abortable Fetch
+- [ ] **Centralized `withAuth` Route Wrapper:** Consolidate repeated `getRequestUserId` + `401` + error handling in `src/lib/authContext.ts` and adopt across API routes
+- [ ] **App Router `loading.tsx` & `error.tsx`:** Add loading skeletons and error boundaries for `/`, `/collection`, `/binders`, `/data`, and `/settings`
+- [ ] **Abortable Client Fetch:** Add `AbortController` support for rapid search/filter requests in `CollectionView` and `CatalogSearchBox`
+
+## Phase 52: Oversized Component Decomposition & Schema Hardening
+- [ ] **Decompose Oversized Components:** Split `AddEditCardModal.tsx` (847 lines), `OverviewView.tsx` (674 lines), `WebcamScannerModal.tsx` (643 lines), and `SetCatalogManager.tsx` (603 lines)
+- [ ] **Enforce `NOT NULL` `userId` Columns:** Tighten `collections.userId`, `cards.userId`, `sales.userId`, and `jobs.userId` to `.notNull()` with migration safety
+
 ## Upcoming To-Do (Next)
 - _Optional future polish:_ Promote `image_url`, `grade_company`, `grade_value`, `cert_number`, and `buy_thesis` from `cards.attributes` JSON to indexed columns when needed.
 

@@ -37,7 +37,12 @@ export default async function HomePage() {
     .where(eq(collections.userId, userId))
     .orderBy(asc(collections.name))
     .all();
-  const recentSnapshots = getRecentSnapshotsDays(db, 45);
+  const recentSnapshots = getRecentSnapshotsDays(
+    db,
+    45,
+    undefined,
+    allCards.map((c) => c.id)
+  );
 
   const allSales = db
     .select({

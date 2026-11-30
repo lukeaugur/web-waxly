@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -32,9 +33,15 @@ import type { PortfolioHistoryPoint } from "@/lib/portfolioHistory";
 import type { ScannedCardDraft } from "@/lib/scanner";
 import type { SellSignal } from "@/lib/sellSignals";
 import { CATEGORIES, CATEGORY_LABELS } from "@/lib/validation";
-import { AddEditCardModal } from "./AddEditCardModal";
+const AddEditCardModal = dynamic(
+  () => import("./AddEditCardModal").then((m) => m.AddEditCardModal),
+  { ssr: false }
+);
 import { AppShell } from "./AppShell";
-import { CardDetailDrawer } from "./CardDetailDrawer";
+const CardDetailDrawer = dynamic(
+  () => import("./CardDetailDrawer").then((m) => m.CardDetailDrawer),
+  { ssr: false }
+);
 import { PortfolioHistoryChart } from "./PortfolioHistoryChart";
 import { SellSignalsPanel } from "./SellSignalsPanel";
 import { VaultHygienePanel } from "./VaultHygienePanel";

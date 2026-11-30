@@ -345,6 +345,8 @@ export function CardDetailDrawer({
               <img
                 src={imageUrl}
                 alt={currentCard.name}
+                loading="lazy"
+                decoding="async"
                 className="h-full w-full object-cover"
               />
             ) : (

@@ -167,6 +167,8 @@ export const cards = sqliteTable(
     index("cards_collection_idx").on(table.collectionId),
     index("cards_updated_idx").on(table.updatedAt),
     index("cards_status_idx").on(table.status),
+    index("cards_user_status_updated_idx").on(table.userId, table.status, table.updatedAt),
+    index("cards_user_cat_idx").on(table.userId, table.category),
   ]
 );
 

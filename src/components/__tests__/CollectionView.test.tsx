@@ -110,7 +110,7 @@ describe("CollectionView", () => {
     ).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /Edit Card/i }));
-    expect(screen.getByRole("dialog", { name: "Edit Card" })).toBeInTheDocument();
+    expect(await screen.findByRole("dialog", { name: "Edit Card" })).toBeInTheDocument();
     expect(screen.getByText(/Market value last synced on/i)).toBeInTheDocument();
 
     vi.unstubAllGlobals();
