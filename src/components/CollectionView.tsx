@@ -2,11 +2,6 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import {
-  Camera,
-  Plus,
-} from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import type { CardRow, CollectionRow, SaleRow } from "@/db/schema";
 import type { CardMomentum } from "@/lib/hygiene";
@@ -30,7 +25,6 @@ import { CollectionPaginationBar } from "./CollectionPaginationBar";
 import { CollectionTable } from "./CollectionTable";
 import { CollectionToolbar } from "./CollectionToolbar";
 import { SalesLedgerPanel } from "./SalesLedgerPanel";
-import { WebcamScannerModal } from "./WebcamScannerModal";
 
 interface CollectionViewProps {
   initialCards: CardRow[];
@@ -86,7 +80,6 @@ export function CollectionView({
   const [editingCard, setEditingCard] = useState<CardRow | null>(null);
   const [scannedDraft, setScannedDraft] = useState<ScannedCardDraft | null>(null);
   const [showAddModal, setShowAddModal] = useState(false);
-  const [showScannerModal, setShowScannerModal] = useState(false);
 
   const collectionNamesById = useMemo(() => {
     const map: Record<string, string> = {};
@@ -304,33 +297,8 @@ export function CollectionView({
     <AppShell
       title="Collection"
       subtitle={`${totalCount} cards`}
-      actions={
-        <>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => setShowScannerModal(true)}
-            className="h-9 gap-1.5 border-amber-500/40 text-amber-700 hover:bg-amber-500/10 dark:text-amber-300"
-          >
-            <Camera className="h-4 w-4" />
-            Scan Card
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            onClick={() => {
-              setEditingCard(null);
-              setScannedDraft(null);
-              setShowAddModal(true);
-            }}
-            className="h-9 gap-1.5 font-semibold"
-          >
-            <Plus className="h-4 w-4" />
-            Add Card
-          </Button>
-        </>
-      }
+      collections={collections}
+      onCardsChanged={refreshCards}
     >
       <Card className="overflow-hidden py-0 gap-0">
         <CollectionToolbar
@@ -485,24 +453,6 @@ export function CollectionView({
           }}
         />
       )}
-
-      {showScannerModal && (
-        <WebcamScannerModal
-          collections={collections}
-          onClose={() => setShowScannerModal(false)}
-          onScanned={(draft) => {
-            setShowScannerModal(false);
-            setEditingCard(null);
-            setScannedDraft(draft);
-            setShowAddModal(true);
-          }}
-          onBatchCommitted={async () => {
-            setShowScannerModal(false);
-            await refreshCards();
-          }}
-        />
-      )}
-
     </AppShell>
   );
 }

@@ -5,15 +5,12 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   ArrowRight,
-  Camera,
   Layers,
-  Plus,
   TrendingDown,
   TrendingUp,
   Trophy,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { CardRow, CollectionRow } from "@/db/schema";
@@ -42,7 +39,6 @@ import { PortfolioHistoryChart } from "./PortfolioHistoryChart";
 import { PriceTickerBanner } from "./PriceTickerBanner";
 import { SellSignalsPanel } from "./SellSignalsPanel";
 import { VaultHygienePanel } from "./VaultHygienePanel";
-import { WebcamScannerModal } from "./WebcamScannerModal";
 import { WeeklyDigestPanel } from "./WeeklyDigestPanel";
 
 interface OverviewViewProps {
@@ -80,7 +76,6 @@ export function OverviewView({
   const [editingCard, setEditingCard] = useState<CardRow | null>(null);
   const [scannedDraft, setScannedDraft] = useState<ScannedCardDraft | null>(null);
   const [showAddModal, setShowAddModal] = useState(false);
-  const [showScannerModal, setShowScannerModal] = useState(false);
 
   const summary = useMemo(() => {
     if (initialSummary && cards === initialCards) {
@@ -164,32 +159,8 @@ export function OverviewView({
     <AppShell
       title="Overview"
       subtitle="Portfolio valuation, category allocation, and market movers"
-      actions={
-        <>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => setShowScannerModal(true)}
-            className="h-9 gap-1.5 border-amber-500/40 text-amber-700 hover:bg-amber-500/10 dark:text-amber-300"
-          >
-            <Camera className="h-4 w-4" />
-            Scan Card
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            onClick={() => {
-              setScannedDraft(null);
-              setShowAddModal(true);
-            }}
-            className="h-9 gap-1.5 font-semibold"
-          >
-            <Plus className="h-4 w-4" />
-            Add Card
-          </Button>
-        </>
-      }
+      collections={collections}
+      onCardsChanged={refreshCards}
     >
       <PriceTickerBanner />
 
@@ -701,23 +672,6 @@ export function OverviewView({
           }}
         />
       )}
-
-      {showScannerModal && (
-        <WebcamScannerModal
-          collections={collections}
-          onClose={() => setShowScannerModal(false)}
-          onScanned={(draft) => {
-            setShowScannerModal(false);
-            setScannedDraft(draft);
-            setShowAddModal(true);
-          }}
-          onBatchCommitted={async () => {
-            setShowScannerModal(false);
-            await refreshCards();
-          }}
-        />
-      )}
-
     </AppShell>
   );
 }

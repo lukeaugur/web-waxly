@@ -4,25 +4,33 @@ import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
+  Camera,
   Database,
   FolderKanban,
   LayoutDashboard,
   Library,
   LogOut,
   Menu,
+  Plus,
   Settings,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { WaxlyLogo } from "@/components/WaxlyLogo";
+import type { CollectionRow } from "@/db/schema";
 import { authClient } from "@/lib/authClient";
+import type { ScannedCardDraft } from "@/lib/scanner";
+import { AddEditCardModal } from "./AddEditCardModal";
+import { WebcamScannerModal } from "./WebcamScannerModal";
 
 interface AppShellProps {
   children: React.ReactNode;
   actions?: React.ReactNode;
   title?: string;
   subtitle?: string;
+  collections?: CollectionRow[];
+  onCardsChanged?: () => void | Promise<void>;
 }
 
 const NAV_ITEMS = [
@@ -33,21 +41,97 @@ const NAV_ITEMS = [
   { href: "/settings", label: "Configuration", icon: Settings },
 ] as const;
 
-export function AppShell({ children, actions, title, subtitle }: AppShellProps) {
+export function AppShell({
+  children,
+  actions,
+  title,
+  subtitle,
+  collections: propCollections,
+  onCardsChanged,
+}: AppShellProps) {
   const pathname = usePathname();
   const router = useRouter();
   const { data: session } = authClient.useSession();
   const [mobileOpen, setMobileOpen] = useState(false);
+
+  const [fetchedCollections, setFetchedCollections] = useState<CollectionRow[]>([]);
+  const [showAddModal, setShowAddModal] = useState(false);
+  const [showScannerModal, setShowScannerModal] = useState(false);
+  const [scannedDraft, setScannedDraft] = useState<ScannedCardDraft | null>(null);
+
+  const activeCollections = propCollections ?? fetchedCollections;
 
   const activeNav = NAV_ITEMS.find(({ href }) =>
     href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`)
   );
   const pageTitle = title ?? activeNav?.label ?? "Waxly";
 
+  async function ensureCollectionsLoaded() {
+    if (propCollections !== undefined || fetchedCollections.length > 0) return;
+    try {
+      const res = await fetch("/api/collections");
+      if (res.ok) {
+        const data = (await res.json()) as { collections?: CollectionRow[] };
+        if (Array.isArray(data.collections)) setFetchedCollections(data.collections);
+      }
+    } catch {
+      // Non-blocking: modal still works with empty collections
+    }
+  }
+
+  function openAddModal(draft: ScannedCardDraft | null = null) {
+    setMobileOpen(false);
+    setScannedDraft(draft);
+    setShowAddModal(true);
+    void ensureCollectionsLoaded();
+  }
+
+  function openScannerModal() {
+    setMobileOpen(false);
+    setShowScannerModal(true);
+    void ensureCollectionsLoaded();
+  }
+
+  async function handleSaved() {
+    if (onCardsChanged) {
+      await onCardsChanged();
+    } else {
+      router.refresh();
+    }
+  }
+
   async function handleSignOut() {
     await authClient.signOut();
     router.push("/");
     router.refresh();
+  }
+
+  function renderQuickActions() {
+    return (
+      <div className="flex items-center gap-1.5 border-b border-border px-3 py-3">
+        <Button
+          type="button"
+          size="sm"
+          onClick={() => openAddModal(null)}
+          className="h-9 flex-1 gap-1.5 font-semibold"
+        >
+          <Plus className="h-4 w-4" />
+          Add Card
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={openScannerModal}
+          aria-label="Scan Card"
+          title="Scan Card"
+          className="h-9 gap-1.5 border-amber-500/40 px-2.5 text-amber-700 hover:bg-amber-500/10 dark:text-amber-300"
+        >
+          <Camera className="h-4 w-4" />
+          <span>Scan</span>
+        </Button>
+      </div>
+    );
   }
 
   function renderNavLinks(onNavigate?: () => void) {
@@ -81,7 +165,7 @@ export function AppShell({ children, actions, title, subtitle }: AppShellProps) 
     return (
       <div className="flex items-center justify-between gap-2 border-t border-border p-3">
         {session?.user ? (
-          <div className="flex min-w-0 flex-1 items-center justify-between gap-1.5 rounded-md border border-border bg-muted/40 pl-2.5 pr-1 py-1 text-xs">
+          <div className="flex min-w-0 flex-1 items-center justify-between gap-1.5 rounded-md border border-border bg-muted/40 py-1 pl-2.5 pr-1 text-xs">
             <span className="truncate font-medium text-foreground">
               {session.user.name || session.user.email}
             </span>
@@ -118,6 +202,7 @@ export function AppShell({ children, actions, title, subtitle }: AppShellProps) 
             <span>Waxly</span>
           </Link>
         </div>
+        {renderQuickActions()}
         {renderNavLinks()}
         {renderSidebarFooter()}
       </aside>
@@ -131,6 +216,7 @@ export function AppShell({ children, actions, title, subtitle }: AppShellProps) 
               <span>Waxly</span>
             </SheetTitle>
           </SheetHeader>
+          {renderQuickActions()}
           {renderNavLinks(() => setMobileOpen(false))}
           {renderSidebarFooter()}
         </SheetContent>
@@ -163,6 +249,38 @@ export function AppShell({ children, actions, title, subtitle }: AppShellProps) 
 
         <main className="mx-auto w-full max-w-7xl flex-1 space-y-6 p-5 sm:p-6">{children}</main>
       </div>
+
+      {showAddModal && (
+        <AddEditCardModal
+          card={null}
+          initialDraft={scannedDraft}
+          collections={activeCollections}
+          onClose={() => {
+            setShowAddModal(false);
+            setScannedDraft(null);
+          }}
+          onSaved={async () => {
+            setShowAddModal(false);
+            setScannedDraft(null);
+            await handleSaved();
+          }}
+        />
+      )}
+
+      {showScannerModal && (
+        <WebcamScannerModal
+          collections={activeCollections}
+          onClose={() => setShowScannerModal(false)}
+          onScanned={(draft) => {
+            setShowScannerModal(false);
+            openAddModal(draft);
+          }}
+          onBatchCommitted={async () => {
+            setShowScannerModal(false);
+            await handleSaved();
+          }}
+        />
+      )}
     </div>
   );
 }
