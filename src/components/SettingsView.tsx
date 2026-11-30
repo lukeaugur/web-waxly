@@ -10,12 +10,11 @@ import {
   Save,
   Trash2,
 } from "lucide-react";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { PublicSettingsSnapshot } from "@/lib/settings";
 import { runBackgroundJob } from "@/lib/pollJob";
 import type { FeatureUsageCounts } from "@/lib/usageStats";
 import { AppShell } from "./AppShell";
-import { BackupRestoreSection } from "./BackupRestoreSection";
-import { SetCatalogManager } from "./SetCatalogManager";
 import { FeatureUsageSection } from "./settings/FeatureUsageSection";
 import { PricingPreferencesSection } from "./settings/PricingPreferencesSection";
 import { SecretKeyInput } from "./settings/SecretKeyInput";
@@ -235,31 +234,34 @@ export function SettingsView({ initialSettings, usageStats }: SettingsViewProps)
   }
 
   return (
-    <AppShell>
-      <div className="space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="text-xl font-semibold text-white">Configuration</h2>
-            <p className="text-sm text-muted-foreground">
-              Manage API keys for live card pricing, AI scanner providers, and local vault preferences.
-            </p>
+    <AppShell
+      title="Configuration"
+      subtitle="Manage API keys for live card pricing, AI scanner providers, and local vault preferences"
+      actions={
+        statusMessage ? (
+          <div
+            role="status"
+            className={`rounded-lg border px-3 py-1.5 text-xs font-medium ${
+              statusMessage.type === "success"
+                ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                : "border-rose-500/30 bg-rose-500/10 text-rose-700 dark:text-rose-300"
+            }`}
+          >
+            {statusMessage.text}
           </div>
-          {statusMessage && (
-            <div
-              role="status"
-              className={`rounded-xl border px-3.5 py-2 text-sm font-medium ${
-                statusMessage.type === "success"
-                  ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
-                  : "border-rose-500/30 bg-rose-500/10 text-rose-300"
-              }`}
-            >
-              {statusMessage.text}
-            </div>
-          )}
-        </div>
+        ) : undefined
+      }
+    >
+      <Tabs defaultValue="keys" className="space-y-4">
+        <TabsList>
+          <TabsTrigger value="keys">API Keys &amp; AI</TabsTrigger>
+          <TabsTrigger value="pricing">Pricing &amp; Fees</TabsTrigger>
+          {usageStats && <TabsTrigger value="usage">Usage</TabsTrigger>}
+        </TabsList>
 
-        {/* Section 1: API Keys */}
-        <section className="rounded-xl border border-border bg-card p-6 shadow-sm">
+        <TabsContent value="keys">
+          {/* Section 1: API Keys */}
+          <section className="rounded-xl border border-border bg-card p-6 shadow-sm">
           <div className="mb-5 flex items-center gap-2.5 border-b border-border pb-4">
             <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-amber-400/30 bg-amber-400/10 text-amber-300">
               <KeyRound className="h-4 w-4" />
@@ -676,42 +678,45 @@ export function SettingsView({ initialSettings, usageStats }: SettingsViewProps)
             />
           </div>
         </section>
+        </TabsContent>
 
-        <PricingPreferencesSection
-          settings={settings}
-          platform={platform}
-          autoSnapshot={autoSnapshot}
-          dailySyncEnabled={dailySyncEnabled}
-          feePercent={feePercent}
-          shippingCents={shippingCents}
-          syncingPrices={syncingPrices}
-          savingKey={savingKey}
-          onPlatformChange={setPlatform}
-          onAutoSnapshotChange={setAutoSnapshot}
-          onDailySyncChange={setDailySyncEnabled}
-          onFeePercentChange={setFeePercent}
-          onShippingCentsChange={setShippingCents}
-          onSyncNow={handleSyncNow}
-          onSavePreferences={() =>
-            savePatch(
-              {
-                thecardapi_platform: platform,
-                auto_price_snapshot: autoSnapshot,
-                daily_price_sync_enabled: dailySyncEnabled,
-                liquidation_fee_percent: feePercent.trim() || "13.25",
-                liquidation_shipping_cents: shippingCents.trim() || "150",
-              },
-              "Preferences"
-            )
-          }
-        />
+        <TabsContent value="pricing">
+          <PricingPreferencesSection
+            settings={settings}
+            platform={platform}
+            autoSnapshot={autoSnapshot}
+            dailySyncEnabled={dailySyncEnabled}
+            feePercent={feePercent}
+            shippingCents={shippingCents}
+            syncingPrices={syncingPrices}
+            savingKey={savingKey}
+            onPlatformChange={setPlatform}
+            onAutoSnapshotChange={setAutoSnapshot}
+            onDailySyncChange={setDailySyncEnabled}
+            onFeePercentChange={setFeePercent}
+            onShippingCentsChange={setShippingCents}
+            onSyncNow={handleSyncNow}
+            onSavePreferences={() =>
+              savePatch(
+                {
+                  thecardapi_platform: platform,
+                  auto_price_snapshot: autoSnapshot,
+                  daily_price_sync_enabled: dailySyncEnabled,
+                  liquidation_fee_percent: feePercent.trim() || "13.25",
+                  liquidation_shipping_cents: shippingCents.trim() || "150",
+                },
+                "Preferences"
+              )
+            }
+          />
+        </TabsContent>
 
-        <SetCatalogManager />
-
-        <BackupRestoreSection />
-
-        {usageStats && <FeatureUsageSection usageStats={usageStats} />}
-      </div>
+        {usageStats && (
+          <TabsContent value="usage">
+            <FeatureUsageSection usageStats={usageStats} />
+          </TabsContent>
+        )}
+      </Tabs>
     </AppShell>
   );
 }

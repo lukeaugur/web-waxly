@@ -1,9 +1,19 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { FolderKanban, LayoutDashboard, Library, LogOut, Settings } from "lucide-react";
+import {
+  Database,
+  FolderKanban,
+  LayoutDashboard,
+  Library,
+  LogOut,
+  Menu,
+  Settings,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { WaxlyLogo } from "@/components/WaxlyLogo";
 import { authClient } from "@/lib/authClient";
@@ -11,19 +21,28 @@ import { authClient } from "@/lib/authClient";
 interface AppShellProps {
   children: React.ReactNode;
   actions?: React.ReactNode;
+  title?: string;
+  subtitle?: string;
 }
 
 const NAV_ITEMS = [
   { href: "/", label: "Overview", icon: LayoutDashboard },
   { href: "/collection", label: "Collection", icon: Library },
   { href: "/binders", label: "Binders & Vaults", icon: FolderKanban },
+  { href: "/data", label: "Data & Sync", icon: Database },
   { href: "/settings", label: "Configuration", icon: Settings },
 ] as const;
 
-export function AppShell({ children, actions }: AppShellProps) {
+export function AppShell({ children, actions, title, subtitle }: AppShellProps) {
   const pathname = usePathname();
   const router = useRouter();
   const { data: session } = authClient.useSession();
+  const [mobileOpen, setMobileOpen] = useState(false);
+
+  const activeNav = NAV_ITEMS.find(({ href }) =>
+    href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`)
+  );
+  const pageTitle = title ?? activeNav?.label ?? "Waxly";
 
   async function handleSignOut() {
     await authClient.signOut();
@@ -31,69 +50,119 @@ export function AppShell({ children, actions }: AppShellProps) {
     router.refresh();
   }
 
+  function renderNavLinks(onNavigate?: () => void) {
+    return (
+      <nav aria-label="Primary navigation" className="flex flex-1 flex-col gap-1 p-3">
+        {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
+          const active =
+            href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
+          return (
+            <Link
+              key={href}
+              href={href}
+              onClick={onNavigate}
+              aria-current={active ? "page" : undefined}
+              className={`inline-flex h-9 items-center gap-2.5 rounded-lg px-3 text-sm font-medium transition-colors ${
+                active
+                  ? "bg-amber-500/15 text-amber-700 ring-1 ring-amber-500/30 dark:text-amber-300"
+                  : "text-muted-foreground hover:bg-muted hover:text-foreground"
+              }`}
+            >
+              <Icon className="h-4 w-4 shrink-0" />
+              <span>{label}</span>
+            </Link>
+          );
+        })}
+      </nav>
+    );
+  }
+
+  function renderSidebarFooter() {
+    return (
+      <div className="flex items-center justify-between gap-2 border-t border-border p-3">
+        {session?.user ? (
+          <div className="flex min-w-0 flex-1 items-center justify-between gap-1.5 rounded-md border border-border bg-muted/40 pl-2.5 pr-1 py-1 text-xs">
+            <span className="truncate font-medium text-foreground">
+              {session.user.name || session.user.email}
+            </span>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              onClick={() => void handleSignOut()}
+              aria-label="Sign out"
+              title="Sign out"
+              className="h-7 w-7 shrink-0 text-muted-foreground hover:text-foreground"
+            >
+              <LogOut className="h-3.5 w-3.5" />
+            </Button>
+          </div>
+        ) : (
+          <span className="text-xs text-muted-foreground">Waxly Vault</span>
+        )}
+        <ThemeToggle />
+      </div>
+    );
+  }
+
   return (
-    <div className="mx-auto max-w-6xl px-5 pb-8 sm:px-6">
-      <header className="mb-6 overflow-hidden rounded-xl border border-border bg-card/85 shadow-sm backdrop-blur-md">
-        <div className="flex flex-wrap items-center justify-between gap-4 px-5 py-3.5 sm:px-6">
+    <div className="flex min-h-screen">
+      {/* Desktop Sidebar */}
+      <aside className="hidden w-60 shrink-0 flex-col border-r border-border bg-card/70 backdrop-blur-md md:flex">
+        <div className="flex h-14 items-center border-b border-border px-4">
           <Link
             href="/"
-            className="inline-flex items-center gap-2.5 text-xl font-bold tracking-tight text-foreground transition-opacity hover:opacity-90 sm:text-2xl"
+            className="inline-flex items-center gap-2.5 text-lg font-bold tracking-tight text-foreground transition-opacity hover:opacity-90"
           >
-            <WaxlyLogo className="h-7 w-7 shrink-0" />
+            <WaxlyLogo className="h-6 w-6 shrink-0" />
             <span>Waxly</span>
           </Link>
-
-          <div className="flex flex-wrap items-center gap-2">
-            {actions}
-            {session?.user && (
-              <div className="inline-flex h-9 items-center gap-2 rounded-md border border-border bg-muted/40 pl-3 pr-1 text-xs">
-                <span className="max-w-[140px] truncate font-medium text-foreground">
-                  {session.user.name || session.user.email}
-                </span>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  onClick={() => void handleSignOut()}
-                  aria-label="Sign out"
-                  title="Sign out"
-                  className="h-7 w-7 text-muted-foreground hover:text-foreground"
-                >
-                  <LogOut className="h-3.5 w-3.5" />
-                </Button>
-              </div>
-            )}
-            <ThemeToggle />
-          </div>
         </div>
+        {renderNavLinks()}
+        {renderSidebarFooter()}
+      </aside>
 
-        <nav
-          aria-label="Primary navigation"
-          className="flex flex-wrap items-center gap-1 border-t border-border bg-muted/40 px-4 py-2 sm:px-6"
-        >
-          {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
-            const active =
-              href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
-            return (
-              <Link
-                key={href}
-                href={href}
-                aria-current={active ? "page" : undefined}
-                className={`inline-flex h-9 items-center gap-2 rounded-lg px-3.5 text-sm font-medium transition-colors ${
-                  active
-                    ? "bg-amber-500/15 text-amber-700 ring-1 ring-amber-500/30 dark:text-amber-300"
-                    : "text-muted-foreground hover:bg-muted hover:text-foreground"
-                }`}
-              >
-                <Icon className="h-4 w-4" />
-                {label}
-              </Link>
-            );
-          })}
-        </nav>
-      </header>
+      {/* Mobile Drawer */}
+      <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
+        <SheetContent side="left" className="flex w-64 flex-col p-0">
+          <SheetHeader className="flex h-14 flex-row items-center border-b border-border px-4">
+            <SheetTitle className="flex items-center gap-2 text-lg font-bold">
+              <WaxlyLogo className="h-6 w-6 shrink-0" />
+              <span>Waxly</span>
+            </SheetTitle>
+          </SheetHeader>
+          {renderNavLinks(() => setMobileOpen(false))}
+          {renderSidebarFooter()}
+        </SheetContent>
+      </Sheet>
 
-      <main className="space-y-6">{children}</main>
+      {/* Main Content Column */}
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="sticky top-0 z-20 flex min-h-14 flex-wrap items-center justify-between gap-3 border-b border-border bg-card/75 px-5 py-2.5 backdrop-blur-md sm:px-6">
+          <div className="flex items-center gap-3">
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              onClick={() => setMobileOpen(true)}
+              aria-label="Open navigation menu"
+              className="h-9 w-9 md:hidden"
+            >
+              <Menu className="h-4 w-4" />
+            </Button>
+            <div>
+              <h1 className="text-base font-semibold tracking-tight text-foreground sm:text-lg">
+                {pageTitle}
+              </h1>
+              {subtitle && <p className="text-xs text-muted-foreground">{subtitle}</p>}
+            </div>
+          </div>
+
+          {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+        </header>
+
+        <main className="mx-auto w-full max-w-7xl flex-1 space-y-6 p-5 sm:p-6">{children}</main>
+      </div>
     </div>
   );
 }

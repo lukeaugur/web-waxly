@@ -27,6 +27,7 @@ test("can add, filter, and delete a card through the UI", async ({ page, request
   );
   await dialog.getByRole("button", { name: "Add Card" }).click();
 
+  await page.getByRole("tab", { name: /Recently Updated/i }).click();
   await expect(page.getByText(cardName).first()).toBeVisible();
 
   await page.getByRole("link", { name: "Collection", exact: true }).click();
@@ -53,9 +54,14 @@ test("navigates overview chart ranges, binders, and settings backup", async ({
   await expect(page).toHaveURL(/\/binders/);
   await expect(page.getByRole("button", { name: /New Binder/i })).toBeVisible();
 
+  await page.getByRole("link", { name: "Data & Sync", exact: true }).click();
+  await expect(page).toHaveURL(/\/data/);
+  await page.getByRole("tab", { name: /Vault Backup/i }).click();
+  await expect(page.getByText("Vault Backup & Restore")).toBeVisible();
+
   await page.getByRole("link", { name: "Configuration", exact: true }).click();
   await expect(page).toHaveURL(/\/settings/);
-  await expect(page.getByText("Vault Backup & Restore")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "API Keys" })).toBeVisible();
 
   const backupRes = await request.get("/api/backup");
   expect(backupRes.ok()).toBeTruthy();

@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 
 test("updates and persists liquidation fee preference in /settings", async ({ page }) => {
   await page.goto("/settings");
+  await page.getByRole("tab", { name: /Pricing & Fees/i }).click();
 
   const feeInput = page.getByLabel("Net Liquidation Fee Percent");
   await expect(feeInput).toBeVisible();
@@ -15,6 +16,7 @@ test("updates and persists liquidation fee preference in /settings", async ({ pa
     await expect(page.getByText(/Preferences saved/i)).toBeVisible();
 
     await page.reload();
+    await page.getByRole("tab", { name: /Pricing & Fees/i }).click();
     await expect(page.getByLabel("Net Liquidation Fee Percent")).toHaveValue(testValue);
   } finally {
     await page.getByLabel("Net Liquidation Fee Percent").fill(originalValue || "13.25");

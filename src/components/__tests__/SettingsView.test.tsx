@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { SettingsView } from "../SettingsView";
 
@@ -44,6 +44,8 @@ describe("SettingsView", () => {
     expect(screen.getByLabelText(/Custom Pricing Sidecar URL/i)).toBeInTheDocument();
     expect(screen.getByLabelText("Trading Card API Key")).toBeInTheDocument();
     expect(screen.getByLabelText("JustTCG API Key")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("tab", { name: /Pricing & Fees/i }));
     expect(screen.getByRole("button", { name: /Sync All Cards Now/i })).toBeInTheDocument();
   });
 });

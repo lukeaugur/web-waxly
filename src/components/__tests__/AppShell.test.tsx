@@ -25,13 +25,14 @@ describe("AppShell", () => {
       </ThemeProvider>,
     );
 
-    const brandLink = screen.getByRole("link", { name: "Waxly" });
-    expect(brandLink).toBeInTheDocument();
-    expect(brandLink.querySelector("svg")).toBeInTheDocument();
+    const brandLinks = screen.getAllByRole("link", { name: "Waxly" });
+    expect(brandLinks[0]).toBeInTheDocument();
+    expect(brandLinks[0]?.querySelector("svg")).toBeInTheDocument();
     expect(screen.queryByText(/Collector Vault/i)).not.toBeInTheDocument();
     expect(screen.queryByAltText(/lizard/i)).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Overview" })).toHaveAttribute("aria-current", "page");
     expect(screen.getByRole("link", { name: "Collection" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Data & Sync" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Switch to (light|dark) mode/i })).toBeInTheDocument();
   });
 });

@@ -4,14 +4,11 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   Camera,
-  Download,
   Plus,
-  Upload,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import type { CardRow, CollectionRow, SaleRow } from "@/db/schema";
-import { cardsToCsv, type CsvExportColumn } from "@/lib/csv";
 import type { CardMomentum } from "@/lib/hygiene";
 import type { CardAthInfo } from "@/lib/tickerAndAth";
 import {
@@ -32,8 +29,6 @@ import { CardDetailDrawer } from "./CardDetailDrawer";
 import { CollectionPaginationBar } from "./CollectionPaginationBar";
 import { CollectionTable } from "./CollectionTable";
 import { CollectionToolbar } from "./CollectionToolbar";
-import { CsvExportModal } from "./CsvExportModal";
-import { CsvImportModal } from "./CsvImportModal";
 import { SalesLedgerPanel } from "./SalesLedgerPanel";
 import { WebcamScannerModal } from "./WebcamScannerModal";
 
@@ -92,8 +87,6 @@ export function CollectionView({
   const [scannedDraft, setScannedDraft] = useState<ScannedCardDraft | null>(null);
   const [showAddModal, setShowAddModal] = useState(false);
   const [showScannerModal, setShowScannerModal] = useState(false);
-  const [showCsvModal, setShowCsvModal] = useState(false);
-  const [showCsvExportModal, setShowCsvExportModal] = useState(false);
 
   const collectionNamesById = useMemo(() => {
     const map: Record<string, string> = {};
@@ -307,48 +300,12 @@ export function CollectionView({
     }
   }
 
-  async function handleExportCsv(customColumns?: CsvExportColumn[]) {
-    let exportRows = filteredCards;
-    if (serverPaginated && serverTotal > cards.length) {
-      const res = await fetch(buildCardsQueryUrl(0, 0));
-      if (res.ok) {
-        const data = (await res.json()) as { cards: CardRow[] };
-        exportRows = data.cards;
-      }
-    }
-    const csv = cardsToCsv(exportRows, collectionNamesById, customColumns);
-    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `waxly-export-${new Date().toISOString().slice(0, 10)}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
-  }
-
   return (
     <AppShell
+      title="Collection"
+      subtitle={`${totalCount} cards`}
       actions={
         <>
-          <button
-            type="button"
-            onClick={() => setShowCsvExportModal(true)}
-            disabled={filteredCards.length === 0}
-            className="inline-flex items-center gap-2 rounded-xl border border-input bg-background px-3.5 py-2 text-sm font-medium text-foreground shadow-lg backdrop-blur-md transition hover:border-zinc-500 hover:bg-card disabled:opacity-40"
-          >
-            <Download className="h-4 w-4 text-foreground/90" />
-            Export CSV
-          </button>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => setShowCsvModal(true)}
-            className="h-9 gap-1.5"
-          >
-            <Upload className="h-4 w-4" />
-            Import CSV
-          </Button>
           <Button
             type="button"
             variant="outline"
@@ -546,23 +503,6 @@ export function CollectionView({
         />
       )}
 
-      {showCsvModal && (
-        <CsvImportModal
-          onClose={() => setShowCsvModal(false)}
-          onImported={async () => {
-            setShowCsvModal(false);
-            await refreshCards();
-          }}
-        />
-      )}
-
-      {showCsvExportModal && (
-        <CsvExportModal
-          cardCount={filteredCards.length}
-          onClose={() => setShowCsvExportModal(false)}
-          onExport={handleExportCsv}
-        />
-      )}
     </AppShell>
   );
 }

@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { PriceTickerBanner } from "@/components/PriceTickerBanner";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { VaultAuthGate } from "@/components/VaultAuthGate";
 import "./globals.css";
@@ -24,9 +23,6 @@ export default function RootLayout({
       <body className="min-h-screen bg-background text-foreground antialiased selection:bg-amber-400/30 selection:text-amber-900 dark:selection:text-amber-200">
         <ThemeProvider>
           <div className="pointer-events-none fixed inset-x-0 top-0 -z-10 h-96 bg-[radial-gradient(ellipse_at_top,rgba(245,158,11,0.08),transparent_65%)]" />
-          <div className="mx-auto max-w-6xl px-5 pt-4 sm:px-6">
-            <PriceTickerBanner />
-          </div>
           <VaultAuthGate />
           {children}
         </ThemeProvider>
