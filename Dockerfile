@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 FROM node:26-bookworm-slim AS base
-RUN corepack enable && corepack prepare pnpm@latest --activate
+RUN npm install -g pnpm@latest
 WORKDIR /app
 
 FROM base AS deps

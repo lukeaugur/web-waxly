@@ -1,7 +1,7 @@
 FROM node:26-alpine AS base
 WORKDIR /app
 
-RUN corepack enable && corepack prepare pnpm@latest --activate
+RUN npm install -g pnpm@latest
 RUN apk add --no-cache python3 make g++
 
 COPY package.json pnpm-lock.yaml* ./
