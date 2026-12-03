@@ -63,6 +63,8 @@ export const SCRYFALL_HEADERS = {
   "User-Agent": "Waxly/0.1 (local-first card organizer)",
 } as const;
 
+const SCRYFALL_TIMEOUT_MS = 8_000;
+
 export async function searchScryfallCards(query: string): Promise<ScryfallSearchMatch[]> {
   const trimmed = query.trim();
   if (!trimmed) return [];
@@ -70,6 +72,7 @@ export async function searchScryfallCards(query: string): Promise<ScryfallSearch
   const url = `https://api.scryfall.com/cards/search?q=${encodeURIComponent(trimmed)}&unique=prints`;
   const res = await fetch(url, {
     headers: SCRYFALL_HEADERS,
+    signal: AbortSignal.timeout(SCRYFALL_TIMEOUT_MS),
     next: { revalidate: 300 },
   });
 

@@ -280,7 +280,11 @@
 - [x] **Codify Rule in `AGENTS.md`:** Added Non-Negotiable Invariant #12 (Enforce Static Analysis & Ban Lazy Suppressions — `eslint-disable`, `@ts-ignore`, `@ts-expect-error`, `@ts-nocheck`, `as any` banned; fix root smells from lint/test feedback)
 - [x] **Remove `react-hooks/exhaustive-deps` Suppression:** Refactored `src/components/scanner/useWebcamStream.ts` to sync `onStatus`/`onError` via refs instead of suppressing `eslint`
 
+## Phase 60: Failure Resilience Rule & Upstream Timeouts (Completed)
+- [x] **Codify Rule in `AGENTS.md`:** Added Non-Negotiable Invariant #13 (Plan for Failures Beyond the Happy Path — error handling, bounded timeouts, retries/backoff, idempotency, and auth/data/external security boundaries)
+- [x] **Add Missing Upstream Timeouts:** Added `AbortSignal.timeout(8_000)` to `searchScryfallCards` (`src/lib/scryfall.ts`) and `AbortSignal.timeout(10_000)` to `waxly-pricer` set lookup (`src/app/api/catalog/sets/route.ts`)
+
 ## Upcoming To-Do (Next)
-- _No pending tasks — all planned phases (0–59) are complete._
+- _No pending tasks — all planned phases (0–60) are complete._
 
 

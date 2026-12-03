@@ -34,7 +34,10 @@ export const GET = withAuth(async (req: NextRequest, userId) => {
     }
     const res = await fetch(
       `${pricerBaseUrl}/v1/catalog/sets?q=${encodeURIComponent(pricerQuery)}`,
-      { headers: { Accept: "application/json" } }
+      {
+        headers: { Accept: "application/json" },
+        signal: AbortSignal.timeout(10_000),
+      }
     );
     const data = (await res.json()) as {
       sets?: Array<{ name: string; url: string; source: string }>;
