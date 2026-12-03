@@ -13,6 +13,7 @@ Every primary route ships with `loading.tsx` (`RouteLoadingSkeleton`) and `error
 | `/` | `OverviewView` | Portfolio KPIs, Net Liquidation toggle, 45D/90D/1Y/All history chart, 7D/30D Movers, Take-Profit Sell Signals, Vault Hygiene, Weekly Digest |
 | `/collection` | `CollectionView` | Server-paginated inventory (`cards_fts` search, filters), bulk actions, Card Detail Drawer (local photo upload, ATH/momentum), Want List, Sales Ledger |
 | `/binders` | `BindersView` | Binder/Vault cards, valuation breakdown, and `SetCompletionPanel` (1-click Vault / Want / eBay Comps on missing master-set cards) |
+| `/notifications` | `NotificationsView` | Per-user **Notifications Center** (Weekly Reports, Price Pops/Drops, New ATH, Stale Sync, Missing Valuation) with `?cardId=` deep-links |
 | `/data` | `DataSyncView` | Full-vault JSON Backup/Restore, `SetCatalogManager` (custom/Pricer set imports), **Price Sync** (`Sync Prices Now`), and CSV Import/Export |
 | `/settings` | `SettingsView` | API keys (`The Card API`, `JustTCG`, `Gemini`, `OpenAI`, `PSA`), Custom Pricing Sidecar URL, liquidation fee prefs, connection tests |
 | `/login` | `LoginView` | Better Auth email/password sign-in/sign-up + optional Google OAuth |
@@ -33,6 +34,7 @@ All protected routes wrap handlers with `withAuth(handler, routeLabel)` (`src/li
 | **Import & Backup** | `POST /api/import/csv`, `GET/POST /api/import/csv/presets`, `GET/POST /api/backup` | `withAuth` + `userId`-scoped; `import/csv` & `backup` restore (`replace`/`merge`) run inside `db.transaction` |
 | **Catalogs & Sets** | `GET /api/catalog/scryfall`, `GET /api/catalog/pokemon`, `GET /api/catalog/cert`, `GET/POST/DELETE /api/catalog/sets`, `GET /api/catalog/sets/cards`, `GET/POST/DELETE /api/sets` | `withAuth`; Scryfall, Pokémon TCG, PSA/BGS/CGC cert lookup, local set catalog, and tracked master sets |
 | **Pricing & Jobs** | `GET /api/pricing/thecardapi`, `POST /api/pricing/sync`, `GET /api/jobs` | `withAuth` + `userId`-scoped; daily/single-card price sync & async background job queue |
+| **Notifications** | `GET/PATCH /api/notifications`, `POST /api/notifications/refresh` | `withAuth` + `userId`-scoped persistent alerts (`weekly_digest`, `price_pop`, `price_drop`, `ath_reached`, `stale_sync`, `missing_valuation`) |
 | **Scanner** | `POST /api/scan/preprocess`, `POST /api/scan/clip`, `POST /api/scan/clip/preindex`, `GET/POST /api/scan/analyze` | `withAuth`; `sharp` zone crop + Tesseract/ZXing prep, CPU CLIP embeddings (`Xenova/clip-vit-base-patch32`), optional Gemini/OpenAI Vision |
 | **Settings** | `GET/PATCH /api/settings`, `POST /api/settings/test` | `withAuth` + `userId`-scoped `app_settings` & upstream provider test |
 
@@ -54,6 +56,7 @@ All protected routes wrap handlers with `withAuth(handler, routeLabel)` (`src/li
 | `catalog_cards` | Local card index per set (`name`, `cardNumber`, `imageUrl`, `marketValueCents`) |
 | `catalog_card_embeddings` | Per-card CLIP vector embeddings (`cardId`, `modelId`, raw `Float32Array` `BLOB`) for fast visual matching |
 | `jobs` | Background job tracking (`userId` `NOT NULL`, `type`, `status`, `payloadJson`, `resultJson`, `error`) |
+| `notifications` | Persistent per-user alerts (`userId` `NOT NULL`, optional `cardId`, `type`, `severity`, `dedupeKey`, `readAt`, `dismissedAt`) with unique `(userId, dedupeKey)` index |
 
 ---
 

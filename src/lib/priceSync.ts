@@ -4,6 +4,7 @@ import type { WaxlyDb } from "@/db";
 import { cards, priceSnapshots } from "@/db/schema";
 import { lookupJustTcgPrice } from "./justtcg";
 import { logger } from "./logger";
+import { generateAndSyncUserNotifications } from "./notifications";
 import { getEffectiveSetting, upsertSettings } from "./settings";
 import { buildTheCardApiQuery, lookupTheCardApiPricing } from "./thecardapi";
 import { parseCardAttributes, type CardCondition } from "./validation";
@@ -392,10 +393,22 @@ export async function runDailyPriceSync(
   }
 
   const summaryText = `${updated} updated, ${skipped} skipped${failed > 0 ? `, ${failed} failed` : ""}${remainingStale > 0 ? ` (${remainingStale} queued)` : ""}`;
-  upsertSettings(db, {
-    last_price_sync_at: new Date(now).toISOString(),
-    last_price_sync_summary: summaryText,
-  });
+  upsertSettings(
+    db,
+    {
+      last_price_sync_at: new Date(now).toISOString(),
+      last_price_sync_summary: summaryText,
+    },
+    userId
+  );
+
+  if (userId) {
+    try {
+      generateAndSyncUserNotifications(db, userId, now);
+    } catch (err) {
+      logger.warn("priceSync", "Failed to refresh notifications after sync", err);
+    }
+  }
 
   return {
     totalCards: allCards.length,

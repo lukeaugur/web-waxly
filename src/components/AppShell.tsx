@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
+  Bell,
   Camera,
   Database,
   FolderKanban,
@@ -48,6 +49,7 @@ const NAV_ITEMS = [
   { href: "/", label: "Overview", icon: LayoutDashboard },
   { href: "/collection", label: "Collection", icon: Library },
   { href: "/binders", label: "Binders & Vaults", icon: FolderKanban },
+  { href: "/notifications", label: "Notifications", icon: Bell },
   { href: "/data", label: "Data & Sync", icon: Database },
   { href: "/settings", label: "Configuration", icon: Settings },
 ] as const;
@@ -68,6 +70,22 @@ export function AppShell({
   const router = useRouter();
   const { data: session } = authClient.useSession();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [unreadNotifications, setUnreadNotifications] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/notifications")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { unreadCount?: number } | null) => {
+        if (active && typeof data?.unreadCount === "number") {
+          setUnreadNotifications(data.unreadCount);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [pathname]);
 
   const [fetchedCollections, setFetchedCollections] = useState<CollectionRow[]>([]);
   const [showAddModal, setShowAddModal] = useState(false);
@@ -168,7 +186,12 @@ export function AppShell({
               }`}
             >
               <Icon className="h-4 w-4 shrink-0" />
-              <span>{label}</span>
+              <span className="flex-1">{label}</span>
+              {href === "/notifications" && unreadNotifications > 0 && (
+                <span className="rounded-full bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-amber-700 dark:text-amber-300">
+                  {unreadNotifications > 99 ? "99+" : unreadNotifications}
+                </span>
+              )}
             </Link>
           );
         })}

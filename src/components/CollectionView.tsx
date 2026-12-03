@@ -80,6 +80,22 @@ export function CollectionView({
 
   const [detailCard, setDetailCard] = useState<CardRow | null>(null);
   const [editingCard, setEditingCard] = useState<CardRow | null>(null);
+  const [alertCardIds, setAlertCardIds] = useState<Set<string>>(new Set());
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/notifications")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { unreadCardIds?: string[] } | null) => {
+        if (active && Array.isArray(data?.unreadCardIds)) {
+          setAlertCardIds(new Set(data.unreadCardIds));
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [cards.length]);
 
   const collectionNamesById = useMemo(() => {
     const map: Record<string, string> = {};
@@ -403,6 +419,7 @@ export function CollectionView({
               athByCardId={athByCardId}
               onSelectCard={setDetailCard}
               onQuantityStep={(card, delta) => void handleQuantityStep(card, delta)}
+              alertCardIds={alertCardIds}
               onEditCard={(card) => {
                 setEditingCard(card);
               }}

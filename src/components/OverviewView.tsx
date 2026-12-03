@@ -32,7 +32,6 @@ const CardDetailDrawer = dynamic(
 import { PortfolioHistoryChart } from "./PortfolioHistoryChart";
 import { PortfolioInsightsTabs } from "./overview/PortfolioInsightsTabs";
 import { PortfolioKpiGrid } from "./overview/PortfolioKpiGrid";
-import { WeeklyDigestPanel } from "./WeeklyDigestPanel";
 
 interface OverviewViewProps {
   initialCards: CardRow[];
@@ -56,7 +55,6 @@ export function OverviewView({
   initialTopMovers = null,
   initialSellSignals = [],
   initialHygiene = null,
-  initialWeeklyDigest = null,
   feeConfig = DEFAULT_LIQUIDATION_CONFIG,
 }: OverviewViewProps) {
   const router = useRouter();
@@ -65,7 +63,6 @@ export function OverviewView({
   const [history, setHistory] = useState<PortfolioHistoryPoint[]>(initialHistory);
   const [salesSummary, setSalesSummary] = useState<SalesSummary | null>(initialSalesSummary);
   const [valuationMode, setValuationMode] = useState<"gross" | "net">("gross");
-  const [digestDismissed, setDigestDismissed] = useState(false);
   const [detailCard, setDetailCard] = useState<CardRow | null>(null);
   const [editingCard, setEditingCard] = useState<CardRow | null>(null);
 
@@ -160,13 +157,6 @@ export function OverviewView({
       onEditCardClose={() => setEditingCard(null)}
       onCardsChanged={refreshCards}
     >
-      {initialWeeklyDigest && !digestDismissed && (
-        <WeeklyDigestPanel
-          digest={initialWeeklyDigest}
-          onDismiss={() => setDigestDismissed(true)}
-        />
-      )}
-
       {/* Valuation Mode Toggle */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div

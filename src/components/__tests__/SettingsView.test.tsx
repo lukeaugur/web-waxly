@@ -23,6 +23,10 @@ describe("SettingsView", () => {
           daily_price_sync_enabled: "true",
           liquidation_fee_percent: "13.25",
           liquidation_shipping_cents: "150",
+          notify_weekly_digest_enabled: "true",
+          notify_price_pop_percent: "25",
+          notify_price_drop_percent: "15",
+          notify_stale_days: "30",
           last_price_sync_at: "",
           last_price_sync_summary: "",
         }}

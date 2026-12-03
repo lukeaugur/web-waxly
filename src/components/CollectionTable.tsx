@@ -1,6 +1,7 @@
 "use client";
 
-import { ExternalLink, Pencil, Trash2 } from "lucide-react";
+import Link from "next/link";
+import { Bell, ExternalLink, Pencil, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
@@ -14,11 +15,7 @@ import {
 import type { CardRow } from "@/db/schema";
 import { buildCardCompQuery, getEbaySoldUrl } from "@/lib/comps";
 import type { CardMomentum } from "@/lib/hygiene";
-import {
-  calculateNetProceedsCents,
-  evaluateCardRisk,
-  type LiquidationFeeConfig,
-} from "@/lib/intelligence";
+import { calculateNetProceedsCents, type LiquidationFeeConfig } from "@/lib/intelligence";
 import { formatCents } from "@/lib/portfolio";
 import { getPriceSyncDisplay } from "@/lib/syncStatus";
 import type { CardAthInfo } from "@/lib/tickerAndAth";
@@ -65,16 +62,16 @@ interface CollectionTableProps {
   onQuantityStep: (card: CardRow, delta: number) => void;
   onEditCard: (card: CardRow) => void;
   onDeleteCard: (cardId: string) => void;
+  alertCardIds?: Set<string>;
 }
 
 interface CollectionCardRowProps {
   card: CardRow;
   isSelected: boolean;
+  hasAlert: boolean;
   collectionName: string | null;
   valuationMode: "gross" | "net";
   feeConfig: LiquidationFeeConfig;
-  momentum?: CardMomentum;
-  ath?: CardAthInfo;
   onToggleSelect: (cardId: string, checked: boolean) => void;
   onSelectCard: (card: CardRow) => void;
   onQuantityStep: (card: CardRow, delta: number) => void;
@@ -91,11 +88,10 @@ const SYNC_TONE_CLASSES: Record<string, string> = {
 function CollectionCardRow({
   card,
   isSelected,
+  hasAlert,
   collectionName,
   valuationMode,
   feeConfig,
-  momentum,
-  ath,
   onToggleSelect,
   onSelectCard,
   onQuantityStep,
@@ -107,14 +103,6 @@ function CollectionCardRow({
     CONDITION_BADGE_STYLES[card.condition] ?? "border-border bg-muted text-muted-foreground";
   const syncInfo = getPriceSyncDisplay(card.lastPriceSyncAt, card.lastPriceSyncStatus);
   const syncToneClass = SYNC_TONE_CLASSES[syncInfo.tone] ?? "text-muted-foreground";
-  const risk = evaluateCardRisk({
-    category: card.category,
-    year: card.year,
-    condition: card.condition,
-    marketValueCents: card.marketValueCents,
-  });
-  const attrs = parseCardAttributes(card.attributes);
-  const liquidityTier = typeof attrs.liquidityTier === "string" ? attrs.liquidityTier : null;
   const displayMarketCents =
     valuationMode === "net"
       ? calculateNetProceedsCents(card.marketValueCents, card.quantity, feeConfig)
@@ -148,32 +136,15 @@ function CollectionCardRow({
               {CARD_STATUS_LABELS[card.status]}
             </Badge>
           )}
-          {risk && risk.level !== "muted" && (
-            <Badge
-              variant="outline"
-              title={risk.detail}
-              className={`text-[10px] ${
-                risk.level === "amber"
-                  ? "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300"
-                  : "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
-              }`}
+          {hasAlert && (
+            <Link
+              href={`/notifications?cardId=${encodeURIComponent(card.id)}`}
+              title="View notifications for this card"
+              aria-label={`View notifications for ${card.name}`}
+              className="inline-flex h-5 w-5 items-center justify-center rounded-full border border-amber-500/40 bg-amber-500/15 text-amber-600 transition-colors hover:bg-amber-500/25 dark:text-amber-300"
             >
-              {risk.label}
-            </Badge>
-          )}
-          {liquidityTier && (
-            <Badge
-              variant="outline"
-              className={`text-[10px] capitalize ${
-                liquidityTier === "liquid"
-                  ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
-                  : liquidityTier === "moderate"
-                    ? "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300"
-                    : "border-border bg-muted text-muted-foreground"
-              }`}
-            >
-              {liquidityTier}
-            </Badge>
+              <Bell className="h-3 w-3" />
+            </Link>
           )}
         </div>
         {(subtitle || collectionName) && (
@@ -240,28 +211,6 @@ function CollectionCardRow({
             </div>
           )
         )}
-        {momentum && momentum.direction !== "flat" && (
-          <div
-            className={`mt-0.5 text-[11px] font-medium ${
-              momentum.direction === "rising"
-                ? "text-emerald-600 dark:text-emerald-400"
-                : "text-rose-600 dark:text-rose-400"
-            }`}
-          >
-            {momentum.direction === "rising"
-              ? `↗ +${momentum.deltaPercent}%`
-              : `↘ ${momentum.deltaPercent}%`}
-          </div>
-        )}
-        {ath && (
-          <div
-            className={`mt-0.5 text-[10px] font-medium ${
-              ath.atAth ? "text-emerald-600 dark:text-emerald-400" : "text-muted-foreground"
-            }`}
-          >
-            {ath.atAth ? "At ATH!" : `${ath.offPeakPercent}% from peak`}
-          </div>
-        )}
         <div
           title={syncInfo.detailText}
           className={`mt-0.5 text-[11px] font-medium ${syncToneClass}`}
@@ -322,7 +271,10 @@ export function CollectionTable({
   onQuantityStep,
   onEditCard,
   onDeleteCard,
+  alertCardIds,
 }: CollectionTableProps) {
+  void momentumByCardId;
+  void athByCardId;
   return (
     <Table>
       <TableHeader>
@@ -352,11 +304,10 @@ export function CollectionTable({
             key={card.id}
             card={card}
             isSelected={selectedIds.has(card.id)}
+            hasAlert={Boolean(alertCardIds?.has(card.id))}
             collectionName={card.collectionId ? (collectionNamesById[card.collectionId] ?? null) : null}
             valuationMode={valuationMode}
             feeConfig={feeConfig}
-            momentum={momentumByCardId[card.id]}
-            ath={athByCardId[card.id]}
             onToggleSelect={onToggleSelectCard}
             onSelectCard={onSelectCard}
             onQuantityStep={onQuantityStep}

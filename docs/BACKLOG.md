@@ -315,7 +315,12 @@
 ## Phase 68: Sticky Viewport-Height Sidebar Footer (`AppShell`) (Completed)
 - [x] Pinned desktop `<aside>` in `src/components/AppShell.tsx` with `sticky top-0 h-screen` and `overflow-y-auto` on `<nav>` so the bottom-left user/sign-out/theme bar stays visible regardless of page scroll height
 
+## Phase 69: Per-User Notifications Center & Quiet Card Indicators (Completed)
+- [x] **Schema & Migration:** Added `notifications` table (`drizzle/0017_nasty_freak.sql`) scoped by `userId` with unique `(userId, dedupeKey)` index and optional `cardId` FK
+- [x] **Configurable Thresholds & Engine:** Added `notify_weekly_digest_enabled`, `notify_price_pop_percent`, `notify_price_drop_percent`, and `notify_stale_days` in `validation.ts`/`settings.ts`, implemented `src/lib/notifications.ts` (`notifications.test.ts`), and hooked into `runDailyPriceSync`
+- [x] **API & UI:** Added `/api/notifications` (`GET`/`PATCH`) and `/api/notifications/refresh` (`POST`) (`notifications.route.test.ts`), built `/notifications` (`NotificationsView.tsx` + `NotificationsView.test.tsx`), added sidebar unread badge in `AppShell.tsx`, quieted `CollectionTable.tsx` rows to a single bell icon linking to `/notifications?cardId=<id>`, removed the top `WeeklyDigestPanel` banner from `OverviewView.tsx`, and added threshold inputs in `PricingPreferencesSection.tsx`
+
 ## Upcoming To-Do (Next)
-- _No pending tasks — all planned phases (0–68) are complete._
+- _No pending tasks — all planned phases (0–69) are complete._
 
 

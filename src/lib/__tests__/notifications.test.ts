@@ -1,0 +1,132 @@
+import { afterEach, describe, expect, it } from "vitest";
+import { createDb } from "@/db";
+import { cards, priceSnapshots } from "@/db/schema";
+import { ensureTestUser, TEST_USER_ID } from "@/db/seed";
+import {
+  applyNotificationAction,
+  generateAndSyncUserNotifications,
+  listUserNotifications,
+} from "../notifications";
+import { upsertSettings } from "../settings";
+
+const handles: Array<{ close: () => void }> = [];
+
+afterEach(() => {
+  while (handles.length > 0) {
+    handles.pop()?.close();
+  }
+});
+
+describe("notifications engine", () => {
+  it("generates pop, drop, ATH, stale, missing valuation, and weekly digest notifications idempotently", () => {
+    const { db, sqlite } = createDb(":memory:");
+    handles.push(sqlite);
+    ensureTestUser(db);
+
+    const now = Date.parse("2026-12-03T12:00:00Z");
+    const day = 86_400_000;
+
+    upsertSettings(
+      db,
+      {
+        notify_price_pop_percent: "20",
+        notify_price_drop_percent: "15",
+        notify_stale_days: "14",
+      },
+      TEST_USER_ID
+    );
+
+    db.insert(cards)
+      .values([
+        {
+          id: "c-pop",
+          userId: TEST_USER_ID,
+          category: "mtg",
+          name: "Spiking Dragon",
+          setName: "Alpha",
+          costBasisCents: 1000,
+          marketValueCents: 3000,
+          lastPriceSyncAt: now - 2 * day,
+          createdAt: now - 30 * day,
+          updatedAt: now,
+        },
+        {
+          id: "c-drop",
+          userId: TEST_USER_ID,
+          category: "pokemon",
+          name: "Cooling Pikachu",
+          setName: "Base",
+          costBasisCents: 2000,
+          marketValueCents: 1200,
+          lastPriceSyncAt: now - 20 * day,
+          createdAt: now - 30 * day,
+          updatedAt: now,
+        },
+        {
+          id: "c-zero",
+          userId: TEST_USER_ID,
+          category: "baseball",
+          name: "Unpriced Rookie",
+          setName: "Topps",
+          costBasisCents: 500,
+          marketValueCents: 0,
+          lastPriceSyncAt: null,
+          createdAt: now - 5 * day,
+          updatedAt: now,
+        },
+      ])
+      .run();
+
+    db.insert(priceSnapshots)
+      .values([
+        { id: "s1", cardId: "c-pop", marketValueCents: 1500, source: "api", recordedAt: now - 10 * day },
+        { id: "s2", cardId: "c-pop", marketValueCents: 3000, source: "api", recordedAt: now - day },
+        { id: "s3", cardId: "c-drop", marketValueCents: 2500, source: "api", recordedAt: now - 20 * day },
+        { id: "s4", cardId: "c-drop", marketValueCents: 2500, source: "api", recordedAt: now - 15 * day },
+        { id: "s5", cardId: "c-drop", marketValueCents: 1200, source: "api", recordedAt: now - 2 * day },
+      ])
+      .run();
+
+    const firstRun = generateAndSyncUserNotifications(db, TEST_USER_ID, now);
+    expect(firstRun.inserted).toBeGreaterThanOrEqual(5);
+
+    // Second run in the same ISO week must be idempotent (0 new rows)
+    const secondRun = generateAndSyncUserNotifications(db, TEST_USER_ID, now + 60_000);
+    expect(secondRun.inserted).toBe(0);
+
+    const feed = listUserNotifications(db, TEST_USER_ID);
+    const types = new Set(feed.notifications.map((n) => n.type));
+    expect(types.has("price_pop")).toBe(true);
+    expect(types.has("ath_reached")).toBe(true);
+    expect(types.has("price_drop")).toBe(true);
+    expect(types.has("stale_sync")).toBe(true);
+    expect(types.has("missing_valuation")).toBe(true);
+    expect(types.has("weekly_digest")).toBe(true);
+    expect(feed.unreadCardIds).toContain("c-pop");
+    expect(feed.unreadCardIds).toContain("c-drop");
+
+    const popNotification = feed.notifications.find((n) => n.type === "price_pop");
+    expect(popNotification).toBeDefined();
+
+    applyNotificationAction(
+      db,
+      TEST_USER_ID,
+      { action: "read", notificationIds: [popNotification!.id] },
+      now + 1000
+    );
+    const afterRead = listUserNotifications(db, TEST_USER_ID);
+    expect(afterRead.unreadCount).toBe(feed.unreadCount - 1);
+
+    applyNotificationAction(
+      db,
+      TEST_USER_ID,
+      { action: "dismiss", notificationIds: [popNotification!.id] },
+      now + 2000
+    );
+    const afterDismiss = listUserNotifications(db, TEST_USER_ID);
+    expect(afterDismiss.notifications.some((n) => n.id === popNotification!.id)).toBe(false);
+
+    applyNotificationAction(db, TEST_USER_ID, { action: "read_all" }, now + 3000);
+    expect(listUserNotifications(db, TEST_USER_ID).unreadCount).toBe(0);
+  });
+});

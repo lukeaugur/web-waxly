@@ -22,6 +22,10 @@ export interface PublicSettingsSnapshot {
   daily_price_sync_enabled: "true" | "false";
   liquidation_fee_percent: string;
   liquidation_shipping_cents: string;
+  notify_weekly_digest_enabled: "true" | "false";
+  notify_price_pop_percent: string;
+  notify_price_drop_percent: string;
+  notify_stale_days: string;
   last_price_sync_at: string;
   last_price_sync_summary: string;
 }
@@ -48,6 +52,10 @@ const SETTING_META: Record<SettingKey, SettingMeta> = {
   daily_price_sync_enabled: { secret: false, defaultValue: "true" },
   liquidation_fee_percent: { secret: false, defaultValue: "13.25" },
   liquidation_shipping_cents: { secret: false, defaultValue: "150" },
+  notify_weekly_digest_enabled: { secret: false, defaultValue: "true" },
+  notify_price_pop_percent: { secret: false, defaultValue: "25" },
+  notify_price_drop_percent: { secret: false, defaultValue: "15" },
+  notify_stale_days: { secret: false, defaultValue: "30" },
   last_price_sync_at: { secret: false, defaultValue: "" },
   last_price_sync_summary: { secret: false, defaultValue: "" },
 };
@@ -126,6 +134,9 @@ export function getPublicSettingsSnapshot(
   const dailySync = byKey.get("daily_price_sync_enabled");
   const validDailySync = dailySync === "false" ? "false" : "true";
 
+  const weeklyDigest = byKey.get("notify_weekly_digest_enabled");
+  const validWeeklyDigest = weeklyDigest === "false" ? "false" : "true";
+
   return {
     thecardapi_api_key: secretStatus("thecardapi_api_key"),
     tradingcardapi_api_key: secretStatus("tradingcardapi_api_key"),
@@ -139,6 +150,10 @@ export function getPublicSettingsSnapshot(
     daily_price_sync_enabled: validDailySync,
     liquidation_fee_percent: byKey.get("liquidation_fee_percent") ?? "13.25",
     liquidation_shipping_cents: byKey.get("liquidation_shipping_cents") ?? "150",
+    notify_weekly_digest_enabled: validWeeklyDigest,
+    notify_price_pop_percent: byKey.get("notify_price_pop_percent") ?? "25",
+    notify_price_drop_percent: byKey.get("notify_price_drop_percent") ?? "15",
+    notify_stale_days: byKey.get("notify_stale_days") ?? "30",
     last_price_sync_at: byKey.get("last_price_sync_at") ?? "",
     last_price_sync_summary: byKey.get("last_price_sync_summary") ?? "",
   };
@@ -193,5 +208,36 @@ export function getLiquidationFeeConfig(
     shippingPerCardCents: Number.isFinite(shippingCentsRaw)
       ? shippingCentsRaw
       : DEFAULT_LIQUIDATION_CONFIG.shippingPerCardCents,
+  };
+}
+
+export interface NotificationPreferences {
+  weeklyDigestEnabled: boolean;
+  pricePopPercent: number;
+  priceDropPercent: number;
+  staleDays: number;
+}
+
+/** Reads the user's configured notification alert thresholds with safe defaults. */
+export function getNotificationPreferences(
+  db: WaxlyDb,
+  userId: string = ""
+): NotificationPreferences {
+  const weeklyEnabled = getEffectiveSetting(db, "notify_weekly_digest_enabled", userId).value;
+  const popRaw = Number.parseInt(
+    getEffectiveSetting(db, "notify_price_pop_percent", userId).value,
+    10
+  );
+  const dropRaw = Number.parseInt(
+    getEffectiveSetting(db, "notify_price_drop_percent", userId).value,
+    10
+  );
+  const staleRaw = Number.parseInt(getEffectiveSetting(db, "notify_stale_days", userId).value, 10);
+
+  return {
+    weeklyDigestEnabled: weeklyEnabled !== "false",
+    pricePopPercent: Number.isFinite(popRaw) && popRaw >= 1 ? popRaw : 25,
+    priceDropPercent: Number.isFinite(dropRaw) && dropRaw >= 1 ? dropRaw : 15,
+    staleDays: Number.isFinite(staleRaw) && staleRaw >= 1 ? staleRaw : 30,
   };
 }

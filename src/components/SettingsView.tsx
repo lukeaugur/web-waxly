@@ -29,6 +29,16 @@ export function SettingsView({ initialSettings, usageStats }: SettingsViewProps)
   );
   const [feePercent, setFeePercent] = useState(initialSettings.liquidation_fee_percent);
   const [shippingCents, setShippingCents] = useState(initialSettings.liquidation_shipping_cents);
+  const [notifyWeeklyDigest, setNotifyWeeklyDigest] = useState<"true" | "false">(
+    initialSettings.notify_weekly_digest_enabled ?? "true"
+  );
+  const [notifyPopPercent, setNotifyPopPercent] = useState(
+    initialSettings.notify_price_pop_percent ?? "25"
+  );
+  const [notifyDropPercent, setNotifyDropPercent] = useState(
+    initialSettings.notify_price_drop_percent ?? "15"
+  );
+  const [notifyStaleDays, setNotifyStaleDays] = useState(initialSettings.notify_stale_days ?? "30");
 
   const [savingKey, setSavingKey] = useState<string | null>(null);
   const [syncingPrices, setSyncingPrices] = useState(false);
@@ -139,6 +149,14 @@ export function SettingsView({ initialSettings, usageStats }: SettingsViewProps)
             onDailySyncChange={setDailySyncEnabled}
             onFeePercentChange={setFeePercent}
             onShippingCentsChange={setShippingCents}
+            notifyWeeklyDigest={notifyWeeklyDigest}
+            notifyPopPercent={notifyPopPercent}
+            notifyDropPercent={notifyDropPercent}
+            notifyStaleDays={notifyStaleDays}
+            onNotifyWeeklyDigestChange={setNotifyWeeklyDigest}
+            onNotifyPopPercentChange={setNotifyPopPercent}
+            onNotifyDropPercentChange={setNotifyDropPercent}
+            onNotifyStaleDaysChange={setNotifyStaleDays}
             onSyncNow={handleSyncNow}
             onSavePreferences={() =>
               savePatch(
@@ -148,6 +166,10 @@ export function SettingsView({ initialSettings, usageStats }: SettingsViewProps)
                   daily_price_sync_enabled: dailySyncEnabled,
                   liquidation_fee_percent: feePercent.trim() || "13.25",
                   liquidation_shipping_cents: shippingCents.trim() || "150",
+                  notify_weekly_digest_enabled: notifyWeeklyDigest,
+                  notify_price_pop_percent: notifyPopPercent.trim() || "25",
+                  notify_price_drop_percent: notifyDropPercent.trim() || "15",
+                  notify_stale_days: notifyStaleDays.trim() || "30",
                 },
                 "Preferences"
               )

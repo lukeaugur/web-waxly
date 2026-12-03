@@ -133,6 +133,10 @@ export const SETTING_KEYS = [
   "daily_price_sync_enabled",
   "liquidation_fee_percent",
   "liquidation_shipping_cents",
+  "notify_weekly_digest_enabled",
+  "notify_price_pop_percent",
+  "notify_price_drop_percent",
+  "notify_stale_days",
   "last_price_sync_at",
   "last_price_sync_summary",
 ] as const;
@@ -165,8 +169,53 @@ export const updateSettingsSchema = z
       .trim()
       .regex(/^\d{1,5}$/, "Enter shipping cost in integer cents (e.g. 150)")
       .optional(),
+    notify_weekly_digest_enabled: z.enum(["true", "false"]).optional(),
+    notify_price_pop_percent: z
+      .string()
+      .trim()
+      .regex(/^\d{1,3}$/, "Enter a pop threshold percentage (e.g. 25)")
+      .refine((v) => {
+        const n = Number.parseInt(v, 10);
+        return n >= 1 && n <= 500;
+      }, "Pop threshold must be between 1% and 500%")
+      .optional(),
+    notify_price_drop_percent: z
+      .string()
+      .trim()
+      .regex(/^\d{1,2}$/, "Enter a drop threshold percentage (e.g. 15)")
+      .refine((v) => {
+        const n = Number.parseInt(v, 10);
+        return n >= 1 && n <= 99;
+      }, "Drop threshold must be between 1% and 99%")
+      .optional(),
+    notify_stale_days: z
+      .string()
+      .trim()
+      .regex(/^\d{1,3}$/, "Enter stale sync days (e.g. 30)")
+      .refine((v) => {
+        const n = Number.parseInt(v, 10);
+        return n >= 1 && n <= 365;
+      }, "Stale sync days must be between 1 and 365")
+      .optional(),
   })
   .strict();
+
+export const NOTIFICATION_TYPES = [
+  "weekly_digest",
+  "price_pop",
+  "price_drop",
+  "ath_reached",
+  "stale_sync",
+  "missing_valuation",
+  "want_target_hit",
+] as const;
+
+export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
+
+export const patchNotificationsSchema = z.object({
+  action: z.enum(["read", "unread", "dismiss", "read_all"]),
+  notificationIds: z.array(z.string().trim().min(1)).max(500).optional(),
+});
 
 export const testApiKeySchema = z.object({
   provider: z.enum(["thecardapi", "tradingcardapi", "justtcg"]),

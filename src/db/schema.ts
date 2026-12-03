@@ -345,6 +345,47 @@ export const jobs = sqliteTable(
   ]
 );
 
+export const notifications = sqliteTable(
+  "notifications",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    cardId: text("card_id").references(() => cards.id, { onDelete: "cascade" }),
+    type: text("type", {
+      enum: [
+        "weekly_digest",
+        "price_pop",
+        "price_drop",
+        "ath_reached",
+        "stale_sync",
+        "missing_valuation",
+        "want_target_hit",
+      ],
+    }).notNull(),
+    severity: text("severity", { enum: ["info", "positive", "warning"] })
+      .notNull()
+      .default("info"),
+    title: text("title").notNull(),
+    message: text("message").notNull(),
+    dedupeKey: text("dedupe_key").notNull(),
+    readAt: integer("read_at", { mode: "number" }),
+    dismissedAt: integer("dismissed_at", { mode: "number" }),
+    createdAt: integer("created_at", { mode: "number" }).notNull(),
+  },
+  (table) => [
+    uniqueIndex("notifications_user_dedupe_uidx").on(table.userId, table.dedupeKey),
+    index("notifications_user_unread_idx").on(
+      table.userId,
+      table.dismissedAt,
+      table.readAt,
+      table.createdAt
+    ),
+    index("notifications_card_idx").on(table.cardId),
+  ]
+);
+
 export type CollectionRow = typeof collections.$inferSelect;
 export type NewCollectionRow = typeof collections.$inferInsert;
 export type CardRow = typeof cards.$inferSelect;
@@ -358,3 +399,5 @@ export type CatalogSetRow = typeof catalogSets.$inferSelect;
 export type NewCatalogSetRow = typeof catalogSets.$inferInsert;
 export type CatalogCardRow = typeof catalogCards.$inferSelect;
 export type NewCatalogCardRow = typeof catalogCards.$inferInsert;
+export type NotificationRow = typeof notifications.$inferSelect;
+export type NewNotificationRow = typeof notifications.$inferInsert;
