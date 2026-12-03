@@ -35,6 +35,10 @@ test-results/
 .env.development.local
 .env.test.local
 .env.production.local
+.auth-secret
+data/.auth-secret
+data/uploads/
+data/hf-cache/
 
 # Logs & Debug
 npm-debug.log*
