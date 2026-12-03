@@ -5,13 +5,19 @@ services:
       dockerfile: Dockerfile
     container_name: waxly
     ports:
-      # Bind to localhost when running behind a reverse proxy on the same host
-      - "127.0.0.1:3000:3000"
+      # Map host port -> container 3000 (or override PORT when using host networking)
+      - "127.0.0.1:${WAXLY_PORT:-3000}:3000"
     environment:
+      - PUID=${PUID:-1001}
+      - PGID=${PGID:-1001}
       - WAXLY_DB_PATH=/app/data/waxly.db
       - CUSTOM_PRICING_API_URL=http://waxly-pricer:4000/v1/market/sales
-      # Optional: set a secret token to lock both SSR pages and /api/* behind a vault gate
-      # - WAXLY_ACCESS_TOKEN=change-me-to-a-long-random-token
+      # Optional: set BETTER_AUTH_URL when hosting behind HTTPS / reverse proxy (auto-persisted secret if omitted)
+      # - BETTER_AUTH_URL=https://waxly.example.com
+      # - BETTER_AUTH_SECRET=replace-with-32-byte-random-hex
+      # Optional: Google OAuth login
+      # - GOOGLE_CLIENT_ID=your-google-client-id
+      # - GOOGLE_CLIENT_SECRET=your-google-client-secret
     volumes:
       - ./data:/app/data
     depends_on:

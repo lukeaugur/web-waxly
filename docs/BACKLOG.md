@@ -258,6 +258,11 @@
 - [x] **CodeQL Alert #5 (`js/request-forgery` SSRF Fix):** Hardened `validateChecklistUrl` and `fetchSetChecklistFromUrl` in `services/waxly-pricer/src/adapters/webChecklists.ts` using `Map`-backed origin allowlists, credential/port/path-traversal guards, `redirect: "error"`, and unit tests in `scrapers.test.ts`
 - [x] **Dependabot Updates:** Merged Dependabot PRs #12 (`node:26-bookworm-slim`), #15 (`@types/better-sqlite3`), and #17 (`dev-dependencies`), and aligned `lucide-react` (`^1.82.0`), `@types/node` (`^26.6.11`), and `vitest` (`^5.1.2`) across `/` and `/services/waxly-pricer`
 
+## Phase 55: Unraid & Docker App Store Compatibility (Completed)
+- [x] **Dynamic Unraid Ports & Persistent Auth Secret:** Updated `src/lib/betterAuth.ts` (`resolveTrustedOrigins` accepting same-host `Host`/`X-Forwarded-Host` + `BETTER_AUTH_TRUSTED_ORIGINS`, `resolveAuthSecret` auto-persisting `/app/data/.auth-secret`, `trustedProxyHeaders`) with unit tests in `betterAuth.test.ts`
+- [x] **Unraid `PUID`/`PGID` & `HEALTHCHECK`:** Added `docker-entrypoint.sh` (`gosu` privilege drop + `/app/data` ownership), `HEALTHCHECK` respecting `PORT`, and OCI labels in `Dockerfile`, plus updated `compose.yaml`
+- [x] **Community Applications Template & GHCR Publish:** Added `unraid/waxly.xml`, `.github/workflows/docker.yml`, and Unraid docs in `docs/wiki/Installation-and-Docker.md`
+
 ## Upcoming To-Do (Next)
 - _Optional future polish:_ Promote `image_url`, `grade_company`, `grade_value`, `cert_number`, and `buy_thesis` from `cards.attributes` JSON to indexed columns when needed.
 
