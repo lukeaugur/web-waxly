@@ -13,7 +13,7 @@ Every primary route ships with `loading.tsx` (`RouteLoadingSkeleton`) and `error
 | `/` | `OverviewView` | Portfolio KPIs, Net Liquidation toggle, 45D/90D/1Y/All history chart, 7D/30D Movers, Take-Profit Sell Signals, Vault Hygiene, Weekly Digest |
 | `/collection` | `CollectionView` | Server-paginated inventory (`cards_fts` search, filters), bulk actions, Card Detail Drawer (local photo upload, ATH/momentum), Want List, Sales Ledger |
 | `/binders` | `BindersView` | Binder/Vault cards, valuation breakdown, and `SetCompletionPanel` (1-click Vault / Want / eBay Comps on missing master-set cards) |
-| `/data` | `DataSyncView` | Full-vault JSON Backup/Restore, `SetCatalogManager` (custom/Pricer set imports), Daily Price Sync trigger, and async Job queue status |
+| `/data` | `DataSyncView` | Full-vault JSON Backup/Restore, `SetCatalogManager` (custom/Pricer set imports), **Price Sync** (`Sync Prices Now`), and CSV Import/Export |
 | `/settings` | `SettingsView` | API keys (`The Card API`, `JustTCG`, `Gemini`, `OpenAI`, `PSA`), Custom Pricing Sidecar URL, liquidation fee prefs, connection tests |
 | `/login` | `LoginView` | Better Auth email/password sign-in/sign-up + optional Google OAuth |
 
@@ -64,7 +64,7 @@ All protected routes wrap handlers with `withAuth(handler, routeLabel)` (`src/li
 3. **Owned vs. Non-Owned Statuses:** `NON_OWNED_STATUSES = ["sold", "wanted"]` and `isOwnedCardStatus()` (`src/lib/validation.ts`) exclude `sold` (archived) and `wanted` (Want List) cards from owned portfolio totals, cost basis, binder stats, and set completion while keeping them queryable and price-tracked.
 4. **Zod + Promoted Columns + Transactions:** Every API route validates input with Zod (`src/lib/validation.ts`), syncs promoted columns via `extractPromotedCardColumns()`, and wraps multi-row writes (`bulk`, `sell`, `import/csv`, `backup` restore) in `db.transaction(...)`.
 5. **Auth Origins & Secret Persistence:** `src/lib/betterAuth.ts` accepts same-host `Host`/`X-Forwarded-Host` origins (for dynamic Docker/Unraid ports) plus `BETTER_AUTH_TRUSTED_ORIGINS`, and auto-persists `.auth-secret` in the DB directory when `BETTER_AUTH_SECRET` is omitted.
-6. **SSRF & Upstream Guards:** Companion sidecar checklist scraping (`services/waxly-pricer/src/adapters/webChecklists.ts`) enforces `Map`-backed HTTPS origin allowlists, rejects credentials/ports/path traversal, and disables redirects (`redirect: "error"`).
+6. **SSRF & Upstream Guards:** All `src/lib/` external HTTP clients route through `fetchWithTimeout` (`src/lib/http.ts`, `DEFAULT_UPSTREAM_TIMEOUT_MS = 8_000`), and companion sidecar checklist scraping (`services/waxly-pricer/src/adapters/webChecklists.ts`) enforces `Map`-backed HTTPS origin allowlists, rejects credentials/ports/path traversal, and disables redirects (`redirect: "error"`).
 
 ---
 

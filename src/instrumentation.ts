@@ -44,8 +44,8 @@ export async function register() {
   }, 30_000);
   bootTimer.unref?.();
 
-  const interval = setInterval(() => {
+  const syncIntervalHandle = setInterval(() => {
     void maybeRunSync();
   }, CHECK_INTERVAL_MS);
-  interval.unref?.();
+  syncIntervalHandle.unref?.();
 }

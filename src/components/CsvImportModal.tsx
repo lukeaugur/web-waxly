@@ -30,6 +30,173 @@ function buildSuggestedPairs(csvText: string): CsvColumnMappingPair[] {
   }));
 }
 
+interface CsvFieldMappingSectionProps {
+  headers: string[];
+  sampleValues: Record<string, string>;
+  mappingPairs: CsvColumnMappingPair[];
+  liveValidation: {
+    missingRequired: string[];
+    validCount: number;
+    errorCount: number;
+    firstErrors: Array<{ line: number; message: string }>;
+  } | null;
+  onChangePairs: (updater: (prev: CsvColumnMappingPair[]) => CsvColumnMappingPair[]) => void;
+  onAutoMap: () => void;
+  onApplyPreset: (pairs: CsvColumnMappingPair[]) => void;
+}
+
+function CsvFieldMappingSection({
+  headers,
+  sampleValues,
+  mappingPairs,
+  liveValidation,
+  onChangePairs,
+  onAutoMap,
+  onApplyPreset,
+}: CsvFieldMappingSectionProps) {
+  return (
+    <div className="rounded-xl border border-border bg-background p-3">
+      <CsvPresetBar
+        direction="import"
+        onApplyPreset={(preset) => {
+          if (preset.importMapping && preset.importMapping.length > 0) {
+            onApplyPreset(preset.importMapping);
+          }
+        }}
+        onBuildSavePayload={() => ({
+          importMapping: mappingPairs.filter((p) => p.sourceHeader),
+        })}
+      />
+      <div className="mb-2 flex items-center justify-between px-1">
+        <div className="grid flex-1 grid-cols-[1fr_auto_1fr] items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+          <span>CSV File Column</span>
+          <span />
+          <span>Waxly Field</span>
+        </div>
+        <button
+          type="button"
+          onClick={onAutoMap}
+          className="ml-2 inline-flex items-center gap-1 rounded border border-input px-2 py-0.5 text-[11px] text-foreground/90 hover:border-amber-400/50 hover:text-amber-700 dark:text-amber-300"
+        >
+          <RotateCcw className="h-3 w-3" />
+          Auto-Map
+        </button>
+      </div>
+
+      <div className="max-h-60 space-y-2 overflow-y-auto pr-1">
+        {mappingPairs.map((pair, idx) => {
+          const sample = pair.sourceHeader ? sampleValues[pair.sourceHeader] : "";
+          return (
+            <div
+              key={idx}
+              className="grid grid-cols-[1fr_auto_1fr_auto] items-center gap-2 rounded-lg border border-border bg-card px-2.5 py-1.5"
+            >
+              <div className="min-w-0">
+                <select
+                  aria-label={`Source CSV column row ${idx + 1}`}
+                  value={pair.sourceHeader}
+                  onChange={(e) =>
+                    onChangePairs((prev) =>
+                      prev.map((item, i) =>
+                        i === idx ? { ...item, sourceHeader: e.target.value } : item
+                      )
+                    )
+                  }
+                  className="w-full rounded-lg border border-input bg-background px-2 py-1.5 text-xs text-foreground focus:border-amber-400/60 focus:outline-none"
+                >
+                  <option value="">-- Select CSV Column --</option>
+                  {headers.map((header) => (
+                    <option key={header} value={header}>
+                      {header}
+                    </option>
+                  ))}
+                </select>
+                {sample && (
+                  <p className="mt-0.5 truncate px-1 text-[10px] text-muted-foreground">
+                    e.g. {sample}
+                  </p>
+                )}
+              </div>
+
+              <ArrowRight className="h-3.5 w-3.5 text-muted-foreground" />
+
+              <select
+                aria-label={`Waxly target field row ${idx + 1}`}
+                value={pair.targetField}
+                onChange={(e) =>
+                  onChangePairs((prev) =>
+                    prev.map((item, i) =>
+                      i === idx
+                        ? { ...item, targetField: e.target.value as CsvFieldKey | "" }
+                        : item
+                    )
+                  )
+                }
+                className="w-full rounded-lg border border-input bg-background px-2 py-1.5 text-xs text-foreground focus:border-amber-400/60 focus:outline-none"
+              >
+                <option value="">-- Skip / Ignore --</option>
+                {CSV_FIELDS.map((field) => (
+                  <option key={field.key} value={field.key}>
+                    {field.label}
+                    {field.required ? " *" : ""}
+                  </option>
+                ))}
+              </select>
+
+              <button
+                type="button"
+                aria-label={`Remove mapping row ${idx + 1}`}
+                onClick={() => onChangePairs((prev) => prev.filter((_, i) => i !== idx))}
+                className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-rose-400"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          );
+        })}
+      </div>
+
+      <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-2">
+        <button
+          type="button"
+          onClick={() => onChangePairs((prev) => [...prev, { sourceHeader: "", targetField: "" }])}
+          className="inline-flex items-center gap-1 rounded-lg border border-input bg-card px-2.5 py-1 text-xs text-foreground hover:border-amber-400/50 hover:text-amber-700 dark:text-amber-300"
+        >
+          <Plus className="h-3.5 w-3.5" />
+          Add Mapping
+        </button>
+
+        {liveValidation && (
+          <div className="text-[11px]">
+            {liveValidation.missingRequired.length > 0 ? (
+              <span className="text-amber-700 dark:text-amber-300">
+                Required: {liveValidation.missingRequired.join(", ")}
+              </span>
+            ) : (
+              <span className="text-muted-foreground">
+                Preview:{" "}
+                <strong className="text-emerald-400">{liveValidation.validCount} valid</strong>
+                {liveValidation.errorCount > 0 && (
+                  <>
+                    {" • "}
+                    <strong className="text-rose-400">{liveValidation.errorCount} invalid</strong>
+                  </>
+                )}
+              </span>
+            )}
+          </div>
+        )}
+      </div>
+
+      {liveValidation && liveValidation.firstErrors.length > 0 && (
+        <p className="mt-1.5 text-[11px] text-rose-700 dark:text-rose-300">
+          Line {liveValidation.firstErrors[0].line}: {liveValidation.firstErrors[0].message}
+        </p>
+      )}
+    </div>
+  );
+}
+
 export function CsvImportModal({ onClose, onImported }: CsvImportModalProps) {
   const [csv, setCsv] = useState(SAMPLE_CSV);
   const [importing, setImporting] = useState(false);
@@ -178,154 +345,15 @@ export function CsvImportModal({ onClose, onImported }: CsvImportModalProps) {
           </div>
 
           {customizeFields && preview.headers.length > 0 && (
-            <div className="rounded-xl border border-border bg-background p-3">
-              <CsvPresetBar
-                direction="import"
-                onApplyPreset={(preset) => {
-                  if (preset.importMapping && preset.importMapping.length > 0) {
-                    setMappingPairs(preset.importMapping);
-                  }
-                }}
-                onBuildSavePayload={() => ({
-                  importMapping: mappingPairs.filter((p) => p.sourceHeader),
-                })}
-              />
-              <div className="mb-2 flex items-center justify-between px-1">
-                <div className="grid flex-1 grid-cols-[1fr_auto_1fr] items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                  <span>CSV File Column</span>
-                  <span />
-                  <span>Waxly Field</span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setMappingPairs(buildSuggestedPairs(csv))}
-                  className="ml-2 inline-flex items-center gap-1 rounded border border-input px-2 py-0.5 text-[11px] text-foreground/90 hover:border-amber-400/50 hover:text-amber-700 dark:text-amber-300"
-                >
-                  <RotateCcw className="h-3 w-3" />
-                  Auto-Map
-                </button>
-              </div>
-
-              <div className="max-h-60 space-y-2 overflow-y-auto pr-1">
-                {mappingPairs.map((pair, idx) => {
-                  const sample = pair.sourceHeader ? preview.sampleValues[pair.sourceHeader] : "";
-                  return (
-                    <div
-                      key={idx}
-                      className="grid grid-cols-[1fr_auto_1fr_auto] items-center gap-2 rounded-lg border border-border bg-card px-2.5 py-1.5"
-                    >
-                      <div className="min-w-0">
-                        <select
-                          aria-label={`Source CSV column row ${idx + 1}`}
-                          value={pair.sourceHeader}
-                          onChange={(e) =>
-                            setMappingPairs((prev) =>
-                              prev.map((item, i) =>
-                                i === idx ? { ...item, sourceHeader: e.target.value } : item
-                              )
-                            )
-                          }
-                          className="w-full rounded-lg border border-input bg-background px-2 py-1.5 text-xs text-foreground focus:border-amber-400/60 focus:outline-none"
-                        >
-                          <option value="">-- Select CSV Column --</option>
-                          {preview.headers.map((header) => (
-                            <option key={header} value={header}>
-                              {header}
-                            </option>
-                          ))}
-                        </select>
-                        {sample && (
-                          <p className="mt-0.5 truncate px-1 text-[10px] text-muted-foreground">
-                            e.g. {sample}
-                          </p>
-                        )}
-                      </div>
-
-                      <ArrowRight className="h-3.5 w-3.5 text-muted-foreground" />
-
-                      <select
-                        aria-label={`Waxly target field row ${idx + 1}`}
-                        value={pair.targetField}
-                        onChange={(e) =>
-                          setMappingPairs((prev) =>
-                            prev.map((item, i) =>
-                              i === idx
-                                ? { ...item, targetField: e.target.value as CsvFieldKey | "" }
-                                : item
-                            )
-                          )
-                        }
-                        className="w-full rounded-lg border border-input bg-background px-2 py-1.5 text-xs text-foreground focus:border-amber-400/60 focus:outline-none"
-                      >
-                        <option value="">-- Skip / Ignore --</option>
-                        {CSV_FIELDS.map((field) => (
-                          <option key={field.key} value={field.key}>
-                            {field.label}
-                            {field.required ? " *" : ""}
-                          </option>
-                        ))}
-                      </select>
-
-                      <button
-                        type="button"
-                        aria-label={`Remove mapping row ${idx + 1}`}
-                        onClick={() =>
-                          setMappingPairs((prev) => prev.filter((_, i) => i !== idx))
-                        }
-                        className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-rose-400"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
-                  );
-                })}
-              </div>
-
-              <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-2">
-                <button
-                  type="button"
-                  onClick={() =>
-                    setMappingPairs((prev) => [...prev, { sourceHeader: "", targetField: "" }])
-                  }
-                  className="inline-flex items-center gap-1 rounded-lg border border-input bg-card px-2.5 py-1 text-xs text-foreground hover:border-amber-400/50 hover:text-amber-700 dark:text-amber-300"
-                >
-                  <Plus className="h-3.5 w-3.5" />
-                  Add Mapping
-                </button>
-
-                {liveValidation && (
-                  <div className="text-[11px]">
-                    {liveValidation.missingRequired.length > 0 ? (
-                      <span className="text-amber-700 dark:text-amber-300">
-                        Required: {liveValidation.missingRequired.join(", ")}
-                      </span>
-                    ) : (
-                      <span className="text-muted-foreground">
-                        Preview:{" "}
-                        <strong className="text-emerald-400">
-                          {liveValidation.validCount} valid
-                        </strong>
-                        {liveValidation.errorCount > 0 && (
-                          <>
-                            {" • "}
-                            <strong className="text-rose-400">
-                              {liveValidation.errorCount} invalid
-                            </strong>
-                          </>
-                        )}
-                      </span>
-                    )}
-                  </div>
-                )}
-              </div>
-
-              {liveValidation && liveValidation.firstErrors.length > 0 && (
-                <p className="mt-1.5 text-[11px] text-rose-700 dark:text-rose-300">
-                  Line {liveValidation.firstErrors[0].line}:{" "}
-                  {liveValidation.firstErrors[0].message}
-                </p>
-              )}
-            </div>
+            <CsvFieldMappingSection
+              headers={preview.headers}
+              sampleValues={preview.sampleValues}
+              mappingPairs={mappingPairs}
+              liveValidation={liveValidation}
+              onChangePairs={setMappingPairs}
+              onAutoMap={() => setMappingPairs(buildSuggestedPairs(csv))}
+              onApplyPreset={setMappingPairs}
+            />
           )}
 
           <textarea

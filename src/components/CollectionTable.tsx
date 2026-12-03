@@ -67,6 +67,246 @@ interface CollectionTableProps {
   onDeleteCard: (cardId: string) => void;
 }
 
+interface CollectionCardRowProps {
+  card: CardRow;
+  isSelected: boolean;
+  collectionName: string | null;
+  valuationMode: "gross" | "net";
+  feeConfig: LiquidationFeeConfig;
+  momentum?: CardMomentum;
+  ath?: CardAthInfo;
+  onToggleSelect: (cardId: string, checked: boolean) => void;
+  onSelectCard: (card: CardRow) => void;
+  onQuantityStep: (card: CardRow, delta: number) => void;
+  onEditCard: (card: CardRow) => void;
+  onDeleteCard: (cardId: string) => void;
+}
+
+const SYNC_TONE_CLASSES: Record<string, string> = {
+  emerald: "text-emerald-600 dark:text-emerald-400",
+  amber: "text-amber-600 dark:text-amber-300",
+  rose: "text-rose-600 dark:text-rose-400",
+};
+
+function CollectionCardRow({
+  card,
+  isSelected,
+  collectionName,
+  valuationMode,
+  feeConfig,
+  momentum,
+  ath,
+  onToggleSelect,
+  onSelectCard,
+  onQuantityStep,
+  onEditCard,
+  onDeleteCard,
+}: CollectionCardRowProps) {
+  const subtitle = formatCardSubtitle(card);
+  const condStyle =
+    CONDITION_BADGE_STYLES[card.condition] ?? "border-border bg-muted text-muted-foreground";
+  const syncInfo = getPriceSyncDisplay(card.lastPriceSyncAt, card.lastPriceSyncStatus);
+  const syncToneClass = SYNC_TONE_CLASSES[syncInfo.tone] ?? "text-muted-foreground";
+  const risk = evaluateCardRisk({
+    category: card.category,
+    year: card.year,
+    condition: card.condition,
+    marketValueCents: card.marketValueCents,
+  });
+  const attrs = parseCardAttributes(card.attributes);
+  const liquidityTier = typeof attrs.liquidityTier === "string" ? attrs.liquidityTier : null;
+  const displayMarketCents =
+    valuationMode === "net"
+      ? calculateNetProceedsCents(card.marketValueCents, card.quantity, feeConfig)
+      : card.marketValueCents * card.quantity;
+
+  return (
+    <TableRow>
+      <TableCell className="px-4 py-3">
+        <input
+          type="checkbox"
+          aria-label={`Select ${card.name}`}
+          checked={isSelected}
+          onChange={(e) => onToggleSelect(card.id, e.target.checked)}
+          className="h-4 w-4 rounded border-input bg-background accent-amber-500"
+        />
+      </TableCell>
+      <TableCell className="px-4 py-3">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => onSelectCard(card)}
+            className="text-left font-medium text-foreground transition-colors hover:text-amber-600 hover:underline dark:hover:text-amber-700 dark:text-amber-300"
+          >
+            {card.name}
+          </button>
+          {card.status && card.status !== "vaulted" && (
+            <Badge
+              variant="outline"
+              className="border-amber-500/30 bg-amber-500/10 text-[10px] text-amber-700 dark:text-amber-300"
+            >
+              {CARD_STATUS_LABELS[card.status]}
+            </Badge>
+          )}
+          {risk && risk.level !== "muted" && (
+            <Badge
+              variant="outline"
+              title={risk.detail}
+              className={`text-[10px] ${
+                risk.level === "amber"
+                  ? "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300"
+                  : "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+              }`}
+            >
+              {risk.label}
+            </Badge>
+          )}
+          {liquidityTier && (
+            <Badge
+              variant="outline"
+              className={`text-[10px] capitalize ${
+                liquidityTier === "liquid"
+                  ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                  : liquidityTier === "moderate"
+                    ? "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300"
+                    : "border-border bg-muted text-muted-foreground"
+              }`}
+            >
+              {liquidityTier}
+            </Badge>
+          )}
+        </div>
+        {(subtitle || collectionName) && (
+          <div className="mt-0.5 text-xs text-muted-foreground">
+            {[subtitle, collectionName].filter(Boolean).join(" • ")}
+          </div>
+        )}
+      </TableCell>
+      <TableCell className="px-4 py-3">
+        <Badge variant="secondary" className="text-xs font-medium">
+          {CATEGORY_LABELS[card.category]}
+        </Badge>
+      </TableCell>
+      <TableCell className="px-4 py-3 text-muted-foreground">
+        {card.setName} {card.year ? `(${card.year})` : ""}
+      </TableCell>
+      <TableCell className="px-4 py-3">
+        <Badge variant="outline" className={`text-xs font-medium ${condStyle}`}>
+          {card.condition}
+        </Badge>
+      </TableCell>
+      <TableCell className="px-4 py-3 text-right tabular-nums">
+        <div className="inline-flex items-center gap-1 rounded-md border border-border bg-background px-1 py-0.5">
+          <button
+            type="button"
+            disabled={card.quantity <= 1}
+            onClick={() => onQuantityStep(card, -1)}
+            aria-label={`Decrease quantity for ${card.name}`}
+            className="rounded px-1.5 py-0.5 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-30"
+          >
+            −
+          </button>
+          <span className="min-w-[1.5rem] text-center font-medium text-foreground">
+            {card.quantity}
+          </span>
+          <button
+            type="button"
+            onClick={() => onQuantityStep(card, 1)}
+            aria-label={`Increase quantity for ${card.name}`}
+            className="rounded px-1.5 py-0.5 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-amber-600 dark:hover:text-amber-700 dark:text-amber-300"
+          >
+            +
+          </button>
+        </div>
+      </TableCell>
+      <TableCell className="px-4 py-3 text-right tabular-nums text-muted-foreground">
+        <div>{formatCents(card.costBasisCents * card.quantity)}</div>
+        {card.quantity > 1 && (
+          <div className="text-[11px] text-muted-foreground/80">
+            {formatCents(card.costBasisCents)} ea
+          </div>
+        )}
+      </TableCell>
+      <TableCell className="px-4 py-3 text-right tabular-nums">
+        <div className="font-semibold text-foreground">{formatCents(displayMarketCents)}</div>
+        {valuationMode === "net" ? (
+          <div className="text-[11px] text-amber-600 dark:text-amber-300/80">
+            Net ({formatCents(card.marketValueCents * card.quantity)} gross)
+          </div>
+        ) : (
+          card.quantity > 1 && (
+            <div className="text-[11px] text-muted-foreground">
+              {formatCents(card.marketValueCents)} ea
+            </div>
+          )
+        )}
+        {momentum && momentum.direction !== "flat" && (
+          <div
+            className={`mt-0.5 text-[11px] font-medium ${
+              momentum.direction === "rising"
+                ? "text-emerald-600 dark:text-emerald-400"
+                : "text-rose-600 dark:text-rose-400"
+            }`}
+          >
+            {momentum.direction === "rising"
+              ? `↗ +${momentum.deltaPercent}%`
+              : `↘ ${momentum.deltaPercent}%`}
+          </div>
+        )}
+        {ath && (
+          <div
+            className={`mt-0.5 text-[10px] font-medium ${
+              ath.atAth ? "text-emerald-600 dark:text-emerald-400" : "text-muted-foreground"
+            }`}
+          >
+            {ath.atAth ? "At ATH!" : `${ath.offPeakPercent}% from peak`}
+          </div>
+        )}
+        <div
+          title={syncInfo.detailText}
+          className={`mt-0.5 text-[11px] font-medium ${syncToneClass}`}
+        >
+          {syncInfo.shortLabel}
+        </div>
+      </TableCell>
+      <TableCell className="px-4 py-3 text-right">
+        <div className="inline-flex items-center gap-1">
+          <a
+            href={getEbaySoldUrl(buildCardCompQuery(card))}
+            target="_blank"
+            rel="noopener noreferrer"
+            title="Check eBay Sold Comps"
+            aria-label={`Check sold comps for ${card.name}`}
+            className={`${buttonVariants({ variant: "ghost", size: "icon" })} h-8 w-8 text-muted-foreground hover:text-amber-600 dark:hover:text-amber-700 dark:text-amber-300`}
+          >
+            <ExternalLink className="h-4 w-4" />
+          </a>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            onClick={() => onEditCard(card)}
+            aria-label={`Edit ${card.name}`}
+            className="h-8 w-8 text-muted-foreground hover:text-amber-600 dark:hover:text-amber-700 dark:text-amber-300"
+          >
+            <Pencil className="h-4 w-4" />
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            onClick={() => onDeleteCard(card.id)}
+            aria-label={`Delete ${card.name}`}
+            className="h-8 w-8 text-muted-foreground hover:bg-rose-500/10 hover:text-rose-600 dark:hover:text-rose-400"
+          >
+            <Trash2 className="h-4 w-4" />
+          </Button>
+        </div>
+      </TableCell>
+    </TableRow>
+  );
+}
+
 /** Inventory data table for cards with selection, risk/liquidity badges, pricing, and row actions. */
 export function CollectionTable({
   cards,
@@ -107,230 +347,23 @@ export function CollectionTable({
         </TableRow>
       </TableHeader>
       <TableBody>
-        {cards.map((card) => {
-          const subtitle = formatCardSubtitle(card);
-          const colName = card.collectionId ? collectionNamesById[card.collectionId] : null;
-          const condStyle =
-            CONDITION_BADGE_STYLES[card.condition] ??
-            "border-border bg-muted text-muted-foreground";
-
-          const syncInfo = getPriceSyncDisplay(card.lastPriceSyncAt, card.lastPriceSyncStatus);
-          const syncToneClass =
-            syncInfo.tone === "emerald"
-              ? "text-emerald-600 dark:text-emerald-400"
-              : syncInfo.tone === "amber"
-                ? "text-amber-600 dark:text-amber-300"
-                : syncInfo.tone === "rose"
-                  ? "text-rose-600 dark:text-rose-400"
-                  : "text-muted-foreground";
-
-          const risk = evaluateCardRisk({
-            category: card.category,
-            year: card.year,
-            condition: card.condition,
-            marketValueCents: card.marketValueCents,
-          });
-          const attrs = parseCardAttributes(card.attributes);
-          const liquidityTier =
-            typeof attrs.liquidityTier === "string" ? attrs.liquidityTier : null;
-          const displayMarketCents =
-            valuationMode === "net"
-              ? calculateNetProceedsCents(card.marketValueCents, card.quantity, feeConfig)
-              : card.marketValueCents * card.quantity;
-
-          return (
-            <TableRow key={card.id}>
-              <TableCell className="px-4 py-3">
-                <input
-                  type="checkbox"
-                  aria-label={`Select ${card.name}`}
-                  checked={selectedIds.has(card.id)}
-                  onChange={(e) => onToggleSelectCard(card.id, e.target.checked)}
-                  className="h-4 w-4 rounded border-input bg-background accent-amber-500"
-                />
-              </TableCell>
-              <TableCell className="px-4 py-3">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => onSelectCard(card)}
-                    className="text-left font-medium text-foreground transition-colors hover:text-amber-600 hover:underline dark:hover:text-amber-700 dark:text-amber-300"
-                  >
-                    {card.name}
-                  </button>
-                  {card.status && card.status !== "vaulted" && (
-                    <Badge
-                      variant="outline"
-                      className="border-amber-500/30 bg-amber-500/10 text-[10px] text-amber-700 dark:text-amber-300"
-                    >
-                      {CARD_STATUS_LABELS[card.status]}
-                    </Badge>
-                  )}
-                  {risk && risk.level !== "muted" && (
-                    <Badge
-                      variant="outline"
-                      title={risk.detail}
-                      className={`text-[10px] ${
-                        risk.level === "amber"
-                          ? "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300"
-                          : "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
-                      }`}
-                    >
-                      {risk.label}
-                    </Badge>
-                  )}
-                  {liquidityTier && (
-                    <Badge
-                      variant="outline"
-                      className={`text-[10px] capitalize ${
-                        liquidityTier === "liquid"
-                          ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
-                          : liquidityTier === "moderate"
-                            ? "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300"
-                            : "border-border bg-muted text-muted-foreground"
-                      }`}
-                    >
-                      {liquidityTier}
-                    </Badge>
-                  )}
-                </div>
-                {(subtitle || colName) && (
-                  <div className="mt-0.5 text-xs text-muted-foreground">
-                    {[subtitle, colName].filter(Boolean).join(" • ")}
-                  </div>
-                )}
-              </TableCell>
-              <TableCell className="px-4 py-3">
-                <Badge variant="secondary" className="text-xs font-medium">
-                  {CATEGORY_LABELS[card.category]}
-                </Badge>
-              </TableCell>
-              <TableCell className="px-4 py-3 text-muted-foreground">
-                {card.setName} {card.year ? `(${card.year})` : ""}
-              </TableCell>
-              <TableCell className="px-4 py-3">
-                <Badge variant="outline" className={`text-xs font-medium ${condStyle}`}>
-                  {card.condition}
-                </Badge>
-              </TableCell>
-              <TableCell className="px-4 py-3 text-right tabular-nums">
-                <div className="inline-flex items-center gap-1 rounded-md border border-border bg-background px-1 py-0.5">
-                  <button
-                    type="button"
-                    disabled={card.quantity <= 1}
-                    onClick={() => onQuantityStep(card, -1)}
-                    aria-label={`Decrease quantity for ${card.name}`}
-                    className="rounded px-1.5 py-0.5 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-30"
-                  >
-                    −
-                  </button>
-                  <span className="min-w-[1.5rem] text-center font-medium text-foreground">
-                    {card.quantity}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => onQuantityStep(card, 1)}
-                    aria-label={`Increase quantity for ${card.name}`}
-                    className="rounded px-1.5 py-0.5 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-amber-600 dark:hover:text-amber-700 dark:text-amber-300"
-                  >
-                    +
-                  </button>
-                </div>
-              </TableCell>
-              <TableCell className="px-4 py-3 text-right tabular-nums text-muted-foreground">
-                <div>{formatCents(card.costBasisCents * card.quantity)}</div>
-                {card.quantity > 1 && (
-                  <div className="text-[11px] text-muted-foreground/80">
-                    {formatCents(card.costBasisCents)} ea
-                  </div>
-                )}
-              </TableCell>
-              <TableCell className="px-4 py-3 text-right tabular-nums">
-                <div className="font-semibold text-foreground">
-                  {formatCents(displayMarketCents)}
-                </div>
-                {valuationMode === "net" ? (
-                  <div className="text-[11px] text-amber-600 dark:text-amber-300/80">
-                    Net ({formatCents(card.marketValueCents * card.quantity)} gross)
-                  </div>
-                ) : (
-                  card.quantity > 1 && (
-                    <div className="text-[11px] text-muted-foreground">
-                      {formatCents(card.marketValueCents)} ea
-                    </div>
-                  )
-                )}
-                {momentumByCardId[card.id] &&
-                  momentumByCardId[card.id].direction !== "flat" && (
-                    <div
-                      className={`mt-0.5 text-[11px] font-medium ${
-                        momentumByCardId[card.id].direction === "rising"
-                          ? "text-emerald-600 dark:text-emerald-400"
-                          : "text-rose-600 dark:text-rose-400"
-                      }`}
-                    >
-                      {momentumByCardId[card.id].direction === "rising"
-                        ? `↗ +${momentumByCardId[card.id].deltaPercent}%`
-                        : `↘ ${momentumByCardId[card.id].deltaPercent}%`}
-                    </div>
-                  )}
-                {athByCardId[card.id] && (
-                  <div
-                    className={`mt-0.5 text-[10px] font-medium ${
-                      athByCardId[card.id].atAth
-                        ? "text-emerald-600 dark:text-emerald-400"
-                        : "text-muted-foreground"
-                    }`}
-                  >
-                    {athByCardId[card.id].atAth
-                      ? "At ATH!"
-                      : `${athByCardId[card.id].offPeakPercent}% from peak`}
-                  </div>
-                )}
-                <div
-                  title={syncInfo.detailText}
-                  className={`mt-0.5 text-[11px] font-medium ${syncToneClass}`}
-                >
-                  {syncInfo.shortLabel}
-                </div>
-              </TableCell>
-              <TableCell className="px-4 py-3 text-right">
-                <div className="inline-flex items-center gap-1">
-                  <a
-                    href={getEbaySoldUrl(buildCardCompQuery(card))}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    title="Check eBay Sold Comps"
-                    aria-label={`Check sold comps for ${card.name}`}
-                    className={`${buttonVariants({ variant: "ghost", size: "icon" })} h-8 w-8 text-muted-foreground hover:text-amber-600 dark:hover:text-amber-700 dark:text-amber-300`}
-                  >
-                    <ExternalLink className="h-4 w-4" />
-                  </a>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => onEditCard(card)}
-                    aria-label={`Edit ${card.name}`}
-                    className="h-8 w-8 text-muted-foreground hover:text-amber-600 dark:hover:text-amber-700 dark:text-amber-300"
-                  >
-                    <Pencil className="h-4 w-4" />
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => onDeleteCard(card.id)}
-                    aria-label={`Delete ${card.name}`}
-                    className="h-8 w-8 text-muted-foreground hover:bg-rose-500/10 hover:text-rose-600 dark:hover:text-rose-400"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
-                </div>
-              </TableCell>
-            </TableRow>
-          );
-        })}
+        {cards.map((card) => (
+          <CollectionCardRow
+            key={card.id}
+            card={card}
+            isSelected={selectedIds.has(card.id)}
+            collectionName={card.collectionId ? (collectionNamesById[card.collectionId] ?? null) : null}
+            valuationMode={valuationMode}
+            feeConfig={feeConfig}
+            momentum={momentumByCardId[card.id]}
+            ath={athByCardId[card.id]}
+            onToggleSelect={onToggleSelectCard}
+            onSelectCard={onSelectCard}
+            onQuantityStep={onQuantityStep}
+            onEditCard={onEditCard}
+            onDeleteCard={onDeleteCard}
+          />
+        ))}
       </TableBody>
     </Table>
   );

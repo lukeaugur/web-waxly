@@ -308,7 +308,11 @@
 - [x] Extracted shared `OverviewCardListTab`, `MoverListSection`, and `BinderRoiTab` in `src/components/overview/PortfolioInsightsTabs.tsx`
 - [x] Extracted `MissingCardRow` and `MasterSetCard` in `src/components/SetCompletionPanel.tsx`
 
+## Phase 67: Final Polish — Table/Modal Flattening, Timer Naming & Docs Sync (Completed)
+- [x] Extracted `CollectionCardRow` in `src/components/CollectionTable.tsx` and `CsvFieldMappingSection` in `src/components/CsvImportModal.tsx` to flatten remaining deep JSX nesting
+- [x] Renamed `interval` -> `syncIntervalHandle` in `src/instrumentation.ts` and documented `src/lib/http.ts` (`fetchWithTimeout`) + `/data` Price Sync in `docs/ARCHITECTURE.md`
+
 ## Upcoming To-Do (Next)
-- _No pending tasks — all planned phases (0–66) are complete._
+- _No pending tasks — all planned phases (0–67) are complete._
 
 
