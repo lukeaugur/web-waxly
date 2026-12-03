@@ -9,6 +9,7 @@ import {
   type CatalogCardRow,
   type CatalogSetRow,
 } from "@/db/schema";
+import { fetchWithTimeout } from "./http";
 import { parseDollarsToCents } from "./portfolio";
 import { SCRYFALL_HEADERS } from "./scryfall";
 import {
@@ -107,8 +108,9 @@ export async function syncSetDirectory(
   }> = [];
 
   if (category === "mtg") {
-    const res = await fetchFn("https://api.scryfall.com/sets", {
+    const res = await fetchWithTimeout("https://api.scryfall.com/sets", {
       headers: SCRYFALL_HEADERS,
+      fetchFn,
     });
     if (!res.ok) {
       throw new Error(`Scryfall sets directory failed (${res.status})`);
@@ -135,8 +137,9 @@ export async function syncSetDirectory(
       });
     }
   } else if (category === "pokemon") {
-    const res = await fetchFn("https://api.tcgdex.net/v2/en/sets", {
+    const res = await fetchWithTimeout("https://api.tcgdex.net/v2/en/sets", {
       headers: { Accept: "application/json" },
+      fetchFn,
     });
     if (!res.ok) {
       throw new Error(`TCGdx sets directory failed (${res.status})`);
@@ -249,7 +252,7 @@ export async function installCatalogSet(
 
     while (nextUrl && pages < 10) {
       pages += 1;
-      const res = await fetchFn(nextUrl, { headers: SCRYFALL_HEADERS });
+      const res = await fetchWithTimeout(nextUrl, { headers: SCRYFALL_HEADERS, fetchFn });
       if (!res.ok) {
         throw new Error(`Scryfall set cards fetch failed (${res.status})`);
       }
@@ -296,9 +299,9 @@ export async function installCatalogSet(
       nextUrl = json.has_more && json.next_page ? json.next_page : null;
     }
   } else if (targetSet.category === "pokemon") {
-    const res = await fetchFn(
+    const res = await fetchWithTimeout(
       `https://api.tcgdex.net/v2/en/sets/${encodeURIComponent(targetSet.setCode)}`,
-      { headers: { Accept: "application/json" } }
+      { headers: { Accept: "application/json" }, fetchFn }
     );
     if (!res.ok) {
       throw new Error(`TCGdx set fetch failed (${res.status})`);

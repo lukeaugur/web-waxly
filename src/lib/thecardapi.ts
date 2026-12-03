@@ -1,4 +1,5 @@
 import type { PricerSaleRecord } from "@waxly/contracts";
+import { fetchWithTimeout } from "./http";
 import { calculateLiquidityScore, type LiquidityScore } from "./intelligence";
 
 export const THECARDAPI_SALES_URL = "https://www.thecardapi.com/api/v1/market/sales";
@@ -256,10 +257,10 @@ export async function lookupTheCardApiPricing(options: {
     headers["x-market-api-key"] = options.apiKey.trim();
   }
 
-  const doFetch = options.fetchFn ?? fetch;
-  const res = await doFetch(url.toString(), {
+  const res = await fetchWithTimeout(url.toString(), {
     method: "GET",
     headers,
+    fetchFn: options.fetchFn,
   });
 
   const rateLimitHeader = res.headers.get("x-ratelimit-remaining");

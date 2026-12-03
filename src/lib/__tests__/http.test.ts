@@ -1,0 +1,39 @@
+import { describe, expect, it, vi } from "vitest";
+import { DEFAULT_UPSTREAM_TIMEOUT_MS, fetchWithTimeout } from "../http";
+
+describe("fetchWithTimeout", () => {
+  it("attaches an AbortSignal and forwards options to fetchFn", async () => {
+    const mockFetch = vi.fn<typeof fetch>().mockResolvedValue(
+      new Response(JSON.stringify({ ok: true }), { status: 200 })
+    );
+
+    const res = await fetchWithTimeout("https://example.com/api", {
+      headers: { Accept: "application/json" },
+      timeoutMs: 2500,
+      fetchFn: mockFetch,
+    });
+
+    expect(res.ok).toBe(true);
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+    const [calledUrl, init] = mockFetch.mock.calls[0];
+    expect(calledUrl).toBe("https://example.com/api");
+    expect(init?.headers).toEqual({ Accept: "application/json" });
+    expect(init?.signal).toBeInstanceOf(AbortSignal);
+  });
+
+  it("combines caller AbortSignal with the timeout signal", async () => {
+    const controller = new AbortController();
+    const mockFetch = vi.fn<typeof fetch>().mockResolvedValue(new Response("ok", { status: 200 }));
+
+    await fetchWithTimeout("https://example.com/api", {
+      signal: controller.signal,
+      fetchFn: mockFetch,
+    });
+
+    const [, init] = mockFetch.mock.calls[0];
+    expect(init?.signal?.aborted).toBe(false);
+    controller.abort();
+    expect(init?.signal?.aborted).toBe(true);
+    expect(DEFAULT_UPSTREAM_TIMEOUT_MS).toBe(8_000);
+  });
+});

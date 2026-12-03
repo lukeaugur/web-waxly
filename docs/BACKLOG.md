@@ -293,7 +293,21 @@
 - [x] **Bounded Upstream Timeouts in `waxly-pricer`:** Added `AbortSignal.timeout(8_000)` to `fetchScryfallComps` (`services/waxly-pricer/src/adapters/scryfall.ts`) and all eBay OAuth/Browse/Insights calls (`services/waxly-pricer/src/adapters/ebay.ts`)
 - [x] **Suppression & Naming Audit:** Verified zero `@ts-ignore`/`@ts-expect-error`/`@ts-nocheck`/`as any` suppressions across `src/` and `services/waxly-pricer/src/` (only 1 justified `@next/next/no-img-element` in `CardDetailDrawer.tsx` for local `/api/cards/[id]/photo` uploads)
 
+## Phase 63: Shared `fetchWithTimeout` & `src/lib/` Timeout Coverage (Completed)
+- [x] Extract shared `fetchWithTimeout` helper (`src/lib/http.ts` + `src/lib/__tests__/http.test.ts`) preserving injectable `fetchFn` and combining caller `signal` with `AbortSignal.timeout`
+- [x] Adopt `fetchWithTimeout` across `justtcg.ts`, `thecardapi.ts`, `pokemonCatalog.ts`, `tradingcardapi.ts`, `certLookup.ts`, `setCatalogPricer.ts`, `setCatalog.ts`, and `scryfall.ts`
+
+## Phase 64: `/api/portfolio/ticker` Ownership & Snapshot Scoping
+- [ ] Exclude `NON_OWNED_STATUSES` (`wanted`, `sold`) in `/api/portfolio/ticker` and scope `getRecentSnapshotsForTicker` to the user's `cardIds`
+
+## Phase 65: Consolidate Portfolio Summary & Data/Sync UX Overlap
+- [ ] Eliminate redundant client-side `calculatePortfolioSummary` recomputation in `OverviewView.tsx` where `queryPortfolioSummarySql` already supplies KPI totals
+- [ ] Align `Sync Prices Now` job controls between `/data` (`DataSyncView`) and `/settings` (`PricingPreferencesSection`)
+
+## Phase 66: Flatten Deeply Nested JSX Components
+- [ ] Extract focused subcomponents/helpers from `SetCompletionPanel.tsx`, `PortfolioInsightsTabs.tsx`, `CsvImportModal.tsx`, and `CollectionTable.tsx`
+
 ## Upcoming To-Do (Next)
-- _No pending tasks — all planned phases (0–62) are complete._
+- Complete Phase 63, then proceed through Phases 64–66.
 
 

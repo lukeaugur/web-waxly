@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import type { WaxlyDb } from "@/db";
 import { catalogCards, catalogSets, type CatalogSetRow } from "@/db/schema";
+import { fetchWithTimeout } from "@/lib/http";
 import type { CardCategory } from "@/lib/validation";
 
 export function resolvePricerBaseUrl(customPricingApiUrl: string): string | null {
@@ -37,11 +38,14 @@ export async function importCatalogSetFromPricerUrl(
     fetchFn?: typeof fetch;
   }
 ): Promise<{ set: CatalogSetRow; cardCount: number }> {
-  const doFetch = options.fetchFn ?? fetch;
   const endpoint = `${options.pricerBaseUrl}/v1/catalog/checklist?url=${encodeURIComponent(
     options.url
   )}`;
-  const res = await doFetch(endpoint, { headers: { Accept: "application/json" } });
+  const res = await fetchWithTimeout(endpoint, {
+    headers: { Accept: "application/json" },
+    timeoutMs: 12_000,
+    fetchFn: options.fetchFn,
+  });
   const data = (await res.json()) as {
     setName?: string;
     cards?: Array<{

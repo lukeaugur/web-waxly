@@ -1,3 +1,4 @@
+import { fetchWithTimeout } from "./http";
 import { parseDollarsToCents } from "./portfolio";
 
 export interface ScryfallApiCard {
@@ -70,9 +71,9 @@ export async function searchScryfallCards(query: string): Promise<ScryfallSearch
   if (!trimmed) return [];
 
   const url = `https://api.scryfall.com/cards/search?q=${encodeURIComponent(trimmed)}&unique=prints`;
-  const res = await fetch(url, {
+  const res = await fetchWithTimeout(url, {
     headers: SCRYFALL_HEADERS,
-    signal: AbortSignal.timeout(SCRYFALL_TIMEOUT_MS),
+    timeoutMs: SCRYFALL_TIMEOUT_MS,
     next: { revalidate: 300 },
   });
 

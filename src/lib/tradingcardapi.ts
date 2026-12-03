@@ -1,3 +1,5 @@
+import { fetchWithTimeout } from "./http";
+
 export const TRADINGCARDAPI_BASE_URL = "https://api.tradingcardapi.com";
 
 export type SportsCategory = "baseball" | "basketball" | "football";
@@ -74,9 +76,9 @@ export async function testTradingCardApiConnection(
   apiKey: string,
   fetchFn: typeof fetch = fetch
 ): Promise<{ ok: true }> {
-  const res = await fetchFn(
+  const res = await fetchWithTimeout(
     `${TRADINGCARDAPI_BASE_URL}/v1/catalog/sets?sport=Baseball&page[size]=1`,
-    { headers: buildHeaders(apiKey) }
+    { headers: buildHeaders(apiKey), fetchFn }
   );
   if (!res.ok) {
     throw new TradingCardApiError(
@@ -100,7 +102,7 @@ export async function fetchTradingCardApiSets(
 
   while (nextUrl && pages < 5) {
     pages += 1;
-    const res = await fetchFn(nextUrl, { headers: buildHeaders(apiKey) });
+    const res = await fetchWithTimeout(nextUrl, { headers: buildHeaders(apiKey), fetchFn });
     if (!res.ok) {
       throw new TradingCardApiError(
         await parseErrorMessage(res, `TradingCardAPI sets directory failed (${res.status})`),
@@ -155,7 +157,7 @@ export async function fetchTradingCardApiChecklist(
 
   while (nextUrl && pages < 10) {
     pages += 1;
-    const res = await fetchFn(nextUrl, { headers: buildHeaders(apiKey) });
+    const res = await fetchWithTimeout(nextUrl, { headers: buildHeaders(apiKey), fetchFn });
     if (!res.ok) {
       throw new TradingCardApiError(
         await parseErrorMessage(res, `TradingCardAPI checklist fetch failed (${res.status})`),

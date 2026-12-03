@@ -1,3 +1,5 @@
+import { fetchWithTimeout } from "./http";
+
 export interface CertLookupResult {
   certNumber: string;
   company: string;
@@ -53,15 +55,15 @@ export async function lookupSlabCert(params: {
     return { certNumber, company, verifyUrl, matched: false };
   }
 
-  const fetchImpl = params.fetchFn ?? fetch;
   try {
-    const res = await fetchImpl(
+    const res = await fetchWithTimeout(
       `https://api.psacard.com/publicapi/cert/GetByCertNumber/${encodeURIComponent(certNumber)}`,
       {
         headers: {
           Authorization: `bearer ${token}`,
           Accept: "application/json",
         },
+        fetchFn: params.fetchFn,
       }
     );
     if (!res.ok) {

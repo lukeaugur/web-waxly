@@ -1,3 +1,4 @@
+import { fetchWithTimeout } from "./http";
 import type { CardCondition } from "./validation";
 
 export const JUSTTCG_CARDS_URL = "https://api.justtcg.com/v1/cards";
@@ -62,13 +63,13 @@ export async function lookupJustTcgPrice(options: {
     url.searchParams.set("number", options.cardNumber.trim());
   }
 
-  const doFetch = options.fetchFn ?? fetch;
-  const res = await doFetch(url.toString(), {
+  const res = await fetchWithTimeout(url.toString(), {
     method: "GET",
     headers: {
       "x-api-key": options.apiKey,
       Accept: "application/json",
     },
+    fetchFn: options.fetchFn,
   });
 
   if (!res.ok) {

@@ -1,3 +1,4 @@
+import { fetchWithTimeout } from "./http";
 import { parseDollarsToCents } from "./portfolio";
 
 export interface PokemonApiCard {
@@ -72,11 +73,12 @@ export async function searchPokemonCards(
     `name:"*${sanitized}*"`
   )}&pageSize=8&select=id,name,number,set,images,tcgplayer`;
 
-  const res = await fetchFn(url, {
+  const res = await fetchWithTimeout(url, {
     headers: {
       Accept: "application/json",
       "User-Agent": "Waxly/0.1 (local-first card organizer)",
     },
+    fetchFn,
   });
 
   if (res.status === 404) return [];
