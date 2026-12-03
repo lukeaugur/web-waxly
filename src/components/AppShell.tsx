@@ -151,7 +151,7 @@ export function AppShell({
 
   function renderNavLinks(onNavigate?: () => void) {
     return (
-      <nav aria-label="Primary navigation" className="flex flex-1 flex-col gap-1 p-3">
+      <nav aria-label="Primary navigation" className="flex flex-1 flex-col gap-1 overflow-y-auto p-3">
         {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
           const active =
             href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
@@ -207,7 +207,7 @@ export function AppShell({
   return (
     <div className="flex min-h-screen">
       {/* Desktop Sidebar */}
-      <aside className="hidden w-60 shrink-0 flex-col border-r border-border bg-card/70 backdrop-blur-md md:flex">
+      <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r border-border bg-card/70 backdrop-blur-md md:flex">
         <div className="flex h-14 items-center border-b border-border px-4">
           <Link
             href="/"

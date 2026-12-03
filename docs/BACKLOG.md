@@ -312,7 +312,10 @@
 - [x] Extracted `CollectionCardRow` in `src/components/CollectionTable.tsx` and `CsvFieldMappingSection` in `src/components/CsvImportModal.tsx` to flatten remaining deep JSX nesting
 - [x] Renamed `interval` -> `syncIntervalHandle` in `src/instrumentation.ts` and documented `src/lib/http.ts` (`fetchWithTimeout`) + `/data` Price Sync in `docs/ARCHITECTURE.md`
 
+## Phase 68: Sticky Viewport-Height Sidebar Footer (`AppShell`) (Completed)
+- [x] Pinned desktop `<aside>` in `src/components/AppShell.tsx` with `sticky top-0 h-screen` and `overflow-y-auto` on `<nav>` so the bottom-left user/sign-out/theme bar stays visible regardless of page scroll height
+
 ## Upcoming To-Do (Next)
-- _No pending tasks — all planned phases (0–67) are complete._
+- _No pending tasks — all planned phases (0–68) are complete._
 
 
