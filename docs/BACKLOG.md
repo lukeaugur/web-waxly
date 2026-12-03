@@ -272,7 +272,11 @@
 - [x] **Codify Rules in `AGENTS.md`:** Added Non-Negotiable Invariants #9 (Clean Naming & Shallow Nesting) and #10 (Periodic Project-Wide Health Checks)
 - [x] **Project-Wide Cleanup:** Renamed `ttl`/`now` to `cacheTtlMs`/`nowMs` in `services/waxly-pricer/src/adapters/webChecklists.ts`, extracted shallow helpers in `src/app/api/import/csv/route.ts` (`resolveCollectionId`, `tryMergeRow`) and `src/app/api/scan/analyze/route.ts` (`callGeminiVision`, `callOpenAiVision`), and verified `/api/portfolio/ticker` is actively covered by `e2e/sales-and-ticker.spec.ts`
 
+## Phase 58: Architecture Map, Backend Rules & Setup Docs Sync (Completed)
+- [x] **Codify Rule in `AGENTS.md`:** Updated Repo Map (`docs/ARCHITECTURE.md`, schema tables, API routes, components) and added Non-Negotiable Invariant #11 (Architecture & Setup Documentation Sync)
+- [x] **Update `docs/ARCHITECTURE.md` & Wiki:** Mapped all UI routes (`/`, `/collection`, `/binders`, `/data`, `/settings`, `/login`), all `/api/*` endpoints, all 14 SQLite tables + `cards_fts` + promoted columns, backend rules (`withAuth`, integer cents, `NON_OWNED_STATUSES`, Zod + `db.transaction`, dynamic auth origins, SSRF guards), and full setup/environment variable notes; synced `docs/wiki/Architecture-and-Development.md`
+
 ## Upcoming To-Do (Next)
-- _No pending tasks — all planned phases (0–57) are complete._
+- _No pending tasks — all planned phases (0–58) are complete._
 
 

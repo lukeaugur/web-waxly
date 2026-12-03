@@ -10,15 +10,17 @@
 
 ## Repo Map
 - `docs/STATE.json` — Current phase, stack, active tasks (read first)
+- `docs/ARCHITECTURE.md` — Full map of UI/API routes, SQLite data models, backend rules, and environment notes
 - `docs/BACKLOG.md` | `docs/DECISIONS.md` | `docs/IDEAS.md` — Plan, ADRs, parking lot
-- `src/db/schema.ts` — Drizzle SQLite tables (`collections`, `cards`, `price_snapshots`, `app_settings`) & indexes
-- `src/db/index.ts` — `createDb()` / `getDb()` + legacy DB migration bootstrap
-- `src/lib/validation.ts` — Zod schemas (`createCardSchema`, `createCollectionSchema`, `updateSettingsSchema`) & `parseCardAttributes`
+- `src/db/schema.ts` — Drizzle SQLite tables (`user`, `session`, `account`, `verification`, `collections`, `cards`, `price_snapshots`, `sales`, `portfolio_daily_snapshots`, `app_settings`, `catalog_sets`, `catalog_cards`, `catalog_card_embeddings`, `jobs`) & indexes
+- `src/db/index.ts` — `createDb()` / `getDb()` + legacy DB migration bootstrap + `cards_fts` FTS5 triggers
+- `src/lib/validation.ts` — Zod schemas (`createCardSchema`, `createCollectionSchema`, `updateSettingsSchema`) & `extractPromotedCardColumns`
+- `src/lib/authContext.ts` — `withAuth` route wrapper (`getRequestUserId` + `401` + `userId` scoping) & `src/lib/betterAuth.ts`
 - `src/lib/portfolio.ts` — Integer-cent math (`parseDollarsToCents`, `formatCents`, `calculatePortfolioSummary`)
 - `src/lib/csv.ts` — RFC-4180 `parseCardsCsv` & `cardsToCsv`
 - `src/lib/scryfall.ts` — Scryfall API client & `mapScryfallCardToMatch`
-- `src/app/api/` — `cards/`, `cards/[id]/`, `collections/`, `collections/[id]/`, `import/csv/`, `catalog/scryfall/`, `pricing/thecardapi/`, `settings/`, `scan/analyze/`, `health/`
-- `src/components/` — `AppShell.tsx`, `OverviewView.tsx`, `CollectionView.tsx`, `BindersView.tsx`, `SettingsView.tsx`, `AddEditCardModal.tsx`, `CsvImportModal.tsx`, `CollectionModal.tsx`, `WebcamScannerModal.tsx`
+- `src/app/api/` — `auth/`, `backup/`, `cards/`, `catalog/`, `collections/`, `health/`, `import/csv/`, `jobs/`, `portfolio/`, `pricing/`, `sales/`, `scan/`, `sets/`, `settings/`
+- `src/components/` — `AppShell.tsx`, `OverviewView.tsx`, `CollectionView.tsx`, `BindersView.tsx`, `DataSyncView.tsx`, `SettingsView.tsx`, `LoginView.tsx`, `AddEditCardModal.tsx`, `CsvImportModal.tsx`, `CollectionModal.tsx`, `WebcamScannerModal.tsx`
 
 ## Non-Negotiable Invariants
 1. **Money is integer cents** (`costBasisCents`, `marketValueCents`). Never store floats in SQLite.
@@ -31,3 +33,4 @@
 8. **Wiki Documentation Sync:** ALWAYS update the relevant pages in `docs/wiki/` (the single source of truth synced to the GitHub Wiki via `.github/workflows/sync-wiki.yml`) whenever a feature is added, removed, or changed.
 9. **Clean Naming & Shallow Nesting:** Use clear, descriptive names (including units where helpful, like `delaySeconds` or `cacheTtlMs`) and avoid deep nesting by using early returns and small helper functions so code stays easy to follow.
 10. **Periodic Project-Wide Health Checks:** Periodically step outside the immediate feature to spot duplication, outdated patterns, or dead code across the wider codebase and clean them up.
+11. **Architecture & Setup Documentation Sync:** Keep `docs/ARCHITECTURE.md` (routes, data models, and backend rules) as well as setup instructions and environment notes (`README.md`, `docs/wiki/Installation-and-Docker.md`, `docs/wiki/Architecture-and-Development.md`) up to date whenever routes, schema, backend rules, or env vars change.
