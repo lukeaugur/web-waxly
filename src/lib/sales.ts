@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { eq } from "drizzle-orm";
+import { and, eq, gte } from "drizzle-orm";
 import type { WaxlyDb } from "@/db";
 import { cards, sales, type NewSaleRow } from "@/db/schema";
 import { parseCardAttributes } from "./validation";
@@ -31,50 +31,56 @@ export function recordCardSale(
   input: RecordSaleInput,
   nowMs: number = Date.now()
 ): RecordSaleResult {
-  const existing = db.select().from(cards).where(eq(cards.id, cardId)).get();
-  if (!existing) {
-    throw new Error("CARD_NOT_FOUND");
-  }
-  if (input.quantity > existing.quantity) {
-    throw new Error(`Cannot sell ${input.quantity}; only ${existing.quantity} in inventory`);
-  }
+  return db.transaction((tx) => {
+    const existing = tx.select().from(cards).where(eq(cards.id, cardId)).get();
+    if (!existing) {
+      throw new Error("CARD_NOT_FOUND");
+    }
+    if (input.quantity > existing.quantity) {
+      throw new Error(`Cannot sell ${input.quantity}; only ${existing.quantity} in inventory`);
+    }
 
-  const attrs = parseCardAttributes(existing.attributes);
-  const buyThesis = typeof attrs.buyThesis === "string" ? attrs.buyThesis : "";
-  const saleRow: NewSaleRow = {
-    id: randomUUID(),
-    userId: existing.userId ?? null,
-    cardId: existing.id,
-    cardName: existing.name,
-    category: existing.category,
-    setName: existing.setName,
-    quantity: input.quantity,
-    costBasisCents: existing.costBasisCents,
-    salePriceCents: input.salePriceCents,
-    feesCents: input.feesCents,
-    shippingCents: input.shippingCents,
-    platform: input.platform,
-    buyThesis,
-    notes: input.notes,
-    soldAt: input.soldAt ?? nowMs,
-  };
+    const remainingQuantity = existing.quantity - input.quantity;
+    const archived = remainingQuantity <= 0;
 
-  const remainingQuantity = existing.quantity - input.quantity;
-  const archived = remainingQuantity <= 0;
-
-  db.transaction((tx) => {
-    tx.insert(sales).values(saleRow).run();
-    tx.update(cards)
+    const updated = tx
+      .update(cards)
       .set({
         quantity: Math.max(0, remainingQuantity),
         ...(archived ? { status: "sold" as const } : {}),
         updatedAt: nowMs,
       })
-      .where(eq(cards.id, existing.id))
+      .where(and(eq(cards.id, existing.id), gte(cards.quantity, input.quantity)))
       .run();
-  });
 
-  return { sale: saleRow, remainingQuantity: Math.max(0, remainingQuantity), archived };
+    if (updated.changes === 0) {
+      throw new Error(`Cannot sell ${input.quantity}; insufficient inventory`);
+    }
+
+    const attrs = parseCardAttributes(existing.attributes);
+    const buyThesis = typeof attrs.buyThesis === "string" ? attrs.buyThesis : "";
+    const saleRow: NewSaleRow = {
+      id: randomUUID(),
+      userId: existing.userId ?? null,
+      cardId: existing.id,
+      cardName: existing.name,
+      category: existing.category,
+      setName: existing.setName,
+      quantity: input.quantity,
+      costBasisCents: existing.costBasisCents,
+      salePriceCents: input.salePriceCents,
+      feesCents: input.feesCents,
+      shippingCents: input.shippingCents,
+      platform: input.platform,
+      buyThesis,
+      notes: input.notes,
+      soldAt: input.soldAt ?? nowMs,
+    };
+
+    tx.insert(sales).values(saleRow).run();
+
+    return { sale: saleRow, remainingQuantity: Math.max(0, remainingQuantity), archived };
+  });
 }
 
 /**
@@ -86,16 +92,20 @@ export function undoCardSale(
   saleId: string,
   nowMs: number = Date.now()
 ): { restoredCardId: string | null; restoredQuantity: number } {
-  const existing = db.select().from(sales).where(eq(sales.id, saleId)).get();
-  if (!existing) {
-    throw new Error("SALE_NOT_FOUND");
-  }
+  return db.transaction((tx) => {
+    const existing = tx.select().from(sales).where(eq(sales.id, saleId)).get();
+    if (!existing) {
+      throw new Error("SALE_NOT_FOUND");
+    }
 
-  let restoredCardId: string | null = null;
-  let restoredQuantity = 0;
+    const deleted = tx.delete(sales).where(eq(sales.id, saleId)).run();
+    if (deleted.changes === 0) {
+      throw new Error("SALE_NOT_FOUND");
+    }
 
-  db.transaction((tx) => {
-    tx.delete(sales).where(eq(sales.id, saleId)).run();
+    let restoredCardId: string | null = null;
+    let restoredQuantity = 0;
+
     if (existing.cardId) {
       const card = tx.select().from(cards).where(eq(cards.id, existing.cardId)).get();
       if (card) {
@@ -111,7 +121,7 @@ export function undoCardSale(
           .run();
       }
     }
-  });
 
-  return { restoredCardId, restoredQuantity };
+    return { restoredCardId, restoredQuantity };
+  });
 }

@@ -284,7 +284,11 @@
 - [x] **Codify Rule in `AGENTS.md`:** Added Non-Negotiable Invariant #13 (Plan for Failures Beyond the Happy Path — error handling, bounded timeouts, retries/backoff, idempotency, and auth/data/external security boundaries)
 - [x] **Add Missing Upstream Timeouts:** Added `AbortSignal.timeout(8_000)` to `searchScryfallCards` (`src/lib/scryfall.ts`) and `AbortSignal.timeout(10_000)` to `waxly-pricer` set lookup (`src/app/api/catalog/sets/route.ts`)
 
+## Phase 61: Atomic Last-Item Sales, Sidecar Timeout Handling & Audit (Completed)
+- [x] **Atomic Sale & Undo Transactions (`src/lib/sales.ts`):** Moved `select` + inventory guard (`gte(cards.quantity, input.quantity)`) inside `db.transaction` for `recordCardSale` and `undoCardSale` so concurrent claims on the last copy or double-undo fail cleanly with a single winner, covered by `src/lib/__tests__/sales.test.ts`
+- [x] **Graceful Sidecar Timeout/Error Handling (`src/app/api/catalog/sets/route.ts`):** Wrapped `waxly-pricer` set lookup in `try/catch` returning `504` on timeout and `502` on upstream/parse failures
+
 ## Upcoming To-Do (Next)
-- _No pending tasks — all planned phases (0–60) are complete._
+- _No pending tasks — all planned phases (0–61) are complete._
 
 

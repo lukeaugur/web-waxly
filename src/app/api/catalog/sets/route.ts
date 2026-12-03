@@ -32,24 +32,33 @@ export const GET = withAuth(async (req: NextRequest, userId) => {
         { status: 400 }
       );
     }
-    const res = await fetch(
-      `${pricerBaseUrl}/v1/catalog/sets?q=${encodeURIComponent(pricerQuery)}`,
-      {
-        headers: { Accept: "application/json" },
-        signal: AbortSignal.timeout(10_000),
+    try {
+      const res = await fetch(
+        `${pricerBaseUrl}/v1/catalog/sets?q=${encodeURIComponent(pricerQuery)}`,
+        {
+          headers: { Accept: "application/json" },
+          signal: AbortSignal.timeout(10_000),
+        }
+      );
+      const data = (await res.json()) as {
+        sets?: Array<{ name: string; url: string; source: string }>;
+        error?: string;
+      };
+      if (!res.ok) {
+        return NextResponse.json(
+          { error: data.error || "Failed to search sets via waxly-pricer" },
+          { status: 502 }
+        );
       }
-    );
-    const data = (await res.json()) as {
-      sets?: Array<{ name: string; url: string; source: string }>;
-      error?: string;
-    };
-    if (!res.ok) {
+      return NextResponse.json({ pricerSets: data.sets ?? [] });
+    } catch (err) {
+      const isTimeout =
+        err instanceof Error && (err.name === "TimeoutError" || err.name === "AbortError");
       return NextResponse.json(
-        { error: data.error || "Failed to search sets via waxly-pricer" },
-        { status: 502 }
+        { error: isTimeout ? "waxly-pricer set search timed out" : "Failed to reach waxly-pricer" },
+        { status: isTimeout ? 504 : 502 }
       );
     }
-    return NextResponse.json({ pricerSets: data.sets ?? [] });
   }
 
   const rawCat = params.get("category");

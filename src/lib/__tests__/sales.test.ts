@@ -127,4 +127,51 @@ describe("Sales ledger & realized gains", () => {
     expect(activeCard?.status).toBe("vaulted");
     expect(activeCard?.quantity).toBe(1);
   });
+
+  it("allows only one winner when claiming the last copy and prevents double-undo", () => {
+    const { db, sqlite } = createDb(":memory:");
+    handles.push(sqlite);
+    ensureTestUser(db);
+    const now = Date.now();
+
+    db.insert(cards)
+      .values({
+        id: "card-last",
+        userId: TEST_USER_ID,
+        category: "mtg",
+        name: "Black Lotus",
+        setName: "Alpha",
+        cardNumber: "232",
+        condition: "HP",
+        status: "vaulted",
+        quantity: 1,
+        costBasisCents: 100_000,
+        marketValueCents: 500_000,
+        attributes: "{}",
+        notes: "",
+        createdAt: now,
+        updatedAt: now,
+      })
+      .run();
+
+    const saleInput = {
+      quantity: 1,
+      salePriceCents: 500_000,
+      feesCents: 0,
+      shippingCents: 0,
+      platform: "Direct",
+      notes: "",
+    };
+
+    const first = recordCardSale(db, "card-last", saleInput, now);
+    expect(first.archived).toBe(true);
+
+    expect(() => recordCardSale(db, "card-last", saleInput, now + 1)).toThrow(
+      "Cannot sell 1; only 0 in inventory"
+    );
+
+    const undone = undoCardSale(db, first.sale.id, now + 2);
+    expect(undone).toEqual({ restoredCardId: "card-last", restoredQuantity: 1 });
+    expect(() => undoCardSale(db, first.sale.id, now + 3)).toThrow("SALE_NOT_FOUND");
+  });
 });
