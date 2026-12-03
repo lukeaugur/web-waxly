@@ -3,7 +3,6 @@
 > Unscheduled ideas to evaluate and flesh out before promoting to `docs/BACKLOG.md`.
 
 ## Future Ideas (Queued for Later)
-- **Pricing Functionality (Complete Revamp):** Revisit and revamp pricing end-to-end — reliable data sources, pricing freshness/accuracy, comps UX, and removing fragile/slow adapters.
 - **Card Set Organization (Universal Set Catalog):** Support any type of card/TCG/sport, rethink how sets are listed and grouped, how much metadata should be autofilled, and which external services/APIs to rely on.
 
 ## Next-Level Tech & Backend Ideas

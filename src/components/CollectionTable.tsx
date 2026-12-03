@@ -15,7 +15,6 @@ import {
 import type { CardRow } from "@/db/schema";
 import { buildCardCompQuery, getEbaySoldUrl } from "@/lib/comps";
 import type { CardMomentum } from "@/lib/hygiene";
-import { calculateNetProceedsCents, type LiquidationFeeConfig } from "@/lib/intelligence";
 import { formatCents } from "@/lib/portfolio";
 import { getPriceSyncDisplay } from "@/lib/syncStatus";
 import type { CardAthInfo } from "@/lib/tickerAndAth";
@@ -54,8 +53,6 @@ interface CollectionTableProps {
   onToggleSelectAll: (checked: boolean) => void;
   onToggleSelectCard: (cardId: string, checked: boolean) => void;
   collectionNamesById: Record<string, string>;
-  valuationMode: "gross" | "net";
-  feeConfig: LiquidationFeeConfig;
   momentumByCardId: Record<string, CardMomentum>;
   athByCardId: Record<string, CardAthInfo>;
   onSelectCard: (card: CardRow) => void;
@@ -70,8 +67,6 @@ interface CollectionCardRowProps {
   isSelected: boolean;
   hasAlert: boolean;
   collectionName: string | null;
-  valuationMode: "gross" | "net";
-  feeConfig: LiquidationFeeConfig;
   onToggleSelect: (cardId: string, checked: boolean) => void;
   onSelectCard: (card: CardRow) => void;
   onQuantityStep: (card: CardRow, delta: number) => void;
@@ -90,8 +85,6 @@ function CollectionCardRow({
   isSelected,
   hasAlert,
   collectionName,
-  valuationMode,
-  feeConfig,
   onToggleSelect,
   onSelectCard,
   onQuantityStep,
@@ -103,10 +96,7 @@ function CollectionCardRow({
     CONDITION_BADGE_STYLES[card.condition] ?? "border-border bg-muted text-muted-foreground";
   const syncInfo = getPriceSyncDisplay(card.lastPriceSyncAt, card.lastPriceSyncStatus);
   const syncToneClass = SYNC_TONE_CLASSES[syncInfo.tone] ?? "text-muted-foreground";
-  const displayMarketCents =
-    valuationMode === "net"
-      ? calculateNetProceedsCents(card.marketValueCents, card.quantity, feeConfig)
-      : card.marketValueCents * card.quantity;
+  const displayMarketCents = card.marketValueCents * card.quantity;
 
   return (
     <TableRow>
@@ -200,16 +190,10 @@ function CollectionCardRow({
       </TableCell>
       <TableCell className="px-4 py-3 text-right tabular-nums">
         <div className="font-semibold text-foreground">{formatCents(displayMarketCents)}</div>
-        {valuationMode === "net" ? (
-          <div className="text-[11px] text-amber-600 dark:text-amber-300/80">
-            Net ({formatCents(card.marketValueCents * card.quantity)} gross)
+        {card.quantity > 1 && (
+          <div className="text-[11px] text-muted-foreground">
+            {formatCents(card.marketValueCents)} ea
           </div>
-        ) : (
-          card.quantity > 1 && (
-            <div className="text-[11px] text-muted-foreground">
-              {formatCents(card.marketValueCents)} ea
-            </div>
-          )
         )}
         <div
           title={syncInfo.detailText}
@@ -263,8 +247,6 @@ export function CollectionTable({
   onToggleSelectAll,
   onToggleSelectCard,
   collectionNamesById,
-  valuationMode,
-  feeConfig,
   momentumByCardId,
   athByCardId,
   onSelectCard,
@@ -306,8 +288,6 @@ export function CollectionTable({
             isSelected={selectedIds.has(card.id)}
             hasAlert={Boolean(alertCardIds?.has(card.id))}
             collectionName={card.collectionId ? (collectionNamesById[card.collectionId] ?? null) : null}
-            valuationMode={valuationMode}
-            feeConfig={feeConfig}
             onToggleSelect={onToggleSelectCard}
             onSelectCard={onSelectCard}
             onQuantityStep={onQuantityStep}

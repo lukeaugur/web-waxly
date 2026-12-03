@@ -1,35 +1,5 @@
 import type { CardCategory, CardCondition } from "./validation";
 
-export interface LiquidationFeeConfig {
-  feeRatePercent: number; // e.g., 13.25 for 13.25%
-  shippingPerCardCents: number; // e.g., 150 for $1.50
-}
-
-export const DEFAULT_LIQUIDATION_CONFIG: LiquidationFeeConfig = {
-  feeRatePercent: 13.25,
-  shippingPerCardCents: 150,
-};
-
-/**
- * Estimates net walk-away cash proceeds after marketplace fees and shipping/supplies.
- * Clamped to >= 0 so low-value bulk cards never produce negative proceeds.
- */
-export function calculateNetProceedsCents(
-  unitMarketValueCents: number,
-  quantity: number,
-  config: LiquidationFeeConfig = DEFAULT_LIQUIDATION_CONFIG
-): number {
-  const qty = Math.max(0, quantity);
-  if (unitMarketValueCents <= 0 || qty === 0) return 0;
-
-  const grossTotal = unitMarketValueCents * qty;
-  const feeRate = Math.max(0, Math.min(100, config.feeRatePercent)) / 100;
-  const fees = Math.round(grossTotal * feeRate);
-  const shipping = Math.max(0, config.shippingPerCardCents);
-
-  return Math.max(0, grossTotal - fees - shipping);
-}
-
 export interface CardRiskAlert {
   kind: "reprint" | "season";
   level: "amber" | "emerald" | "muted";

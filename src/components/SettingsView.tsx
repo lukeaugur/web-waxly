@@ -4,13 +4,14 @@ import { useState } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { runBackgroundJob } from "@/lib/pollJob";
 import type { PublicSettingsSnapshot } from "@/lib/settings";
-import type { SettingKey } from "@/lib/validation";
 import type { FeatureUsageCounts } from "@/lib/usageStats";
+import type { SettingKey } from "@/lib/validation";
 import { AppShell } from "./AppShell";
 import { ApiKeysSection } from "./settings/ApiKeysSection";
 import { FeatureUsageSection } from "./settings/FeatureUsageSection";
 import { NotificationsSettingsSection } from "./settings/NotificationsSettingsSection";
 import { PricingPreferencesSection } from "./settings/PricingPreferencesSection";
+import { VisionAiKeysCard } from "./settings/VisionAiKeysCard";
 
 interface SettingsViewProps {
   initialSettings: PublicSettingsSnapshot;
@@ -28,8 +29,6 @@ export function SettingsView({ initialSettings, usageStats }: SettingsViewProps)
   const [dailySyncEnabled, setDailySyncEnabled] = useState<"true" | "false">(
     initialSettings.daily_price_sync_enabled
   );
-  const [feePercent, setFeePercent] = useState(initialSettings.liquidation_fee_percent);
-  const [shippingCents, setShippingCents] = useState(initialSettings.liquidation_shipping_cents);
   const [notifyWeeklyDigest, setNotifyWeeklyDigest] = useState<"true" | "false">(
     initialSettings.notify_weekly_digest_enabled ?? "true"
   );
@@ -108,7 +107,7 @@ export function SettingsView({ initialSettings, usageStats }: SettingsViewProps)
   return (
     <AppShell
       title="Configuration"
-      subtitle="Manage API keys for live card pricing, AI scanner providers, and local vault preferences"
+      subtitle="Manage pricing sources, AI scanner providers, and alert preferences"
       actions={
         statusMessage ? (
           <div
@@ -124,33 +123,25 @@ export function SettingsView({ initialSettings, usageStats }: SettingsViewProps)
         ) : undefined
       }
     >
-      <Tabs defaultValue="keys" className="space-y-4">
+      <Tabs defaultValue="pricing" className="space-y-4">
         <TabsList className="flex-wrap">
-          <TabsTrigger value="keys">API Keys &amp; AI</TabsTrigger>
-          <TabsTrigger value="pricing">Pricing &amp; Fees</TabsTrigger>
-          <TabsTrigger value="alerts">Alerts &amp; Notifications</TabsTrigger>
+          <TabsTrigger value="pricing">Pricing</TabsTrigger>
+          <TabsTrigger value="scanner">AI Scanner</TabsTrigger>
+          <TabsTrigger value="alerts">Alerts</TabsTrigger>
           {usageStats && <TabsTrigger value="usage">Usage</TabsTrigger>}
         </TabsList>
 
-        <TabsContent value="keys">
-          <ApiKeysSection settings={settings} savingKey={savingKey} onSavePatch={savePatch} />
-        </TabsContent>
-
-        <TabsContent value="pricing">
+        <TabsContent value="pricing" className="space-y-5">
           <PricingPreferencesSection
             settings={settings}
             platform={platform}
             autoSnapshot={autoSnapshot}
             dailySyncEnabled={dailySyncEnabled}
-            feePercent={feePercent}
-            shippingCents={shippingCents}
             syncingPrices={syncingPrices}
             savingKey={savingKey}
             onPlatformChange={setPlatform}
             onAutoSnapshotChange={setAutoSnapshot}
             onDailySyncChange={setDailySyncEnabled}
-            onFeePercentChange={setFeePercent}
-            onShippingCentsChange={setShippingCents}
             onSyncNow={handleSyncNow}
             onSavePreferences={() =>
               savePatch(
@@ -158,12 +149,19 @@ export function SettingsView({ initialSettings, usageStats }: SettingsViewProps)
                   thecardapi_platform: platform,
                   auto_price_snapshot: autoSnapshot,
                   daily_price_sync_enabled: dailySyncEnabled,
-                  liquidation_fee_percent: feePercent.trim() || "13.25",
-                  liquidation_shipping_cents: shippingCents.trim() || "150",
                 },
                 "Preferences"
               )
             }
+          />
+          <ApiKeysSection settings={settings} savingKey={savingKey} onSavePatch={savePatch} />
+        </TabsContent>
+
+        <TabsContent value="scanner">
+          <VisionAiKeysCard
+            settings={settings}
+            savingKey={savingKey}
+            onSaveKey={(patch, label, clear) => void savePatch(patch, label, clear)}
           />
         </TabsContent>
 

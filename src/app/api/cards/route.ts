@@ -7,6 +7,7 @@ import { withAuth } from "@/lib/authContext";
 import { queryCardsPage } from "@/lib/cardsQuery";
 import { logger } from "@/lib/logger";
 import { learnCardIntoCatalog } from "@/lib/setCatalog";
+import { syncSingleCardPrice } from "@/lib/priceSync";
 import { incrementFeatureUsage } from "@/lib/usageStats";
 import { createCardSchema, extractPromotedCardColumns } from "@/lib/validation";
 
@@ -90,6 +91,9 @@ export const POST = withAuth(async (request, userId) => {
       marketValueCents: data.marketValueCents,
     });
     incrementFeatureUsage(db, "card_add_manual", userId);
+    if (!data.priceLocked && data.marketValueCents === 0) {
+      void syncSingleCardPrice(db, id, { userId, force: false }).catch(() => undefined);
+    }
     return NextResponse.json({ card: newCard }, { status: 201 });
   } catch (error) {
     logger.error("api/cards", "POST failed", error);

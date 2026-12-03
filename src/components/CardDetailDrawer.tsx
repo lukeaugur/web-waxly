@@ -17,7 +17,7 @@ import {
 import type { CardRow, PriceSnapshotRow } from "@/db/schema";
 import { buildCertVerifyUrl } from "@/lib/certLookup";
 import { buildCardCompQuery, getEbaySoldUrl } from "@/lib/comps";
-import { calculateNetProceedsCents, evaluateCardRisk } from "@/lib/intelligence";
+import { evaluateCardRisk } from "@/lib/intelligence";
 import { formatCents, parseDollarsToCents } from "@/lib/portfolio";
 import { getPriceSyncDisplay } from "@/lib/syncStatus";
 import {
@@ -98,10 +98,6 @@ export function CardDetailDrawer({
   const gradeValue = typeof attrs.gradeValue === "string" ? attrs.gradeValue : null;
 
   const totalMarket = currentCard.marketValueCents * Math.max(0, currentCard.quantity);
-  const totalNet = calculateNetProceedsCents(
-    currentCard.marketValueCents,
-    currentCard.quantity
-  );
   const totalCost = currentCard.costBasisCents * Math.max(0, currentCard.quantity);
   const gainLoss = totalMarket - totalCost;
   const gainPositive = gainLoss >= 0;
@@ -405,8 +401,7 @@ export function CardDetailDrawer({
               {formatCents(totalMarket)}
             </p>
             <p className="text-xs tabular-nums text-muted-foreground">
-              {formatCents(currentCard.marketValueCents)} ea · Net:{" "}
-              <span className="text-amber-700 dark:text-amber-300">{formatCents(totalNet)}</span>
+              {formatCents(currentCard.marketValueCents)} ea
             </p>
           </div>
           <div className="rounded-xl border border-border bg-card p-3.5">
@@ -449,6 +444,23 @@ export function CardDetailDrawer({
             <span className="text-foreground/90" title={syncDisplay.detailText}>
               {syncDisplay.shortLabel}
             </span>
+            {currentCard.priceLocked ? (
+              <span className="rounded-md border border-amber-400/40 bg-amber-400/10 px-2 py-0.5 text-[11px] font-medium text-amber-700 dark:text-amber-300">
+                Locked
+              </span>
+            ) : currentCard.priceConfidence === "high" ? (
+              <span className="rounded-md border border-emerald-500/35 bg-emerald-500/10 px-2 py-0.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
+                High Confidence
+              </span>
+            ) : currentCard.priceConfidence === "medium" ? (
+              <span className="rounded-md border border-amber-500/35 bg-amber-500/10 px-2 py-0.5 text-[11px] font-medium text-amber-700 dark:text-amber-300">
+                Medium ({Math.min(4, Math.max(2, currentCard.priceSampleCount))}/5)
+              </span>
+            ) : currentCard.priceConfidence === "low" ? (
+              <span className="rounded-md border border-rose-500/35 bg-rose-500/10 px-2 py-0.5 text-[11px] font-medium text-rose-700 dark:text-rose-300">
+                Low ({Math.max(1, currentCard.priceSampleCount)}/5)
+              </span>
+            ) : null}
           </div>
           {certNumber && (
             <a

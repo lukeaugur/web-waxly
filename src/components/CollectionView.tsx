@@ -7,10 +7,6 @@ import { Card } from "@/components/ui/card";
 import type { CardRow, CollectionRow, SaleRow } from "@/db/schema";
 import type { CardMomentum } from "@/lib/hygiene";
 import type { CardAthInfo } from "@/lib/tickerAndAth";
-import {
-  DEFAULT_LIQUIDATION_CONFIG,
-  type LiquidationFeeConfig,
-} from "@/lib/intelligence";
 import { type SalesSummary } from "@/lib/portfolio";
 import {
   isOwnedCardStatus,
@@ -35,7 +31,6 @@ interface CollectionViewProps {
   initialCategory?: string;
   initialBinder?: string;
   initialSort?: string;
-  feeConfig?: LiquidationFeeConfig;
   momentumByCardId?: Record<string, CardMomentum>;
   athByCardId?: Record<string, CardAthInfo>;
 }
@@ -47,7 +42,6 @@ export function CollectionView({
   initialCategory = "all",
   initialBinder = "all",
   initialSort = "recent",
-  feeConfig = DEFAULT_LIQUIDATION_CONFIG,
   momentumByCardId = {},
   athByCardId = {},
 }: CollectionViewProps) {
@@ -62,7 +56,6 @@ export function CollectionView({
   const [statusFilter, setStatusFilter] = useState("all");
   const [collectionFilter, setCollectionFilter] = useState(initialBinder);
   const [sortBy, setSortBy] = useState(initialSort);
-  const [valuationMode, setValuationMode] = useState<"gross" | "net">("gross");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState<number>(50);
 
@@ -349,8 +342,6 @@ export function CollectionView({
           onStatusFilterChange={setStatusFilter}
           sortBy={sortBy}
           onSortByChange={setSortBy}
-          valuationMode={valuationMode}
-          onValuationModeChange={setValuationMode}
           viewMode={viewMode}
           onViewModeChange={(mode) => {
             setViewMode(mode);
@@ -413,8 +404,6 @@ export function CollectionView({
                 });
               }}
               collectionNamesById={collectionNamesById}
-              valuationMode={valuationMode}
-              feeConfig={feeConfig}
               momentumByCardId={momentumByCardId}
               athByCardId={athByCardId}
               onSelectCard={setDetailCard}

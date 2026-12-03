@@ -1,0 +1,174 @@
+import crypto from "node:crypto";
+import { and, desc, eq, lt } from "drizzle-orm";
+import type { WaxlyDb } from "@/db";
+import { cards, priceSnapshots } from "@/db/schema";
+import type { NormalizedValuation } from "./normalize";
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+const NINETY_DAYS_MS = 90 * DAY_MS;
+const TWO_YEARS_MS = 730 * DAY_MS;
+
+function getIsoWeekKey(tsMs: number): string {
+  const d = new Date(tsMs);
+  const utc = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
+  const dayNum = utc.getUTCDay() || 7;
+  utc.setUTCDate(utc.getUTCDate() + 4 - dayNum);
+  const yearStart = new Date(Date.UTC(utc.getUTCFullYear(), 0, 1));
+  const weekNo = Math.ceil(((utc.getTime() - yearStart.getTime()) / DAY_MS + 1) / 7);
+  return `${utc.getUTCFullYear()}-W${String(weekNo).padStart(2, "0")}`;
+}
+
+function getMonthKey(tsMs: number): string {
+  const d = new Date(tsMs);
+  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
+}
+
+/**
+ * Atomically updates a card's materialized valuation state (`marketValueCents`, `priceConfidence`,
+ * `priceSampleCount`, `athCents`) and records a change-only `price_snapshots` row.
+ */
+export function recordCardValuation(
+  db: WaxlyDb,
+  cardId: string,
+  valuation: NormalizedValuation,
+  options: { nowMs?: number; recordSnapshot?: boolean } = {}
+): { snapshotRecorded: boolean } {
+  const nowMs = options.nowMs ?? Date.now();
+  const recordSnapshot = options.recordSnapshot !== false;
+  let snapshotRecorded = false;
+
+  db.transaction((tx) => {
+    const existing = tx
+      .select({
+        marketValueCents: cards.marketValueCents,
+        priceConfidence: cards.priceConfidence,
+        athCents: cards.athCents,
+      })
+      .from(cards)
+      .where(eq(cards.id, cardId))
+      .get();
+
+    if (!existing) return;
+
+    const nextAth = Math.max(existing.athCents ?? 0, valuation.marketValueCents);
+
+    tx.update(cards)
+      .set({
+        marketValueCents: valuation.marketValueCents,
+        priceConfidence: valuation.confidence,
+        priceSampleCount: valuation.sampleCount,
+        athCents: nextAth,
+        lastPriceSyncAt: nowMs,
+        lastPriceSyncStatus: "updated",
+        updatedAt: nowMs,
+      })
+      .where(eq(cards.id, cardId))
+      .run();
+
+    if (!recordSnapshot) return;
+
+    const latestSnap = tx
+      .select({
+        marketValueCents: priceSnapshots.marketValueCents,
+        confidence: priceSnapshots.confidence,
+        recordedAt: priceSnapshots.recordedAt,
+      })
+      .from(priceSnapshots)
+      .where(eq(priceSnapshots.cardId, cardId))
+      .orderBy(desc(priceSnapshots.recordedAt))
+      .limit(1)
+      .get();
+
+    // Change-only snapshot rule: skip duplicate row if price + confidence unchanged within 30d
+    const isUnchanged =
+      latestSnap &&
+      latestSnap.marketValueCents === valuation.marketValueCents &&
+      latestSnap.confidence === valuation.confidence &&
+      nowMs - latestSnap.recordedAt < 30 * DAY_MS;
+
+    if (!isUnchanged) {
+      tx.insert(priceSnapshots)
+        .values({
+          id: crypto.randomUUID(),
+          cardId,
+          marketValueCents: valuation.marketValueCents,
+          sampleCount: valuation.sampleCount,
+          confidence: valuation.confidence,
+          granularity: "daily",
+          source: valuation.source,
+          recordedAt: nowMs,
+        })
+        .run();
+      snapshotRecorded = true;
+    }
+  });
+
+  return { snapshotRecorded };
+}
+
+/**
+ * Tiered historical snapshot compaction for 10,000+ cards x 10+ years:
+ * - 0-90 days: daily resolution
+ * - 90 days - 2 years: 1 weekly point per card
+ * - 2+ years: 1 monthly point per card
+ */
+export function compactHistoricalSnapshots(
+  db: WaxlyDb,
+  nowMs: number = Date.now()
+): { compactedToWeekly: number; compactedToMonthly: number } {
+  const weeklyCutoff = nowMs - NINETY_DAYS_MS;
+  const monthlyCutoff = nowMs - TWO_YEARS_MS;
+
+  let compactedToWeekly = 0;
+  let compactedToMonthly = 0;
+
+  db.transaction((tx) => {
+    // 1. Compact daily (>90d) -> weekly
+    const oldDaily = tx
+      .select()
+      .from(priceSnapshots)
+      .where(and(eq(priceSnapshots.granularity, "daily"), lt(priceSnapshots.recordedAt, weeklyCutoff)))
+      .orderBy(desc(priceSnapshots.recordedAt))
+      .all();
+
+    const keptWeeklyKeys = new Set<string>();
+    for (const row of oldDaily) {
+      const key = `${row.cardId}::${getIsoWeekKey(row.recordedAt)}`;
+      if (!keptWeeklyKeys.has(key)) {
+        keptWeeklyKeys.add(key);
+        tx.update(priceSnapshots)
+          .set({ granularity: "weekly" })
+          .where(eq(priceSnapshots.id, row.id))
+          .run();
+      } else {
+        tx.delete(priceSnapshots).where(eq(priceSnapshots.id, row.id)).run();
+        compactedToWeekly += 1;
+      }
+    }
+
+    // 2. Compact weekly (>2y) -> monthly
+    const oldWeekly = tx
+      .select()
+      .from(priceSnapshots)
+      .where(and(eq(priceSnapshots.granularity, "weekly"), lt(priceSnapshots.recordedAt, monthlyCutoff)))
+      .orderBy(desc(priceSnapshots.recordedAt))
+      .all();
+
+    const keptMonthlyKeys = new Set<string>();
+    for (const row of oldWeekly) {
+      const key = `${row.cardId}::${getMonthKey(row.recordedAt)}`;
+      if (!keptMonthlyKeys.has(key)) {
+        keptMonthlyKeys.add(key);
+        tx.update(priceSnapshots)
+          .set({ granularity: "monthly" })
+          .where(eq(priceSnapshots.id, row.id))
+          .run();
+      } else {
+        tx.delete(priceSnapshots).where(eq(priceSnapshots.id, row.id)).run();
+        compactedToMonthly += 1;
+      }
+    }
+  });
+
+  return { compactedToWeekly, compactedToMonthly };
+}

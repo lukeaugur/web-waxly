@@ -67,7 +67,7 @@ All protected routes wrap handlers with `withAuth(handler, routeLabel)` (`src/li
 3. **Owned vs. Non-Owned Statuses:** `NON_OWNED_STATUSES = ["sold", "wanted"]` and `isOwnedCardStatus()` (`src/lib/validation.ts`) exclude `sold` (archived) and `wanted` (Want List) cards from owned portfolio totals, cost basis, binder stats, and set completion while keeping them queryable and price-tracked.
 4. **Zod + Promoted Columns + Transactions:** Every API route validates input with Zod (`src/lib/validation.ts`), syncs promoted columns via `extractPromotedCardColumns()`, and wraps multi-row writes (`bulk`, `sell`, `import/csv`, `backup` restore) in `db.transaction(...)`.
 5. **Auth Origins & Secret Persistence:** `src/lib/betterAuth.ts` accepts same-host `Host`/`X-Forwarded-Host` origins (for dynamic Docker/Unraid ports) plus `BETTER_AUTH_TRUSTED_ORIGINS`, and auto-persists `.auth-secret` in the DB directory when `BETTER_AUTH_SECRET` is omitted.
-6. **SSRF & Upstream Guards:** All `src/lib/` external HTTP clients route through `fetchWithTimeout` (`src/lib/http.ts`, `DEFAULT_UPSTREAM_TIMEOUT_MS = 8_000`), and companion sidecar checklist scraping (`services/waxly-pricer/src/adapters/webChecklists.ts`) enforces `Map`-backed HTTPS origin allowlists, rejects credentials/ports/path traversal, and disables redirects (`redirect: "error"`).
+6. **SSRF & Upstream Guards:** All `src/lib/` external HTTP clients route through `fetchWithTimeout` (`src/lib/http.ts`, `DEFAULT_UPSTREAM_TIMEOUT_MS = 8_000`), and `src/lib/pricing/` validates external feeds with bounded timeouts and safe fallback handling.
 
 ---
 
@@ -78,7 +78,7 @@ All protected routes wrap handlers with `withAuth(handler, routeLabel)` (`src/li
 pnpm install
 pnpm db:seed   # optional sample vault
 pnpm dev       # starts Next.js dev server (http://localhost:3000)
-pnpm check     # eslint + tsc --noEmit + root vitest + waxly-pricer check
+pnpm check     # eslint + tsc --noEmit + vitest run
 pnpm build     # production standalone Next.js build
 pnpm test:e2e  # Playwright E2E suite (port 3100)
 ```
@@ -97,9 +97,6 @@ When modifying `src/db/schema.ts`, run `pnpm db:generate` to emit a Drizzle migr
 | `BETTER_AUTH_TRUSTED_ORIGINS` | Same-host dynamic | Comma-separated additional allowed origins |
 | `TRUSTED_PROXY_HEADERS` | `true` for HTTPS | Trust `X-Forwarded-Host` / `X-Forwarded-Proto` headers |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Unset | Enables Google OAuth sign-in when both are set |
-| `CUSTOM_PRICING_API_URL` | Unset (`http://waxly-pricer:4000` in Compose) | Fallback pricing sidecar URL if not set in `/settings` |
 | `GEMINI_API_KEY` / `OPENAI_API_KEY` | Unset | Optional Vision AI fallback for `/api/scan/analyze` |
 | `PSA_API_TOKEN` | Unset | Optional PSA cert lookup token fallback |
-
-### Companion Pricing Sidecar (`services/waxly-pricer`)
-Runs on `PRICER_PORT` (default `4000`) with `PRICER_DB_PATH` (`data/pricer.db`), `PRICER_IMPORTS_DIR`, `PRICER_CACHE_TTL_MS` (default 12h), `EBAY_CLIENT_ID`, `EBAY_CLIENT_SECRET`, and `EBAY_SANDBOX`. See [PRICING_SIDECAR.md](file:///Users/luke.augur/git/web-waxly/docs/PRICING_SIDECAR.md) for the full HTTP contract.
+| `COMPSNIPER_API_KEY` / `GEMRATE_API_KEY` | Unset | Optional free-tier Sports/Slab comp & cert keys |

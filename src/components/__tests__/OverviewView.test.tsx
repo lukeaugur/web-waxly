@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { OverviewView } from "../OverviewView";
 
@@ -23,6 +23,10 @@ const sampleCards = [
     costBasisCents: 100000,
     marketValueCents: 150000,
     priceLocked: false,
+    priceConfidence: null,
+    priceSampleCount: 0,
+    athCents: 150000,
+    prev30dCents: 0,
     lastPriceSyncAt: null,
     lastPriceSyncStatus: null,
     attributes: JSON.stringify({ finish: "nonfoil" }),
@@ -47,8 +51,5 @@ describe("OverviewView", () => {
     expect(screen.getAllByText("$1,500.00").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Black Lotus").length).toBeGreaterThan(0);
     expect(screen.getByText("Portfolio Value History")).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole("button", { name: "Net Walk-Away" }));
-    expect(screen.getByText("Net Walk-Away Value")).toBeInTheDocument();
   });
 });

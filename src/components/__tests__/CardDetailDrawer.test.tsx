@@ -18,6 +18,10 @@ const sampleCard: CardRow = {
   costBasisCents: 15000,
   marketValueCents: 22000,
   priceLocked: false,
+  priceConfidence: "high",
+  priceSampleCount: 5,
+  athCents: 22000,
+  prev30dCents: 20000,
   lastPriceSyncAt: Date.parse("2026-11-18T12:00:00Z"),
   lastPriceSyncStatus: "updated",
   attributes: JSON.stringify({

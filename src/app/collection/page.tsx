@@ -6,7 +6,6 @@ import { collections } from "@/db/schema";
 import { getServerSession } from "@/lib/betterAuth";
 import { queryCardsPage } from "@/lib/cardsQuery";
 import { calculateCardMomentum, type CardMomentum } from "@/lib/hygiene";
-import { getLiquidationFeeConfig } from "@/lib/settings";
 import {
   getCardAthMapFromDb,
   getRecentSnapshotsDays,
@@ -62,7 +61,6 @@ export default async function CollectionPage({
     if (m) momentumByCardId[card.id] = m;
   }
   const athByCardId = getCardAthMapFromDb(db, initialCards);
-  const feeConfig = getLiquidationFeeConfig(db, userId);
 
   return (
     <CollectionView
@@ -72,7 +70,6 @@ export default async function CollectionPage({
       initialCategory={initialCategory}
       initialBinder={initialBinder}
       initialSort={initialSort}
-      feeConfig={feeConfig}
       momentumByCardId={momentumByCardId}
       athByCardId={athByCardId}
     />

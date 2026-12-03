@@ -5,7 +5,6 @@ import { CheckCircle2, Database, Download, Loader2, Plus, RefreshCw, Trash2 } fr
 import type { CatalogSetRow } from "@/db/schema";
 import { CATEGORIES, CATEGORY_LABELS, type CardCategory } from "@/lib/validation";
 import { CustomSetForm } from "./catalog/CustomSetForm";
-import { PricerSetImportForm } from "./catalog/PricerSetImportForm";
 
 function parseChecklistLines(raw: string): Array<{ cardNumber: string; name: string }> {
   return raw
@@ -35,7 +34,6 @@ export function SetCatalogManager() {
   const [totalCount, setTotalCount] = useState(0);
   const [installedCount, setInstalledCount] = useState(0);
   const [sportsDirectoryAvailable, setSportsDirectoryAvailable] = useState(false);
-  const [pricerAvailable, setPricerAvailable] = useState(false);
   const [category, setCategory] = useState<string>("all");
   const [query, setQuery] = useState("");
   const [installedOnly, setInstalledOnly] = useState(false);
@@ -50,15 +48,6 @@ export function SetCatalogManager() {
   const [customName, setCustomName] = useState("");
   const [customYear, setCustomYear] = useState(String(new Date().getFullYear()));
   const [customChecklist, setCustomChecklist] = useState("");
-
-  // Import via waxly-pricer (set search or checklist URL)
-  const [showPricerImport, setShowPricerImport] = useState(false);
-  const [pricerCategory, setPricerCategory] = useState<CardCategory>("basketball");
-  const [pricerSearchQuery, setPricerSearchQuery] = useState("");
-  const [pricerSearchResults, setPricerSearchResults] = useState<
-    Array<{ name: string; url: string; source: string }>
-  >([]);
-  const [pricerUrl, setPricerUrl] = useState("");
 
   const loadSets = useCallback(async () => {
     setLoading(true);
@@ -75,13 +64,11 @@ export function SetCatalogManager() {
           totalCount: number;
           installedCount: number;
           sportsDirectoryAvailable?: boolean;
-          pricerAvailable?: boolean;
         };
         setSets(data.sets);
         setTotalCount(data.totalCount);
         setInstalledCount(data.installedCount);
         setSportsDirectoryAvailable(Boolean(data.sportsDirectoryAvailable));
-        setPricerAvailable(Boolean(data.pricerAvailable));
       }
     } finally {
       setLoading(false);
@@ -157,46 +144,6 @@ export function SetCatalogManager() {
     setShowCustomForm(false);
   }
 
-  async function handleSearchPricerSets() {
-    if (!pricerSearchQuery.trim()) return;
-    setBusyKey("pricer-search");
-    setErrorMsg(null);
-    try {
-      const res = await fetch(
-        `/api/catalog/sets?pricerQuery=${encodeURIComponent(pricerSearchQuery.trim())}`
-      );
-      const data = (await res.json()) as {
-        pricerSets?: Array<{ name: string; url: string; source: string }>;
-        error?: string;
-      };
-      if (!res.ok) throw new Error(data.error || "Failed to search sets via Pricer");
-      setPricerSearchResults(data.pricerSets ?? []);
-    } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : "Failed to search sets via Pricer");
-    } finally {
-      setBusyKey(null);
-    }
-  }
-
-  async function handleImportPricerUrl(urlToImport: string, nameOverride?: string) {
-    if (!urlToImport.trim()) return;
-    await runAction(
-      "import-url",
-      {
-        action: "import-url",
-        category: pricerCategory,
-        url: urlToImport.trim(),
-        name: nameOverride,
-      },
-      (d) =>
-        `Imported ${(d.set as { name?: string } | undefined)?.name ?? "set"} (${String(
-          d.cardCount ?? 0
-        )} cards) into Waxly.`
-    );
-    setPricerUrl("");
-    setPricerSearchResults([]);
-  }
-
   return (
     <section className="rounded-2xl border border-border bg-card p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -212,16 +159,6 @@ export function SetCatalogManager() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {pricerAvailable && (
-            <button
-              type="button"
-              onClick={() => setShowPricerImport((prev) => !prev)}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-amber-400/40 bg-amber-400/10 px-3 py-1.5 text-xs font-medium text-amber-700 dark:text-amber-300 transition hover:bg-amber-400/20"
-            >
-              <Download className="h-3.5 w-3.5" />
-              {showPricerImport ? "Close Pricer Import" : "Import Set via Pricer"}
-            </button>
-          )}
           <button
             type="button"
             onClick={() => setShowCustomForm((prev) => !prev)}
@@ -309,21 +246,6 @@ export function SetCatalogManager() {
         <div className="mt-3 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-700 dark:text-rose-300">
           {errorMsg}
         </div>
-      )}
-
-      {showPricerImport && pricerAvailable && (
-        <PricerSetImportForm
-          pricerCategory={pricerCategory}
-          onCategoryChange={setPricerCategory}
-          pricerSearchQuery={pricerSearchQuery}
-          onSearchQueryChange={setPricerSearchQuery}
-          pricerUrl={pricerUrl}
-          onUrlChange={setPricerUrl}
-          pricerSearchResults={pricerSearchResults}
-          busyKey={busyKey}
-          onSearch={() => void handleSearchPricerSets()}
-          onImportUrl={(url, nameOverride) => void handleImportPricerUrl(url, nameOverride)}
-        />
       )}
 
       {showCustomForm && (

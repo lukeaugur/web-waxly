@@ -332,7 +332,14 @@
 - [x] **Lifecycle Filtering & `savedAt` Column:** Added `saved_at` to `notifications` (`drizzle/0018_sticky_warstar.sql`), replaced `Refresh Alerts` & `/api/notifications/refresh` with **Unread / Read / Saved / Deleted** tabs and coherent actions (`Mark read/unread`, `Save/Unsave`, `Delete`, `Restore`, `Delete Forever`)
 - [x] **Dedicated `/settings` Tab:** Extracted `NotificationsSettingsSection.tsx` into a dedicated **Alerts & Notifications** tab in `SettingsView.tsx` (covered in `SettingsView.test.tsx`)
 
+## Phase 73: Pricing Functionality Revamp (Completed)
+- [x] **Retired `waxly-pricer` Sidecar & Liquidation Fees:** Removed `services/waxly-pricer/`, its `compose.yaml` service, `CUSTOM_PRICING_API_URL`, `PricerSetImportForm.tsx`, `getLiquidationFeeConfig()`, and `Gross / Net Walk-Away` fee estimation toggles across `OverviewView`, `CollectionView`, `CollectionTable`, and `CardDetailDrawer`
+- [x] **Built-in Multi-Source Valuation Engine (`src/lib/pricing/`):** Added zero-key TCG (`Scryfall`, `TCGdex`, `TCGCSV`) & Sports/Slab (`130point`, `COMC` with `0.85x` haircut, `PSA APR`) pipelines, optional keyed sources (`JustTCG`, `The Card API`, `CompSniper`, `GemRate`), plus local `sales` feedback loop, Cross-Grade Multiplier, and Base-Card Anchor fallbacks
+- [x] **1 → 5+ Sample Normalization & Confidence-First UI:** Added `priceConfidence`, `priceSampleCount`, `athCents`, `prev30dCents` on `cards`, `sampleCount`/`confidence`/`granularity` on `price_snapshots` (`drizzle/0019_free_white_tiger.sql`), and a Confidence Indicator (`High Confidence`, `Medium (N/5)`, `Low (1/5)`, `Locked`) in `CardDetailDrawer.tsx`
+- [x] **10,000+ Cards × 10-Year Scale Architecture:** Added `catalog_price_cache`, change-only snapshot recording, tiered compaction (`daily` 0–90d → `weekly` 90d–2y → `monthly` 2y+) in `src/lib/pricing/rollup.ts`, SQLite WAL/cache pragmas, and aggressive auto-sync on card Add/Edit
+- [x] **Clean 4-Tab Configuration (`/settings`):** Reorganized `SettingsView.tsx` into **Pricing** (Sync & Preferences + built-in sources & compact optional API key selector), **AI Scanner**, **Alerts**, and **Usage** (`pricingEngine.test.ts`, `SettingsView.test.tsx`)
+
 ## Upcoming To-Do (Next)
-- _No pending tasks — all planned phases (0–72) are complete._
+- **Card Set Organization (Universal Set Catalog):** Next up from `docs/IDEAS.md`.
 
 

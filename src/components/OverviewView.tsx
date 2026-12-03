@@ -4,17 +4,11 @@ import { useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { CardRow, CollectionRow } from "@/db/schema";
 import { calculateBinderRoi, type TopMoversResult } from "@/lib/analytics";
 import type { WeeklyVaultDigest } from "@/lib/digest";
 import type { VaultHygieneReport } from "@/lib/hygiene";
-import {
-  calculateNetProceedsCents,
-  DEFAULT_LIQUIDATION_CONFIG,
-  type LiquidationFeeConfig,
-} from "@/lib/intelligence";
 import {
   calculatePortfolioSummary,
   formatCents,
@@ -43,7 +37,6 @@ interface OverviewViewProps {
   initialSellSignals?: SellSignal[];
   initialHygiene?: VaultHygieneReport | null;
   initialWeeklyDigest?: WeeklyVaultDigest | null;
-  feeConfig?: LiquidationFeeConfig;
 }
 
 export function OverviewView({
@@ -55,14 +48,12 @@ export function OverviewView({
   initialTopMovers = null,
   initialSellSignals = [],
   initialHygiene = null,
-  feeConfig = DEFAULT_LIQUIDATION_CONFIG,
 }: OverviewViewProps) {
   const router = useRouter();
   const [cards, setCards] = useState<CardRow[]>(initialCards);
   const [summaryState, setSummaryState] = useState<PortfolioSummary | null>(initialSummary ?? null);
   const [history, setHistory] = useState<PortfolioHistoryPoint[]>(initialHistory);
   const [salesSummary, setSalesSummary] = useState<SalesSummary | null>(initialSalesSummary);
-  const [valuationMode, setValuationMode] = useState<"gross" | "net">("gross");
   const [detailCard, setDetailCard] = useState<CardRow | null>(null);
   const [editingCard, setEditingCard] = useState<CardRow | null>(null);
 
@@ -128,24 +119,6 @@ export function OverviewView({
     router.refresh();
   }
 
-  const totalNetMarketValueCents = useMemo(
-    () =>
-      cards.reduce(
-        (sum, c) =>
-          sum + calculateNetProceedsCents(c.marketValueCents, c.quantity, feeConfig),
-        0
-      ),
-    [cards, feeConfig]
-  );
-
-  const displayMarketValueCents =
-    valuationMode === "net" ? totalNetMarketValueCents : summary.totalMarketValueCents;
-  const displayGainLossCents = displayMarketValueCents - summary.totalCostBasisCents;
-  const displayRoiPercent =
-    summary.totalCostBasisCents > 0
-      ? Number(((displayGainLossCents / summary.totalCostBasisCents) * 100).toFixed(2))
-      : null;
-
   return (
     <AppShell
       title="Overview"
@@ -157,52 +130,11 @@ export function OverviewView({
       onEditCardClose={() => setEditingCard(null)}
       onCardsChanged={refreshCards}
     >
-      {/* Valuation Mode Toggle */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div
-          role="group"
-          aria-label="Valuation mode"
-          className="inline-flex h-9 items-center rounded-md border border-border bg-card p-0.5"
-        >
-          <button
-            type="button"
-            onClick={() => setValuationMode("gross")}
-            aria-pressed={valuationMode === "gross"}
-            className={`h-7 rounded-sm px-3 text-xs font-medium transition-colors ${
-              valuationMode === "gross"
-                ? "bg-primary text-primary-foreground"
-                : "text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            Gross Market
-          </button>
-          <button
-            type="button"
-            onClick={() => setValuationMode("net")}
-            aria-pressed={valuationMode === "net"}
-            className={`h-7 rounded-sm px-3 text-xs font-medium transition-colors ${
-              valuationMode === "net"
-                ? "bg-primary text-primary-foreground"
-                : "text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            Net Walk-Away
-          </button>
-        </div>
-        {valuationMode === "net" && (
-          <Badge variant="outline" className="border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300">
-            Estimated payout after {feeConfig.feeRatePercent}% fees +{" "}
-            {formatCents(feeConfig.shippingPerCardCents)}/lot shipping
-          </Badge>
-        )}
-      </div>
-
       {/* Portfolio KPI Cards */}
       <PortfolioKpiGrid
-        valuationMode={valuationMode}
-        displayMarketValueCents={displayMarketValueCents}
-        displayGainLossCents={displayGainLossCents}
-        displayRoiPercent={displayRoiPercent}
+        displayMarketValueCents={summary.totalMarketValueCents}
+        displayGainLossCents={summary.unrealizedGainLossCents}
+        displayRoiPercent={summary.roiPercent}
         summary={summary}
         salesSummary={salesSummary}
         collectionsCount={collections.length}

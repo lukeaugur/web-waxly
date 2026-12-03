@@ -1,7 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import type { WaxlyDb } from "@/db";
 import { appSettings } from "@/db/schema";
-import { DEFAULT_LIQUIDATION_CONFIG, type LiquidationFeeConfig } from "./intelligence";
 import type { SettingKey } from "./validation";
 
 export interface SecretSettingStatus {
@@ -14,6 +13,8 @@ export interface PublicSettingsSnapshot {
   thecardapi_api_key: SecretSettingStatus;
   tradingcardapi_api_key: SecretSettingStatus;
   justtcg_api_key: SecretSettingStatus;
+  compsniper_api_key: SecretSettingStatus;
+  gemrate_api_key: SecretSettingStatus;
   gemini_api_key: SecretSettingStatus;
   openai_api_key: SecretSettingStatus;
   vision_ai_provider: string;
@@ -21,11 +22,8 @@ export interface PublicSettingsSnapshot {
   vision_ai_model: string;
   vision_ai_base_url: string;
   thecardapi_platform: "all" | "ebay" | "tcgplayer";
-  custom_pricing_api_url: string;
   auto_price_snapshot: "true" | "false";
   daily_price_sync_enabled: "true" | "false";
-  liquidation_fee_percent: string;
-  liquidation_shipping_cents: string;
   notify_weekly_digest_enabled: "true" | "false";
   notify_price_pop_percent: string;
   notify_price_drop_percent: string;
@@ -44,6 +42,8 @@ const SETTING_META: Record<SettingKey, SettingMeta> = {
   thecardapi_api_key: { secret: true, envVar: "THECARDAPI_API_KEY", defaultValue: "" },
   tradingcardapi_api_key: { secret: true, envVar: "TRADINGCARDAPI_API_KEY", defaultValue: "" },
   justtcg_api_key: { secret: true, envVar: "JUSTTCG_API_KEY", defaultValue: "" },
+  compsniper_api_key: { secret: true, envVar: "COMPSNIPER_API_KEY", defaultValue: "" },
+  gemrate_api_key: { secret: true, envVar: "GEMRATE_API_KEY", defaultValue: "" },
   gemini_api_key: { secret: true, envVar: "GEMINI_API_KEY", defaultValue: "" },
   openai_api_key: { secret: true, envVar: "OPENAI_API_KEY", defaultValue: "" },
   vision_ai_provider: { secret: false, defaultValue: "none" },
@@ -51,15 +51,8 @@ const SETTING_META: Record<SettingKey, SettingMeta> = {
   vision_ai_model: { secret: false, defaultValue: "" },
   vision_ai_base_url: { secret: false, defaultValue: "" },
   thecardapi_platform: { secret: false, defaultValue: "all" },
-  custom_pricing_api_url: {
-    secret: false,
-    envVar: "CUSTOM_PRICING_API_URL",
-    defaultValue: "",
-  },
   auto_price_snapshot: { secret: false, defaultValue: "true" },
   daily_price_sync_enabled: { secret: false, defaultValue: "true" },
-  liquidation_fee_percent: { secret: false, defaultValue: "13.25" },
-  liquidation_shipping_cents: { secret: false, defaultValue: "150" },
   notify_weekly_digest_enabled: { secret: false, defaultValue: "true" },
   notify_price_pop_percent: { secret: false, defaultValue: "25" },
   notify_price_drop_percent: { secret: false, defaultValue: "15" },
@@ -117,6 +110,8 @@ export function getPublicSettingsSnapshot(
       | "thecardapi_api_key"
       | "tradingcardapi_api_key"
       | "justtcg_api_key"
+      | "compsniper_api_key"
+      | "gemrate_api_key"
       | "gemini_api_key"
       | "openai_api_key"
       | "vision_ai_api_key"
@@ -150,6 +145,8 @@ export function getPublicSettingsSnapshot(
     thecardapi_api_key: secretStatus("thecardapi_api_key"),
     tradingcardapi_api_key: secretStatus("tradingcardapi_api_key"),
     justtcg_api_key: secretStatus("justtcg_api_key"),
+    compsniper_api_key: secretStatus("compsniper_api_key"),
+    gemrate_api_key: secretStatus("gemrate_api_key"),
     gemini_api_key: secretStatus("gemini_api_key"),
     openai_api_key: secretStatus("openai_api_key"),
     vision_ai_provider: byKey.get("vision_ai_provider") ?? "none",
@@ -157,12 +154,8 @@ export function getPublicSettingsSnapshot(
     vision_ai_model: byKey.get("vision_ai_model") ?? "",
     vision_ai_base_url: byKey.get("vision_ai_base_url") ?? "",
     thecardapi_platform: validPlatform,
-    custom_pricing_api_url:
-      byKey.get("custom_pricing_api_url") ?? process.env.CUSTOM_PRICING_API_URL?.trim() ?? "",
     auto_price_snapshot: validAutoSnapshot,
     daily_price_sync_enabled: validDailySync,
-    liquidation_fee_percent: byKey.get("liquidation_fee_percent") ?? "13.25",
-    liquidation_shipping_cents: byKey.get("liquidation_shipping_cents") ?? "150",
     notify_weekly_digest_enabled: validWeeklyDigest,
     notify_price_pop_percent: byKey.get("notify_price_pop_percent") ?? "25",
     notify_price_drop_percent: byKey.get("notify_price_drop_percent") ?? "15",
@@ -200,28 +193,6 @@ export function upsertSettings(
   });
 
   return getPublicSettingsSnapshot(db, userId);
-}
-
-/**
- * Reads the user's configured liquidation fee rate and shipping cost per card,
- * falling back to `DEFAULT_LIQUIDATION_CONFIG` when unset or invalid.
- */
-export function getLiquidationFeeConfig(
-  db: WaxlyDb,
-  userId: string = ""
-): LiquidationFeeConfig {
-  const feePercentRaw = Number(getEffectiveSetting(db, "liquidation_fee_percent", userId).value);
-  const shippingCentsRaw = Number(
-    getEffectiveSetting(db, "liquidation_shipping_cents", userId).value
-  );
-  return {
-    feeRatePercent: Number.isFinite(feePercentRaw)
-      ? feePercentRaw
-      : DEFAULT_LIQUIDATION_CONFIG.feeRatePercent,
-    shippingPerCardCents: Number.isFinite(shippingCentsRaw)
-      ? shippingCentsRaw
-      : DEFAULT_LIQUIDATION_CONFIG.shippingPerCardCents,
-  };
 }
 
 export interface NotificationPreferences {

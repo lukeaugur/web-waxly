@@ -57,26 +57,17 @@ export const setCatalogActionSchema = z.discriminatedUnion("action", [
     releaseYear: z.number().int().min(1900).max(2100).nullable().optional(),
     cards: z.array(customSetCardInputSchema).max(3000).optional().default([]),
   }),
-  z.object({
-    action: z.literal("import-url"),
-    category: z.enum(CATEGORIES),
-    url: z
-      .string()
-      .trim()
-      .url()
-      .refine((u) => /^https?:\/\//i.test(u), "Enter a valid http(s) URL"),
-    name: z.string().trim().max(120).optional(),
-    releaseYear: z.number().int().min(1900).max(2100).nullable().optional(),
-  }),
 ]);
 
-import {
-  importCatalogSetFromPricerUrl,
-  resolvePricerBaseUrl,
-  slugifySetCode,
-} from "./setCatalogPricer";
-
-export { importCatalogSetFromPricerUrl, resolvePricerBaseUrl };
+function slugifySetCode(name: string, releaseYear?: number | null): string {
+  const base = name
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "")
+    .slice(0, 28);
+  return releaseYear ? `${base}-${releaseYear}` : base || "custom-set";
+}
 
 export interface CatalogCardWithSet extends CatalogCardRow {
   setName: string;
@@ -217,28 +208,11 @@ export async function installCatalogSet(
   db: WaxlyDb,
   setId: string,
   fetchFn: typeof fetch = fetch,
-  options?: { tradingCardApiKey?: string; pricerBaseUrl?: string }
+  options?: { tradingCardApiKey?: string }
 ): Promise<{ set: CatalogSetRow; cardCount: number }> {
   const targetSet = db.select().from(catalogSets).where(eq(catalogSets.id, setId)).get();
   if (!targetSet) {
     throw new Error("Catalog set not found");
-  }
-
-  if (targetSet.sourceUrl) {
-    if (!options?.pricerBaseUrl) {
-      throw new Error(
-        "Custom Pricing Sidecar URL is required to re-sync URL-imported sets. Configure it in Settings."
-      );
-    }
-    return importCatalogSetFromPricerUrl(db, {
-      category: targetSet.category,
-      url: targetSet.sourceUrl,
-      name: targetSet.name,
-      releaseYear: targetSet.releaseYear,
-      setId: targetSet.id,
-      pricerBaseUrl: options.pricerBaseUrl,
-      fetchFn,
-    });
   }
 
   const mappedCards: Array<typeof catalogCards.$inferInsert> = [];

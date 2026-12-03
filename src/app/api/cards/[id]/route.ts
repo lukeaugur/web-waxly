@@ -7,6 +7,7 @@ import { cards, priceSnapshots } from "@/db/schema";
 import { withAuth } from "@/lib/authContext";
 import { logger } from "@/lib/logger";
 import { removeCardPhotoFiles } from "@/lib/photos";
+import { syncSingleCardPrice } from "@/lib/priceSync";
 import { createCardSchema, extractPromotedCardColumns } from "@/lib/validation";
 
 const updateCardSchema = createCardSchema.partial();
@@ -104,6 +105,14 @@ export const PATCH = withAuth(
     });
 
     const updated = db.select().from(cards).where(eq(cards.id, id)).get();
+    const identityChanged =
+      (data.name !== undefined && data.name !== existing.name) ||
+      (data.setName !== undefined && data.setName !== existing.setName) ||
+      (data.cardNumber !== undefined && data.cardNumber !== existing.cardNumber) ||
+      (data.condition !== undefined && data.condition !== existing.condition);
+    if (updated && !updated.priceLocked && identityChanged) {
+      void syncSingleCardPrice(db, id, { userId, force: true }).catch(() => undefined);
+    }
     return NextResponse.json({ card: updated });
   } catch (error) {
     logger.error("api/cards/[id]", "PATCH failed", error);

@@ -26,8 +26,6 @@ interface CollectionToolbarProps {
   onStatusFilterChange: (value: string) => void;
   sortBy: string;
   onSortByChange: (value: string) => void;
-  valuationMode: "gross" | "net";
-  onValuationModeChange: (mode: "gross" | "net") => void;
   viewMode: "inventory" | "sales";
   onViewModeChange: (mode: "inventory" | "sales") => void;
 }
@@ -50,8 +48,6 @@ export function CollectionToolbar({
   onStatusFilterChange,
   sortBy,
   onSortByChange,
-  valuationMode,
-  onValuationModeChange,
   viewMode,
   onViewModeChange,
 }: CollectionToolbarProps) {
@@ -157,37 +153,6 @@ export function CollectionToolbar({
           <option value="gain">Gain / Loss (High → Low)</option>
           <option value="name">Name (A → Z)</option>
         </select>
-
-        <div
-          role="group"
-          aria-label="Collection valuation mode"
-          className="inline-flex h-9 items-center rounded-md border border-border bg-background p-0.5"
-        >
-          <button
-            type="button"
-            onClick={() => onValuationModeChange("gross")}
-            aria-pressed={valuationMode === "gross"}
-            className={`h-7 rounded-sm px-2.5 text-xs font-medium transition-colors ${
-              valuationMode === "gross"
-                ? "bg-primary text-primary-foreground"
-                : "text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            Gross
-          </button>
-          <button
-            type="button"
-            onClick={() => onValuationModeChange("net")}
-            aria-pressed={valuationMode === "net"}
-            className={`h-7 rounded-sm px-2.5 text-xs font-medium transition-colors ${
-              valuationMode === "net"
-                ? "bg-primary text-primary-foreground"
-                : "text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            Net Walk-Away
-          </button>
-        </div>
 
         <div
           role="group"

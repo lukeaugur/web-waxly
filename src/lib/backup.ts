@@ -15,11 +15,8 @@ export const BACKUP_ALLOWED_SETTING_KEYS = [
   "tracked_master_sets",
   "csv_mapping_presets",
   "thecardapi_platform",
-  "custom_pricing_api_url",
   "auto_price_snapshot",
   "daily_price_sync_enabled",
-  "liquidation_fee_percent",
-  "liquidation_shipping_cents",
 ] as const;
 
 const backupAllowedSettingSet = new Set<string>(BACKUP_ALLOWED_SETTING_KEYS);
@@ -64,7 +61,7 @@ export const vaultBackupSchema = z.object({
       id: z.string().min(1),
       cardId: z.string().min(1),
       marketValueCents: z.number().int().min(0),
-      source: z.enum(["manual", "csv", "api"]),
+      source: z.enum(["manual", "csv", "api", "inferred", "sale"]),
       recordedAt: z.number().int(),
     })
   ),

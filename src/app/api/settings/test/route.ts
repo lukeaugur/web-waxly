@@ -60,13 +60,10 @@ export const POST = withAuth(async (request, userId) => {
 
     const apiKey =
       parsed.data.apiKey?.trim() || getEffectiveSetting(db, "thecardapi_api_key", userId).value;
-    const customUrl =
-      parsed.data.customUrl?.trim() ||
-      getEffectiveSetting(db, "custom_pricing_api_url", userId).value.trim();
 
-    if (!apiKey && !customUrl) {
+    if (!apiKey) {
       return NextResponse.json(
-        { ok: false, error: "No TheCardAPI key or Custom Pricing URL provided or saved." },
+        { ok: false, error: "No TheCardAPI key provided or saved." },
         { status: 400 }
       );
     }
@@ -75,14 +72,11 @@ export const POST = withAuth(async (request, userId) => {
       apiKey,
       query: "Shohei Ohtani",
       limit: 1,
-      endpointUrl: customUrl || undefined,
     });
 
     return NextResponse.json({
       ok: true,
-      message: customUrl
-        ? "Connected to Custom Pricing API successfully."
-        : "Connected to TheCardAPI successfully.",
+      message: "Connected to TheCardAPI successfully.",
       rateLimitRemaining: result.rateLimitRemaining,
     });
   } catch (error) {

@@ -11,7 +11,6 @@ import { calculateSalesSummary } from "@/lib/portfolio";
 import { queryPortfolioSummarySql } from "@/lib/portfolioQuery";
 import { getOrBackfillPortfolioHistory } from "@/lib/portfolioHistory";
 import { detectSellSignals } from "@/lib/sellSignals";
-import { getLiquidationFeeConfig } from "@/lib/settings";
 import { getRecentSnapshotsDays } from "@/lib/snapshots";
 import { NON_OWNED_STATUSES } from "@/lib/validation";
 
@@ -70,8 +69,6 @@ export default async function HomePage() {
     staleSyncCount: initialHygiene.staleSyncCount,
   });
 
-  const feeConfig = getLiquidationFeeConfig(db, userId);
-
   return (
     <OverviewView
       initialCards={allCards}
@@ -83,7 +80,6 @@ export default async function HomePage() {
       initialSellSignals={initialSellSignals}
       initialHygiene={initialHygiene}
       initialWeeklyDigest={initialWeeklyDigest}
-      feeConfig={feeConfig}
     />
   );
 }

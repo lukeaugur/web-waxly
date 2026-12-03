@@ -47,14 +47,14 @@ describe("Vault backup and restore", () => {
       .insert(appSettings)
       .values([
         { key: "tracked_master_sets", value: '[{"id":"s1"}]', updatedAt: 1000 },
-        { key: "liquidation_fee_percent", value: "14.25", updatedAt: 1000 },
+        { key: "auto_price_snapshot", value: "false", updatedAt: 1000 },
         { key: "thecardapi_api_key", value: "super-secret-key", updatedAt: 1000 },
       ])
       .run();
 
     const backup = exportVaultBackup(source.db);
     expect(backup.settings.map((s) => s.key).sort()).toEqual([
-      "liquidation_fee_percent",
+      "auto_price_snapshot",
       "tracked_master_sets",
     ]);
 
@@ -69,7 +69,7 @@ describe("Vault backup and restore", () => {
     restoreVaultBackup(target.db, backup, "replace", TEST_USER_ID);
     const restored = target.db.select().from(appSettings).all();
     expect(restored.find((r) => r.key === "tracked_master_sets")?.value).toBe('[{"id":"s1"}]');
-    expect(restored.find((r) => r.key === "liquidation_fee_percent")?.value).toBe("14.25");
+    expect(restored.find((r) => r.key === "auto_price_snapshot")?.value).toBe("false");
     expect(restored.find((r) => r.key === "thecardapi_api_key")?.value).toBe("target-secret");
   });
 });

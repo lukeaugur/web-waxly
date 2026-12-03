@@ -8,34 +8,26 @@ interface PricingPreferencesSectionProps {
   platform: "all" | "ebay" | "tcgplayer";
   autoSnapshot: "true" | "false";
   dailySyncEnabled: "true" | "false";
-  feePercent: string;
-  shippingCents: string;
   syncingPrices: boolean;
   savingKey: string | null;
   onPlatformChange: (value: "all" | "ebay" | "tcgplayer") => void;
   onAutoSnapshotChange: (value: "true" | "false") => void;
   onDailySyncChange: (value: "true" | "false") => void;
-  onFeePercentChange: (value: string) => void;
-  onShippingCentsChange: (value: string) => void;
   onSyncNow: () => void;
   onSavePreferences: () => void;
 }
 
-/** Marketplace, snapshot, daily sync, and liquidation fee preference controls. */
+/** Marketplace, snapshot, and daily sync preference controls. */
 export function PricingPreferencesSection({
   settings,
   platform,
   autoSnapshot,
   dailySyncEnabled,
-  feePercent,
-  shippingCents,
   syncingPrices,
   savingKey,
   onPlatformChange,
   onAutoSnapshotChange,
   onDailySyncChange,
-  onFeePercentChange,
-  onShippingCentsChange,
   onSyncNow,
   onSavePreferences,
 }: PricingPreferencesSectionProps) {
@@ -127,39 +119,6 @@ export function PricingPreferencesSection({
           ) : (
             "No daily sync has run yet."
           )}
-        </div>
-
-        <div className="grid gap-4 border-t border-border pt-4 sm:grid-cols-2">
-          <div>
-            <label className="mb-1 block text-xs font-medium text-foreground/90">
-              Net Liquidation Fee (%)
-            </label>
-            <input
-              value={feePercent}
-              onChange={(e) => onFeePercentChange(e.target.value)}
-              aria-label="Net Liquidation Fee Percent"
-              placeholder="13.25"
-              className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground"
-            />
-            <p className="mt-1 text-[11px] text-muted-foreground">
-              Marketplace fee % (e.g., eBay ~13.25%, TCGplayer ~12.75%).
-            </p>
-          </div>
-          <div>
-            <label className="mb-1 block text-xs font-medium text-foreground/90">
-              Shipping &amp; Supplies per Sale (cents)
-            </label>
-            <input
-              value={shippingCents}
-              onChange={(e) => onShippingCentsChange(e.target.value)}
-              aria-label="Shipping Cost Cents"
-              placeholder="150"
-              className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground"
-            />
-            <p className="mt-1 text-[11px] text-muted-foreground">
-              Default 150 cents ($1.50) per card/lot sold.
-            </p>
-          </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">

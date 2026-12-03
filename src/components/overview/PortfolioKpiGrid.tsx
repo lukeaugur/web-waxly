@@ -5,7 +5,6 @@ import { Card, CardContent } from "@/components/ui/card";
 import { formatCents, type PortfolioSummary, type SalesSummary } from "@/lib/portfolio";
 
 interface PortfolioKpiGridProps {
-  valuationMode: "gross" | "net";
   displayMarketValueCents: number;
   displayGainLossCents: number;
   displayRoiPercent: number | null;
@@ -15,7 +14,6 @@ interface PortfolioKpiGridProps {
 }
 
 export function PortfolioKpiGrid({
-  valuationMode,
   displayMarketValueCents,
   displayGainLossCents,
   displayRoiPercent,
@@ -30,7 +28,7 @@ export function PortfolioKpiGrid({
       <Card className="py-5">
         <CardContent className="px-5">
           <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-            {valuationMode === "net" ? "Net Walk-Away Value" : "Market Value"}
+            Market Value
           </p>
           <p className="mt-2 text-2xl font-bold tabular-nums text-foreground">
             {formatCents(displayMarketValueCents)}

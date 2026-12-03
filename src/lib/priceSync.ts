@@ -1,13 +1,13 @@
-import crypto from "node:crypto";
 import { eq, max } from "drizzle-orm";
 import type { WaxlyDb } from "@/db";
 import { cards, priceSnapshots } from "@/db/schema";
-import { lookupJustTcgPrice } from "./justtcg";
 import { logger } from "./logger";
 import { generateAndSyncUserNotifications } from "./notifications";
+import { resolveCardValuation } from "./pricing/engine";
+import type { NormalizedValuation } from "./pricing/normalize";
+import { compactHistoricalSnapshots, recordCardValuation } from "./pricing/rollup";
 import { getEffectiveSetting, upsertSettings } from "./settings";
-import { buildTheCardApiQuery, lookupTheCardApiPricing } from "./thecardapi";
-import { parseCardAttributes, type CardCondition } from "./validation";
+import { parseCardAttributes } from "./validation";
 
 const ONE_DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -22,177 +22,48 @@ export interface DailySyncSummary {
   ranAt: number;
 }
 
-async function lookupScryfallNamedPriceCents(
-  name: string,
-  finish: string,
-  fetchFn: typeof fetch
-): Promise<number | null> {
-  const url = `https://api.scryfall.com/cards/named?fuzzy=${encodeURIComponent(name)}`;
-  const res = await fetchFn(url, {
-    headers: { Accept: "application/json", "User-Agent": "Waxly/1.0" },
-  });
-  if (!res.ok) return null;
-  const data = (await res.json()) as {
-    prices?: { usd?: string | null; usd_foil?: string | null; usd_etched?: string | null };
-  };
-  const raw =
-    finish === "foil"
-      ? data.prices?.usd_foil || data.prices?.usd
-      : finish === "etched"
-        ? data.prices?.usd_etched || data.prices?.usd_foil || data.prices?.usd
-        : data.prices?.usd;
-  if (!raw) return null;
-  const num = Number(raw);
-  return Number.isFinite(num) && num > 0 ? Math.round(num * 100) : null;
-}
-
-async function fetchCardMarketPriceCents(params: {
-  card: {
-    category: string;
-    name: string;
-    setName: string;
-    cardNumber: string;
-    year: number | null;
-    condition: CardCondition;
-    attributes: string;
-  };
-  justTcgApiKey: string;
-  theCardApiKey: string;
-  customPricingApiUrl?: string;
-  platform: "all" | "ebay" | "tcgplayer";
-  fetchFn?: typeof fetch;
-}): Promise<{
-  priceCents: number | null;
-  missingKey?: boolean;
-  liquidityTier?: "liquid" | "moderate" | "illiquid";
-}> {
-  const {
-    card,
-    justTcgApiKey,
-    theCardApiKey,
-    customPricingApiUrl,
-    platform,
-    fetchFn = fetch,
-  } = params;
-  const attrs = parseCardAttributes(card.attributes);
-  const finish = typeof attrs.finish === "string" ? attrs.finish : "nonfoil";
-
-  if (card.category === "mtg" || card.category === "pokemon") {
-    let priceCents: number | null = null;
-    if (justTcgApiKey) {
-      const justResult = await lookupJustTcgPrice({
-        apiKey: justTcgApiKey,
-        name: card.name,
-        game: card.category,
-        setName: card.setName,
-        cardNumber: card.cardNumber,
-        condition: card.condition,
-        finish,
-        fetchFn,
-      });
-      if (justResult) {
-        priceCents = justResult.priceCents;
-      }
-    }
-    if (priceCents === null && card.category === "mtg") {
-      priceCents = await lookupScryfallNamedPriceCents(card.name, finish, fetchFn);
-    }
-    if (priceCents !== null || (!theCardApiKey && !customPricingApiUrl)) {
-      return { priceCents };
-    }
-  }
-
-  if (!theCardApiKey && !customPricingApiUrl) {
-    return { priceCents: null, missingKey: true };
-  }
-
-  const query = buildTheCardApiQuery({
-    name: card.name,
-    year: card.year,
-    setName: card.setName,
-    cardNumber: card.cardNumber,
-    parallel: typeof attrs.parallel === "string" ? attrs.parallel : null,
-    gradeCompany: typeof attrs.gradeCompany === "string" ? attrs.gradeCompany : null,
-    gradeValue: typeof attrs.gradeValue === "string" ? attrs.gradeValue : null,
-  });
-  const res = await lookupTheCardApiPricing({
-    apiKey: theCardApiKey,
-    query,
-    platform,
-    limit: 10,
-    endpointUrl: customPricingApiUrl || undefined,
-    fetchFn,
-  });
-  return {
-    priceCents: res.summary.medianCents > 0 ? res.summary.medianCents : null,
-    liquidityTier: res.liquidity?.tier,
-  };
+function getPricingKeys(db: WaxlyDb, userId?: string) {
+  const justTcgApiKey = getEffectiveSetting(db, "justtcg_api_key", userId).value;
+  const theCardApiKey = getEffectiveSetting(db, "thecardapi_api_key", userId).value;
+  const compSniperApiKey = getEffectiveSetting(db, "compsniper_api_key", userId).value;
+  const platformRaw = getEffectiveSetting(db, "thecardapi_platform", userId).value;
+  const platform: "all" | "ebay" | "tcgplayer" =
+    platformRaw === "ebay" || platformRaw === "tcgplayer" ? platformRaw : "all";
+  const recordSnapshot =
+    getEffectiveSetting(db, "auto_price_snapshot", userId).value !== "false";
+  return { justTcgApiKey, theCardApiKey, compSniperApiKey, platform, recordSnapshot };
 }
 
 export async function syncSingleCardPrice(
   db: WaxlyDb,
   cardId: string,
-  options: { fetchFn?: typeof fetch; nowMs?: number; userId?: string } = {}
+  options: { fetchFn?: typeof fetch; nowMs?: number; userId?: string; force?: boolean } = {}
 ): Promise<{ status: "updated" | "no_data" | "error"; marketValueCents: number | null }> {
   const card = db.select().from(cards).where(eq(cards.id, cardId)).get();
   if (!card) {
     throw new Error("Card not found");
   }
+  if (card.priceLocked) {
+    return { status: "no_data", marketValueCents: card.marketValueCents };
+  }
 
   const effectiveUserId = options.userId ?? card.userId;
   const now = options.nowMs ?? Date.now();
-  const justTcgApiKey = getEffectiveSetting(db, "justtcg_api_key", effectiveUserId).value;
-  const theCardApiKey = getEffectiveSetting(db, "thecardapi_api_key", effectiveUserId).value;
-  const customPricingApiUrl = getEffectiveSetting(
-    db,
-    "custom_pricing_api_url",
-    effectiveUserId
-  ).value.trim();
-  const platformRaw = getEffectiveSetting(db, "thecardapi_platform", effectiveUserId).value;
-  const platform =
-    platformRaw === "ebay" || platformRaw === "tcgplayer" ? platformRaw : "all";
+  const keys = getPricingKeys(db, effectiveUserId);
 
   try {
-    const { priceCents, missingKey, liquidityTier } = await fetchCardMarketPriceCents({
-      card,
-      justTcgApiKey,
-      theCardApiKey,
-      customPricingApiUrl,
-      platform,
+    const valuation = await resolveCardValuation(db, card, {
+      ...keys,
+      force: options.force ?? true,
       fetchFn: options.fetchFn,
     });
 
-    if (missingKey) {
-      return { status: "no_data", marketValueCents: null };
-    }
-
-    if (priceCents !== null && priceCents > 0) {
-      const nextAttrs = liquidityTier
-        ? JSON.stringify({ ...parseCardAttributes(card.attributes), liquidityTier })
-        : card.attributes;
-      db.transaction((tx) => {
-        tx.update(cards)
-          .set({
-            marketValueCents: priceCents,
-            attributes: nextAttrs,
-            lastPriceSyncAt: now,
-            lastPriceSyncStatus: "updated",
-            updatedAt: now,
-          })
-          .where(eq(cards.id, card.id))
-          .run();
-
-        tx.insert(priceSnapshots)
-          .values({
-            id: crypto.randomUUID(),
-            cardId: card.id,
-            marketValueCents: priceCents,
-            source: "api",
-            recordedAt: now,
-          })
-          .run();
+    if (valuation && valuation.marketValueCents > 0) {
+      recordCardValuation(db, card.id, valuation, {
+        nowMs: now,
+        recordSnapshot: keys.recordSnapshot,
       });
-      return { status: "updated", marketValueCents: priceCents };
+      return { status: "updated", marketValueCents: valuation.marketValueCents };
     }
 
     db.update(cards)
@@ -223,24 +94,15 @@ export async function runDailyPriceSync(
   const now = Date.now();
   const staleAfterMs = options?.staleAfterMs ?? ONE_DAY_MS;
   const force = options?.force ?? false;
-  const batchSize = options?.batchSize ?? 50;
+  const batchSize = options?.batchSize ?? 100;
   const fetchFn = options?.fetchFn ?? fetch;
   const userId = options?.userId;
-
-  const theCardApiKey = getEffectiveSetting(db, "thecardapi_api_key", userId).value;
-  const customPricingApiUrl = getEffectiveSetting(
-    db,
-    "custom_pricing_api_url",
-    userId
-  ).value.trim();
-  const justTcgApiKey = getEffectiveSetting(db, "justtcg_api_key", userId).value;
-  const platformSetting = getEffectiveSetting(db, "thecardapi_platform", userId).value;
-  const platform =
-    platformSetting === "ebay" || platformSetting === "tcgplayer" ? platformSetting : "all";
+  const keys = getPricingKeys(db, userId);
 
   const allCards = userId
     ? db.select().from(cards).where(eq(cards.userId, userId)).all()
     : db.select().from(cards).all();
+
   const latestApiRows = db
     .select({
       cardId: priceSnapshots.cardId,
@@ -264,7 +126,6 @@ export async function runDailyPriceSync(
   let failed = 0;
   const errors: string[] = [];
 
-  // Partition fresh vs stale, then sort stale cards stalest-first (never-synced first, then highest value)
   const staleQueue: typeof allCards = [];
   for (const card of allCards) {
     if (card.priceLocked || card.status === "sold") {
@@ -289,8 +150,7 @@ export async function runDailyPriceSync(
   const targetCards = batchSize > 0 ? staleQueue.slice(0, batchSize) : staleQueue;
   const remainingStale = Math.max(0, staleQueue.length - targetCards.length);
 
-  // Deduplicate identical card queries within one sync run and fetch with bounded concurrency (4)
-  const priceCache = new Map<string, { priceCents: number | null; missingKey?: boolean; error?: string }>();
+  const priceCache = new Map<string, { valuation: NormalizedValuation | null; error?: string }>();
   const uniqueTasks = new Map<string, (typeof targetCards)[number]>();
 
   const cardWithKeys = targetCards.map((card) => {
@@ -310,21 +170,15 @@ export async function runDailyPriceSync(
     await Promise.all(
       chunk.map(async ([cacheKey, sampleCard]) => {
         try {
-          const fetched = await fetchCardMarketPriceCents({
-            card: sampleCard,
-            justTcgApiKey,
-            theCardApiKey,
-            customPricingApiUrl,
-            platform,
+          const valuation = await resolveCardValuation(db, sampleCard, {
+            ...keys,
+            force,
             fetchFn,
           });
-          priceCache.set(cacheKey, {
-            priceCents: fetched.priceCents,
-            missingKey: fetched.missingKey,
-          });
+          priceCache.set(cacheKey, { valuation });
         } catch (err) {
           priceCache.set(cacheKey, {
-            priceCents: null,
+            valuation: null,
             error: err instanceof Error ? err.message : "Lookup failed",
           });
         }
@@ -334,19 +188,12 @@ export async function runDailyPriceSync(
 
   for (const { card, cacheKey } of cardWithKeys) {
     const cached = priceCache.get(cacheKey);
-    if (cached?.missingKey) {
-      skipped++;
-      continue;
-    }
-
     checked++;
+
     if (cached?.error) {
       failed++;
       db.update(cards)
-        .set({
-          lastPriceSyncAt: now,
-          lastPriceSyncStatus: "error",
-        })
+        .set({ lastPriceSyncAt: now, lastPriceSyncStatus: "error" })
         .where(eq(cards.id, card.id))
         .run();
       const msg = `${card.name}: ${cached.error}`;
@@ -355,41 +202,27 @@ export async function runDailyPriceSync(
       continue;
     }
 
-    const newPriceCents = cached?.priceCents ?? null;
-    if (newPriceCents !== null && newPriceCents > 0) {
-      const resolvedCents = newPriceCents;
-      db.transaction((tx) => {
-        tx.update(cards)
-          .set({
-            marketValueCents: resolvedCents,
-            lastPriceSyncAt: now,
-            lastPriceSyncStatus: "updated",
-            updatedAt: now,
-          })
-          .where(eq(cards.id, card.id))
-          .run();
-
-        tx.insert(priceSnapshots)
-          .values({
-            id: crypto.randomUUID(),
-            cardId: card.id,
-            marketValueCents: resolvedCents,
-            source: "api",
-            recordedAt: now,
-          })
-          .run();
+    const valuation = cached?.valuation ?? null;
+    if (valuation && valuation.marketValueCents > 0) {
+      recordCardValuation(db, card.id, valuation, {
+        nowMs: now,
+        recordSnapshot: keys.recordSnapshot,
       });
       updated++;
     } else {
       db.update(cards)
-        .set({
-          lastPriceSyncAt: now,
-          lastPriceSyncStatus: "no_data",
-        })
+        .set({ lastPriceSyncAt: now, lastPriceSyncStatus: "no_data" })
         .where(eq(cards.id, card.id))
         .run();
       skipped++;
     }
+  }
+
+  // Run tiered snapshot compaction (0-90d daily -> 90d-2y weekly -> 2y+ monthly)
+  try {
+    compactHistoricalSnapshots(db, now);
+  } catch (err) {
+    logger.warn("priceSync", "Snapshot compaction skipped", err);
   }
 
   const summaryText = `${updated} updated, ${skipped} skipped${failed > 0 ? `, ${failed} failed` : ""}${remainingStale > 0 ? ` (${remainingStale} queued)` : ""}`;

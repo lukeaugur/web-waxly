@@ -156,6 +156,10 @@ export const cards = sqliteTable(
     costBasisCents: integer("cost_basis_cents").notNull().default(0),
     marketValueCents: integer("market_value_cents").notNull().default(0),
     priceLocked: integer("price_locked", { mode: "boolean" }).notNull().default(false),
+    priceConfidence: text("price_confidence", { enum: ["high", "medium", "low"] }),
+    priceSampleCount: integer("price_sample_count").notNull().default(0),
+    athCents: integer("ath_cents").notNull().default(0),
+    prev30dCents: integer("prev_30d_cents").notNull().default(0),
     lastPriceSyncAt: integer("last_price_sync_at", { mode: "number" }),
     lastPriceSyncStatus: text("last_price_sync_status", {
       enum: ["updated", "no_data", "error"],
@@ -192,7 +196,14 @@ export const priceSnapshots = sqliteTable(
       .notNull()
       .references(() => cards.id, { onDelete: "cascade" }),
     marketValueCents: integer("market_value_cents").notNull(),
-    source: text("source", { enum: ["manual", "csv", "api"] })
+    sampleCount: integer("sample_count").notNull().default(1),
+    confidence: text("confidence", { enum: ["high", "medium", "low"] })
+      .notNull()
+      .default("high"),
+    granularity: text("granularity", { enum: ["daily", "weekly", "monthly"] })
+      .notNull()
+      .default("daily"),
+    source: text("source", { enum: ["manual", "csv", "api", "inferred", "sale"] })
       .notNull()
       .default("manual"),
     recordedAt: integer("recorded_at", { mode: "number" }).notNull(),
@@ -201,7 +212,24 @@ export const priceSnapshots = sqliteTable(
     index("price_snapshots_card_idx").on(table.cardId),
     index("price_snapshots_recorded_at_idx").on(table.recordedAt),
     index("price_snapshots_card_recorded_idx").on(table.cardId, table.recordedAt),
+    index("price_snapshots_granularity_recorded_idx").on(table.granularity, table.recordedAt),
   ]
+);
+
+export const catalogPriceCache = sqliteTable(
+  "catalog_price_cache",
+  {
+    cacheKey: text("cache_key").primaryKey(),
+    source: text("source").notNull(),
+    marketValueCents: integer("market_value_cents").notNull(),
+    sampleCount: integer("sample_count").notNull().default(1),
+    confidence: text("confidence", { enum: ["high", "medium", "low"] })
+      .notNull()
+      .default("high"),
+    payloadJson: text("payload_json").notNull().default("{}"),
+    fetchedAt: integer("fetched_at", { mode: "number" }).notNull(),
+  },
+  (table) => [index("catalog_price_cache_fetched_idx").on(table.fetchedAt)]
 );
 
 export const appSettings = sqliteTable(

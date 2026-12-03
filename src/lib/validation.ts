@@ -125,6 +125,8 @@ export const SETTING_KEYS = [
   "thecardapi_api_key",
   "tradingcardapi_api_key",
   "justtcg_api_key",
+  "compsniper_api_key",
+  "gemrate_api_key",
   "gemini_api_key",
   "openai_api_key",
   "vision_ai_provider",
@@ -132,11 +134,8 @@ export const SETTING_KEYS = [
   "vision_ai_model",
   "vision_ai_base_url",
   "thecardapi_platform",
-  "custom_pricing_api_url",
   "auto_price_snapshot",
   "daily_price_sync_enabled",
-  "liquidation_fee_percent",
-  "liquidation_shipping_cents",
   "notify_weekly_digest_enabled",
   "notify_price_pop_percent",
   "notify_price_drop_percent",
@@ -152,6 +151,8 @@ export const updateSettingsSchema = z
     thecardapi_api_key: z.string().trim().max(300).optional(),
     tradingcardapi_api_key: z.string().trim().max(300).optional(),
     justtcg_api_key: z.string().trim().max(300).optional(),
+    compsniper_api_key: z.string().trim().max(300).optional(),
+    gemrate_api_key: z.string().trim().max(300).optional(),
     gemini_api_key: z.string().trim().max(300).optional(),
     openai_api_key: z.string().trim().max(300).optional(),
     vision_ai_provider: z
@@ -176,24 +177,8 @@ export const updateSettingsSchema = z
       .refine((v) => v === "" || /^https?:\/\/.+/i.test(v), "Enter a valid http(s) URL")
       .optional(),
     thecardapi_platform: z.enum(["all", "ebay", "tcgplayer"]).optional(),
-    custom_pricing_api_url: z
-      .string()
-      .trim()
-      .max(500)
-      .refine((v) => v === "" || /^https?:\/\/.+/i.test(v), "Enter a valid http(s) URL")
-      .optional(),
     auto_price_snapshot: z.enum(["true", "false"]).optional(),
     daily_price_sync_enabled: z.enum(["true", "false"]).optional(),
-    liquidation_fee_percent: z
-      .string()
-      .trim()
-      .regex(/^\d{1,2}(\.\d{1,2})?$/, "Enter a valid fee percentage (e.g. 13.25)")
-      .optional(),
-    liquidation_shipping_cents: z
-      .string()
-      .trim()
-      .regex(/^\d{1,5}$/, "Enter shipping cost in integer cents (e.g. 150)")
-      .optional(),
     notify_weekly_digest_enabled: z.enum(["true", "false"]).optional(),
     notify_price_pop_percent: z
       .string()

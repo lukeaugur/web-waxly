@@ -11,7 +11,6 @@ services:
       - PUID=${PUID:-1001}
       - PGID=${PGID:-1001}
       - WAXLY_DB_PATH=/app/data/waxly.db
-      - CUSTOM_PRICING_API_URL=http://waxly-pricer:4000/v1/market/sales
       # Optional: set BETTER_AUTH_URL when hosting behind HTTPS / reverse proxy (auto-persisted secret if omitted)
       # - BETTER_AUTH_URL=https://waxly.example.com
       # - BETTER_AUTH_SECRET=replace-with-32-byte-random-hex
@@ -20,23 +19,4 @@ services:
       # - GOOGLE_CLIENT_SECRET=your-google-client-secret
     volumes:
       - ./data:/app/data
-    depends_on:
-      - waxly-pricer
-    restart: unless-stopped
-
-  waxly-pricer:
-    build:
-      context: ./services/waxly-pricer
-      dockerfile: Dockerfile
-    container_name: waxly-pricer
-    ports:
-      - "127.0.0.1:4000:4000"
-    environment:
-      - PRICER_PORT=4000
-      - PRICER_DB_PATH=/app/data/pricer.db
-      # Optional: official eBay Browse API credentials for live sports/slab comps
-      # - EBAY_CLIENT_ID=your-ebay-client-id
-      # - EBAY_CLIENT_SECRET=your-ebay-client-secret
-    volumes:
-      - ./data/pricer:/app/data
     restart: unless-stopped

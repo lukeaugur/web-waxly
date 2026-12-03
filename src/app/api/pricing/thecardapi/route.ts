@@ -15,12 +15,10 @@ export const GET = withAuth(async (request, userId) => {
 
     const db = getDb();
     const { value: apiKey } = getEffectiveSetting(db, "thecardapi_api_key", userId);
-    const customUrl = getEffectiveSetting(db, "custom_pricing_api_url", userId).value.trim();
-    if (!apiKey && !customUrl) {
+    if (!apiKey) {
       return NextResponse.json(
         {
-          error:
-            "Neither TheCardAPI key nor a Custom Pricing API URL is configured. Configure one in Settings.",
+          error: "TheCardAPI key is not configured. Configure it in Settings.",
           code: "MISSING_API_KEY",
         },
         { status: 400 }
@@ -36,7 +34,6 @@ export const GET = withAuth(async (request, userId) => {
       query: q,
       platform,
       limit: 15,
-      endpointUrl: customUrl || undefined,
     });
 
     return NextResponse.json(result);

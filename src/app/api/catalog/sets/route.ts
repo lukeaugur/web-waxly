@@ -4,10 +4,8 @@ import { getDb } from "@/db";
 import { catalogSets } from "@/db/schema";
 import { withAuth } from "@/lib/authContext";
 import {
-  importCatalogSetFromPricerUrl,
   installCatalogSet,
   installOwnedCatalogSets,
-  resolvePricerBaseUrl,
   searchCatalogSets,
   setCatalogActionSchema,
   syncSetDirectory,
@@ -20,46 +18,6 @@ import { CATEGORIES, type CardCategory } from "@/lib/validation";
 export const GET = withAuth(async (req: NextRequest, userId) => {
   const db = getDb();
   const params = req.nextUrl.searchParams;
-  const pricerBaseUrl = resolvePricerBaseUrl(
-    getEffectiveSetting(db, "custom_pricing_api_url", userId).value
-  );
-
-  const pricerQuery = params.get("pricerQuery")?.trim();
-  if (pricerQuery) {
-    if (!pricerBaseUrl) {
-      return NextResponse.json(
-        { error: "Custom Pricing Sidecar URL is not configured." },
-        { status: 400 }
-      );
-    }
-    try {
-      const res = await fetch(
-        `${pricerBaseUrl}/v1/catalog/sets?q=${encodeURIComponent(pricerQuery)}`,
-        {
-          headers: { Accept: "application/json" },
-          signal: AbortSignal.timeout(10_000),
-        }
-      );
-      const data = (await res.json()) as {
-        sets?: Array<{ name: string; url: string; source: string }>;
-        error?: string;
-      };
-      if (!res.ok) {
-        return NextResponse.json(
-          { error: data.error || "Failed to search sets via waxly-pricer" },
-          { status: 502 }
-        );
-      }
-      return NextResponse.json({ pricerSets: data.sets ?? [] });
-    } catch (err) {
-      const isTimeout =
-        err instanceof Error && (err.name === "TimeoutError" || err.name === "AbortError");
-      return NextResponse.json(
-        { error: isTimeout ? "waxly-pricer set search timed out" : "Failed to reach waxly-pricer" },
-        { status: isTimeout ? 504 : 502 }
-      );
-    }
-  }
 
   const rawCat = params.get("category");
   const category =
@@ -87,7 +45,6 @@ export const GET = withAuth(async (req: NextRequest, userId) => {
     totalCount,
     installedCount,
     sportsDirectoryAvailable,
-    pricerAvailable: Boolean(pricerBaseUrl),
   });
 }, "api/catalog/sets");
 
@@ -105,9 +62,6 @@ export const POST = withAuth(async (req: NextRequest, userId) => {
     const db = getDb();
     const data = parsed.data;
     const tradingCardApiKey = getEffectiveSetting(db, "tradingcardapi_api_key", userId).value;
-    const pricerBaseUrl = resolvePricerBaseUrl(
-      getEffectiveSetting(db, "custom_pricing_api_url", userId).value
-    );
 
     if (data.action === "sync-directory") {
       let syncedCount = 0;
@@ -131,7 +85,6 @@ export const POST = withAuth(async (req: NextRequest, userId) => {
     if (data.action === "install") {
       const result = await installCatalogSet(db, data.setId, fetch, {
         tradingCardApiKey,
-        pricerBaseUrl: pricerBaseUrl ?? undefined,
       });
       return NextResponse.json({ ok: true, ...result });
     }
@@ -155,7 +108,6 @@ export const POST = withAuth(async (req: NextRequest, userId) => {
         try {
           await installCatalogSet(db, s.id, fetch, {
             tradingCardApiKey,
-            pricerBaseUrl: pricerBaseUrl ?? undefined,
           });
           updatedSets += 1;
         } catch {
@@ -163,23 +115,6 @@ export const POST = withAuth(async (req: NextRequest, userId) => {
         }
       }
       return NextResponse.json({ ok: true, updatedSets, failedSets });
-    }
-
-    if (data.action === "import-url") {
-      if (!pricerBaseUrl) {
-        return NextResponse.json(
-          { error: "Custom Pricing Sidecar URL is required to import from a checklist URL." },
-          { status: 400 }
-        );
-      }
-      const result = await importCatalogSetFromPricerUrl(db, {
-        category: data.category,
-        url: data.url,
-        name: data.name,
-        releaseYear: data.releaseYear,
-        pricerBaseUrl,
-      });
-      return NextResponse.json({ ok: true, ...result }, { status: 201 });
     }
 
     // action === "create-custom"
