@@ -1,4 +1,4 @@
-import { and, asc, eq, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import type { WaxlyDb } from "@/db";
 import { cards, portfolioDailySnapshots, priceSnapshots } from "@/db/schema";
 
@@ -245,15 +245,28 @@ export function getOrBackfillPortfolioHistory(
 
     if (allCards.length === 0) return [];
 
-    const allSnapshots = db
-      .select({
-        cardId: priceSnapshots.cardId,
-        marketValueCents: priceSnapshots.marketValueCents,
-        recordedAt: priceSnapshots.recordedAt,
-      })
-      .from(priceSnapshots)
-      .orderBy(asc(priceSnapshots.recordedAt))
-      .all();
+    const cardIds = allCards.map((c) => c.id);
+    const allSnapshots: Array<{
+      cardId: string;
+      marketValueCents: number;
+      recordedAt: number;
+    }> = [];
+    const CHUNK_SIZE = 500;
+    for (let i = 0; i < cardIds.length; i += CHUNK_SIZE) {
+      const chunk = cardIds.slice(i, i + CHUNK_SIZE);
+      const rows = db
+        .select({
+          cardId: priceSnapshots.cardId,
+          marketValueCents: priceSnapshots.marketValueCents,
+          recordedAt: priceSnapshots.recordedAt,
+        })
+        .from(priceSnapshots)
+        .where(inArray(priceSnapshots.cardId, chunk))
+        .orderBy(asc(priceSnapshots.recordedAt))
+        .all();
+      allSnapshots.push(...rows);
+    }
+    allSnapshots.sort((a, b) => a.recordedAt - b.recordedAt);
 
     const backfilled = buildPortfolioHistory(allCards, allSnapshots, nowMs);
     if (backfilled.length > 0) {

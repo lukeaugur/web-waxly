@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { and, desc, eq, lt } from "drizzle-orm";
+import { and, desc, eq, inArray, lt } from "drizzle-orm";
 import type { WaxlyDb } from "@/db";
 import { cards, priceSnapshots } from "@/db/schema";
 import type { NormalizedValuation } from "./normalize";
@@ -123,51 +123,81 @@ export function compactHistoricalSnapshots(
   let compactedToMonthly = 0;
 
   db.transaction((tx) => {
+    const CHUNK_SIZE = 500;
+
     // 1. Compact daily (>90d) -> weekly
     const oldDaily = tx
-      .select()
+      .select({
+        id: priceSnapshots.id,
+        cardId: priceSnapshots.cardId,
+        recordedAt: priceSnapshots.recordedAt,
+      })
       .from(priceSnapshots)
       .where(and(eq(priceSnapshots.granularity, "daily"), lt(priceSnapshots.recordedAt, weeklyCutoff)))
       .orderBy(desc(priceSnapshots.recordedAt))
       .all();
 
     const keptWeeklyKeys = new Set<string>();
+    const promoteToWeeklyIds: string[] = [];
+    const deleteDailyIds: string[] = [];
     for (const row of oldDaily) {
       const key = `${row.cardId}::${getIsoWeekKey(row.recordedAt)}`;
       if (!keptWeeklyKeys.has(key)) {
         keptWeeklyKeys.add(key);
-        tx.update(priceSnapshots)
-          .set({ granularity: "weekly" })
-          .where(eq(priceSnapshots.id, row.id))
-          .run();
+        promoteToWeeklyIds.push(row.id);
       } else {
-        tx.delete(priceSnapshots).where(eq(priceSnapshots.id, row.id)).run();
-        compactedToWeekly += 1;
+        deleteDailyIds.push(row.id);
       }
     }
+    for (let i = 0; i < promoteToWeeklyIds.length; i += CHUNK_SIZE) {
+      tx.update(priceSnapshots)
+        .set({ granularity: "weekly" })
+        .where(inArray(priceSnapshots.id, promoteToWeeklyIds.slice(i, i + CHUNK_SIZE)))
+        .run();
+    }
+    for (let i = 0; i < deleteDailyIds.length; i += CHUNK_SIZE) {
+      tx.delete(priceSnapshots)
+        .where(inArray(priceSnapshots.id, deleteDailyIds.slice(i, i + CHUNK_SIZE)))
+        .run();
+    }
+    compactedToWeekly = deleteDailyIds.length;
 
     // 2. Compact weekly (>2y) -> monthly
     const oldWeekly = tx
-      .select()
+      .select({
+        id: priceSnapshots.id,
+        cardId: priceSnapshots.cardId,
+        recordedAt: priceSnapshots.recordedAt,
+      })
       .from(priceSnapshots)
       .where(and(eq(priceSnapshots.granularity, "weekly"), lt(priceSnapshots.recordedAt, monthlyCutoff)))
       .orderBy(desc(priceSnapshots.recordedAt))
       .all();
 
     const keptMonthlyKeys = new Set<string>();
+    const promoteToMonthlyIds: string[] = [];
+    const deleteWeeklyIds: string[] = [];
     for (const row of oldWeekly) {
       const key = `${row.cardId}::${getMonthKey(row.recordedAt)}`;
       if (!keptMonthlyKeys.has(key)) {
         keptMonthlyKeys.add(key);
-        tx.update(priceSnapshots)
-          .set({ granularity: "monthly" })
-          .where(eq(priceSnapshots.id, row.id))
-          .run();
+        promoteToMonthlyIds.push(row.id);
       } else {
-        tx.delete(priceSnapshots).where(eq(priceSnapshots.id, row.id)).run();
-        compactedToMonthly += 1;
+        deleteWeeklyIds.push(row.id);
       }
     }
+    for (let i = 0; i < promoteToMonthlyIds.length; i += CHUNK_SIZE) {
+      tx.update(priceSnapshots)
+        .set({ granularity: "monthly" })
+        .where(inArray(priceSnapshots.id, promoteToMonthlyIds.slice(i, i + CHUNK_SIZE)))
+        .run();
+    }
+    for (let i = 0; i < deleteWeeklyIds.length; i += CHUNK_SIZE) {
+      tx.delete(priceSnapshots)
+        .where(inArray(priceSnapshots.id, deleteWeeklyIds.slice(i, i + CHUNK_SIZE)))
+        .run();
+    }
+    compactedToMonthly = deleteWeeklyIds.length;
   });
 
   return { compactedToWeekly, compactedToMonthly };

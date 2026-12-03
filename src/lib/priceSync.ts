@@ -1,6 +1,6 @@
-import { eq, max } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import type { WaxlyDb } from "@/db";
-import { cards, priceSnapshots } from "@/db/schema";
+import { cards } from "@/db/schema";
 import { logger } from "./logger";
 import { generateAndSyncUserNotifications } from "./notifications";
 import { resolveCardValuation } from "./pricing/engine";
@@ -103,23 +103,6 @@ export async function runDailyPriceSync(
     ? db.select().from(cards).where(eq(cards.userId, userId)).all()
     : db.select().from(cards).all();
 
-  const latestApiRows = db
-    .select({
-      cardId: priceSnapshots.cardId,
-      lastRecordedAt: max(priceSnapshots.recordedAt),
-    })
-    .from(priceSnapshots)
-    .where(eq(priceSnapshots.source, "api"))
-    .groupBy(priceSnapshots.cardId)
-    .all();
-
-  const lastPricedByCardId = new Map<string, number>();
-  for (const row of latestApiRows) {
-    if (typeof row.lastRecordedAt === "number") {
-      lastPricedByCardId.set(row.cardId, row.lastRecordedAt);
-    }
-  }
-
   let checked = 0;
   let updated = 0;
   let skipped = 0;
@@ -132,7 +115,7 @@ export async function runDailyPriceSync(
       skipped++;
       continue;
     }
-    const lastPriced = card.lastPriceSyncAt ?? lastPricedByCardId.get(card.id);
+    const lastPriced = card.lastPriceSyncAt;
     if (!force && lastPriced && now - lastPriced < staleAfterMs) {
       skipped++;
     } else {
@@ -141,8 +124,8 @@ export async function runDailyPriceSync(
   }
 
   staleQueue.sort((a, b) => {
-    const aTs = a.lastPriceSyncAt ?? lastPricedByCardId.get(a.id) ?? 0;
-    const bTs = b.lastPriceSyncAt ?? lastPricedByCardId.get(b.id) ?? 0;
+    const aTs = a.lastPriceSyncAt ?? 0;
+    const bTs = b.lastPriceSyncAt ?? 0;
     if (aTs !== bTs) return aTs - bTs;
     return b.marketValueCents - a.marketValueCents;
   });

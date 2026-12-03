@@ -30,19 +30,36 @@ export function getSnapshotsSince(
   cardIds?: readonly string[]
 ): TickerSnapshotInput[] {
   if (cardIds && cardIds.length === 0) return [];
-  const whereClause = cardIds
-    ? and(gte(priceSnapshots.recordedAt, sinceMs), inArray(priceSnapshots.cardId, [...cardIds]))
-    : gte(priceSnapshots.recordedAt, sinceMs);
-  return db
-    .select({
-      cardId: priceSnapshots.cardId,
-      marketValueCents: priceSnapshots.marketValueCents,
-      recordedAt: priceSnapshots.recordedAt,
-    })
-    .from(priceSnapshots)
-    .where(whereClause)
-    .orderBy(asc(priceSnapshots.recordedAt))
-    .all();
+  if (!cardIds) {
+    return db
+      .select({
+        cardId: priceSnapshots.cardId,
+        marketValueCents: priceSnapshots.marketValueCents,
+        recordedAt: priceSnapshots.recordedAt,
+      })
+      .from(priceSnapshots)
+      .where(gte(priceSnapshots.recordedAt, sinceMs))
+      .orderBy(asc(priceSnapshots.recordedAt))
+      .all();
+  }
+
+  const out: TickerSnapshotInput[] = [];
+  const CHUNK_SIZE = 500;
+  for (let i = 0; i < cardIds.length; i += CHUNK_SIZE) {
+    const chunk = cardIds.slice(i, i + CHUNK_SIZE);
+    const rows = db
+      .select({
+        cardId: priceSnapshots.cardId,
+        marketValueCents: priceSnapshots.marketValueCents,
+        recordedAt: priceSnapshots.recordedAt,
+      })
+      .from(priceSnapshots)
+      .where(and(gte(priceSnapshots.recordedAt, sinceMs), inArray(priceSnapshots.cardId, chunk)))
+      .orderBy(asc(priceSnapshots.recordedAt))
+      .all();
+    out.push(...rows);
+  }
+  return out.sort((a, b) => a.recordedAt - b.recordedAt);
 }
 
 /**
@@ -72,21 +89,22 @@ export function getRecentSnapshotsForTicker(
   if (inWindow.length === 0) return [];
 
   const activeCardIds = Array.from(new Set(inWindow.map((s) => s.cardId)));
-  const baselines = db
-    .select({
-      cardId: priceSnapshots.cardId,
-      marketValueCents: priceSnapshots.marketValueCents,
-      recordedAt: sql<number>`MAX(${priceSnapshots.recordedAt})`,
-    })
-    .from(priceSnapshots)
-    .where(
-      and(
-        lt(priceSnapshots.recordedAt, cutoff),
-        inArray(priceSnapshots.cardId, activeCardIds)
-      )
-    )
-    .groupBy(priceSnapshots.cardId)
-    .all();
+  const baselines: TickerSnapshotInput[] = [];
+  const CHUNK_SIZE = 500;
+  for (let i = 0; i < activeCardIds.length; i += CHUNK_SIZE) {
+    const chunk = activeCardIds.slice(i, i + CHUNK_SIZE);
+    const rows = db
+      .select({
+        cardId: priceSnapshots.cardId,
+        marketValueCents: priceSnapshots.marketValueCents,
+        recordedAt: sql<number>`MAX(${priceSnapshots.recordedAt})`,
+      })
+      .from(priceSnapshots)
+      .where(and(lt(priceSnapshots.recordedAt, cutoff), inArray(priceSnapshots.cardId, chunk)))
+      .groupBy(priceSnapshots.cardId)
+      .all();
+    baselines.push(...rows);
+  }
 
   return [...baselines, ...inWindow].sort((a, b) => a.recordedAt - b.recordedAt);
 }
