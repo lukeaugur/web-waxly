@@ -117,11 +117,18 @@ export function exportVaultBackup(db: WaxlyDb, userId?: string): VaultBackup {
     ? db.select().from(cards).where(eq(cards.userId, userId)).all()
     : db.select().from(cards).all();
   const userCardIds = userCards.map((c) => c.id);
-  const userSnapshots = userId
-    ? userCardIds.length > 0
-      ? db.select().from(priceSnapshots).where(inArray(priceSnapshots.cardId, userCardIds)).all()
-      : []
-    : db.select().from(priceSnapshots).all();
+  const CHUNK_SIZE = 500;
+  let userSnapshots: Array<typeof priceSnapshots.$inferSelect> = [];
+  if (userId) {
+    for (let i = 0; i < userCardIds.length; i += CHUNK_SIZE) {
+      const chunk = userCardIds.slice(i, i + CHUNK_SIZE);
+      userSnapshots.push(
+        ...db.select().from(priceSnapshots).where(inArray(priceSnapshots.cardId, chunk)).all()
+      );
+    }
+  } else {
+    userSnapshots = db.select().from(priceSnapshots).all();
+  }
   const userSales = userId
     ? db.select().from(sales).where(eq(sales.userId, userId)).all()
     : db.select().from(sales).all();
@@ -184,9 +191,10 @@ export function restoreVaultBackup(
         .where(eq(portfolioDailySnapshots.userId, userId))
         .run();
       tx.delete(sales).where(eq(sales.userId, userId)).run();
-      if (existingCardIds.length > 0) {
+      const CHUNK_SIZE = 500;
+      for (let i = 0; i < existingCardIds.length; i += CHUNK_SIZE) {
         tx.delete(priceSnapshots)
-          .where(inArray(priceSnapshots.cardId, existingCardIds))
+          .where(inArray(priceSnapshots.cardId, existingCardIds.slice(i, i + CHUNK_SIZE)))
           .run();
       }
       tx.delete(cards).where(eq(cards.userId, userId)).run();
