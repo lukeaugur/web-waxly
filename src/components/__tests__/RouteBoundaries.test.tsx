@@ -3,6 +3,18 @@ import { describe, expect, it, vi } from "vitest";
 import { RouteErrorBoundary } from "@/components/RouteErrorBoundary";
 import { RouteLoadingSkeleton } from "@/components/RouteLoadingSkeleton";
 
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
+  usePathname: () => "/collection",
+}));
+
+vi.mock("@/lib/authClient", () => ({
+  authClient: {
+    useSession: () => ({ data: { user: { id: "u1", name: "Collector", email: "c@waxly.local" } } }),
+    signOut: vi.fn(async () => {}),
+  },
+}));
+
 describe("RouteLoadingSkeleton & RouteErrorBoundary", () => {
   it("renders accessible loading status", () => {
     render(<RouteLoadingSkeleton label="Loading collection..." />);

@@ -54,6 +54,8 @@ const NAV_ITEMS = [
   { href: "/settings", label: "Configuration", icon: Settings },
 ] as const;
 
+let cachedUnreadNotifications = 0;
+
 export function AppShell({
   children,
   actions,
@@ -70,7 +72,7 @@ export function AppShell({
   const router = useRouter();
   const { data: session } = authClient.useSession();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [unreadNotifications, setUnreadNotifications] = useState(0);
+  const [unreadNotifications, setUnreadNotifications] = useState(cachedUnreadNotifications);
 
   useEffect(() => {
     let active = true;
@@ -78,6 +80,7 @@ export function AppShell({
       .then((res) => (res.ok ? res.json() : null))
       .then((data: { unreadCount?: number } | null) => {
         if (active && typeof data?.unreadCount === "number") {
+          cachedUnreadNotifications = data.unreadCount;
           setUnreadNotifications(data.unreadCount);
         }
       })

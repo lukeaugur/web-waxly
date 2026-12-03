@@ -325,7 +325,10 @@
 - [x] **Unified Smart Scan & Top-5 Match Picker:** Added `GET /api/scan/matches` (`scan.route.test.ts`), unified `ScannerActionBar.tsx` + `WebcamScannerModal.tsx` (Slab Barcode → Vision AI if enabled, or Local OCR + Top-5 Match Picker)
 - [x] **Extensible Vision AI Registry (`src/lib/visionProviders.ts`):** Added hardcoded 8-provider Vision AI registry (Google Gemini, OpenAI, Anthropic Claude, xAI Grok, OpenRouter, Groq, Mistral, Ollama) with `visionProviders.test.ts`, `/api/scan/analyze` integration, and provider dropdown + model/endpoint controls in `VisionAiKeysCard.tsx`
 
+## Phase 71: Eliminating Sidebar Flash on Route Transitions (Completed)
+- [x] Wrapped `RouteLoadingSkeleton.tsx` in `<AppShell>` and cached `unreadNotifications` across route transitions in `AppShell.tsx` so the left sidebar stays visually locked without flashing when navigating between pages
+
 ## Upcoming To-Do (Next)
-- _No pending tasks — all planned phases (0–70) are complete._
+- _No pending tasks — all planned phases (0–71) are complete._
 
 
