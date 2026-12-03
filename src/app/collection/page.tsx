@@ -5,12 +5,6 @@ import { getDb } from "@/db";
 import { collections } from "@/db/schema";
 import { getServerSession } from "@/lib/betterAuth";
 import { queryCardsPage } from "@/lib/cardsQuery";
-import { calculateCardMomentum, type CardMomentum } from "@/lib/hygiene";
-import {
-  getCardAthMapFromDb,
-  getRecentSnapshotsDays,
-  groupSnapshotsByCard,
-} from "@/lib/snapshots";
 
 export const dynamic = "force-dynamic";
 
@@ -46,22 +40,6 @@ export default async function CollectionPage({
     .orderBy(asc(collections.name))
     .all();
 
-  const recentSnapshots = getRecentSnapshotsDays(
-    db,
-    30,
-    undefined,
-    initialCards.map((c) => c.id)
-  );
-  const snapsByCard = groupSnapshotsByCard(recentSnapshots);
-  const momentumByCardId: Record<string, CardMomentum> = {};
-  for (const card of initialCards) {
-    const snaps = snapsByCard.get(card.id);
-    if (!snaps) continue;
-    const m = calculateCardMomentum(snaps);
-    if (m) momentumByCardId[card.id] = m;
-  }
-  const athByCardId = getCardAthMapFromDb(db, initialCards);
-
   return (
     <CollectionView
       initialCards={initialCards}
@@ -70,8 +48,6 @@ export default async function CollectionPage({
       initialCategory={initialCategory}
       initialBinder={initialBinder}
       initialSort={initialSort}
-      momentumByCardId={momentumByCardId}
-      athByCardId={athByCardId}
     />
   );
 }

@@ -338,6 +338,7 @@
 - [x] **1 → 5+ Sample Normalization & Confidence-First UI:** Added `priceConfidence`, `priceSampleCount`, `athCents`, `prev30dCents` on `cards`, `sampleCount`/`confidence`/`granularity` on `price_snapshots` (`drizzle/0019_free_white_tiger.sql`), and a Confidence Indicator (`High Confidence`, `Medium (N/5)`, `Low (1/5)`, `Locked`) in `CardDetailDrawer.tsx`
 - [x] **10,000+ Cards × 10-Year Scale Architecture:** Added `catalog_price_cache`, change-only snapshot recording, tiered compaction (`daily` 0–90d → `weekly` 90d–2y → `monthly` 2y+) in `src/lib/pricing/rollup.ts`, SQLite WAL/cache pragmas, and aggressive auto-sync on card Add/Edit
 - [x] **Clean 4-Tab Configuration (`/settings`):** Reorganized `SettingsView.tsx` into **Pricing** (Sync & Preferences + built-in sources & compact optional API key selector), **AI Scanner**, **Alerts**, and **Usage** (`pricingEngine.test.ts`, `SettingsView.test.tsx`)
+- [x] **Code-Smell & Build Health Pass:** Replaced `node:crypto` imports in client-shared `setCompletion.ts` & `csvPresets.ts` with Web Crypto `crypto.randomUUID()`, removed dead `endpointUrl`/sidecar SSRF branch in `thecardapi.ts`, deduplicated HTML comp fetchers in `sportsSources.ts`, and removed unused `momentumByCardId`/`athByCardId` snapshot queries on `/collection` (`next build --webpack` verified)
 
 ## Upcoming To-Do (Next)
 - **Card Set Organization (Universal Set Catalog):** Next up from `docs/IDEAS.md`.

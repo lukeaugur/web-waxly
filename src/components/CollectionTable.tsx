@@ -14,10 +14,8 @@ import {
 } from "@/components/ui/table";
 import type { CardRow } from "@/db/schema";
 import { buildCardCompQuery, getEbaySoldUrl } from "@/lib/comps";
-import type { CardMomentum } from "@/lib/hygiene";
 import { formatCents } from "@/lib/portfolio";
 import { getPriceSyncDisplay } from "@/lib/syncStatus";
-import type { CardAthInfo } from "@/lib/tickerAndAth";
 import {
   CARD_STATUS_LABELS,
   CATEGORY_LABELS,
@@ -53,8 +51,6 @@ interface CollectionTableProps {
   onToggleSelectAll: (checked: boolean) => void;
   onToggleSelectCard: (cardId: string, checked: boolean) => void;
   collectionNamesById: Record<string, string>;
-  momentumByCardId: Record<string, CardMomentum>;
-  athByCardId: Record<string, CardAthInfo>;
   onSelectCard: (card: CardRow) => void;
   onQuantityStep: (card: CardRow, delta: number) => void;
   onEditCard: (card: CardRow) => void;
@@ -247,16 +243,12 @@ export function CollectionTable({
   onToggleSelectAll,
   onToggleSelectCard,
   collectionNamesById,
-  momentumByCardId,
-  athByCardId,
   onSelectCard,
   onQuantityStep,
   onEditCard,
   onDeleteCard,
   alertCardIds,
 }: CollectionTableProps) {
-  void momentumByCardId;
-  void athByCardId;
   return (
     <Table>
       <TableHeader>

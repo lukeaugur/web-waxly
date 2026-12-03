@@ -22,30 +22,45 @@ function parseUsdStringsToCents(raw: string): number[] {
   return out;
 }
 
+async function fetchHtmlCompCents(
+  url: string,
+  options: {
+    method?: "GET" | "POST";
+    headers?: Record<string, string>;
+    body?: string;
+    limit?: number;
+    fetchFn?: typeof fetch;
+  } = {}
+): Promise<number[]> {
+  try {
+    const res = await fetchWithTimeout(url, {
+      method: options.method ?? "GET",
+      headers: { ...SCRAPER_HEADERS, ...(options.headers ?? {}) },
+      body: options.body,
+      timeoutMs: 8000,
+      fetchFn: options.fetchFn ?? fetch,
+    });
+    if (!res.ok) return [];
+    const html = await res.text();
+    if (!html || html.toLowerCase().includes("cf-browser-verification")) return [];
+    return parseUsdStringsToCents(html).slice(0, options.limit ?? 10);
+  } catch {
+    return [];
+  }
+}
+
 /** Queries 130point's public sold-comp endpoint for recent eBay + Best Offer sales. */
 export async function fetch130PointSoldCents(
   query: string,
   fetchFn: typeof fetch = fetch
 ): Promise<number[]> {
-  try {
-    const res = await fetchWithTimeout("https://back.130point.com/cards/", {
-      method: "POST",
-      headers: {
-        ...SCRAPER_HEADERS,
-        "Content-Type": "application/x-www-form-urlencoded",
-      },
-      body: new URLSearchParams({ query, sort: "EndTimeSoonest" }).toString(),
-      timeoutMs: 8000,
-      fetchFn,
-    });
-    if (!res.ok) return [];
-    const html = await res.text();
-    if (!html || html.toLowerCase().includes("cf-browser-verification")) return [];
-    // Extract price spans / USD amounts from returned sold rows (limit first 12)
-    return parseUsdStringsToCents(html).slice(0, 12);
-  } catch {
-    return [];
-  }
+  return fetchHtmlCompCents("https://back.130point.com/cards/", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ query, sort: "EndTimeSoonest" }).toString(),
+    limit: 12,
+    fetchFn,
+  });
 }
 
 /**
@@ -56,22 +71,11 @@ export async function fetchComcMarketCents(
   query: string,
   fetchFn: typeof fetch = fetch
 ): Promise<number[]> {
-  try {
-    const url = `https://www.comc.com/Cards,=${encodeURIComponent(query)}`;
-    const res = await fetchWithTimeout(url, {
-      headers: SCRAPER_HEADERS,
-      timeoutMs: 8000,
-      fetchFn,
-    });
-    if (!res.ok) return [];
-    const html = await res.text();
-    if (!html || html.toLowerCase().includes("cf-browser-verification")) return [];
-    return parseUsdStringsToCents(html)
-      .slice(0, 10)
-      .map((c) => Math.max(1, Math.round(c * 0.85)));
-  } catch {
-    return [];
-  }
+  const cents = await fetchHtmlCompCents(
+    `https://www.comc.com/Cards,=${encodeURIComponent(query)}`,
+    { limit: 10, fetchFn }
+  );
+  return cents.map((c) => Math.max(1, Math.round(c * 0.85)));
 }
 
 /** Queries PSA Auction Prices Realized public search for graded slab hammer prices. */
@@ -79,20 +83,10 @@ export async function fetchPsaAprCents(
   query: string,
   fetchFn: typeof fetch = fetch
 ): Promise<number[]> {
-  try {
-    const url = `https://www.psacard.com/auctionprices/search?q=${encodeURIComponent(query)}`;
-    const res = await fetchWithTimeout(url, {
-      headers: SCRAPER_HEADERS,
-      timeoutMs: 8000,
-      fetchFn,
-    });
-    if (!res.ok) return [];
-    const html = await res.text();
-    if (!html || html.toLowerCase().includes("cf-browser-verification")) return [];
-    return parseUsdStringsToCents(html).slice(0, 10);
-  } catch {
-    return [];
-  }
+  return fetchHtmlCompCents(
+    `https://www.psacard.com/auctionprices/search?q=${encodeURIComponent(query)}`,
+    { limit: 10, fetchFn }
+  );
 }
 
 /** Optional CompSniper API lookup (when user configures compsniper_api_key). */

@@ -230,7 +230,6 @@ export const patchNotificationsSchema = z.object({
 export const testApiKeySchema = z.object({
   provider: z.enum(["thecardapi", "tradingcardapi", "justtcg"]),
   apiKey: z.string().trim().max(300).optional(),
-  customUrl: z.string().trim().max(500).optional(),
 });
 
 export const bulkCardsSchema = z.object({

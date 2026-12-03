@@ -5,8 +5,6 @@ import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { Card } from "@/components/ui/card";
 import type { CardRow, CollectionRow, SaleRow } from "@/db/schema";
-import type { CardMomentum } from "@/lib/hygiene";
-import type { CardAthInfo } from "@/lib/tickerAndAth";
 import { type SalesSummary } from "@/lib/portfolio";
 import {
   isOwnedCardStatus,
@@ -31,8 +29,6 @@ interface CollectionViewProps {
   initialCategory?: string;
   initialBinder?: string;
   initialSort?: string;
-  momentumByCardId?: Record<string, CardMomentum>;
-  athByCardId?: Record<string, CardAthInfo>;
 }
 
 export function CollectionView({
@@ -42,8 +38,6 @@ export function CollectionView({
   initialCategory = "all",
   initialBinder = "all",
   initialSort = "recent",
-  momentumByCardId = {},
-  athByCardId = {},
 }: CollectionViewProps) {
   const router = useRouter();
   const serverPaginated = initialTotal !== undefined;
@@ -404,8 +398,6 @@ export function CollectionView({
                 });
               }}
               collectionNamesById={collectionNamesById}
-              momentumByCardId={momentumByCardId}
-              athByCardId={athByCardId}
               onSelectCard={setDetailCard}
               onQuantityStep={(card, delta) => void handleQuantityStep(card, delta)}
               alertCardIds={alertCardIds}
