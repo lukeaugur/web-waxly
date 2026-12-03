@@ -22,6 +22,184 @@ interface SetCompletionPanelProps {
   onCardAdded?: () => void;
 }
 
+type SetCompletionResult = ReturnType<typeof computeSetCompletion>;
+type MissingChecklistCard = SetCompletionResult["missingCards"][number];
+
+function MissingCardRow({
+  masterSet,
+  card,
+  onSelectDraft,
+}: {
+  masterSet: TrackedMasterSet;
+  card: MissingChecklistCard;
+  onSelectDraft: (draft: ScannedCardDraft) => void;
+}) {
+  const compsUrl = getEbaySoldUrl(
+    buildCardCompQuery({
+      category: masterSet.category,
+      name: card.name,
+      setName: masterSet.setName,
+      cardNumber: card.number,
+    })
+  );
+
+  function buildDraft(status: "vaulted" | "wanted"): ScannedCardDraft {
+    return {
+      category: masterSet.category,
+      setName: masterSet.setName,
+      cardNumber: card.number,
+      name: card.name,
+      marketValueCents: card.estimatedCents,
+      status,
+    };
+  }
+
+  return (
+    <li className="flex items-center justify-between gap-2 rounded-md bg-card px-2.5 py-1.5 text-foreground/90">
+      <span className="min-w-0 truncate">
+        {card.number ? `#${card.number} ` : ""}
+        {card.name}
+      </span>
+      <div className="flex shrink-0 items-center gap-1.5">
+        {card.estimatedCents !== undefined && (
+          <span className="tabular-nums text-muted-foreground">
+            {formatCents(card.estimatedCents)}
+          </span>
+        )}
+        <button
+          type="button"
+          onClick={() => onSelectDraft(buildDraft("vaulted"))}
+          title={`Add ${card.name} to Vault`}
+          className="inline-flex items-center gap-1 rounded border border-amber-400/30 bg-amber-400/10 px-1.5 py-0.5 text-[10px] font-medium text-amber-700 dark:text-amber-300 transition hover:bg-amber-400/20"
+        >
+          <Plus className="h-3 w-3" />
+          Vault
+        </button>
+        <button
+          type="button"
+          onClick={() => onSelectDraft(buildDraft("wanted"))}
+          title={`Add ${card.name} to Want List`}
+          className="inline-flex items-center gap-1 rounded border border-input bg-card px-1.5 py-0.5 text-[10px] font-medium text-foreground/90 transition hover:border-amber-400/40 hover:text-amber-700 dark:text-amber-300"
+        >
+          <BookmarkPlus className="h-3 w-3" />
+          Want
+        </button>
+        <a
+          href={compsUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          title={`Check eBay sold comps for ${card.name}`}
+          className="inline-flex items-center gap-1 rounded border border-input bg-card px-1.5 py-0.5 text-[10px] font-medium text-foreground/90 transition hover:border-zinc-500 hover:text-foreground"
+        >
+          <ExternalLink className="h-3 w-3" />
+          Comps
+        </a>
+      </div>
+    </li>
+  );
+}
+
+function MasterSetCard({
+  item,
+  isExpanded,
+  onToggleExpand,
+  onDelete,
+  onSelectDraft,
+}: {
+  item: SetCompletionResult;
+  isExpanded: boolean;
+  onToggleExpand: () => void;
+  onDelete: () => void;
+  onSelectDraft: (draft: ScannedCardDraft) => void;
+}) {
+  const { masterSet } = item;
+  const isComplete = item.completionPercent >= 100;
+
+  return (
+    <div className="rounded-xl border border-border bg-background p-4">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-semibold text-foreground">{masterSet.setName}</span>
+            <span className="rounded-md border border-input bg-card px-2 py-0.5 text-[10px] font-medium text-foreground/90">
+              {CATEGORY_LABELS[masterSet.category]}
+            </span>
+            {isComplete && (
+              <span className="inline-flex items-center gap-1 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-medium text-emerald-700 dark:text-emerald-300">
+                <CheckCircle2 className="h-3 w-3" />
+                Complete
+              </span>
+            )}
+          </div>
+          <p className="mt-1 text-xs text-muted-foreground">
+            {item.ownedCount} / {item.targetCount} unique cards ({item.completionPercent}%)
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={onDelete}
+          aria-label={`Remove ${masterSet.setName} tracker`}
+          className="rounded-lg p-1.5 text-muted-foreground transition hover:bg-rose-500/10 hover:text-rose-400"
+        >
+          <Trash2 className="h-4 w-4" />
+        </button>
+      </div>
+
+      <div className="mt-3 h-2 overflow-hidden rounded-full bg-muted">
+        <div
+          className={`h-full transition-all ${isComplete ? "bg-emerald-400" : "bg-amber-400"}`}
+          style={{ width: `${Math.min(100, item.completionPercent)}%` }}
+        />
+      </div>
+
+      <div className="mt-3 grid grid-cols-3 gap-2 text-xs">
+        <div>
+          <div className="text-[11px] text-muted-foreground">Owned Value</div>
+          <div className="font-medium text-foreground tabular-nums">
+            {formatCents(item.ownedMarketCents)}
+          </div>
+        </div>
+        <div>
+          <div className="text-[11px] text-muted-foreground">Missing</div>
+          <div className="font-medium text-foreground tabular-nums">{item.missingCount} cards</div>
+        </div>
+        <div>
+          <div className="text-[11px] text-muted-foreground">Est. to Complete</div>
+          <div className="font-medium text-amber-700 dark:text-amber-300 tabular-nums">
+            {formatCents(item.estimatedCostToCompleteCents)}
+          </div>
+        </div>
+      </div>
+
+      {item.missingCards.length > 0 && (
+        <div className="mt-3 border-t border-border pt-2.5">
+          <button
+            type="button"
+            onClick={onToggleExpand}
+            className="flex w-full items-center justify-between text-xs font-medium text-muted-foreground hover:text-amber-700 dark:text-amber-300"
+          >
+            <span>Missing Cards Checklist ({item.missingCards.length})</span>
+            {isExpanded ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+          </button>
+          {isExpanded && (
+            <ul className="mt-2 max-h-52 space-y-1.5 overflow-y-auto pr-1 text-xs">
+              {item.missingCards.slice(0, 100).map((mc, idx) => (
+                <MissingCardRow
+                  key={`${mc.number ?? idx}-${mc.name}`}
+                  masterSet={masterSet}
+                  card={mc}
+                  onSelectDraft={onSelectDraft}
+                />
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 /** Tracks master set completion progress, missing cards, and estimated cost to complete. */
 export function SetCompletionPanel({
   initialMasterSets,
@@ -247,172 +425,18 @@ export function SetCompletionPanel({
         </div>
       ) : (
         <div className="mt-4 grid gap-4 md:grid-cols-2">
-          {completions.map((item) => {
-            const { masterSet } = item;
-            const isExpanded = expandedId === masterSet.id;
-            const isComplete = item.completionPercent >= 100;
-
-            return (
-              <div
-                key={masterSet.id}
-                className="rounded-xl border border-border bg-background p-4"
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-semibold text-foreground">{masterSet.setName}</span>
-                      <span className="rounded-md border border-input bg-card px-2 py-0.5 text-[10px] font-medium text-foreground/90">
-                        {CATEGORY_LABELS[masterSet.category]}
-                      </span>
-                      {isComplete && (
-                        <span className="inline-flex items-center gap-1 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-medium text-emerald-700 dark:text-emerald-300">
-                          <CheckCircle2 className="h-3 w-3" />
-                          Complete
-                        </span>
-                      )}
-                    </div>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      {item.ownedCount} / {item.targetCount} unique cards ({item.completionPercent}%)
-                    </p>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => void handleDeleteSet(masterSet.id)}
-                    aria-label={`Remove ${masterSet.setName} tracker`}
-                    className="rounded-lg p-1.5 text-muted-foreground transition hover:bg-rose-500/10 hover:text-rose-400"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
-                </div>
-
-                <div className="mt-3 h-2 overflow-hidden rounded-full bg-muted">
-                  <div
-                    className={`h-full transition-all ${
-                      isComplete ? "bg-emerald-400" : "bg-amber-400"
-                    }`}
-                    style={{ width: `${Math.min(100, item.completionPercent)}%` }}
-                  />
-                </div>
-
-                <div className="mt-3 grid grid-cols-3 gap-2 text-xs">
-                  <div>
-                    <div className="text-[11px] text-muted-foreground">Owned Value</div>
-                    <div className="font-medium text-foreground tabular-nums">
-                      {formatCents(item.ownedMarketCents)}
-                    </div>
-                  </div>
-                  <div>
-                    <div className="text-[11px] text-muted-foreground">Missing</div>
-                    <div className="font-medium text-foreground tabular-nums">
-                      {item.missingCount} cards
-                    </div>
-                  </div>
-                  <div>
-                    <div className="text-[11px] text-muted-foreground">Est. to Complete</div>
-                    <div className="font-medium text-amber-700 dark:text-amber-300 tabular-nums">
-                      {formatCents(item.estimatedCostToCompleteCents)}
-                    </div>
-                  </div>
-                </div>
-
-                {item.missingCards.length > 0 && (
-                  <div className="mt-3 border-t border-border pt-2.5">
-                    <button
-                      type="button"
-                      onClick={() => setExpandedId(isExpanded ? null : masterSet.id)}
-                      className="flex w-full items-center justify-between text-xs font-medium text-muted-foreground hover:text-amber-700 dark:text-amber-300"
-                    >
-                      <span>Missing Cards Checklist ({item.missingCards.length})</span>
-                      {isExpanded ? (
-                        <ChevronUp className="h-3.5 w-3.5" />
-                      ) : (
-                        <ChevronDown className="h-3.5 w-3.5" />
-                      )}
-                    </button>
-                    {isExpanded && (
-                      <ul className="mt-2 max-h-52 space-y-1.5 overflow-y-auto pr-1 text-xs">
-                        {item.missingCards.slice(0, 100).map((mc, idx) => {
-                          const compsUrl = getEbaySoldUrl(
-                            buildCardCompQuery({
-                              category: masterSet.category,
-                              name: mc.name,
-                              setName: masterSet.setName,
-                              cardNumber: mc.number,
-                            })
-                          );
-                          return (
-                            <li
-                              key={`${mc.number ?? idx}-${mc.name}`}
-                              className="flex items-center justify-between gap-2 rounded-md bg-card px-2.5 py-1.5 text-foreground/90"
-                            >
-                              <span className="min-w-0 truncate">
-                                {mc.number ? `#${mc.number} ` : ""}
-                                {mc.name}
-                              </span>
-                              <div className="flex shrink-0 items-center gap-1.5">
-                                {mc.estimatedCents !== undefined && (
-                                  <span className="tabular-nums text-muted-foreground">
-                                    {formatCents(mc.estimatedCents)}
-                                  </span>
-                                )}
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    setPendingDraft({
-                                      category: masterSet.category,
-                                      setName: masterSet.setName,
-                                      cardNumber: mc.number,
-                                      name: mc.name,
-                                      marketValueCents: mc.estimatedCents,
-                                      status: "vaulted",
-                                    })
-                                  }
-                                  title={`Add ${mc.name} to Vault`}
-                                  className="inline-flex items-center gap-1 rounded border border-amber-400/30 bg-amber-400/10 px-1.5 py-0.5 text-[10px] font-medium text-amber-700 dark:text-amber-300 transition hover:bg-amber-400/20"
-                                >
-                                  <Plus className="h-3 w-3" />
-                                  Vault
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    setPendingDraft({
-                                      category: masterSet.category,
-                                      setName: masterSet.setName,
-                                      cardNumber: mc.number,
-                                      name: mc.name,
-                                      marketValueCents: mc.estimatedCents,
-                                      status: "wanted",
-                                    })
-                                  }
-                                  title={`Add ${mc.name} to Want List`}
-                                  className="inline-flex items-center gap-1 rounded border border-input bg-card px-1.5 py-0.5 text-[10px] font-medium text-foreground/90 transition hover:border-amber-400/40 hover:text-amber-700 dark:text-amber-300"
-                                >
-                                  <BookmarkPlus className="h-3 w-3" />
-                                  Want
-                                </button>
-                                <a
-                                  href={compsUrl}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  title={`Check eBay sold comps for ${mc.name}`}
-                                  className="inline-flex items-center gap-1 rounded border border-input bg-card px-1.5 py-0.5 text-[10px] font-medium text-foreground/90 transition hover:border-zinc-500 hover:text-foreground"
-                                >
-                                  <ExternalLink className="h-3 w-3" />
-                                  Comps
-                                </a>
-                              </div>
-                            </li>
-                          );
-                        })}
-                      </ul>
-                    )}
-                  </div>
-                )}
-              </div>
-            );
-          })}
+          {completions.map((item) => (
+            <MasterSetCard
+              key={item.masterSet.id}
+              item={item}
+              isExpanded={expandedId === item.masterSet.id}
+              onToggleExpand={() =>
+                setExpandedId(expandedId === item.masterSet.id ? null : item.masterSet.id)
+              }
+              onDelete={() => void handleDeleteSet(item.masterSet.id)}
+              onSelectDraft={setPendingDraft}
+            />
+          ))}
         </div>
       )}
 

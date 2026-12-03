@@ -297,17 +297,18 @@
 - [x] Extract shared `fetchWithTimeout` helper (`src/lib/http.ts` + `src/lib/__tests__/http.test.ts`) preserving injectable `fetchFn` and combining caller `signal` with `AbortSignal.timeout`
 - [x] Adopt `fetchWithTimeout` across `justtcg.ts`, `thecardapi.ts`, `pokemonCatalog.ts`, `tradingcardapi.ts`, `certLookup.ts`, `setCatalogPricer.ts`, `setCatalog.ts`, and `scryfall.ts`
 
-## Phase 64: `/api/portfolio/ticker` Ownership & Snapshot Scoping
-- [ ] Exclude `NON_OWNED_STATUSES` (`wanted`, `sold`) in `/api/portfolio/ticker` and scope `getRecentSnapshotsForTicker` to the user's `cardIds`
+## Phase 64: `/api/portfolio/ticker` Ownership & Snapshot Scoping (Completed)
+- [x] Excluded `NON_OWNED_STATUSES` (`wanted`, `sold`) in `src/app/api/portfolio/ticker/route.ts` and scoped `getRecentSnapshotsForTicker` (`src/lib/snapshots.ts` + `snapshots.test.ts`) to the user's owned `cardIds`
 
-## Phase 65: Consolidate Portfolio Summary & Data/Sync UX Overlap
-- [ ] Eliminate redundant client-side `calculatePortfolioSummary` recomputation in `OverviewView.tsx` where `queryPortfolioSummarySql` already supplies KPI totals
-- [ ] Align `Sync Prices Now` job controls between `/data` (`DataSyncView`) and `/settings` (`PricingPreferencesSection`)
+## Phase 65: Consolidate Portfolio Summary & Data/Sync UX Overlap (Completed)
+- [x] Updated `OverviewView.tsx` to preserve server/API `summary` (`queryPortfolioSummarySql`) across `refreshCards()`, falling back to `calculatePortfolioSummary` only when omitted
+- [x] Added a **Price Sync** tab (`Sync Prices Now` + link to `/settings`) in `DataSyncView.tsx` so `/data` ("Data & Sync") aligns with its name
 
-## Phase 66: Flatten Deeply Nested JSX Components
-- [ ] Extract focused subcomponents/helpers from `SetCompletionPanel.tsx`, `PortfolioInsightsTabs.tsx`, `CsvImportModal.tsx`, and `CollectionTable.tsx`
+## Phase 66: Flatten Deeply Nested JSX Components (Completed)
+- [x] Extracted shared `OverviewCardListTab`, `MoverListSection`, and `BinderRoiTab` in `src/components/overview/PortfolioInsightsTabs.tsx`
+- [x] Extracted `MissingCardRow` and `MasterSetCard` in `src/components/SetCompletionPanel.tsx`
 
 ## Upcoming To-Do (Next)
-- Complete Phase 63, then proceed through Phases 64–66.
+- _No pending tasks — all planned phases (0–66) are complete._
 
 

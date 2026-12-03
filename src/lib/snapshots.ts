@@ -64,10 +64,11 @@ export function getRecentSnapshotsDays(
  */
 export function getRecentSnapshotsForTicker(
   db: WaxlyDb,
-  nowMs: number = Date.now()
+  nowMs: number = Date.now(),
+  cardIds?: readonly string[]
 ): TickerSnapshotInput[] {
   const cutoff = nowMs - ONE_DAY_MS;
-  const inWindow = getSnapshotsSince(db, cutoff);
+  const inWindow = getSnapshotsSince(db, cutoff, cardIds);
   if (inWindow.length === 0) return [];
 
   const activeCardIds = Array.from(new Set(inWindow.map((s) => s.cardId)));

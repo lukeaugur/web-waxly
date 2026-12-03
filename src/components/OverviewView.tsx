@@ -61,6 +61,7 @@ export function OverviewView({
 }: OverviewViewProps) {
   const router = useRouter();
   const [cards, setCards] = useState<CardRow[]>(initialCards);
+  const [summaryState, setSummaryState] = useState<PortfolioSummary | null>(initialSummary ?? null);
   const [history, setHistory] = useState<PortfolioHistoryPoint[]>(initialHistory);
   const [salesSummary, setSalesSummary] = useState<SalesSummary | null>(initialSalesSummary);
   const [valuationMode, setValuationMode] = useState<"gross" | "net">("gross");
@@ -69,8 +70,8 @@ export function OverviewView({
   const [editingCard, setEditingCard] = useState<CardRow | null>(null);
 
   const summary = useMemo(() => {
-    if (initialSummary && cards === initialCards) {
-      return initialSummary;
+    if (summaryState) {
+      return summaryState;
     }
     return calculatePortfolioSummary(
       cards.map((c) => ({
@@ -80,7 +81,7 @@ export function OverviewView({
         marketValueCents: c.marketValueCents,
       }))
     );
-  }, [cards, initialCards, initialSummary]);
+  }, [cards, summaryState]);
 
   const topCards = useMemo(
     () =>
@@ -110,8 +111,12 @@ export function OverviewView({
       fetch("/api/sales"),
     ]);
     if (cardsRes.ok) {
-      const data = (await cardsRes.json()) as { cards: CardRow[] };
+      const data = (await cardsRes.json()) as {
+        cards: CardRow[];
+        summary?: PortfolioSummary;
+      };
       setCards(data.cards);
+      setSummaryState(data.summary ?? null);
     }
     if (historyRes.ok) {
       const historyData = (await historyRes.json()) as {

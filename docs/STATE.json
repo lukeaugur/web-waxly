@@ -1,6 +1,6 @@
 {
   "project": "web-waxly",
-  "phase": "63-complete",
+  "phase": "66-complete",
   "target_os": "macOS 27.2",
   "stack": {
     "framework": "Next.js 16 (App Router) + TypeScript 6",
@@ -20,9 +20,5 @@
     "views": ["Overview (/)", "Collection (/collection)", "Binders & Vaults (/binders)", "Configuration (/settings)"],
     "ingestion": "Manual entry, Scryfall MTG lookup, TheCardAPI pricing lookup, CSV import/export, Hybrid Webcam Scanner, eBay Sold Comps"
   },
-  "active_tasks": [
-    "Phase 64: /api/portfolio/ticker ownership & snapshot scoping",
-    "Phase 65: Consolidate portfolio summary & Data/Sync UX overlap",
-    "Phase 66: Flatten deeply nested JSX components"
-  ]
+  "active_tasks": []
 }

@@ -73,6 +73,12 @@ describe("Snapshot grouping & scoped SQL queries", () => {
       // Should include c1's latest pre-window baseline (1200) + 24h snap (1500), excluding s1 and stale c2
       expect(tickerSnaps.map((s) => s.marketValueCents)).toEqual([1200, 1500]);
 
+      // Scoping to specific cardIds excludes other users' or non-owned cards
+      expect(getRecentSnapshotsForTicker(db, now, ["c1"]).map((s) => s.marketValueCents)).toEqual([
+        1200, 1500,
+      ]);
+      expect(getRecentSnapshotsForTicker(db, now, ["other-card"])).toEqual([]);
+
       const athMap = getCardAthMapFromDb(db, [
         { id: "c1", marketValueCents: 1500 },
         { id: "c2", marketValueCents: 2000 },
