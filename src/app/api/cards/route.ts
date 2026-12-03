@@ -68,16 +68,18 @@ export const POST = withAuth(async (request, userId) => {
       updatedAt: now,
     };
 
-    db.insert(cards).values(newCard).run();
-    db.insert(priceSnapshots)
-      .values({
-        id: randomUUID(),
-        cardId: id,
-        marketValueCents: data.marketValueCents,
-        source: "manual",
-        recordedAt: now,
-      })
-      .run();
+    db.transaction((tx) => {
+      tx.insert(cards).values(newCard).run();
+      tx.insert(priceSnapshots)
+        .values({
+          id: randomUUID(),
+          cardId: id,
+          marketValueCents: data.marketValueCents,
+          source: "manual",
+          recordedAt: now,
+        })
+        .run();
+    });
 
     learnCardIntoCatalog(db, {
       category: data.category,

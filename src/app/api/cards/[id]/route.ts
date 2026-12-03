@@ -84,22 +84,24 @@ export const PATCH = withAuth(
       updatedAt: now,
     };
 
-    db.update(cards).set(updatedValues).where(eq(cards.id, id)).run();
+    db.transaction((tx) => {
+      tx.update(cards).set(updatedValues).where(eq(cards.id, id)).run();
 
-    if (
-      data.marketValueCents !== undefined &&
-      data.marketValueCents !== existing.marketValueCents
-    ) {
-      db.insert(priceSnapshots)
-        .values({
-          id: randomUUID(),
-          cardId: id,
-          marketValueCents: data.marketValueCents,
-          source: "manual",
-          recordedAt: now,
-        })
-        .run();
-    }
+      if (
+        data.marketValueCents !== undefined &&
+        data.marketValueCents !== existing.marketValueCents
+      ) {
+        tx.insert(priceSnapshots)
+          .values({
+            id: randomUUID(),
+            cardId: id,
+            marketValueCents: data.marketValueCents,
+            source: "manual",
+            recordedAt: now,
+          })
+          .run();
+      }
+    });
 
     const updated = db.select().from(cards).where(eq(cards.id, id)).get();
     return NextResponse.json({ card: updated });

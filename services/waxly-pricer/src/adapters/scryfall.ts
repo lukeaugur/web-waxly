@@ -1,5 +1,7 @@
 import type { PricerSaleRecord } from "../types.js";
 
+const SCRYFALL_PRICER_TIMEOUT_MS = 8_000;
+
 /** Free MTG market pricing lookup via Scryfall (with required User-Agent). */
 export async function fetchScryfallComps(
   query: string,
@@ -12,6 +14,7 @@ export async function fetchScryfallComps(
       Accept: "application/json",
       "User-Agent": "WaxlyPricer/0.1 (local-first pricing sidecar)",
     },
+    signal: AbortSignal.timeout(SCRYFALL_PRICER_TIMEOUT_MS),
   });
 
   if (!res.ok) return [];

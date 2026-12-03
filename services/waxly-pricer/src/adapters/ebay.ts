@@ -13,6 +13,8 @@ function getEbayBaseUrl(sandbox: boolean): string {
   return sandbox ? "https://api.sandbox.ebay.com" : "https://api.ebay.com";
 }
 
+const EBAY_TIMEOUT_MS = 8_000;
+
 export async function getEbayAccessToken(
   clientId: string,
   clientSecret: string,
@@ -34,6 +36,7 @@ export async function getEbayAccessToken(
       Authorization: `Basic ${creds}`,
       "Content-Type": "application/x-www-form-urlencoded",
     },
+    signal: AbortSignal.timeout(EBAY_TIMEOUT_MS),
     body: "grant_type=client_credentials&scope=https%3A%2F%2Fapi.ebay.com%2Foauth%2Fapi_scope",
   });
 
@@ -72,6 +75,7 @@ export async function testEbayConnection(options: {
       "X-EBAY-C-MARKETPLACE-ID": "EBAY_US",
       Accept: "application/json",
     },
+    signal: AbortSignal.timeout(EBAY_TIMEOUT_MS),
   });
 
   if (!res.ok) {
@@ -124,6 +128,7 @@ export async function fetchEbayComps(options: {
           "X-EBAY-C-MARKETPLACE-ID": "EBAY_US",
           Accept: "application/json",
         },
+        signal: AbortSignal.timeout(EBAY_TIMEOUT_MS),
       });
       if (insRes.ok) {
         const insData = (await insRes.json()) as {
@@ -173,6 +178,7 @@ export async function fetchEbayComps(options: {
       "X-EBAY-C-MARKETPLACE-ID": "EBAY_US",
       Accept: "application/json",
     },
+    signal: AbortSignal.timeout(EBAY_TIMEOUT_MS),
   });
 
   if (!res.ok) return [];

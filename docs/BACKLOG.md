@@ -288,7 +288,12 @@
 - [x] **Atomic Sale & Undo Transactions (`src/lib/sales.ts`):** Moved `select` + inventory guard (`gte(cards.quantity, input.quantity)`) inside `db.transaction` for `recordCardSale` and `undoCardSale` so concurrent claims on the last copy or double-undo fail cleanly with a single winner, covered by `src/lib/__tests__/sales.test.ts`
 - [x] **Graceful Sidecar Timeout/Error Handling (`src/app/api/catalog/sets/route.ts`):** Wrapped `waxly-pricer` set lookup in `try/catch` returning `504` on timeout and `502` on upstream/parse failures
 
+## Phase 62: Full Codebase Alignment Sweep Against `AGENTS.md` (Completed)
+- [x] **Transactional Card + Snapshot Writes:** Wrapped multi-row `cards` + `price_snapshots` writes in `db.transaction(...)` in `src/app/api/cards/route.ts` and `src/app/api/cards/[id]/route.ts`
+- [x] **Bounded Upstream Timeouts in `waxly-pricer`:** Added `AbortSignal.timeout(8_000)` to `fetchScryfallComps` (`services/waxly-pricer/src/adapters/scryfall.ts`) and all eBay OAuth/Browse/Insights calls (`services/waxly-pricer/src/adapters/ebay.ts`)
+- [x] **Suppression & Naming Audit:** Verified zero `@ts-ignore`/`@ts-expect-error`/`@ts-nocheck`/`as any` suppressions across `src/` and `services/waxly-pricer/src/` (only 1 justified `@next/next/no-img-element` in `CardDetailDrawer.tsx` for local `/api/cards/[id]/photo` uploads)
+
 ## Upcoming To-Do (Next)
-- _No pending tasks — all planned phases (0–61) are complete._
+- _No pending tasks — all planned phases (0–62) are complete._
 
 
