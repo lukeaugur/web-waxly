@@ -10,6 +10,12 @@ interface UseWebcamStreamOptions {
 export function useWebcamStream({ onStatus, onError }: UseWebcamStreamOptions) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
+  const onStatusRef = useRef(onStatus);
+  const onErrorRef = useRef(onError);
+  useEffect(() => {
+    onStatusRef.current = onStatus;
+    onErrorRef.current = onError;
+  }, [onStatus, onError]);
   const [cameraReady, setCameraReady] = useState(false);
   const [aiEnabled, setAiEnabled] = useState(false);
 
@@ -44,11 +50,11 @@ export function useWebcamStream({ onStatus, onError }: UseWebcamStreamOptions) {
           await videoRef.current.play();
         }
         setCameraReady(true);
-        onStatus("Align card inside the gold frame, then click Scan Card.");
+        onStatusRef.current("Align card inside the gold frame, then click Scan Card.");
       } catch (err) {
         if (!cancelled) {
-          onError(err instanceof Error ? err.message : "Could not access webcam");
-          onStatus("");
+          onErrorRef.current(err instanceof Error ? err.message : "Could not access webcam");
+          onStatusRef.current("");
         }
       }
     }
@@ -62,8 +68,6 @@ export function useWebcamStream({ onStatus, onError }: UseWebcamStreamOptions) {
         streamRef.current = null;
       }
     };
-    // Run once on modal mount
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   return { videoRef, cameraReady, aiEnabled };

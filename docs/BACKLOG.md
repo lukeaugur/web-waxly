@@ -276,7 +276,11 @@
 - [x] **Codify Rule in `AGENTS.md`:** Updated Repo Map (`docs/ARCHITECTURE.md`, schema tables, API routes, components) and added Non-Negotiable Invariant #11 (Architecture & Setup Documentation Sync)
 - [x] **Update `docs/ARCHITECTURE.md` & Wiki:** Mapped all UI routes (`/`, `/collection`, `/binders`, `/data`, `/settings`, `/login`), all `/api/*` endpoints, all 14 SQLite tables + `cards_fts` + promoted columns, backend rules (`withAuth`, integer cents, `NON_OWNED_STATUSES`, Zod + `db.transaction`, dynamic auth origins, SSRF guards), and full setup/environment variable notes; synced `docs/wiki/Architecture-and-Development.md`
 
+## Phase 59: Enforce Static Analysis & Ban Lazy Suppressions (Completed)
+- [x] **Codify Rule in `AGENTS.md`:** Added Non-Negotiable Invariant #12 (Enforce Static Analysis & Ban Lazy Suppressions — `eslint-disable`, `@ts-ignore`, `@ts-expect-error`, `@ts-nocheck`, `as any` banned; fix root smells from lint/test feedback)
+- [x] **Remove `react-hooks/exhaustive-deps` Suppression:** Refactored `src/components/scanner/useWebcamStream.ts` to sync `onStatus`/`onError` via refs instead of suppressing `eslint`
+
 ## Upcoming To-Do (Next)
-- _No pending tasks — all planned phases (0–58) are complete._
+- _No pending tasks — all planned phases (0–59) are complete._
 
 
