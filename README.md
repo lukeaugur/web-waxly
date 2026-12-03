@@ -39,18 +39,20 @@ Waxly ships with a multi-stage `Dockerfile` and `compose.yaml` that persists SQL
 docker compose up -d --build
 ```
 
-By default, `compose.yaml` binds `127.0.0.1:3000:3000` so external traffic cannot bypass your reverse proxy.
+By default, `compose.yaml` binds `127.0.0.1:${WAXLY_PORT:-3000}:3000` so external traffic cannot bypass your reverse proxy.
 
-### Optional Vault Lock (`WAXLY_ACCESS_TOKEN`)
-When hosting Waxly behind a reverse proxy or on a shared network, set `WAXLY_ACCESS_TOKEN` in `compose.yaml` (or your `.env`):
+### Authentication & Multi-User Isolation (Better Auth)
+Waxly uses **Better Auth** (`email/password` + optional **Google OAuth**) so every user's vault, binders, sales, settings, and jobs are isolated to their account:
 
 ```yaml
 environment:
   - WAXLY_DB_PATH=/app/data/waxly.db
-  - WAXLY_ACCESS_TOKEN=your-long-random-secret
+  # Optional when hosting behind HTTPS / reverse proxy (auto-persisted secret in /app/data/.auth-secret if omitted)
+  # - BETTER_AUTH_URL=https://waxly.example.com
+  # - BETTER_AUTH_SECRET=your-32-byte-random-secret
+  # - GOOGLE_CLIENT_ID=your-google-client-id
+  # - GOOGLE_CLIENT_SECRET=your-google-client-secret
 ```
-
-When set, `src/proxy.ts` gates both SSR pages (rewriting unauthenticated visitors to `/unlock`) and `/api/*` routes (leaving `/api/health` public for container healthchecks). Submitting the token sets an `HttpOnly`, `SameSite=Lax` cookie (`Secure` automatically when `X-Forwarded-Proto: https` is present).
 
 ## Reverse Proxy Setup
 

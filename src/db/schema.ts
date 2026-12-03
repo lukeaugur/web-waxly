@@ -161,6 +161,11 @@ export const cards = sqliteTable(
       enum: ["updated", "no_data", "error"],
     }),
     attributes: text("attributes").notNull().default("{}"),
+    imageUrl: text("image_url"),
+    gradeCompany: text("grade_company"),
+    gradeValue: text("grade_value"),
+    certNumber: text("cert_number"),
+    buyThesis: text("buy_thesis"),
     notes: text("notes").notNull().default(""),
     createdAt: integer("created_at", { mode: "number" }).notNull(),
     updatedAt: integer("updated_at", { mode: "number" }).notNull(),
@@ -173,6 +178,9 @@ export const cards = sqliteTable(
     index("cards_status_idx").on(table.status),
     index("cards_user_status_updated_idx").on(table.userId, table.status, table.updatedAt),
     index("cards_user_cat_idx").on(table.userId, table.category),
+    index("cards_grade_idx").on(table.userId, table.gradeCompany, table.gradeValue),
+    index("cards_cert_idx").on(table.certNumber),
+    index("cards_thesis_idx").on(table.userId, table.buyThesis),
   ]
 );
 

@@ -4,6 +4,7 @@ import {
   bulkCardsSchema,
   createCardSchema,
   createCollectionSchema,
+  extractPromotedCardColumns,
   isOwnedCardStatus,
   sellCardSchema,
 } from "../validation";
@@ -131,6 +132,29 @@ describe("validation schemas", () => {
       gradeCompany: "PSA",
       gradeValue: "10",
       certNumber: "12345678",
+    });
+
+    expect(
+      extractPromotedCardColumns({
+        imageUrl: " https://img.example/a.jpg ",
+        gradeCompany: "PSA",
+        gradeValue: "10",
+        certNumber: "12345678",
+        buyThesis: "long_term_pc",
+      })
+    ).toEqual({
+      imageUrl: "https://img.example/a.jpg",
+      gradeCompany: "PSA",
+      gradeValue: "10",
+      certNumber: "12345678",
+      buyThesis: "long_term_pc",
+    });
+    expect(extractPromotedCardColumns("{}")).toEqual({
+      imageUrl: null,
+      gradeCompany: null,
+      gradeValue: null,
+      certNumber: null,
+      buyThesis: null,
     });
   });
 });

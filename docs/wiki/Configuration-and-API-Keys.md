@@ -2,10 +2,12 @@
 
 All user-configurable keys and preferences are managed on **`/settings`** and stored locally in SQLite (`app_settings`). Environment variables can also supply defaults.
 
-## 1. Vault Security
+## 1. Authentication & Database
 | Variable | Where | Purpose |
 |---|---|---|
-| `WAXLY_ACCESS_TOKEN` | `waxly` env | Enables `/unlock` and API authentication across all routes except `/api/health`. |
+| `BETTER_AUTH_SECRET` | `waxly` env | Better Auth session signing key (auto-generated into `/app/data/.auth-secret` in Docker if omitted). |
+| `BETTER_AUTH_URL` | `waxly` env | Public base URL (e.g. `https://waxly.example.com`) for reverse proxies and Google OAuth callbacks. |
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | `waxly` env | Optional Google OAuth 2.0 credentials for Sign in with Google. |
 | `WAXLY_DB_PATH` | `waxly` env | Overrides SQLite path (default `data/waxly.db`). |
 
 ## 2. Pricing & Catalog Keys (`/settings`)

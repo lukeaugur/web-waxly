@@ -19,7 +19,7 @@ import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { WaxlyLogo } from "@/components/WaxlyLogo";
-import type { CollectionRow } from "@/db/schema";
+import type { CardRow, CollectionRow } from "@/db/schema";
 import { authClient } from "@/lib/authClient";
 import type { ScannedCardDraft } from "@/lib/scanner";
 const AddEditCardModal = dynamic(
@@ -37,6 +37,10 @@ interface AppShellProps {
   title?: string;
   subtitle?: string;
   collections?: CollectionRow[];
+  existingCards?: CardRow[];
+  enableRemoteDuplicateCheck?: boolean;
+  editCard?: CardRow | null;
+  onEditCardClose?: () => void;
   onCardsChanged?: () => void | Promise<void>;
 }
 
@@ -54,6 +58,10 @@ export function AppShell({
   title,
   subtitle,
   collections: propCollections,
+  existingCards = [],
+  enableRemoteDuplicateCheck = false,
+  editCard = null,
+  onEditCardClose,
   onCardsChanged,
 }: AppShellProps) {
   const pathname = usePathname();
@@ -257,18 +265,22 @@ export function AppShell({
         <main className="mx-auto w-full max-w-7xl flex-1 space-y-6 p-5 sm:p-6">{children}</main>
       </div>
 
-      {showAddModal && (
+      {(showAddModal || editCard) && (
         <AddEditCardModal
-          card={null}
-          initialDraft={scannedDraft}
+          card={editCard}
+          initialDraft={editCard ? null : scannedDraft}
           collections={activeCollections}
+          existingCards={existingCards}
+          enableRemoteDuplicateCheck={enableRemoteDuplicateCheck}
           onClose={() => {
             setShowAddModal(false);
             setScannedDraft(null);
+            onEditCardClose?.();
           }}
           onSaved={async () => {
             setShowAddModal(false);
             setScannedDraft(null);
+            onEditCardClose?.();
             await handleSaved();
           }}
         />

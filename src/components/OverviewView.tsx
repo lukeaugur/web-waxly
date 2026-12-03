@@ -22,13 +22,8 @@ import {
   type SalesSummary,
 } from "@/lib/portfolio";
 import type { PortfolioHistoryPoint } from "@/lib/portfolioHistory";
-import type { ScannedCardDraft } from "@/lib/scanner";
 import type { SellSignal } from "@/lib/sellSignals";
 import { CATEGORIES, CATEGORY_LABELS } from "@/lib/validation";
-const AddEditCardModal = dynamic(
-  () => import("./AddEditCardModal").then((m) => m.AddEditCardModal),
-  { ssr: false }
-);
 import { AppShell } from "./AppShell";
 const CardDetailDrawer = dynamic(
   () => import("./CardDetailDrawer").then((m) => m.CardDetailDrawer),
@@ -72,8 +67,6 @@ export function OverviewView({
   const [digestDismissed, setDigestDismissed] = useState(false);
   const [detailCard, setDetailCard] = useState<CardRow | null>(null);
   const [editingCard, setEditingCard] = useState<CardRow | null>(null);
-  const [scannedDraft, setScannedDraft] = useState<ScannedCardDraft | null>(null);
-  const [showAddModal, setShowAddModal] = useState(false);
 
   const summary = useMemo(() => {
     if (initialSummary && cards === initialCards) {
@@ -156,6 +149,10 @@ export function OverviewView({
       title="Overview"
       subtitle="Portfolio valuation, category allocation, and market movers"
       collections={collections}
+      existingCards={cards}
+      enableRemoteDuplicateCheck
+      editCard={editingCard}
+      onEditCardClose={() => setEditingCard(null)}
       onCardsChanged={refreshCards}
     >
       {initialWeeklyDigest && !digestDismissed && (
@@ -301,34 +298,12 @@ export function OverviewView({
           onEdit={(card) => {
             setDetailCard(null);
             setEditingCard(card);
-            setScannedDraft(null);
-            setShowAddModal(true);
           }}
           onCardUpdated={async (updated) => {
             setDetailCard(updated);
             await refreshCards();
           }}
           onCardSold={async () => {
-            await refreshCards();
-          }}
-        />
-      )}
-
-      {showAddModal && (
-        <AddEditCardModal
-          card={editingCard}
-          initialDraft={scannedDraft}
-          collections={collections}
-          existingCards={cards}
-          enableRemoteDuplicateCheck
-          onClose={() => {
-            setShowAddModal(false);
-            setEditingCard(null);
-            setScannedDraft(null);
-          }}
-          onSaved={async () => {
-            setShowAddModal(false);
-            setScannedDraft(null);
             await refreshCards();
           }}
         />

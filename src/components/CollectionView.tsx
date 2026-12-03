@@ -12,16 +12,11 @@ import {
   type LiquidationFeeConfig,
 } from "@/lib/intelligence";
 import { type SalesSummary } from "@/lib/portfolio";
-import type { ScannedCardDraft } from "@/lib/scanner";
 import {
   isOwnedCardStatus,
   type CardCondition,
   type CardStatus,
 } from "@/lib/validation";
-const AddEditCardModal = dynamic(
-  () => import("./AddEditCardModal").then((m) => m.AddEditCardModal),
-  { ssr: false }
-);
 import { AppShell } from "./AppShell";
 import { BulkActionsBar } from "./BulkActionsBar";
 const CardDetailDrawer = dynamic(
@@ -85,8 +80,6 @@ export function CollectionView({
 
   const [detailCard, setDetailCard] = useState<CardRow | null>(null);
   const [editingCard, setEditingCard] = useState<CardRow | null>(null);
-  const [scannedDraft, setScannedDraft] = useState<ScannedCardDraft | null>(null);
-  const [showAddModal, setShowAddModal] = useState(false);
 
   const collectionNamesById = useMemo(() => {
     const map: Record<string, string> = {};
@@ -319,6 +312,10 @@ export function CollectionView({
       title="Collection"
       subtitle={`${totalCount} cards`}
       collections={collections}
+      existingCards={cards}
+      enableRemoteDuplicateCheck
+      editCard={editingCard}
+      onEditCardClose={() => setEditingCard(null)}
       onCardsChanged={refreshCards}
     >
       <Card className="overflow-hidden py-0 gap-0">
@@ -408,8 +405,6 @@ export function CollectionView({
               onQuantityStep={(card, delta) => void handleQuantityStep(card, delta)}
               onEditCard={(card) => {
                 setEditingCard(card);
-                setScannedDraft(null);
-                setShowAddModal(true);
               }}
               onDeleteCard={handleDelete}
             />
@@ -438,8 +433,6 @@ export function CollectionView({
           onEdit={(card) => {
             setDetailCard(null);
             setEditingCard(card);
-            setScannedDraft(null);
-            setShowAddModal(true);
           }}
           onCardUpdated={async (updated) => {
             setDetailCard(updated);
@@ -450,27 +443,6 @@ export function CollectionView({
             if (viewMode === "sales") {
               await refreshSales();
             }
-          }}
-        />
-      )}
-
-      {showAddModal && (
-        <AddEditCardModal
-          card={editingCard}
-          initialDraft={scannedDraft}
-          collections={collections}
-          existingCards={cards}
-          enableRemoteDuplicateCheck
-          onClose={() => {
-            setShowAddModal(false);
-            setEditingCard(null);
-            setScannedDraft(null);
-          }}
-          onSaved={async () => {
-            setShowAddModal(false);
-            setEditingCard(null);
-            setScannedDraft(null);
-            await refreshCards();
           }}
         />
       )}

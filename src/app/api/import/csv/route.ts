@@ -9,7 +9,7 @@ import { findMatchingCard } from "@/lib/duplicates";
 import { logger } from "@/lib/logger";
 import { learnCardIntoCatalog } from "@/lib/setCatalog";
 import { incrementFeatureUsage } from "@/lib/usageStats";
-import { NON_OWNED_STATUSES } from "@/lib/validation";
+import { extractPromotedCardColumns, NON_OWNED_STATUSES } from "@/lib/validation";
 
 export const POST = withAuth(async (request, userId) => {
   try {
@@ -135,6 +135,7 @@ export const POST = withAuth(async (request, userId) => {
             costBasisCents: row.card.costBasisCents,
             marketValueCents: row.card.marketValueCents,
             attributes: JSON.stringify(row.card.attributes ?? {}),
+            ...extractPromotedCardColumns(row.card.attributes),
             notes: row.card.notes,
             createdAt: now,
             updatedAt: now,

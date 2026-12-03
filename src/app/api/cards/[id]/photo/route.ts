@@ -15,7 +15,7 @@ import {
   sanitizeCardId,
   writeCardPhotoFile,
 } from "@/lib/photos";
-import { parseCardAttributes } from "@/lib/validation";
+import { extractPromotedCardColumns, parseCardAttributes } from "@/lib/validation";
 
 export const GET = withAuth(
   async (_request, userId, context: { params: Promise<{ id: string }> }) => {
@@ -101,7 +101,11 @@ export const POST = withAuth(
     const nextAttrs = { ...attrs, imageUrl };
 
     db.update(cards)
-      .set({ attributes: JSON.stringify(nextAttrs), updatedAt: Date.now() })
+      .set({
+        attributes: JSON.stringify(nextAttrs),
+        ...extractPromotedCardColumns(nextAttrs),
+        updatedAt: Date.now(),
+      })
       .where(eq(cards.id, id))
       .run();
 
@@ -131,7 +135,11 @@ export const DELETE = withAuth(
     if (typeof attrs.imageUrl === "string" && attrs.imageUrl.includes("/photo")) {
       delete attrs.imageUrl;
       db.update(cards)
-        .set({ attributes: JSON.stringify(attrs), updatedAt: Date.now() })
+        .set({
+          attributes: JSON.stringify(attrs),
+          ...extractPromotedCardColumns(attrs),
+          updatedAt: Date.now(),
+        })
         .where(eq(cards.id, id))
         .run();
     }

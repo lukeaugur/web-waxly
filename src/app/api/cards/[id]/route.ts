@@ -7,7 +7,7 @@ import { cards, priceSnapshots } from "@/db/schema";
 import { withAuth } from "@/lib/authContext";
 import { logger } from "@/lib/logger";
 import { removeCardPhotoFiles } from "@/lib/photos";
-import { createCardSchema } from "@/lib/validation";
+import { createCardSchema, extractPromotedCardColumns } from "@/lib/validation";
 
 const updateCardSchema = createCardSchema.partial();
 
@@ -74,7 +74,12 @@ export const PATCH = withAuth(
       ...(data.costBasisCents !== undefined ? { costBasisCents: data.costBasisCents } : {}),
       ...(data.marketValueCents !== undefined ? { marketValueCents: data.marketValueCents } : {}),
       ...(data.priceLocked !== undefined ? { priceLocked: data.priceLocked } : {}),
-      ...(data.attributes !== undefined ? { attributes: JSON.stringify(data.attributes) } : {}),
+      ...(data.attributes !== undefined
+        ? {
+            attributes: JSON.stringify(data.attributes),
+            ...extractPromotedCardColumns(data.attributes),
+          }
+        : {}),
       ...(data.notes !== undefined ? { notes: data.notes } : {}),
       updatedAt: now,
     };

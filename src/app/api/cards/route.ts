@@ -8,7 +8,7 @@ import { queryCardsPage } from "@/lib/cardsQuery";
 import { logger } from "@/lib/logger";
 import { learnCardIntoCatalog } from "@/lib/setCatalog";
 import { incrementFeatureUsage } from "@/lib/usageStats";
-import { createCardSchema } from "@/lib/validation";
+import { createCardSchema, extractPromotedCardColumns } from "@/lib/validation";
 
 export const dynamic = "force-dynamic";
 
@@ -62,6 +62,7 @@ export const POST = withAuth(async (request, userId) => {
       marketValueCents: data.marketValueCents,
       priceLocked: data.priceLocked,
       attributes: JSON.stringify(data.attributes ?? {}),
+      ...extractPromotedCardColumns(data.attributes),
       notes: data.notes,
       createdAt: now,
       updatedAt: now,

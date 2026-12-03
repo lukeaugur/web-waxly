@@ -234,3 +234,28 @@ export function buildCardAttributes(
   };
 }
 
+/** Extracts promoted indexed SQL columns from an attributes object or JSON string. */
+export function extractPromotedCardColumns(
+  attributes: Record<string, unknown> | string | undefined | null
+): {
+  imageUrl: string | null;
+  gradeCompany: string | null;
+  gradeValue: string | null;
+  certNumber: string | null;
+  buyThesis: string | null;
+} {
+  const obj =
+    typeof attributes === "string"
+      ? parseCardAttributes(attributes)
+      : attributes ?? {};
+  const strOrNull = (val: unknown): string | null =>
+    typeof val === "string" && val.trim().length > 0 ? val.trim() : null;
+  return {
+    imageUrl: strOrNull(obj.imageUrl),
+    gradeCompany: strOrNull(obj.gradeCompany),
+    gradeValue: strOrNull(obj.gradeValue),
+    certNumber: strOrNull(obj.certNumber),
+    buyThesis: strOrNull(obj.buyThesis),
+  };
+}
+

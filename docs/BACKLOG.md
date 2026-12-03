@@ -263,7 +263,12 @@
 - [x] **Unraid `PUID`/`PGID` & `HEALTHCHECK`:** Added `docker-entrypoint.sh` (`gosu` privilege drop + `/app/data` ownership), `HEALTHCHECK` respecting `PORT`, and OCI labels in `Dockerfile`, plus updated `compose.yaml`
 - [x] **Community Applications Template & GHCR Publish:** Added `unraid/waxly.xml`, `.github/workflows/docker.yml`, and Unraid docs in `docs/wiki/Installation-and-Docker.md`
 
+## Phase 56: Final Polish, Promoted Columns & Modal Consolidation (Completed)
+- [x] **Unraid Icon & Docs Cleanup:** Created `public/icon.svg` for `unraid/waxly.xml` and removed retired `WAXLY_ACCESS_TOKEN` / `/unlock` references from `README.md` and `docs/wiki/Configuration-and-API-Keys.md`
+- [x] **Promoted Indexed `cards` Columns:** Promoted `image_url`, `grade_company`, `grade_value`, `cert_number`, and `buy_thesis` from `cards.attributes` JSON to indexed SQLite columns (`drizzle/0016_woozy_goblin_queen.sql` with `json_extract` backfill) and synced writes via `extractPromotedCardColumns()` (`src/lib/validation.ts`)
+- [x] **Unified `AddEditCardModal` & Final Splits:** Consolidated `OverviewView` and `CollectionView` card editing into `AppShell`'s single `<AddEditCardModal>` mount, extracted `src/lib/setCatalogPricer.ts` from `setCatalog.ts`, and extracted `CardSetAndNameFields.tsx` from `AddEditCardModal.tsx`
+
 ## Upcoming To-Do (Next)
-- _Optional future polish:_ Promote `image_url`, `grade_company`, `grade_value`, `cert_number`, and `buy_thesis` from `cards.attributes` JSON to indexed columns when needed.
+- _No pending tasks — all planned phases (0–56) are complete._
 
 
