@@ -94,7 +94,7 @@ export async function runDailyPriceSync(
   const now = Date.now();
   const staleAfterMs = options?.staleAfterMs ?? ONE_DAY_MS;
   const force = options?.force ?? false;
-  const batchSize = options?.batchSize ?? 100;
+  const batchSize = options?.batchSize ?? 250;
   const fetchFn = options?.fetchFn ?? fetch;
   const userId = options?.userId;
   const keys = getPricingKeys(db, userId);

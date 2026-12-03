@@ -4,7 +4,6 @@ import { withAuth } from "@/lib/authContext";
 import { runDailyPriceSync } from "@/lib/priceSync";
 import { getPublicSettingsSnapshot } from "@/lib/settings";
 import { upsertTodayPortfolioSnapshot } from "@/lib/portfolioHistory";
-import { compactOldPriceSnapshots } from "@/lib/snapshots";
 import { incrementFeatureUsage } from "@/lib/usageStats";
 
 export const POST = withAuth(async (request, userId) => {
@@ -22,9 +21,6 @@ export const POST = withAuth(async (request, userId) => {
 
   const db = getDb();
   const summary = await runDailyPriceSync(db, { force, batchSize, userId });
-  if (!summary.skipped) {
-    compactOldPriceSnapshots(db);
-  }
   upsertTodayPortfolioSnapshot(db, undefined, userId);
   incrementFeatureUsage(db, "price_sync", userId);
   const settings = getPublicSettingsSnapshot(db, userId);

@@ -97,26 +97,47 @@ export function getRecentSnapshotsForTicker(
  */
 export function getCardAthMapFromDb(
   db: WaxlyDb,
-  cardRows: Array<{ id: string; marketValueCents: number }>
+  cardRows: Array<{ id: string; marketValueCents: number; athCents?: number }>
 ): Record<string, CardAthInfo> {
-  const maxRows = db
-    .select({
-      cardId: priceSnapshots.cardId,
-      maxCents: max(priceSnapshots.marketValueCents),
-    })
-    .from(priceSnapshots)
-    .groupBy(priceSnapshots.cardId)
-    .all();
+  const missingIds: string[] = [];
+  const athByCardId: Record<string, CardAthInfo> = {};
 
-  const maxByCardId = new Map<string, number>();
-  for (const row of maxRows) {
-    if (typeof row.maxCents === "number" && row.maxCents > 0) {
-      maxByCardId.set(row.cardId, row.maxCents);
+  for (const card of cardRows) {
+    if (typeof card.athCents === "number" && card.athCents > 0) {
+      const ath = calculateCardAth(card.marketValueCents, [{ marketValueCents: card.athCents }]);
+      if (ath) athByCardId[card.id] = ath;
+    } else {
+      missingIds.push(card.id);
     }
   }
 
-  const athByCardId: Record<string, CardAthInfo> = {};
+  if (missingIds.length === 0) {
+    return athByCardId;
+  }
+
+  const maxByCardId = new Map<string, number>();
+  const CHUNK_SIZE = 500;
+  for (let i = 0; i < missingIds.length; i += CHUNK_SIZE) {
+    const chunk = missingIds.slice(i, i + CHUNK_SIZE);
+    const maxRows = db
+      .select({
+        cardId: priceSnapshots.cardId,
+        maxCents: max(priceSnapshots.marketValueCents),
+      })
+      .from(priceSnapshots)
+      .where(inArray(priceSnapshots.cardId, chunk))
+      .groupBy(priceSnapshots.cardId)
+      .all();
+
+    for (const row of maxRows) {
+      if (typeof row.maxCents === "number" && row.maxCents > 0) {
+        maxByCardId.set(row.cardId, row.maxCents);
+      }
+    }
+  }
+
   for (const card of cardRows) {
+    if (athByCardId[card.id]) continue;
     const peak = maxByCardId.get(card.id);
     const ath = calculateCardAth(
       card.marketValueCents,

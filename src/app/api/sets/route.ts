@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { getDb } from "@/db";
 import { withAuth } from "@/lib/authContext";
+import { fetchWithTimeout } from "@/lib/http";
 import { parseDollarsToCents } from "@/lib/portfolio";
 import { SCRYFALL_HEADERS } from "@/lib/scryfall";
 import {
@@ -31,9 +32,9 @@ async function fetchScryfallChecklist(
 
   while (nextUrl && pages < 5) {
     pages += 1;
-    const res = await fetch(nextUrl, {
+    const res = await fetchWithTimeout(nextUrl, {
       headers: SCRYFALL_HEADERS,
-      signal: AbortSignal.timeout(5000),
+      timeoutMs: 5000,
     });
     if (!res.ok) return null;
     const json = (await res.json()) as {
@@ -66,9 +67,9 @@ async function fetchPokemonChecklist(
   setCode: string
 ): Promise<{ setName?: string; checklist: MasterSetChecklistItem[] } | null> {
   const code = encodeURIComponent(setCode.trim().toLowerCase());
-  const res = await fetch(`https://api.tcgdex.net/v2/en/sets/${code}`, {
+  const res = await fetchWithTimeout(`https://api.tcgdex.net/v2/en/sets/${code}`, {
     headers: { Accept: "application/json" },
-    signal: AbortSignal.timeout(5000),
+    timeoutMs: 5000,
   });
   if (!res.ok) return null;
   const json = (await res.json()) as {
