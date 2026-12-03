@@ -25,7 +25,7 @@ describe("DataSyncView", () => {
 
     expect(screen.getByRole("tab", { name: /CSV Import & Export/i })).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: /Vault Backup/i })).toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: /Set Catalogs & CLIP/i })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: /Set Catalogs/i })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Open CSV Importer/i })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("tab", { name: /Vault Backup/i }));

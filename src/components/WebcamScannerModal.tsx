@@ -15,6 +15,8 @@ import {
   CATEGORY_LABELS,
   type CardCategory,
 } from "@/lib/validation";
+import type { ScanMatchCandidate } from "@/app/api/scan/matches/route";
+import { formatCents } from "@/lib/portfolio";
 import { BatchScanStagingTray, type StagedScanItem } from "./BatchScanStagingTray";
 import { ScannerActionBar } from "./scanner/ScannerActionBar";
 import { useWebcamStream } from "./scanner/useWebcamStream";
@@ -43,6 +45,10 @@ export function WebcamScannerModal({
   const [batchProgress, setBatchProgress] = useState<{ current: number; total: number } | null>(null);
   const [status, setStatus] = useState<string>("Initializing camera...");
   const [error, setError] = useState<string | null>(null);
+  const [matchPicker, setMatchPicker] = useState<{
+    draft: ScannedCardDraft;
+    matches: ScanMatchCandidate[];
+  } | null>(null);
 
   const { videoRef, cameraReady, aiEnabled } = useWebcamStream({
     onStatus: setStatus,
@@ -205,11 +211,28 @@ export function WebcamScannerModal({
   async function handleLocalScan() {
     setScanning(true);
     setError(null);
+    setMatchPicker(null);
     setStatus("Reading card text & barcode locally...");
 
     try {
       const dataUrl = captureFrameDataUrl();
       const draft = await scanDataUrlLocal(dataUrl);
+
+      if (!batchMode && !draft.certNumber && draft.name.trim().length >= 2) {
+        setStatus(`Searching matches for "${draft.name}"...`);
+        const matchRes = await fetch(
+          `/api/scan/matches?q=${encodeURIComponent(draft.name)}&category=${encodeURIComponent(categoryHint)}`
+        ).catch(() => null);
+        if (matchRes?.ok) {
+          const matchData = (await matchRes.json()) as { matches?: ScanMatchCandidate[] };
+          if (matchData.matches && matchData.matches.length > 1) {
+            setMatchPicker({ draft, matches: matchData.matches });
+            setStatus("Select the exact print below, or use your OCR draft.");
+            return;
+          }
+        }
+      }
+
       deliverScannedDraft(draft);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Local scan failed");
@@ -383,56 +406,6 @@ export function WebcamScannerModal({
     }
   }
 
-  async function handleClipScan() {
-    setScanning(true);
-    setError(null);
-    setStatus("Matching artwork locally via CLIP embeddings...");
-
-    try {
-      const dataUrl = captureFrameDataUrl();
-      const res = await fetch("/api/scan/clip", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ imageBase64: dataUrl, category: categoryHint, topK: 5 }),
-      });
-      const data = (await res.json()) as {
-        matches?: Array<{
-          name: string;
-          setName: string;
-          cardNumber: string;
-          year: number | null;
-          category: CardCategory;
-          marketValueCents: number;
-          similarity: number;
-        }>;
-        error?: string;
-      };
-      if (!res.ok) {
-        throw new Error(data.error || "CLIP visual match failed");
-      }
-      const top = data.matches?.[0];
-      if (!top) {
-        throw new Error(
-          "No installed catalog cards with images found for visual matching. Install a set in Settings first."
-        );
-      }
-      deliverScannedDraft({
-        category: top.category,
-        name: top.name,
-        setName: top.setName,
-        cardNumber: top.cardNumber,
-        year: top.year,
-        marketValueCents: top.marketValueCents,
-        notes: `CLIP match (${Math.round(top.similarity * 100)}% similarity)`,
-      });
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "CLIP visual match failed");
-      setStatus("");
-    } finally {
-      setScanning(false);
-    }
-  }
-
   return (
     <div
       role="dialog"
@@ -501,6 +474,60 @@ export function WebcamScannerModal({
           </div>
         )}
 
+        {matchPicker && (
+          <div className="mb-4 rounded-xl border border-amber-500/40 bg-background p-3">
+            <div className="mb-2 flex items-center justify-between">
+              <p className="text-xs font-semibold text-foreground">
+                Top Matches for &ldquo;{matchPicker.draft.name}&rdquo;
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  deliverScannedDraft(matchPicker.draft);
+                  setMatchPicker(null);
+                }}
+                className="text-xs font-medium text-amber-600 underline hover:text-amber-500 dark:text-amber-300"
+              >
+                Use Draft As-Is
+              </button>
+            </div>
+            <div className="grid max-h-48 gap-1.5 overflow-y-auto pr-1">
+              {matchPicker.matches.map((m) => (
+                <button
+                  key={m.id}
+                  type="button"
+                  onClick={() => {
+                    deliverScannedDraft({
+                      ...matchPicker.draft,
+                      category: m.category,
+                      name: m.name,
+                      setName: m.setName,
+                      cardNumber: m.cardNumber,
+                      year: m.year,
+                      marketValueCents: m.marketValueCents || matchPicker.draft.marketValueCents,
+                    });
+                    setMatchPicker(null);
+                  }}
+                  className="flex items-center justify-between gap-2 rounded-lg border border-border bg-card px-2.5 py-1.5 text-left text-xs transition hover:border-amber-400/60"
+                >
+                  <div className="min-w-0">
+                    <p className="truncate font-medium text-foreground">{m.name}</p>
+                    <p className="truncate text-[11px] text-muted-foreground">
+                      {m.setName} {m.cardNumber ? `#${m.cardNumber}` : ""}{" "}
+                      {m.year ? `(${m.year})` : ""}
+                    </p>
+                  </div>
+                  {m.marketValueCents > 0 && (
+                    <span className="shrink-0 font-semibold tabular-nums text-amber-600 dark:text-amber-300">
+                      {formatCents(m.marketValueCents)}
+                    </span>
+                  )}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
         {batchMode && scanQueue.length > 0 && (
           <BatchScanStagingTray
             items={scanQueue}
@@ -529,8 +556,7 @@ export function WebcamScannerModal({
           batchProgress={batchProgress}
           onBatchFiles={(files) => void handleBatchFiles(files)}
           onClose={onClose}
-          onAiScan={() => void handleAiScan()}
-          onClipScan={() => void handleClipScan()}
+          onPrimaryScan={() => void (aiEnabled ? handleAiScan() : handleLocalScan())}
           onLocalScan={() => void handleLocalScan()}
         />
       </div>

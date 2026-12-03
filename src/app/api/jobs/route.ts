@@ -2,7 +2,6 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getDb } from "@/db";
 import { withAuth } from "@/lib/authContext";
-import { preindexInstalledCatalogEmbeddings } from "@/lib/clipMatcher";
 import {
   completeJob,
   createJob,
@@ -13,9 +12,8 @@ import {
 import { runDailyPriceSync } from "@/lib/priceSync";
 
 const enqueueJobSchema = z.object({
-  type: z.enum(["price_sync", "clip_preindex"]),
+  type: z.enum(["price_sync"]),
   force: z.boolean().optional(),
-  limit: z.number().int().min(1).max(500).optional(),
 });
 
 export const GET = withAuth(async (_request, userId) => {
@@ -38,15 +36,8 @@ export const POST = withAuth(async (request, userId) => {
     void (async () => {
       try {
         updateJobProgress(db, job.id, 0);
-        if (parsed.data.type === "price_sync") {
-          const result = await runDailyPriceSync(db, { force: parsed.data.force, userId });
-          completeJob(db, job.id, result);
-        } else {
-          const result = await preindexInstalledCatalogEmbeddings(db, {
-            limit: parsed.data.limit ?? 200,
-          });
-          completeJob(db, job.id, result);
-        }
+        const result = await runDailyPriceSync(db, { force: parsed.data.force, userId });
+        completeJob(db, job.id, result);
       } catch (err) {
         failJob(db, job.id, err);
       }

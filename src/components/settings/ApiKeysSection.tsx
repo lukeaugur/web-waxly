@@ -26,8 +26,6 @@ export function ApiKeysSection({ settings, savingKey, onSavePatch }: ApiKeysSect
   const [theCardApiKey, setTheCardApiKey] = useState("");
   const [tradingCardApiKey, setTradingCardApiKey] = useState("");
   const [justTcgApiKey, setJustTcgApiKey] = useState("");
-  const [geminiApiKey, setGeminiApiKey] = useState("");
-  const [openaiApiKey, setOpenaiApiKey] = useState("");
   const [customPricingApiUrl, setCustomPricingApiUrl] = useState(settings.custom_pricing_api_url);
 
   const [testingProvider, setTestingProvider] = useState<string | null>(null);
@@ -507,11 +505,7 @@ export function ApiKeysSection({ settings, savingKey, onSavePatch }: ApiKeysSect
 
         <VisionAiKeysCard
           settings={settings}
-          geminiApiKey={geminiApiKey}
-          openaiApiKey={openaiApiKey}
           savingKey={savingKey}
-          onGeminiChange={setGeminiApiKey}
-          onOpenaiChange={setOpenaiApiKey}
           onSaveKey={(patch, label, clear) => void onSavePatch(patch, label, clear)}
         />
       </div>

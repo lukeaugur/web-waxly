@@ -1,7 +1,7 @@
 "use client";
 
 import type { RefObject } from "react";
-import { Camera, ScanSearch, Sparkles, Upload } from "lucide-react";
+import { Camera, Sparkles, Upload } from "lucide-react";
 
 interface ScannerActionBarProps {
   fileInputRef: RefObject<HTMLInputElement | null>;
@@ -11,8 +11,7 @@ interface ScannerActionBarProps {
   batchProgress: { current: number; total: number } | null;
   onBatchFiles: (files: FileList) => void;
   onClose: () => void;
-  onAiScan: () => void;
-  onClipScan: () => void;
+  onPrimaryScan: () => void;
   onLocalScan: () => void;
 }
 
@@ -24,8 +23,7 @@ export function ScannerActionBar({
   batchProgress,
   onBatchFiles,
   onClose,
-  onAiScan,
-  onClipScan,
+  onPrimaryScan,
   onLocalScan,
 }: ScannerActionBarProps) {
   return (
@@ -68,30 +66,21 @@ export function ScannerActionBar({
           <button
             type="button"
             disabled={!cameraReady || scanning}
-            onClick={onAiScan}
-            className="inline-flex items-center gap-2 rounded-lg border border-amber-400/40 bg-amber-400/10 px-4 py-2 text-sm font-medium text-amber-700 dark:text-amber-300 hover:bg-amber-400/20 disabled:opacity-40"
+            onClick={onLocalScan}
+            className="inline-flex items-center gap-2 rounded-lg border border-input bg-card px-3.5 py-2 text-sm font-medium text-foreground hover:border-amber-400/50 hover:text-amber-700 dark:text-amber-300 disabled:opacity-40"
           >
-            <Sparkles className="h-4 w-4" />
-            AI Vision Scan
+            <Camera className="h-4 w-4" />
+            Local OCR
           </button>
         )}
         <button
           type="button"
           disabled={!cameraReady || scanning}
-          onClick={onClipScan}
-          className="inline-flex items-center gap-2 rounded-lg border border-input bg-card px-4 py-2 text-sm font-medium text-foreground hover:border-amber-400/50 hover:text-amber-700 dark:text-amber-300 disabled:opacity-40"
-        >
-          <ScanSearch className="h-4 w-4" />
-          Visual Match (CLIP)
-        </button>
-        <button
-          type="button"
-          disabled={!cameraReady || scanning}
-          onClick={onLocalScan}
+          onClick={onPrimaryScan}
           className="inline-flex items-center gap-2 rounded-lg bg-amber-400 px-4 py-2 text-sm font-semibold text-zinc-950 hover:bg-amber-300 disabled:opacity-40"
         >
-          <Camera className="h-4 w-4" />
-          {scanning ? "Scanning..." : "Scan Card (OCR)"}
+          {aiEnabled ? <Sparkles className="h-4 w-4" /> : <Camera className="h-4 w-4" />}
+          {scanning ? "Scanning..." : aiEnabled ? "Scan Card (AI Vision)" : "Scan Card"}
         </button>
       </div>
     </div>

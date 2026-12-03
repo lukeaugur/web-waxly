@@ -73,7 +73,7 @@ export function DataSyncView({ cards, collectionNamesById }: DataSyncViewProps) 
   return (
     <AppShell
       title="Data & Sync"
-      subtitle="CSV import/export, JSON vault backups, offline set catalogs, and CLIP indexing"
+      subtitle="CSV import/export, JSON vault backups, offline set catalogs, and price sync"
     >
       <Tabs defaultValue="csv" className="space-y-4">
         <TabsList>
@@ -87,7 +87,7 @@ export function DataSyncView({ cards, collectionNamesById }: DataSyncViewProps) 
           </TabsTrigger>
           <TabsTrigger value="catalogs" className="gap-1.5">
             <Layers className="h-4 w-4" />
-            Set Catalogs &amp; CLIP
+            Set Catalogs
           </TabsTrigger>
           <TabsTrigger value="sync" className="gap-1.5">
             <RefreshCw className="h-4 w-4" />

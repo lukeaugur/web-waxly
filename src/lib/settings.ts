@@ -16,6 +16,10 @@ export interface PublicSettingsSnapshot {
   justtcg_api_key: SecretSettingStatus;
   gemini_api_key: SecretSettingStatus;
   openai_api_key: SecretSettingStatus;
+  vision_ai_provider: string;
+  vision_ai_api_key: SecretSettingStatus;
+  vision_ai_model: string;
+  vision_ai_base_url: string;
   thecardapi_platform: "all" | "ebay" | "tcgplayer";
   custom_pricing_api_url: string;
   auto_price_snapshot: "true" | "false";
@@ -42,6 +46,10 @@ const SETTING_META: Record<SettingKey, SettingMeta> = {
   justtcg_api_key: { secret: true, envVar: "JUSTTCG_API_KEY", defaultValue: "" },
   gemini_api_key: { secret: true, envVar: "GEMINI_API_KEY", defaultValue: "" },
   openai_api_key: { secret: true, envVar: "OPENAI_API_KEY", defaultValue: "" },
+  vision_ai_provider: { secret: false, defaultValue: "none" },
+  vision_ai_api_key: { secret: true, defaultValue: "" },
+  vision_ai_model: { secret: false, defaultValue: "" },
+  vision_ai_base_url: { secret: false, defaultValue: "" },
   thecardapi_platform: { secret: false, defaultValue: "all" },
   custom_pricing_api_url: {
     secret: false,
@@ -111,6 +119,7 @@ export function getPublicSettingsSnapshot(
       | "justtcg_api_key"
       | "gemini_api_key"
       | "openai_api_key"
+      | "vision_ai_api_key"
   ): SecretSettingStatus {
     const dbVal = byKey.get(key)?.trim();
     if (dbVal) {
@@ -143,6 +152,10 @@ export function getPublicSettingsSnapshot(
     justtcg_api_key: secretStatus("justtcg_api_key"),
     gemini_api_key: secretStatus("gemini_api_key"),
     openai_api_key: secretStatus("openai_api_key"),
+    vision_ai_provider: byKey.get("vision_ai_provider") ?? "none",
+    vision_ai_api_key: secretStatus("vision_ai_api_key"),
+    vision_ai_model: byKey.get("vision_ai_model") ?? "",
+    vision_ai_base_url: byKey.get("vision_ai_base_url") ?? "",
     thecardapi_platform: validPlatform,
     custom_pricing_api_url:
       byKey.get("custom_pricing_api_url") ?? process.env.CUSTOM_PRICING_API_URL?.trim() ?? "",

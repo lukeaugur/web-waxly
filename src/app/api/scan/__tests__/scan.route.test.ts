@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createDb, type WaxlyDb } from "@/db";
+import { catalogCards, catalogSets } from "@/db/schema";
 import { TEST_USER_ID } from "@/db/seed";
 
 let activeDb: WaxlyDb;
@@ -28,8 +29,7 @@ vi.mock("@/lib/authContext", async (importOriginal) => {
 });
 
 import { GET as getAnalyzeStatus, POST as postAnalyze } from "../analyze/route";
-import { POST as postClip } from "../clip/route";
-import { POST as postClipPreindex } from "../clip/preindex/route";
+import { GET as getScanMatches } from "../matches/route";
 import { POST as postPreprocess } from "../preprocess/route";
 
 describe("Scanner API routes (/api/scan/*)", () => {
@@ -55,6 +55,7 @@ describe("Scanner API routes (/api/scan/*)", () => {
     expect((await statusRes.json()) as { aiEnabled: boolean }).toEqual({
       aiEnabled: false,
       provider: null,
+      providerLabel: null,
     });
 
     const postRes = await postAnalyze(
@@ -67,40 +68,47 @@ describe("Scanner API routes (/api/scan/*)", () => {
     expect(postRes.status).toBe(501);
   });
 
-  it("validates CLIP match, CLIP preindex, and preprocess payloads", async () => {
+  it("validates preprocess payloads and returns catalog scan matches", async () => {
     const { db, sqlite } = createDb(":memory:");
     activeDb = db;
     activeSqlite = sqlite;
+    const now = Date.now();
 
-    const badClip = await postClip(
-      new Request("http://localhost/api/scan/clip", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ imageBase64: "short" }),
+    db.insert(catalogSets)
+      .values({
+        id: "mtg:lea",
+        category: "mtg",
+        setCode: "lea",
+        name: "Limited Edition Alpha",
+        releaseYear: 1993,
+        cardCount: 295,
+        installed: true,
+        updatedAt: now,
       })
-    );
-    expect(badClip.status).toBe(400);
+      .run();
 
-    // With empty installed catalog, returns 200 with matches: [] without loading ONNX model
-    const emptyClip = await postClip(
-      new Request("http://localhost/api/scan/clip", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ imageBase64: "A".repeat(64), category: "mtg" }),
+    db.insert(catalogCards)
+      .values({
+        id: "mtg:bolt",
+        setId: "mtg:lea",
+        category: "mtg",
+        name: "Lightning Bolt",
+        cardNumber: "161",
+        year: 1993,
+        rarity: "Common",
+        finishOptions: '["nonfoil"]',
+        imageUrl: "https://example.com/bolt.jpg",
+        marketValueCents: 35000,
+        externalId: "bolt",
       })
-    );
-    expect(emptyClip.status).toBe(200);
-    expect((await emptyClip.json()) as { matches: unknown[] }).toMatchObject({ matches: [] });
+      .run();
 
-    const preindexRes = await postClipPreindex(
-      new Request("http://localhost/api/scan/clip/preindex", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ limit: 10 }),
-      })
+    const matchRes = await getScanMatches(
+      new Request("http://localhost/api/scan/matches?q=Lightning%20Bolt&category=mtg")
     );
-    expect(preindexRes.status).toBe(200);
-    expect(await preindexRes.json()).toEqual({ indexed: 0, skipped: 0, remaining: 0 });
+    expect(matchRes.status).toBe(200);
+    const matchJson = (await matchRes.json()) as { matches: Array<{ name: string }> };
+    expect(matchJson.matches[0]?.name).toBe("Lightning Bolt");
 
     const badPre = await postPreprocess(
       new Request("http://localhost/api/scan/preprocess", {

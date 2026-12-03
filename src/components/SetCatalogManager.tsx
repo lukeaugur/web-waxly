@@ -1,9 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { CheckCircle2, Database, Download, Loader2, Plus, RefreshCw, ScanSearch, Trash2 } from "lucide-react";
+import { CheckCircle2, Database, Download, Loader2, Plus, RefreshCw, Trash2 } from "lucide-react";
 import type { CatalogSetRow } from "@/db/schema";
-import { runBackgroundJob } from "@/lib/pollJob";
 import { CATEGORIES, CATEGORY_LABELS, type CardCategory } from "@/lib/validation";
 import { CustomSetForm } from "./catalog/CustomSetForm";
 import { PricerSetImportForm } from "./catalog/PricerSetImportForm";
@@ -298,37 +297,6 @@ export function SetCatalogManager() {
             <RefreshCw className="h-3.5 w-3.5" />
           )}
           Update Installed Sets
-        </button>
-
-        <button
-          type="button"
-          disabled={busyKey !== null || installedCount === 0}
-          onClick={async () => {
-            setBusyKey("preindex-clip");
-            setStatusMsg(null);
-            setErrorMsg(null);
-            try {
-              const d = await runBackgroundJob<{
-                indexed?: number;
-                remaining?: number;
-              }>("clip_preindex", { limit: 100 });
-              setStatusMsg(
-                `Indexed ${String(d.indexed ?? 0)} card artwork embedding(s) for CLIP (${String(d.remaining ?? 0)} remaining).`
-              );
-            } catch (err) {
-              setErrorMsg(err instanceof Error ? err.message : "CLIP pre-indexing failed");
-            } finally {
-              setBusyKey(null);
-            }
-          }}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-input bg-background px-3.5 py-2 text-xs font-medium text-foreground transition hover:border-amber-400/40 hover:text-amber-700 dark:text-amber-300 disabled:opacity-50"
-        >
-          {busyKey === "preindex-clip" ? (
-            <Loader2 className="h-3.5 w-3.5 animate-spin" />
-          ) : (
-            <ScanSearch className="h-3.5 w-3.5" />
-          )}
-          Pre-Index CLIP Visuals
         </button>
       </div>
 

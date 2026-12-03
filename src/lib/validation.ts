@@ -127,6 +127,10 @@ export const SETTING_KEYS = [
   "justtcg_api_key",
   "gemini_api_key",
   "openai_api_key",
+  "vision_ai_provider",
+  "vision_ai_api_key",
+  "vision_ai_model",
+  "vision_ai_base_url",
   "thecardapi_platform",
   "custom_pricing_api_url",
   "auto_price_snapshot",
@@ -150,6 +154,27 @@ export const updateSettingsSchema = z
     justtcg_api_key: z.string().trim().max(300).optional(),
     gemini_api_key: z.string().trim().max(300).optional(),
     openai_api_key: z.string().trim().max(300).optional(),
+    vision_ai_provider: z
+      .enum([
+        "none",
+        "gemini",
+        "openai",
+        "anthropic",
+        "xai",
+        "openrouter",
+        "groq",
+        "mistral",
+        "ollama",
+      ])
+      .optional(),
+    vision_ai_api_key: z.string().trim().max(300).optional(),
+    vision_ai_model: z.string().trim().max(150).optional(),
+    vision_ai_base_url: z
+      .string()
+      .trim()
+      .max(500)
+      .refine((v) => v === "" || /^https?:\/\/.+/i.test(v), "Enter a valid http(s) URL")
+      .optional(),
     thecardapi_platform: z.enum(["all", "ebay", "tcgplayer"]).optional(),
     custom_pricing_api_url: z
       .string()

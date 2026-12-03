@@ -35,7 +35,7 @@ All protected routes wrap handlers with `withAuth(handler, routeLabel)` (`src/li
 | **Catalogs & Sets** | `GET /api/catalog/scryfall`, `GET /api/catalog/pokemon`, `GET /api/catalog/cert`, `GET/POST/DELETE /api/catalog/sets`, `GET /api/catalog/sets/cards`, `GET/POST/DELETE /api/sets` | `withAuth`; Scryfall, Pokémon TCG, PSA/BGS/CGC cert lookup, local set catalog, and tracked master sets |
 | **Pricing & Jobs** | `GET /api/pricing/thecardapi`, `POST /api/pricing/sync`, `GET /api/jobs` | `withAuth` + `userId`-scoped; daily/single-card price sync & async background job queue |
 | **Notifications** | `GET/PATCH /api/notifications`, `POST /api/notifications/refresh` | `withAuth` + `userId`-scoped persistent alerts (`weekly_digest`, `price_pop`, `price_drop`, `ath_reached`, `stale_sync`, `missing_valuation`) |
-| **Scanner** | `POST /api/scan/preprocess`, `POST /api/scan/clip`, `POST /api/scan/clip/preindex`, `GET/POST /api/scan/analyze` | `withAuth`; `sharp` zone crop + Tesseract/ZXing prep, CPU CLIP embeddings (`Xenova/clip-vit-base-patch32`), optional Gemini/OpenAI Vision |
+| **Scanner** | `POST /api/scan/preprocess`, `GET /api/scan/matches`, `GET/POST /api/scan/analyze` | `withAuth`; `sharp` zone crop + Tesseract/ZXing prep, Top-5 catalog/Scryfall/Pokémon match picker, and configurable Vision AI (`src/lib/visionProviders.ts`) |
 | **Settings** | `GET/PATCH /api/settings`, `POST /api/settings/test` | `withAuth` + `userId`-scoped `app_settings` & upstream provider test |
 
 ---

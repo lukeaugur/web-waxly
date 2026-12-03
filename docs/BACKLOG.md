@@ -320,7 +320,12 @@
 - [x] **Configurable Thresholds & Engine:** Added `notify_weekly_digest_enabled`, `notify_price_pop_percent`, `notify_price_drop_percent`, and `notify_stale_days` in `validation.ts`/`settings.ts`, implemented `src/lib/notifications.ts` (`notifications.test.ts`), and hooked into `runDailyPriceSync`
 - [x] **API & UI:** Added `/api/notifications` (`GET`/`PATCH`) and `/api/notifications/refresh` (`POST`) (`notifications.route.test.ts`), built `/notifications` (`NotificationsView.tsx` + `NotificationsView.test.tsx`), added sidebar unread badge in `AppShell.tsx`, quieted `CollectionTable.tsx` rows to a single bell icon linking to `/notifications?cardId=<id>`, removed the top `WeeklyDigestPanel` banner from `OverviewView.tsx`, and added threshold inputs in `PricingPreferencesSection.tsx`
 
+## Phase 70: Scanner Revamp & Extensible Vision AI Provider Dropdown (Completed)
+- [x] **Remove Heavy CLIP Indexing:** Removed `@huggingface/transformers`, `src/lib/clipMatcher.ts`, `/api/scan/clip*`, and `Pre-Index CLIP Visuals` from `SetCatalogManager.tsx` / `DataSyncView.tsx` ("Set Catalogs")
+- [x] **Unified Smart Scan & Top-5 Match Picker:** Added `GET /api/scan/matches` (`scan.route.test.ts`), unified `ScannerActionBar.tsx` + `WebcamScannerModal.tsx` (Slab Barcode → Vision AI if enabled, or Local OCR + Top-5 Match Picker)
+- [x] **Extensible Vision AI Registry (`src/lib/visionProviders.ts`):** Added hardcoded 8-provider Vision AI registry (Google Gemini, OpenAI, Anthropic Claude, xAI Grok, OpenRouter, Groq, Mistral, Ollama) with `visionProviders.test.ts`, `/api/scan/analyze` integration, and provider dropdown + model/endpoint controls in `VisionAiKeysCard.tsx`
+
 ## Upcoming To-Do (Next)
-- _No pending tasks — all planned phases (0–69) are complete._
+- _No pending tasks — all planned phases (0–70) are complete._
 
 

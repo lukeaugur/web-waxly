@@ -2,6 +2,10 @@
 
 > Unscheduled ideas to evaluate and flesh out before promoting to `docs/BACKLOG.md`.
 
+## Future Ideas (Queued for Later)
+- **Pricing Functionality (Complete Revamp):** Revisit and revamp pricing end-to-end — reliable data sources, pricing freshness/accuracy, comps UX, and removing fragile/slow adapters.
+- **Card Set Organization (Universal Set Catalog):** Support any type of card/TCG/sport, rethink how sets are listed and grouped, how much metadata should be autofilled, and which external services/APIs to rely on.
+
 ## Next-Level Tech & Backend Ideas
 - **Deterministic CV Centering Gauge (`sharp` / Canvas):** Detect card border frames and measure exact pixel centering ratios (`L/R`, `T/B`, e.g., `53/47`) against PSA/BGS grading thresholds (`55/45` PSA 10, `60/40` PSA 9), paired with perspective dewarping for angled phone photos.
 - **`sqlite-vec` + SigLIP 2 / DINOv2 Visual Matching:** Replace in-memory JS cosine similarity loops with `sqlite-vec` (native C SIMD vector search inside SQLite) and upgrade from `clip-vit-base-patch32` to SigLIP 2 or DINOv2 via `@huggingface/transformers` for finer parallel/border/set-symbol matching.
