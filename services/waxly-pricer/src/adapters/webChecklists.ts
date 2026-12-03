@@ -222,14 +222,14 @@ export async function fetchSetChecklistFromUrl(
 ): Promise<ScrapedChecklistResult> {
   const safeUrl = validateChecklistUrl(url);
   const safeUrlString = safeUrl.toString();
-  const ttl = options?.cacheTtlMs ?? 7 * 24 * 3600 * 1000;
-  const now = Date.now();
+  const cacheTtlMs = options?.cacheTtlMs ?? 7 * 24 * 3600 * 1000;
+  const nowMs = Date.now();
 
   const cached = db
     .prepare(`SELECT set_name, payload_json, fetched_at FROM checklist_cache WHERE url = ?`)
     .get(safeUrlString) as { set_name: string; payload_json: string; fetched_at: number } | undefined;
 
-  if (cached && now - cached.fetched_at < ttl) {
+  if (cached && nowMs - cached.fetched_at < cacheTtlMs) {
     return {
       url: safeUrlString,
       cached: true,
@@ -264,7 +264,7 @@ export async function fetchSetChecklistFromUrl(
     db.prepare(
       `INSERT OR REPLACE INTO checklist_cache (url, set_name, payload_json, fetched_at)
        VALUES (?, ?, ?, ?)`
-    ).run(safeUrlString, parsed.setName, JSON.stringify(parsed.cards), now);
+    ).run(safeUrlString, parsed.setName, JSON.stringify(parsed.cards), nowMs);
   }
 
   return {

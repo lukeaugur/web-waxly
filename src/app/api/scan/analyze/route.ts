@@ -53,6 +53,75 @@ export const GET = withAuth(async (_request, userId) => {
   });
 }, "api/scan/analyze");
 
+const VISION_TIMEOUT_MS = 15_000;
+
+async function callGeminiVision(
+  apiKey: string,
+  prompt: string,
+  cleanBase64: string
+): Promise<string> {
+  const res = await fetch(
+    "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-goog-api-key": apiKey,
+      },
+      signal: AbortSignal.timeout(VISION_TIMEOUT_MS),
+      body: JSON.stringify({
+        contents: [
+          {
+            parts: [
+              { text: prompt },
+              { inline_data: { mime_type: "image/jpeg", data: cleanBase64 } },
+            ],
+          },
+        ],
+        generationConfig: { responseMimeType: "application/json" },
+      }),
+    }
+  );
+  if (!res.ok) throw new Error(`Gemini error (${res.status})`);
+  const data = (await res.json()) as {
+    candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+  };
+  return data.candidates?.[0]?.content?.parts?.[0]?.text ?? "{}";
+}
+
+async function callOpenAiVision(
+  apiKey: string,
+  prompt: string,
+  cleanBase64: string
+): Promise<string> {
+  const res = await fetch("https://api.openai.com/v1/chat/completions", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${apiKey}`,
+    },
+    signal: AbortSignal.timeout(VISION_TIMEOUT_MS),
+    body: JSON.stringify({
+      model: "gpt-4o-mini",
+      response_format: { type: "json_object" },
+      messages: [
+        {
+          role: "user",
+          content: [
+            { type: "text", text: prompt },
+            { type: "image_url", image_url: { url: `data:image/jpeg;base64,${cleanBase64}` } },
+          ],
+        },
+      ],
+    }),
+  });
+  if (!res.ok) throw new Error(`OpenAI error (${res.status})`);
+  const data = (await res.json()) as {
+    choices?: Array<{ message?: { content?: string } }>;
+  };
+  return data.choices?.[0]?.message?.content ?? "{}";
+}
+
 export const POST = withAuth(async (request, userId) => {
   const config = getProviderConfig(userId);
   if (!config) {
@@ -72,64 +141,10 @@ export const POST = withAuth(async (request, userId) => {
     const cleanBase64 = parsed.data.imageBase64.replace(/^data:image\/\w+;base64,/, "");
     const prompt = `Identify this trading card or graded slab. Return ONLY valid JSON with keys: category ("mtg"|"pokemon"|"baseball"|"basketball"|"football"), name, setName, cardNumber, year (number or null), condition ("NM"|"LP"|"MP"|"HP"|"DMG"|"GRADED"), player, team, parallel, isRookie (boolean), gradeCompany, gradeValue. If the card is raw (not graded), also include preGrade: { centering, corners, edges, surface, estimatedGrade (e.g. "PSA 9"), summary } with brief visual condition hints.`;
 
-    let rawJsonText = "";
-
-    if (config.provider === "gemini") {
-      const res = await fetch(
-        "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "x-goog-api-key": config.apiKey,
-          },
-          signal: AbortSignal.timeout(15_000),
-          body: JSON.stringify({
-            contents: [
-              {
-                parts: [
-                  { text: prompt },
-                  { inline_data: { mime_type: "image/jpeg", data: cleanBase64 } },
-                ],
-              },
-            ],
-            generationConfig: { responseMimeType: "application/json" },
-          }),
-        }
-      );
-      if (!res.ok) throw new Error(`Gemini error (${res.status})`);
-      const data = (await res.json()) as {
-        candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-      };
-      rawJsonText = data.candidates?.[0]?.content?.parts?.[0]?.text ?? "{}";
-    } else {
-      const res = await fetch("https://api.openai.com/v1/chat/completions", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${config.apiKey}`,
-        },
-        signal: AbortSignal.timeout(15_000),
-        body: JSON.stringify({
-          model: "gpt-4o-mini",
-          response_format: { type: "json_object" },
-          messages: [
-            {
-              role: "user",
-              content: [
-                { type: "text", text: prompt },
-                { type: "image_url", image_url: { url: `data:image/jpeg;base64,${cleanBase64}` } },
-              ],
-            },
-          ],
-        }),
-      });
-      if (!res.ok) throw new Error(`OpenAI error (${res.status})`);
-      const data = (await res.json()) as {
-        choices?: Array<{ message?: { content?: string } }>;
-      };
-      rawJsonText = data.choices?.[0]?.message?.content ?? "{}";
-    }
+    const rawJsonText =
+      config.provider === "gemini"
+        ? await callGeminiVision(config.apiKey, prompt, cleanBase64)
+        : await callOpenAiVision(config.apiKey, prompt, cleanBase64);
 
     const draft = aiCardResponseSchema.parse(JSON.parse(rawJsonText));
     incrementFeatureUsage(getDb(), "card_scan_webcam", userId);

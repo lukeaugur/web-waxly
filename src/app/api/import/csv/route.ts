@@ -34,7 +34,7 @@ export const POST = withAuth(async (request, userId) => {
       );
     }
     const db = getDb();
-    const now = Date.now();
+    const nowMs = Date.now();
     const collectionCache = new Map<string, string>();
     for (const col of db
       .select({ id: collections.id, name: collections.name })
@@ -61,61 +61,78 @@ export const POST = withAuth(async (request, userId) => {
           .all()
       : [];
 
+    type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+    type ExistingCard = (typeof existingCards)[number];
+
+    function resolveCollectionId(
+      tx: Tx,
+      collectionName: string | undefined
+    ): string | null {
+      const trimmed = collectionName?.trim();
+      if (!trimmed) return null;
+
+      const key = trimmed.toLowerCase();
+      const cachedId = collectionCache.get(key);
+      if (cachedId) return cachedId;
+
+      const createdId = randomUUID();
+      tx.insert(collections)
+        .values({
+          id: createdId,
+          userId,
+          name: trimmed,
+          type: "binder",
+          description: "",
+          createdAt: nowMs,
+        })
+        .run();
+      collectionCache.set(key, createdId);
+      return createdId;
+    }
+
+    function tryMergeRow(
+      tx: Tx,
+      row: (typeof rows)[number],
+      collectionId: string | null,
+      candidates: ExistingCard[]
+    ): boolean {
+      const match = findMatchingCard(
+        {
+          collectionId,
+          category: row.card.category,
+          name: row.card.name,
+          setName: row.card.setName,
+          cardNumber: row.card.cardNumber,
+          condition: row.card.condition,
+        },
+        candidates
+      );
+      if (!match) return false;
+
+      const nextQty = match.quantity + row.card.quantity;
+      match.quantity = nextQty;
+      tx.update(cards)
+        .set({
+          quantity: nextQty,
+          ...(row.card.marketValueCents > 0
+            ? { marketValueCents: row.card.marketValueCents }
+            : {}),
+          updatedAt: nowMs,
+        })
+        .where(eq(cards.id, match.id))
+        .run();
+      return true;
+    }
+
     const summary = db.transaction((tx) => {
       let imported = 0;
       let merged = 0;
 
       for (const row of rows) {
-        let collectionId: string | null = null;
-        if (row.collectionName) {
-          const key = row.collectionName.trim().toLowerCase();
-          if (collectionCache.has(key)) {
-            collectionId = collectionCache.get(key)!;
-          } else {
-            collectionId = randomUUID();
-            tx.insert(collections)
-              .values({
-                id: collectionId,
-                userId,
-                name: row.collectionName.trim(),
-                type: "binder",
-                description: "",
-                createdAt: now,
-              })
-              .run();
-            collectionCache.set(key, collectionId);
-          }
-        }
-
-        if (mergeDuplicates) {
-          const match = findMatchingCard(
-            {
-              collectionId,
-              category: row.card.category,
-              name: row.card.name,
-              setName: row.card.setName,
-              cardNumber: row.card.cardNumber,
-              condition: row.card.condition,
-            },
-            existingCards
-          );
-
-          if (match) {
-            const nextQty = match.quantity + row.card.quantity;
-            match.quantity = nextQty;
-            tx.update(cards)
-              .set({
-                quantity: nextQty,
-                ...(row.card.marketValueCents > 0
-                  ? { marketValueCents: row.card.marketValueCents }
-                  : {}),
-                updatedAt: now,
-              })
-              .where(eq(cards.id, match.id))
-              .run();
-            merged++;
-            continue;
-          }
+        const collectionId = resolveCollectionId(tx, row.collectionName);
+        if (mergeDuplicates && tryMergeRow(tx, row, collectionId, existingCards)) {
+          merged++;
+          continue;
         }
 
         const cardId = randomUUID();
@@ -137,8 +154,8 @@ export const POST = withAuth(async (request, userId) => {
             attributes: JSON.stringify(row.card.attributes ?? {}),
             ...extractPromotedCardColumns(row.card.attributes),
             notes: row.card.notes,
-            createdAt: now,
-            updatedAt: now,
+            createdAt: nowMs,
+            updatedAt: nowMs,
           })
           .run();
 
@@ -161,7 +178,7 @@ export const POST = withAuth(async (request, userId) => {
             cardId,
             marketValueCents: row.card.marketValueCents,
             source: "csv",
-            recordedAt: now,
+            recordedAt: nowMs,
           })
           .run();
 

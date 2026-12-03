@@ -268,7 +268,11 @@
 - [x] **Promoted Indexed `cards` Columns:** Promoted `image_url`, `grade_company`, `grade_value`, `cert_number`, and `buy_thesis` from `cards.attributes` JSON to indexed SQLite columns (`drizzle/0016_woozy_goblin_queen.sql` with `json_extract` backfill) and synced writes via `extractPromotedCardColumns()` (`src/lib/validation.ts`)
 - [x] **Unified `AddEditCardModal` & Final Splits:** Consolidated `OverviewView` and `CollectionView` card editing into `AppShell`'s single `<AddEditCardModal>` mount, extracted `src/lib/setCatalogPricer.ts` from `setCatalog.ts`, and extracted `CardSetAndNameFields.tsx` from `AddEditCardModal.tsx`
 
+## Phase 57: Clean Naming, Shallow Nesting & Project-Wide Health Check (Completed)
+- [x] **Codify Rules in `AGENTS.md`:** Added Non-Negotiable Invariants #9 (Clean Naming & Shallow Nesting) and #10 (Periodic Project-Wide Health Checks)
+- [x] **Project-Wide Cleanup:** Renamed `ttl`/`now` to `cacheTtlMs`/`nowMs` in `services/waxly-pricer/src/adapters/webChecklists.ts`, extracted shallow helpers in `src/app/api/import/csv/route.ts` (`resolveCollectionId`, `tryMergeRow`) and `src/app/api/scan/analyze/route.ts` (`callGeminiVision`, `callOpenAiVision`), and verified `/api/portfolio/ticker` is actively covered by `e2e/sales-and-ticker.spec.ts`
+
 ## Upcoming To-Do (Next)
-- _No pending tasks — all planned phases (0–56) are complete._
+- _No pending tasks — all planned phases (0–57) are complete._
 
 
