@@ -7,7 +7,6 @@
 - **Card Set Organization (Universal Set Catalog):** Support any type of card/TCG/sport, rethink how sets are listed and grouped, how much metadata should be autofilled, and which external services/APIs to rely on.
 
 ## Next-Level Tech & Backend Ideas
-- **Deterministic CV Centering Gauge (`sharp` / Canvas):** Detect card border frames and measure exact pixel centering ratios (`L/R`, `T/B`, e.g., `53/47`) against PSA/BGS grading thresholds (`55/45` PSA 10, `60/40` PSA 9), paired with perspective dewarping for angled phone photos.
 - **`sqlite-vec` + SigLIP 2 / DINOv2 Visual Matching:** Replace in-memory JS cosine similarity loops with `sqlite-vec` (native C SIMD vector search inside SQLite) and upgrade from `clip-vit-base-patch32` to SigLIP 2 or DINOv2 via `@huggingface/transformers` for finer parallel/border/set-symbol matching.
 - **Offline-First Card-Show Sync (PWA + IndexedDB / SQLite-WASM):** Package Waxly as an installable PWA with local offline storage for scanning, comp checks, and trade logging at card shows, syncing deltas back to Unraid `waxly.db` once reconnected.
 - **Vault MCP Server (`@modelcontextprotocol/sdk`):** Expose `waxly.db` via a local Model Context Protocol server so AI assistants can query live inventory, build trade bundles from `for_trade` cards, or audit liquidity.
