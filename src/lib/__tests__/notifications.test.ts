@@ -120,11 +120,28 @@ describe("notifications engine", () => {
     applyNotificationAction(
       db,
       TEST_USER_ID,
-      { action: "dismiss", notificationIds: [popNotification!.id] },
+      { action: "save", notificationIds: [popNotification!.id] },
+      now + 1500
+    );
+    const afterSave = listUserNotifications(db, TEST_USER_ID, { status: "saved" });
+    expect(afterSave.notifications.some((n) => n.id === popNotification!.id)).toBe(true);
+
+    applyNotificationAction(
+      db,
+      TEST_USER_ID,
+      { action: "delete", notificationIds: [popNotification!.id] },
       now + 2000
     );
-    const afterDismiss = listUserNotifications(db, TEST_USER_ID);
-    expect(afterDismiss.notifications.some((n) => n.id === popNotification!.id)).toBe(false);
+    const afterDelete = listUserNotifications(db, TEST_USER_ID, { status: "deleted" });
+    expect(afterDelete.notifications.some((n) => n.id === popNotification!.id)).toBe(true);
+
+    applyNotificationAction(
+      db,
+      TEST_USER_ID,
+      { action: "restore", notificationIds: [popNotification!.id] },
+      now + 2500
+    );
+    expect(listUserNotifications(db, TEST_USER_ID, { status: "deleted" }).deletedCount).toBe(0);
 
     applyNotificationAction(db, TEST_USER_ID, { action: "read_all" }, now + 3000);
     expect(listUserNotifications(db, TEST_USER_ID).unreadCount).toBe(0);

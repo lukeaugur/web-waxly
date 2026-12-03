@@ -6,14 +6,22 @@ import {
   applyNotificationAction,
   generateAndSyncUserNotifications,
   listUserNotifications,
+  type NotificationLifecycleFilter,
 } from "@/lib/notifications";
 import { NOTIFICATION_TYPES, patchNotificationsSchema, type NotificationType } from "@/lib/validation";
 
 export const dynamic = "force-dynamic";
 
+const LIFECYCLE_FILTERS = new Set<string>(["unread", "read", "saved", "deleted"]);
+
 export const GET = withAuth(async (request, userId) => {
   const { searchParams } = new URL(request.url);
   const unreadOnly = searchParams.get("unreadOnly") === "true";
+  const rawStatus = searchParams.get("status")?.trim();
+  const status =
+    rawStatus && LIFECYCLE_FILTERS.has(rawStatus)
+      ? (rawStatus as NotificationLifecycleFilter)
+      : undefined;
   const cardId = searchParams.get("cardId")?.trim() || undefined;
   const rawType = searchParams.get("type")?.trim();
   const type =
@@ -28,7 +36,7 @@ export const GET = withAuth(async (request, userId) => {
     generateAndSyncUserNotifications(db, userId);
   }
 
-  const feed = listUserNotifications(db, userId, { unreadOnly, cardId, type, limit });
+  const feed = listUserNotifications(db, userId, { unreadOnly, status, cardId, type, limit });
   return NextResponse.json(feed);
 }, "api/notifications");
 

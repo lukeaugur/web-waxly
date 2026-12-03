@@ -1,0 +1,1 @@
+ALTER TABLE `notifications` ADD `saved_at` integer;

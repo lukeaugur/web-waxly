@@ -5,10 +5,12 @@ import Link from "next/link";
 import {
   AlertTriangle,
   Bell,
+  Bookmark,
+  BookmarkCheck,
   Calendar,
   CheckCheck,
-  Loader2,
-  RefreshCw,
+  RotateCcw,
+  Trash2,
   TrendingDown,
   TrendingUp,
   Trophy,
@@ -28,7 +30,7 @@ interface NotificationsViewProps {
   initialCardId?: string;
 }
 
-type FilterTab = "all" | "unread" | "moves" | "weekly" | "hygiene";
+type LifecycleTab = "unread" | "read" | "saved" | "deleted";
 
 const TYPE_LABELS: Record<NotificationRow["type"], string> = {
   weekly_digest: "Weekly Report",
@@ -65,49 +67,36 @@ export function NotificationsView({
 }: NotificationsViewProps) {
   const [items, setItems] = useState<NotificationRow[]>(initialNotifications);
   const [unreadCount, setUnreadCount] = useState(initialUnreadCount);
-  const [activeTab, setActiveTab] = useState<FilterTab>("all");
+  const [activeTab, setActiveTab] = useState<LifecycleTab>(
+    initialUnreadCount > 0 || initialCardId ? "unread" : "read"
+  );
   const [cardFilter, setCardFilter] = useState(initialCardId);
   const [busy, setBusy] = useState(false);
+
+  const counts = useMemo(() => {
+    const active = items.filter((i) => i.dismissedAt === null);
+    return {
+      unread: active.filter((i) => i.readAt === null).length,
+      read: active.filter((i) => i.readAt !== null).length,
+      saved: active.filter((i) => i.savedAt !== null).length,
+      deleted: items.filter((i) => i.dismissedAt !== null).length,
+    };
+  }, [items]);
 
   const filteredItems = useMemo(() => {
     return items.filter((item) => {
       if (cardFilter && item.cardId !== cardFilter) return false;
+      if (activeTab === "deleted") return item.dismissedAt !== null;
+      if (item.dismissedAt !== null) return false;
       if (activeTab === "unread") return item.readAt === null;
-      if (activeTab === "moves") {
-        return (
-          item.type === "price_pop" ||
-          item.type === "price_drop" ||
-          item.type === "ath_reached" ||
-          item.type === "want_target_hit"
-        );
-      }
-      if (activeTab === "weekly") return item.type === "weekly_digest";
-      if (activeTab === "hygiene") {
-        return item.type === "stale_sync" || item.type === "missing_valuation";
-      }
+      if (activeTab === "read") return item.readAt !== null;
+      if (activeTab === "saved") return item.savedAt !== null;
       return true;
     });
   }, [items, activeTab, cardFilter]);
 
-  async function handleRefresh() {
-    setBusy(true);
-    try {
-      const res = await fetch("/api/notifications/refresh", { method: "POST" });
-      if (res.ok) {
-        const data = (await res.json()) as {
-          notifications?: NotificationRow[];
-          unreadCount?: number;
-        };
-        if (data.notifications) setItems(data.notifications);
-        if (typeof data.unreadCount === "number") setUnreadCount(data.unreadCount);
-      }
-    } finally {
-      setBusy(false);
-    }
-  }
-
   async function runAction(
-    action: "read" | "unread" | "dismiss" | "read_all",
+    action: "read" | "unread" | "save" | "unsave" | "delete" | "restore" | "purge" | "read_all",
     notificationIds?: string[]
   ) {
     setBusy(true);
@@ -135,45 +124,27 @@ export function NotificationsView({
       title="Notifications"
       subtitle={`${unreadCount} unread alert${unreadCount === 1 ? "" : "s"} across your vault`}
       actions={
-        <div className="flex flex-wrap items-center gap-2">
+        unreadCount > 0 ? (
           <Button
             type="button"
-            variant="outline"
             size="sm"
             disabled={busy}
-            onClick={() => void handleRefresh()}
+            onClick={() => void runAction("read_all")}
             className="h-8 gap-1.5"
           >
-            {busy ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-            ) : (
-              <RefreshCw className="h-3.5 w-3.5" />
-            )}
-            Refresh Alerts
+            <CheckCheck className="h-3.5 w-3.5" />
+            Mark All Read
           </Button>
-          {unreadCount > 0 && (
-            <Button
-              type="button"
-              size="sm"
-              disabled={busy}
-              onClick={() => void runAction("read_all")}
-              className="h-8 gap-1.5"
-            >
-              <CheckCheck className="h-3.5 w-3.5" />
-              Mark All Read
-            </Button>
-          )}
-        </div>
+        ) : undefined
       }
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as FilterTab)}>
+        <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as LifecycleTab)}>
           <TabsList className="flex-wrap">
-            <TabsTrigger value="all">All ({items.length})</TabsTrigger>
-            <TabsTrigger value="unread">Unread ({unreadCount})</TabsTrigger>
-            <TabsTrigger value="moves">Price Moves</TabsTrigger>
-            <TabsTrigger value="weekly">Weekly Reports</TabsTrigger>
-            <TabsTrigger value="hygiene">Vault Hygiene</TabsTrigger>
+            <TabsTrigger value="unread">Unread ({counts.unread})</TabsTrigger>
+            <TabsTrigger value="read">Read ({counts.read})</TabsTrigger>
+            <TabsTrigger value="saved">Saved ({counts.saved})</TabsTrigger>
+            <TabsTrigger value="deleted">Deleted ({counts.deleted})</TabsTrigger>
           </TabsList>
         </Tabs>
 
@@ -194,24 +165,27 @@ export function NotificationsView({
       {filteredItems.length === 0 ? (
         <Card>
           <CardContent className="py-12 text-center text-sm text-muted-foreground">
-            No notifications match this filter. Click <strong>Refresh Alerts</strong> or check{" "}
+            No {activeTab} notifications. Configure your alert thresholds in{" "}
             <Link href="/settings" className="text-amber-500 underline hover:text-amber-400">
-              Configuration
-            </Link>{" "}
-            to adjust thresholds.
+              Configuration → Alerts &amp; Notifications
+            </Link>
+            .
           </CardContent>
         </Card>
       ) : (
         <div className="space-y-2.5">
           {filteredItems.map((item) => {
             const isUnread = item.readAt === null;
+            const isSaved = item.savedAt !== null;
+            const isDeleted = item.dismissedAt !== null;
+
             return (
               <Card
                 key={item.id}
                 className={
-                  isUnread
+                  isUnread && !isDeleted
                     ? "border-amber-500/40 bg-amber-500/[0.04]"
-                    : "border-border bg-card/80 opacity-85"
+                    : "border-border bg-card/80 opacity-90"
                 }
               >
                 <CardContent className="flex flex-wrap items-start justify-between gap-3 p-4">
@@ -225,9 +199,9 @@ export function NotificationsView({
                         <Badge variant="outline" className="text-[10px]">
                           {TYPE_LABELS[item.type]}
                         </Badge>
-                        {isUnread && (
-                          <Badge className="bg-amber-500/20 text-[10px] text-amber-700 dark:text-amber-300">
-                            Unread
+                        {isSaved && !isDeleted && (
+                          <Badge className="bg-amber-500/15 text-[10px] text-amber-700 dark:text-amber-300">
+                            Saved
                           </Badge>
                         )}
                       </div>
@@ -238,36 +212,93 @@ export function NotificationsView({
                     </div>
                   </div>
 
-                  <div className="flex shrink-0 items-center gap-1.5">
-                    {item.cardId && (
+                  <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+                    {item.cardId && !isDeleted && (
                       <Link
-                        href={`/collection?q=${encodeURIComponent(item.title.split(" popped")[0].split(" dropped")[0].split(" hit")[0].split(" is missing")[0].split(" price sync")[0])}`}
+                        href={`/collection?q=${encodeURIComponent(
+                          item.title
+                            .split(" popped")[0]
+                            .split(" dropped")[0]
+                            .split(" hit")[0]
+                            .split(" is missing")[0]
+                            .split(" price sync")[0]
+                        )}`}
                         className="rounded-md border border-border bg-background px-2.5 py-1 text-xs font-medium text-foreground hover:border-amber-500/40 hover:text-amber-600 dark:hover:text-amber-300"
                       >
                         View Card
                       </Link>
                     )}
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      disabled={busy}
-                      onClick={() => void runAction(isUnread ? "read" : "unread", [item.id])}
-                      className="h-7 px-2 text-xs"
-                    >
-                      {isUnread ? "Mark read" : "Mark unread"}
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      disabled={busy}
-                      aria-label={`Dismiss ${item.title}`}
-                      onClick={() => void runAction("dismiss", [item.id])}
-                      className="h-7 w-7 text-muted-foreground hover:text-rose-500"
-                    >
-                      <X className="h-3.5 w-3.5" />
-                    </Button>
+
+                    {isDeleted ? (
+                      <>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          disabled={busy}
+                          onClick={() => void runAction("restore", [item.id])}
+                          className="h-7 gap-1 px-2 text-xs"
+                        >
+                          <RotateCcw className="h-3 w-3" />
+                          Restore
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          disabled={busy}
+                          onClick={() => void runAction("purge", [item.id])}
+                          className="h-7 px-2 text-xs text-rose-500 hover:bg-rose-500/10 hover:text-rose-400"
+                        >
+                          Delete Forever
+                        </Button>
+                      </>
+                    ) : (
+                      <>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          disabled={busy}
+                          onClick={() => void runAction(isUnread ? "read" : "unread", [item.id])}
+                          className="h-7 px-2 text-xs"
+                        >
+                          {isUnread ? "Mark read" : "Mark unread"}
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          disabled={busy}
+                          onClick={() => void runAction(isSaved ? "unsave" : "save", [item.id])}
+                          className="h-7 gap-1 px-2 text-xs"
+                        >
+                          {isSaved ? (
+                            <>
+                              <BookmarkCheck className="h-3.5 w-3.5 text-amber-500" />
+                              Unsave
+                            </>
+                          ) : (
+                            <>
+                              <Bookmark className="h-3.5 w-3.5" />
+                              Save
+                            </>
+                          )}
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          disabled={busy}
+                          aria-label={`Delete ${item.title}`}
+                          title="Delete notification"
+                          onClick={() => void runAction("delete", [item.id])}
+                          className="h-7 w-7 text-muted-foreground hover:bg-rose-500/10 hover:text-rose-500"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </Button>
+                      </>
+                    )}
                   </div>
                 </CardContent>
               </Card>

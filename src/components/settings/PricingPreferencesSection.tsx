@@ -17,14 +17,6 @@ interface PricingPreferencesSectionProps {
   onDailySyncChange: (value: "true" | "false") => void;
   onFeePercentChange: (value: string) => void;
   onShippingCentsChange: (value: string) => void;
-  notifyWeeklyDigest: "true" | "false";
-  notifyPopPercent: string;
-  notifyDropPercent: string;
-  notifyStaleDays: string;
-  onNotifyWeeklyDigestChange: (value: "true" | "false") => void;
-  onNotifyPopPercentChange: (value: string) => void;
-  onNotifyDropPercentChange: (value: string) => void;
-  onNotifyStaleDaysChange: (value: string) => void;
   onSyncNow: () => void;
   onSavePreferences: () => void;
 }
@@ -44,14 +36,6 @@ export function PricingPreferencesSection({
   onDailySyncChange,
   onFeePercentChange,
   onShippingCentsChange,
-  notifyWeeklyDigest,
-  notifyPopPercent,
-  notifyDropPercent,
-  notifyStaleDays,
-  onNotifyWeeklyDigestChange,
-  onNotifyPopPercentChange,
-  onNotifyDropPercentChange,
-  onNotifyStaleDaysChange,
   onSyncNow,
   onSavePreferences,
 }: PricingPreferencesSectionProps) {
@@ -175,59 +159,6 @@ export function PricingPreferencesSection({
             <p className="mt-1 text-[11px] text-muted-foreground">
               Default 150 cents ($1.50) per card/lot sold.
             </p>
-          </div>
-        </div>
-
-        <div className="grid gap-4 border-t border-border pt-4 sm:grid-cols-2 lg:grid-cols-4">
-          <div>
-            <label className="mb-1 block text-xs font-medium text-foreground/90">
-              Weekly Vault Report
-            </label>
-            <select
-              aria-label="Weekly Vault Report"
-              value={notifyWeeklyDigest}
-              onChange={(e) => onNotifyWeeklyDigestChange(e.target.value as "true" | "false")}
-              className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground"
-            >
-              <option value="true">Enabled</option>
-              <option value="false">Disabled</option>
-            </select>
-          </div>
-          <div>
-            <label className="mb-1 block text-xs font-medium text-foreground/90">
-              Price Pop Alert (%)
-            </label>
-            <input
-              value={notifyPopPercent}
-              onChange={(e) => onNotifyPopPercentChange(e.target.value)}
-              aria-label="Price Pop Alert Percent"
-              placeholder="25"
-              className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground"
-            />
-          </div>
-          <div>
-            <label className="mb-1 block text-xs font-medium text-foreground/90">
-              Steady Drop Alert (%)
-            </label>
-            <input
-              value={notifyDropPercent}
-              onChange={(e) => onNotifyDropPercentChange(e.target.value)}
-              aria-label="Steady Drop Alert Percent"
-              placeholder="15"
-              className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground"
-            />
-          </div>
-          <div>
-            <label className="mb-1 block text-xs font-medium text-foreground/90">
-              Stale Sync Alert (Days)
-            </label>
-            <input
-              value={notifyStaleDays}
-              onChange={(e) => onNotifyStaleDaysChange(e.target.value)}
-              aria-label="Stale Sync Alert Days"
-              placeholder="30"
-              className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground"
-            />
           </div>
         </div>
 

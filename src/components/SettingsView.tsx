@@ -9,6 +9,7 @@ import type { FeatureUsageCounts } from "@/lib/usageStats";
 import { AppShell } from "./AppShell";
 import { ApiKeysSection } from "./settings/ApiKeysSection";
 import { FeatureUsageSection } from "./settings/FeatureUsageSection";
+import { NotificationsSettingsSection } from "./settings/NotificationsSettingsSection";
 import { PricingPreferencesSection } from "./settings/PricingPreferencesSection";
 
 interface SettingsViewProps {
@@ -124,9 +125,10 @@ export function SettingsView({ initialSettings, usageStats }: SettingsViewProps)
       }
     >
       <Tabs defaultValue="keys" className="space-y-4">
-        <TabsList>
+        <TabsList className="flex-wrap">
           <TabsTrigger value="keys">API Keys &amp; AI</TabsTrigger>
           <TabsTrigger value="pricing">Pricing &amp; Fees</TabsTrigger>
+          <TabsTrigger value="alerts">Alerts &amp; Notifications</TabsTrigger>
           {usageStats && <TabsTrigger value="usage">Usage</TabsTrigger>}
         </TabsList>
 
@@ -149,14 +151,6 @@ export function SettingsView({ initialSettings, usageStats }: SettingsViewProps)
             onDailySyncChange={setDailySyncEnabled}
             onFeePercentChange={setFeePercent}
             onShippingCentsChange={setShippingCents}
-            notifyWeeklyDigest={notifyWeeklyDigest}
-            notifyPopPercent={notifyPopPercent}
-            notifyDropPercent={notifyDropPercent}
-            notifyStaleDays={notifyStaleDays}
-            onNotifyWeeklyDigestChange={setNotifyWeeklyDigest}
-            onNotifyPopPercentChange={setNotifyPopPercent}
-            onNotifyDropPercentChange={setNotifyDropPercent}
-            onNotifyStaleDaysChange={setNotifyStaleDays}
             onSyncNow={handleSyncNow}
             onSavePreferences={() =>
               savePatch(
@@ -166,12 +160,33 @@ export function SettingsView({ initialSettings, usageStats }: SettingsViewProps)
                   daily_price_sync_enabled: dailySyncEnabled,
                   liquidation_fee_percent: feePercent.trim() || "13.25",
                   liquidation_shipping_cents: shippingCents.trim() || "150",
+                },
+                "Preferences"
+              )
+            }
+          />
+        </TabsContent>
+
+        <TabsContent value="alerts">
+          <NotificationsSettingsSection
+            notifyWeeklyDigest={notifyWeeklyDigest}
+            notifyPopPercent={notifyPopPercent}
+            notifyDropPercent={notifyDropPercent}
+            notifyStaleDays={notifyStaleDays}
+            savingKey={savingKey}
+            onNotifyWeeklyDigestChange={setNotifyWeeklyDigest}
+            onNotifyPopPercentChange={setNotifyPopPercent}
+            onNotifyDropPercentChange={setNotifyDropPercent}
+            onNotifyStaleDaysChange={setNotifyStaleDays}
+            onSaveNotificationSettings={() =>
+              savePatch(
+                {
                   notify_weekly_digest_enabled: notifyWeeklyDigest,
                   notify_price_pop_percent: notifyPopPercent.trim() || "25",
                   notify_price_drop_percent: notifyDropPercent.trim() || "15",
                   notify_stale_days: notifyStaleDays.trim() || "30",
                 },
-                "Preferences"
+                "Alert Settings"
               )
             }
           />

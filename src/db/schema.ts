@@ -371,6 +371,7 @@ export const notifications = sqliteTable(
     message: text("message").notNull(),
     dedupeKey: text("dedupe_key").notNull(),
     readAt: integer("read_at", { mode: "number" }),
+    savedAt: integer("saved_at", { mode: "number" }),
     dismissedAt: integer("dismissed_at", { mode: "number" }),
     createdAt: integer("created_at", { mode: "number" }).notNull(),
   },

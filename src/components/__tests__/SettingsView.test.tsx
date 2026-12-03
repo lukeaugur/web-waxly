@@ -55,5 +55,9 @@ describe("SettingsView", () => {
 
     fireEvent.click(screen.getByRole("tab", { name: /Pricing & Fees/i }));
     expect(screen.getByRole("button", { name: /Sync All Cards Now/i })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("tab", { name: /Alerts & Notifications/i }));
+    expect(screen.getByLabelText("Price Pop Alert Percent")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Save Alert Settings/i })).toBeInTheDocument();
   });
 });

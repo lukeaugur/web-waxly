@@ -30,7 +30,6 @@ vi.mock("@/lib/betterAuth", () => ({
 }));
 
 import { GET, PATCH } from "../route";
-import { POST as REFRESH_POST } from "../refresh/route";
 
 describe("/api/notifications", () => {
   beforeEach(() => {
@@ -46,7 +45,7 @@ describe("/api/notifications", () => {
     expect(res.status).toBe(401);
   });
 
-  it("refreshes, lists, filters, and updates notifications for authenticated user", async () => {
+  it("syncs, filters lifecycle statuses, and updates notifications for authenticated user", async () => {
     const now = Date.now();
     dbHolder.db!
       .insert(cards)
@@ -63,25 +62,28 @@ describe("/api/notifications", () => {
       })
       .run();
 
-    const refreshRes = await REFRESH_POST(
-      new NextRequest("http://localhost/api/notifications/refresh", { method: "POST" })
+    const listRes = await GET(
+      new NextRequest("http://localhost/api/notifications?sync=true&cardId=c1")
     );
-    expect(refreshRes.status).toBe(200);
-    const refreshJson = (await refreshRes.json()) as {
-      inserted: number;
+    expect(listRes.status).toBe(200);
+    const listJson = (await listRes.json()) as {
       unreadCount: number;
       notifications: Array<{ id: string; cardId: string | null }>;
     };
-    expect(refreshJson.inserted).toBeGreaterThanOrEqual(1);
-    expect(refreshJson.unreadCount).toBeGreaterThanOrEqual(1);
-
-    const listRes = await GET(new NextRequest("http://localhost/api/notifications?cardId=c1"));
-    expect(listRes.status).toBe(200);
-    const listJson = (await listRes.json()) as {
-      notifications: Array<{ id: string; cardId: string | null }>;
-    };
-    expect(listJson.notifications.length).toBeGreaterThanOrEqual(1);
+    expect(listJson.unreadCount).toBeGreaterThanOrEqual(1);
     expect(listJson.notifications.every((n) => n.cardId === "c1")).toBe(true);
+
+    const firstId = listJson.notifications[0]!.id;
+    const saveRes = await PATCH(
+      new NextRequest("http://localhost/api/notifications", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "save", notificationIds: [firstId] }),
+      })
+    );
+    expect(saveRes.status).toBe(200);
+    const saveJson = (await saveRes.json()) as { savedCount: number };
+    expect(saveJson.savedCount).toBe(1);
 
     const patchRes = await PATCH(
       new NextRequest("http://localhost/api/notifications", {

@@ -16,6 +16,9 @@ const DAY_MS = 86_400_000;
 export interface NotificationFeedResult {
   notifications: NotificationRow[];
   unreadCount: number;
+  readCount: number;
+  savedCount: number;
+  deletedCount: number;
   unreadCardIds: string[];
 }
 
@@ -224,29 +227,48 @@ export function generateAndSyncUserNotifications(
   return { inserted };
 }
 
-/** Lists active (non-dismissed) notifications and unread summary counts for `userId`. */
+export type NotificationLifecycleFilter = "unread" | "read" | "saved" | "deleted";
+
+/** Lists notifications across lifecycle buckets (unread, read, saved, deleted) for `userId`. */
 export function listUserNotifications(
   db: WaxlyDb,
   userId: string,
-  options: { unreadOnly?: boolean; cardId?: string; type?: NotificationType; limit?: number } = {}
+  options: {
+    unreadOnly?: boolean;
+    status?: NotificationLifecycleFilter;
+    cardId?: string;
+    type?: NotificationType;
+    limit?: number;
+  } = {}
 ): NotificationFeedResult {
-  const activeWhere = and(eq(notifications.userId, userId), isNull(notifications.dismissedAt));
-  const allActive = db
+  const allRows = db
     .select()
     .from(notifications)
-    .where(activeWhere)
+    .where(eq(notifications.userId, userId))
     .orderBy(desc(notifications.createdAt))
     .all();
 
-  const unreadItems = allActive.filter((n) => n.readAt === null);
+  const activeRows = allRows.filter((n) => n.dismissedAt === null);
+  const unreadItems = activeRows.filter((n) => n.readAt === null);
+  const readItems = activeRows.filter((n) => n.readAt !== null);
+  const savedItems = activeRows.filter((n) => n.savedAt !== null);
+  const deletedItems = allRows.filter((n) => n.dismissedAt !== null);
+
   const unreadCardIds = Array.from(
     new Set(unreadItems.map((n) => n.cardId).filter((id): id is string => Boolean(id)))
   );
 
-  let filtered = allActive;
-  if (options.unreadOnly) {
-    filtered = filtered.filter((n) => n.readAt === null);
+  let filtered = allRows;
+  if (options.unreadOnly || options.status === "unread") {
+    filtered = unreadItems;
+  } else if (options.status === "read") {
+    filtered = readItems;
+  } else if (options.status === "saved") {
+    filtered = savedItems;
+  } else if (options.status === "deleted") {
+    filtered = deletedItems;
   }
+
   if (options.cardId) {
     filtered = filtered.filter((n) => n.cardId === options.cardId);
   }
@@ -260,16 +282,19 @@ export function listUserNotifications(
   return {
     notifications: filtered,
     unreadCount: unreadItems.length,
+    readCount: readItems.length,
+    savedCount: savedItems.length,
+    deletedCount: deletedItems.length,
     unreadCardIds,
   };
 }
 
-/** Marks selected or all notifications as read, unread, or dismissed inside a transaction. */
+/** Updates notification lifecycle state (read/unread, save/unsave, delete/restore/purge) atomically. */
 export function applyNotificationAction(
   db: WaxlyDb,
   userId: string,
   input: {
-    action: "read" | "unread" | "dismiss" | "read_all";
+    action: "read" | "unread" | "save" | "unsave" | "delete" | "restore" | "purge" | "read_all";
     notificationIds?: string[];
   },
   nowMs: number = Date.now()
@@ -294,8 +319,29 @@ export function applyNotificationAction(
     if (ids.length === 0) return { updated: 0 };
 
     const scope = and(eq(notifications.userId, userId), inArray(notifications.id, ids));
-    if (input.action === "dismiss") {
+
+    if (input.action === "purge") {
+      const res = tx.delete(notifications).where(scope).run();
+      return { updated: res.changes };
+    }
+    if (input.action === "delete") {
       const res = tx.update(notifications).set({ dismissedAt: nowMs }).where(scope).run();
+      return { updated: res.changes };
+    }
+    if (input.action === "restore") {
+      const res = tx.update(notifications).set({ dismissedAt: null }).where(scope).run();
+      return { updated: res.changes };
+    }
+    if (input.action === "save") {
+      const res = tx
+        .update(notifications)
+        .set({ savedAt: nowMs, readAt: nowMs, dismissedAt: null })
+        .where(scope)
+        .run();
+      return { updated: res.changes };
+    }
+    if (input.action === "unsave") {
+      const res = tx.update(notifications).set({ savedAt: null }).where(scope).run();
       return { updated: res.changes };
     }
 

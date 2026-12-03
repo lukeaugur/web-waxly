@@ -328,7 +328,11 @@
 ## Phase 71: Eliminating Sidebar Flash on Route Transitions (Completed)
 - [x] Wrapped `RouteLoadingSkeleton.tsx` in `<AppShell>` and cached `unreadNotifications` across route transitions in `AppShell.tsx` so the left sidebar stays visually locked without flashing when navigating between pages
 
+## Phase 72: Notification Lifecycle Tabs & Dedicated Configuration Tab (Completed)
+- [x] **Lifecycle Filtering & `savedAt` Column:** Added `saved_at` to `notifications` (`drizzle/0018_sticky_warstar.sql`), replaced `Refresh Alerts` & `/api/notifications/refresh` with **Unread / Read / Saved / Deleted** tabs and coherent actions (`Mark read/unread`, `Save/Unsave`, `Delete`, `Restore`, `Delete Forever`)
+- [x] **Dedicated `/settings` Tab:** Extracted `NotificationsSettingsSection.tsx` into a dedicated **Alerts & Notifications** tab in `SettingsView.tsx` (covered in `SettingsView.test.tsx`)
+
 ## Upcoming To-Do (Next)
-- _No pending tasks — all planned phases (0–71) are complete._
+- _No pending tasks — all planned phases (0–72) are complete._
 
 

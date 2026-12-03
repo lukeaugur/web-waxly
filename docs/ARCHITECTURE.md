@@ -34,7 +34,7 @@ All protected routes wrap handlers with `withAuth(handler, routeLabel)` (`src/li
 | **Import & Backup** | `POST /api/import/csv`, `GET/POST /api/import/csv/presets`, `GET/POST /api/backup` | `withAuth` + `userId`-scoped; `import/csv` & `backup` restore (`replace`/`merge`) run inside `db.transaction` |
 | **Catalogs & Sets** | `GET /api/catalog/scryfall`, `GET /api/catalog/pokemon`, `GET /api/catalog/cert`, `GET/POST/DELETE /api/catalog/sets`, `GET /api/catalog/sets/cards`, `GET/POST/DELETE /api/sets` | `withAuth`; Scryfall, Pokémon TCG, PSA/BGS/CGC cert lookup, local set catalog, and tracked master sets |
 | **Pricing & Jobs** | `GET /api/pricing/thecardapi`, `POST /api/pricing/sync`, `GET /api/jobs` | `withAuth` + `userId`-scoped; daily/single-card price sync & async background job queue |
-| **Notifications** | `GET/PATCH /api/notifications`, `POST /api/notifications/refresh` | `withAuth` + `userId`-scoped persistent alerts (`weekly_digest`, `price_pop`, `price_drop`, `ath_reached`, `stale_sync`, `missing_valuation`) |
+| **Notifications** | `GET/PATCH /api/notifications` | `withAuth` + `userId`-scoped persistent alerts (`unread`, `read`, `saved`, `deleted` lifecycle) |
 | **Scanner** | `POST /api/scan/preprocess`, `GET /api/scan/matches`, `GET/POST /api/scan/analyze` | `withAuth`; `sharp` zone crop + Tesseract/ZXing prep, Top-5 catalog/Scryfall/Pokémon match picker, and configurable Vision AI (`src/lib/visionProviders.ts`) |
 | **Settings** | `GET/PATCH /api/settings`, `POST /api/settings/test` | `withAuth` + `userId`-scoped `app_settings` & upstream provider test |
 
@@ -56,7 +56,7 @@ All protected routes wrap handlers with `withAuth(handler, routeLabel)` (`src/li
 | `catalog_cards` | Local card index per set (`name`, `cardNumber`, `imageUrl`, `marketValueCents`) |
 | `catalog_card_embeddings` | Per-card CLIP vector embeddings (`cardId`, `modelId`, raw `Float32Array` `BLOB`) for fast visual matching |
 | `jobs` | Background job tracking (`userId` `NOT NULL`, `type`, `status`, `payloadJson`, `resultJson`, `error`) |
-| `notifications` | Persistent per-user alerts (`userId` `NOT NULL`, optional `cardId`, `type`, `severity`, `dedupeKey`, `readAt`, `dismissedAt`) with unique `(userId, dedupeKey)` index |
+| `notifications` | Persistent per-user alerts (`userId` `NOT NULL`, optional `cardId`, `type`, `severity`, `dedupeKey`, `readAt`, `savedAt`, `dismissedAt`) with unique `(userId, dedupeKey)` index |
 
 ---
 
