@@ -1,32 +1,52 @@
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { and, eq, notInArray } from "drizzle-orm";
+import { z } from "zod";
 import { getDb } from "@/db";
 import { cards, collections, priceSnapshots } from "@/db/schema";
-import { withAuth } from "@/lib/authContext";
-import { parseCardsCsv, type CsvColumnMappingPair } from "@/lib/csv";
+import { parseJsonRequest, withAuth } from "@/lib/authContext";
+import { parseCardsCsv } from "@/lib/csv";
 import { findMatchingCard } from "@/lib/duplicates";
 import { logger } from "@/lib/logger";
 import { learnCardIntoCatalog } from "@/lib/setCatalog";
 import { incrementFeatureUsage } from "@/lib/usageStats";
 import { extractPromotedCardColumns, NON_OWNED_STATUSES } from "@/lib/validation";
 
+const csvMappingPairSchema = z.object({
+  sourceHeader: z.string(),
+  targetField: z.string(),
+});
+
+const csvImportRequestSchema = z.object({
+  csv: z.string().min(1, "Missing csv string"),
+  mergeDuplicates: z.boolean().optional(),
+  columnMapping: z
+    .union([z.record(z.string(), z.string()), z.array(csvMappingPairSchema)])
+    .optional(),
+});
+
 export const POST = withAuth(async (request, userId) => {
   try {
-    const body = (await request.json()) as {
-      csv?: string;
-      mergeDuplicates?: boolean;
-      columnMapping?: Record<string, string> | CsvColumnMappingPair[];
-    };
-    if (!body.csv || typeof body.csv !== "string") {
-      return NextResponse.json({ error: "Missing csv string" }, { status: 400 });
+    const jsonResult = await parseJsonRequest(request);
+    if (!jsonResult.ok) return jsonResult.response;
+
+    const parsed = csvImportRequestSchema.safeParse(jsonResult.data);
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: parsed.error.issues[0]?.message ?? "Missing csv string" },
+        { status: 400 }
+      );
     }
-    if (body.csv.length > 5_000_000) {
+
+    if (parsed.data.csv.length > 5_000_000) {
       return NextResponse.json({ error: "CSV payload exceeds 5 MB limit" }, { status: 413 });
     }
 
-    const mergeDuplicates = Boolean(body.mergeDuplicates);
-    const { rows, errors } = parseCardsCsv(body.csv, body.columnMapping);
+    const mergeDuplicates = Boolean(parsed.data.mergeDuplicates);
+    const { rows, errors } = parseCardsCsv(
+      parsed.data.csv,
+      parsed.data.columnMapping as Parameters<typeof parseCardsCsv>[1]
+    );
     if (rows.length > 5000) {
       return NextResponse.json(
         { error: "CSV exceeds 5,000 row limit per import" },

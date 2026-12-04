@@ -17,6 +17,23 @@ export function unauthorizedResponse() {
   return NextResponse.json({ error: "Authentication required" }, { status: 401 });
 }
 
+/**
+ * Parses a JSON request body safely, returning a 400 NextResponse on malformed JSON.
+ */
+export async function parseJsonRequest(
+  request: Request
+): Promise<{ ok: true; data: unknown } | { ok: false; response: NextResponse }> {
+  try {
+    const data: unknown = await request.json();
+    return { ok: true, data };
+  } catch {
+    return {
+      ok: false,
+      response: NextResponse.json({ error: "Invalid JSON payload" }, { status: 400 }),
+    };
+  }
+}
+
 export function withAuth<TReq extends Request = Request, TArgs extends unknown[] = []>(
   handler: (request: TReq, userId: string, ...args: TArgs) => Promise<Response> | Response,
   logTag?: string

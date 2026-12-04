@@ -113,7 +113,11 @@ export const POST = withAuth(async (req, userId) => {
           fetched = await fetchScryfallChecklist(input.setCode);
         } else if (input.category === "pokemon") {
           fetched = await fetchPokemonChecklist(input.setCode);
-        } else {
+        } else if (
+          input.category === "baseball" ||
+          input.category === "basketball" ||
+          input.category === "football"
+        ) {
           const tcaKey = getEffectiveSetting(db, "tradingcardapi_api_key", userId).value;
           if (tcaKey.trim()) {
             const items = await fetchTradingCardApiChecklist(tcaKey, input.setCode);

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getDb } from "@/db";
-import { withAuth } from "@/lib/authContext";
+import { parseJsonRequest, withAuth } from "@/lib/authContext";
 import { getPublicSettingsSnapshot, upsertSettings } from "@/lib/settings";
 import { updateSettingsSchema } from "@/lib/validation";
 
@@ -11,8 +11,9 @@ export const GET = withAuth(async (_request, userId) => {
 }, "api/settings");
 
 export const PUT = withAuth(async (request, userId) => {
-  const body = await request.json();
-  const parsed = updateSettingsSchema.safeParse(body);
+  const jsonResult = await parseJsonRequest(request);
+  if (!jsonResult.ok) return jsonResult.response;
+  const parsed = updateSettingsSchema.safeParse(jsonResult.data);
   if (!parsed.success) {
     return NextResponse.json(
       { error: "Invalid settings payload", details: z.flattenError(parsed.error) },
