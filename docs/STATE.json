@@ -1,6 +1,6 @@
 {
   "project": "web-waxly",
-  "phase": "73-complete",
+  "phase": "73-complete-ui-polished",
   "target_os": "macOS 27.2",
   "stack": {
     "framework": "Next.js 16 (App Router) + TypeScript 6",
@@ -20,5 +20,8 @@
     "views": ["Overview (/)", "Collection (/collection)", "Binders & Vaults (/binders)", "Configuration (/settings)"],
     "ingestion": "Manual entry, Scryfall MTG lookup, TheCardAPI pricing lookup, CSV import/export, Hybrid Webcam Scanner, eBay Sold Comps"
   },
-  "active_tasks": []
+  "active_tasks": [
+    "Phase 74 (Next): Card Set Organization (Universal Set Catalog) — unify TCG & Sports set directory, grouping, and autofill sources",
+    "Then prioritize Next-Level UX: Virtual 9-Pocket Binder View, Card-Show Trade Evaluator, Grading EV Calculator, Vault Treemap + External Notifications"
+  ]
 }

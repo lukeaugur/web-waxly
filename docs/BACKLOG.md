@@ -349,7 +349,19 @@
 - [x] **Spotify & Sphere UI Polish Pass:** Tuned floating Obsidian surface contrast & crisp `border-white/8` tokens (`globals.css`), added floating rounded sidebar/main panels (`AppShell.tsx`), added offline-safe sans/mono font stacks, standardized `PricingPreferencesSection`, `ApiKeysSection`, and `CardDetailDrawer` onto `Card`/`Button`/`Sheet` primitives with `motion-safe:active:scale-[0.98]` press feedback & `overscroll-contain`, and raised `CollectionTable` sub-copy to `12px+`
 - [x] **Full-App Styling Consistency Pass:** Unified remaining hand-rolled cards (`NotificationsSettingsSection.tsx`, `VisionAiKeysCard.tsx`, `SetCompletionPanel.tsx`, `SetCatalogManager.tsx`), hand-rolled buttons, modal backdrops (`overscroll-contain`), `focus-visible` rings, semantic theme tokens (`bg-primary`, `text-muted-foreground`, `dark:text-amber-200`), and `text-xs` (`12px+`) labels across modals, scanner staging, settings, backup, and analytics components (including matching `VisionAiKeysCard` `bg-card` surface, icon header, and `bg-background` `sm:text-sm` inputs to `Pricing`/`Alerts` tabs)
 
-## Upcoming To-Do (Next)
-- **Card Set Organization (Universal Set Catalog):** Next up from `docs/IDEAS.md`.
+## Upcoming Gameplan (Consolidated Queue)
+
+### Phase 74: Card Set Organization (Universal Set Catalog) — *Up Next*
+- [ ] **Universal Set Taxonomy & Grouping:** Rethink how sets are listed, grouped, and searched across MTG, Pokémon, and Sports (year/league/era/sub-set hierarchy, parallel/variant handling)
+- [ ] **Autofill & External Source Strategy:** Decide how much metadata/checklists to store locally in `catalog_sets` / `catalog_cards` vs. fetch on-demand, and standardize sports/TCG providers
+- [ ] **Set Catalog & Master Set UX:** Align `SetCatalogManager`, `AddEditCardModal` set picker, and `SetCompletionPanel` around the unified catalog
+
+### Queued Collector & Platform Phases (from `docs/IDEAS.md`)
+- [ ] **Virtual 9-Pocket Binder View (with Ghost Missing Cards):** Visual 3×3 binder pages on `/binders` with card artwork and dimmed "ghost" Master Set slots (1-click **Want** / **eBay Comps**)
+- [ ] **Card-Show Trade Evaluator ("My Side vs. Their Side"):** Split-screen trade builder using `for_trade` inventory vs. incoming cards, live delta, and atomic SQLite swaps
+- [ ] **Grading EV ("Should I Grade This?") Calculator:** `Raw` vs. `PSA 9` vs. `PSA 10` comps minus grading fees/shipping + Vision AI pre-grade hints for break-even gem rate & EV
+- [ ] **Vault Treemap Heatmap & External Notification Channels:** Value-sized 7D/30D concentration treemap on `/` plus Discord / `ntfy.sh` / Pushover / email dispatchers for Notifications
+- [ ] **Offline-First Card-Show Sync (PWA + IndexedDB / SQLite-WASM):** Installable offline scanning/comping/trade logging that syncs deltas back to Unraid `waxly.db`
+- [ ] **Vault MCP Server (`@modelcontextprotocol/sdk`):** Local MCP server exposing `waxly.db` inventory, `for_trade` bundles, and liquidity audits to AI assistants
 
 
