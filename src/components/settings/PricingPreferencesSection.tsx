@@ -1,6 +1,8 @@
 "use client";
 
 import { Loader2, RefreshCw, Save, SlidersHorizontal } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import type { PublicSettingsSnapshot } from "@/lib/settings";
 
 interface PricingPreferencesSectionProps {
@@ -32,18 +34,20 @@ export function PricingPreferencesSection({
   onSavePreferences,
 }: PricingPreferencesSectionProps) {
   return (
-    <section className="rounded-2xl border border-border bg-card p-6 shadow-xl">
-      <div className="mb-5 flex items-center gap-2.5 border-b border-border pb-4">
-        <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-input bg-background text-foreground/90">
+    <Card className="p-0">
+      <CardHeader className="flex flex-row items-center gap-3 border-b border-border px-6 py-4">
+        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-input bg-background text-foreground/90">
           <SlidersHorizontal className="h-4 w-4" />
         </div>
         <div>
-          <h3 className="text-base font-semibold text-foreground">Pricing &amp; Lookup Preferences</h3>
-          <p className="text-xs text-muted-foreground">
+          <CardTitle className="text-base">Pricing &amp; Lookup Preferences</CardTitle>
+          <CardDescription className="text-xs">
             Customize how Waxly queries sold comps and records market value updates.
-          </p>
+          </CardDescription>
         </div>
-      </div>
+      </CardHeader>
+
+      <CardContent className="px-6 py-5">
 
       <div className="grid gap-5 md:grid-cols-3">
         <div>
@@ -122,11 +126,13 @@ export function PricingPreferencesSection({
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          <button
+          <Button
             type="button"
+            variant="outline"
+            size="lg"
             disabled={syncingPrices}
             onClick={onSyncNow}
-            className="inline-flex items-center gap-2 rounded-xl border border-emerald-500/35 bg-emerald-500/10 px-4 py-2 text-sm font-semibold text-emerald-700 dark:text-emerald-300 transition hover:bg-emerald-500/20 disabled:opacity-50"
+            className="border-emerald-500/35 bg-emerald-500/10 text-emerald-700 hover:bg-emerald-500/20 dark:text-emerald-300"
           >
             {syncingPrices ? (
               <Loader2 className="h-4 w-4 animate-spin" />
@@ -134,19 +140,20 @@ export function PricingPreferencesSection({
               <RefreshCw className="h-4 w-4" />
             )}
             {syncingPrices ? "Syncing..." : "Sync All Cards Now"}
-          </button>
+          </Button>
 
-          <button
+          <Button
             type="button"
+            size="lg"
             disabled={savingKey !== null}
             onClick={onSavePreferences}
-            className="inline-flex items-center gap-2 rounded-xl border border-amber-400/40 bg-amber-400/15 px-4 py-2 text-sm font-semibold text-amber-700 dark:text-amber-300 transition hover:bg-amber-400/25 disabled:opacity-50"
           >
             <Save className="h-4 w-4" />
             Save Preferences
-          </button>
+          </Button>
         </div>
       </div>
-    </section>
+      </CardContent>
+    </Card>
   );
 }

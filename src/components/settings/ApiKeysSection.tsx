@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { CheckCircle2, KeyRound, Loader2, PlugZap, Save, Trash2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import type { PublicSettingsSnapshot, SecretSettingStatus } from "@/lib/settings";
 import type { SettingKey } from "@/lib/validation";
 import { SecretKeyInput } from "./SecretKeyInput";
@@ -155,21 +157,21 @@ export function ApiKeysSection({ settings, savingKey, onSavePatch }: ApiKeysSect
   const testResult = testResults[activeMeta.id];
 
   return (
-    <section className="rounded-2xl border border-border bg-card p-6 shadow-xl">
-      <div className="mb-5 flex items-center gap-2.5 border-b border-border pb-4">
-        <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-amber-400/30 bg-amber-400/10 text-amber-700 dark:text-amber-300">
+    <Card className="p-0">
+      <CardHeader className="flex flex-row items-center gap-3 border-b border-border px-6 py-4">
+        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-amber-400/30 bg-amber-400/10 text-amber-700 dark:text-amber-300">
           <KeyRound className="h-4 w-4" />
         </div>
         <div>
-          <h3 className="text-base font-semibold text-foreground">
-            Data Sources &amp; Optional Pricing Keys
-          </h3>
-          <p className="text-xs text-muted-foreground">
+          <CardTitle className="text-base">Data Sources &amp; Optional Pricing Keys</CardTitle>
+          <CardDescription className="text-xs">
             Built-in zero-key sources run automatically. Add optional free-tier keys below to boost
             condition or slab coverage.
-          </p>
+          </CardDescription>
         </div>
-      </div>
+      </CardHeader>
+
+      <CardContent className="px-6 py-5">
 
       {/* Zero-Key Built-In Sources Banner */}
       <div className="mb-5 rounded-xl border border-emerald-500/25 bg-emerald-500/5 p-4">
@@ -246,8 +248,9 @@ export function ApiKeysSection({ settings, savingKey, onSavePatch }: ApiKeysSect
             onChange={setKeyInput}
             placeholder={activeMeta.placeholder}
           />
-          <button
+          <Button
             type="button"
+            size="lg"
             disabled={savingKey !== null || !keyInput.trim()}
             onClick={() =>
               void onSavePatch(
@@ -256,25 +259,27 @@ export function ApiKeysSection({ settings, savingKey, onSavePatch }: ApiKeysSect
                 () => setKeyInput("")
               )
             }
-            className="inline-flex items-center gap-1.5 rounded-xl border border-amber-400/40 bg-amber-400/15 px-3.5 py-2 text-xs font-semibold text-amber-700 dark:text-amber-300 transition hover:bg-amber-400/25 disabled:opacity-50"
           >
             <Save className="h-3.5 w-3.5" />
             Save
-          </button>
+          </Button>
           {activeStatus.configured && (
-            <button
+            <Button
               type="button"
+              variant="destructive"
+              size="lg"
               disabled={savingKey !== null}
               onClick={() => void onSavePatch({ [activeMeta.settingKey]: "" }, activeMeta.label)}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs font-medium text-rose-700 dark:text-rose-300 transition hover:bg-rose-500/20 disabled:opacity-50"
             >
               <Trash2 className="h-3.5 w-3.5" />
               Clear
-            </button>
+            </Button>
           )}
           {activeMeta.testable && (
-            <button
+            <Button
               type="button"
+              variant="outline"
+              size="lg"
               disabled={testingProvider !== null}
               onClick={() =>
                 void testProviderConnection(
@@ -282,7 +287,6 @@ export function ApiKeysSection({ settings, savingKey, onSavePatch }: ApiKeysSect
                   keyInput.trim() || undefined
                 )
               }
-              className="inline-flex items-center gap-1.5 rounded-xl border border-input bg-card px-3 py-2 text-xs font-medium text-foreground transition hover:border-amber-400/50 hover:text-amber-700 dark:hover:text-amber-300 disabled:opacity-50"
             >
               {testingProvider === activeMeta.testable ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -290,7 +294,7 @@ export function ApiKeysSection({ settings, savingKey, onSavePatch }: ApiKeysSect
                 <PlugZap className="h-3.5 w-3.5" />
               )}
               Test Connection
-            </button>
+            </Button>
           )}
         </div>
 
@@ -306,6 +310,7 @@ export function ApiKeysSection({ settings, savingKey, onSavePatch }: ApiKeysSect
           </p>
         )}
       </div>
-    </section>
+      </CardContent>
+    </Card>
   );
 }

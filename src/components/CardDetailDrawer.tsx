@@ -14,6 +14,8 @@ import {
   TrendingUp,
   X,
 } from "lucide-react";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Sheet, SheetContent } from "@/components/ui/sheet";
 import type { CardRow, PriceSnapshotRow } from "@/db/schema";
 import { buildCertVerifyUrl } from "@/lib/certLookup";
 import { buildCardCompQuery, getEbaySoldUrl } from "@/lib/comps";
@@ -47,24 +49,6 @@ export function CardDetailDrawer({
   onCardSold,
 }: CardDetailDrawerProps) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
-  const closeButtonRef = useRef<HTMLButtonElement | null>(null);
-
-  useEffect(() => {
-    const prevFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    closeButtonRef.current?.focus();
-
-    function handleKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        onClose();
-      }
-    }
-    window.addEventListener("keydown", handleKeyDown);
-    return () => {
-      window.removeEventListener("keydown", handleKeyDown);
-      prevFocus?.focus();
-    };
-  }, [onClose]);
 
   const [fetchedCard, setFetchedCard] = useState<CardRow | null>(null);
   const currentCard = fetchedCard && fetchedCard.id === card.id ? fetchedCard : card;
@@ -280,16 +264,13 @@ export function CardDetailDrawer({
   }
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label={`Card details for ${currentCard.name}`}
-      className="fixed inset-0 z-50 flex justify-end bg-black/75 backdrop-blur-xs"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-    >
-      <aside className="flex h-full w-full max-w-lg flex-col overflow-y-auto overscroll-contain border-l border-border bg-background p-6 shadow-2xl">
+    <Sheet open onOpenChange={(open) => { if (!open) onClose(); }}>
+      <SheetContent
+        side="right"
+        showCloseButton={false}
+        aria-label={`Card details for ${currentCard.name}`}
+        className="flex h-full w-full flex-col gap-0 overflow-y-auto overscroll-contain bg-background p-6 sm:max-w-lg"
+      >
         {/* Header */}
         <div className="mb-5 flex items-start justify-between gap-3">
           <div>
@@ -341,15 +322,15 @@ export function CardDetailDrawer({
               {currentCard.year ? ` (${currentCard.year})` : ""}
             </p>
           </div>
-          <button
-            ref={closeButtonRef}
+          <Button
             type="button"
+            variant="outline"
+            size="icon"
             onClick={onClose}
             aria-label="Close card details"
-            className="rounded-lg border border-border p-1.5 text-muted-foreground transition hover:border-input hover:text-foreground"
           >
             <X className="h-4 w-4" />
-          </button>
+          </Button>
         </div>
 
         {/* Artwork & Local Photo */}
@@ -541,38 +522,43 @@ export function CardDetailDrawer({
             href={compsUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-input bg-card px-3 py-2 text-xs font-medium text-foreground transition hover:border-amber-400/50 hover:text-amber-700 dark:text-amber-300"
+            className={`${buttonVariants({ variant: "outline", size: "lg" })} flex-1 text-xs`}
           >
             eBay Comps
             <ExternalLink className="h-3.5 w-3.5" />
           </a>
-          <button
+          <Button
             type="button"
+            variant="outline"
+            size="lg"
             disabled={syncing}
             onClick={handleResync}
-            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-amber-400/40 bg-card px-3 py-2 text-xs font-medium text-amber-700 dark:text-amber-300 transition hover:border-amber-400 disabled:opacity-50"
+            className="flex-1 border-amber-400/40 text-xs text-amber-700 hover:border-amber-400 dark:text-amber-300"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${syncing ? "animate-spin" : ""}`} />
             {syncing ? "Syncing..." : "Re-Sync Price"}
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
+            variant="outline"
+            size="lg"
             onClick={() => setShowSellForm((prev) => !prev)}
-            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-emerald-500/40 bg-card px-3 py-2 text-xs font-medium text-emerald-700 dark:text-emerald-300 transition hover:border-emerald-400"
+            className="flex-1 border-emerald-500/40 text-xs text-emerald-700 hover:border-emerald-400 dark:text-emerald-300"
           >
             <DollarSign className="h-3.5 w-3.5" />
             Log Sale
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
+            size="lg"
             onClick={() => onEdit(currentCard)}
-            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-amber-400 px-3 py-2 text-xs font-semibold text-zinc-950 transition hover:bg-amber-300"
+            className="flex-1 text-xs font-semibold"
           >
             <Pencil className="h-3.5 w-3.5" />
             Edit Card
-          </button>
+          </Button>
         </div>
-      </aside>
-    </div>
+      </SheetContent>
+    </Sheet>
   );
 }

@@ -231,7 +231,7 @@ export function AppShell({
   }
 
   return (
-    <div className="flex min-h-screen">
+    <div className="flex min-h-screen md:gap-2.5 md:p-2.5">
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-primary focus:px-3 focus:py-2 focus:text-sm focus:font-semibold focus:text-primary-foreground focus:outline-none focus:ring-2 focus:ring-ring"
@@ -239,7 +239,7 @@ export function AppShell({
         Skip to main content
       </a>
       {/* Desktop Sidebar */}
-      <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r border-border bg-card/70 backdrop-blur-md md:flex">
+      <aside className="sticky top-2.5 hidden h-[calc(100vh-1.25rem)] w-60 shrink-0 flex-col rounded-2xl border border-border bg-sidebar/95 backdrop-blur-md md:flex">
         <div className="flex h-14 items-center border-b border-border px-4">
           <Link
             href="/"
@@ -270,7 +270,7 @@ export function AppShell({
       </Sheet>
 
       {/* Main Content Column */}
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="flex min-w-0 flex-1 flex-col md:overflow-hidden md:rounded-2xl md:border md:border-border md:bg-card/25">
         <header className="sticky top-0 z-20 flex min-h-14 flex-wrap items-center justify-between gap-3 border-b border-border bg-card/75 px-5 py-2.5 backdrop-blur-md sm:px-6">
           <div className="flex items-center gap-3">
             <Button
