@@ -342,6 +342,7 @@
 - [x] **Tech-Debt Pass:** Removed redundant `compactOldPriceSnapshots` call in `/api/pricing/sync`, optimized `getCardAthMapFromDb` (`snapshots.ts`) to use materialized `cards.athCents` in O(1) with `inArray` chunked fallback, routed `/api/sets` external fetches through `fetchWithTimeout`, and raised `runDailyPriceSync` default batch size to `250`
 - [x] **Deep Scale & Query Pass:** Removed full-table `price_snapshots` `GROUP BY` scan in `priceSync.ts` (using `cards.lastPriceSyncAt`), replaced per-row N+1 deletes/updates in `compactHistoricalSnapshots` (`rollup.ts`) with 500-row chunked `inArray` batches, chunked `inArray` queries in `snapshots.ts` (`getSnapshotsSince`, `getRecentSnapshotsForTicker`), and scoped `getOrBackfillPortfolioHistory` (`portfolioHistory.ts`) to owned `cardIds`
 - [x] **Backup & Dead-Code Pass:** Chunked `price_snapshots` `inArray` export/delete queries in `backup.ts` (`CHUNK_SIZE = 500`) for 10,000+ card collections and removed legacy `compactOldPriceSnapshots` from `snapshots.ts` (superseded by `compactHistoricalSnapshots` in `rollup.ts`)
+- [x] **API & Materialized State Consistency Pass:** Replaced `.all().length` table scans in `/api/catalog/sets` with SQL `count()` and kept `cards.athCents` synchronized on manual `POST /api/cards` and `PATCH /api/cards/[id]` price edits
 
 ## Upcoming To-Do (Next)
 - **Card Set Organization (Universal Set Catalog):** Next up from `docs/IDEAS.md`.

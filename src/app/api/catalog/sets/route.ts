@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { eq } from "drizzle-orm";
+import { count, eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { catalogSets } from "@/db/schema";
 import { withAuth } from "@/lib/authContext";
@@ -30,12 +30,13 @@ export const GET = withAuth(async (req: NextRequest, userId) => {
   const limit = Number.isFinite(limitParam) ? Math.min(Math.max(limitParam, 1), 200) : 60;
 
   const sets = searchCatalogSets(db, { category, query, installedOnly, limit });
-  const totalCount = db.select({ id: catalogSets.id }).from(catalogSets).all().length;
-  const installedCount = db
-    .select({ id: catalogSets.id })
-    .from(catalogSets)
-    .where(eq(catalogSets.installed, true))
-    .all().length;
+  const totalCount = db.select({ value: count() }).from(catalogSets).get()?.value ?? 0;
+  const installedCount =
+    db
+      .select({ value: count() })
+      .from(catalogSets)
+      .where(eq(catalogSets.installed, true))
+      .get()?.value ?? 0;
   const sportsDirectoryAvailable = Boolean(
     getEffectiveSetting(db, "tradingcardapi_api_key", userId).value.trim()
   );

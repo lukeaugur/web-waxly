@@ -61,6 +61,7 @@ export const POST = withAuth(async (request, userId) => {
       quantity: data.quantity,
       costBasisCents: data.costBasisCents,
       marketValueCents: data.marketValueCents,
+      athCents: data.marketValueCents,
       priceLocked: data.priceLocked,
       attributes: JSON.stringify(data.attributes ?? {}),
       ...extractPromotedCardColumns(data.attributes),

@@ -73,7 +73,12 @@ export const PATCH = withAuth(
       ...(data.status !== undefined ? { status: data.status } : {}),
       ...(data.quantity !== undefined ? { quantity: data.quantity } : {}),
       ...(data.costBasisCents !== undefined ? { costBasisCents: data.costBasisCents } : {}),
-      ...(data.marketValueCents !== undefined ? { marketValueCents: data.marketValueCents } : {}),
+      ...(data.marketValueCents !== undefined
+        ? {
+            marketValueCents: data.marketValueCents,
+            athCents: Math.max(existing.athCents ?? 0, data.marketValueCents),
+          }
+        : {}),
       ...(data.priceLocked !== undefined ? { priceLocked: data.priceLocked } : {}),
       ...(data.attributes !== undefined
         ? {
