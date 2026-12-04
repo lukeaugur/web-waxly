@@ -5,7 +5,6 @@ import { getDb } from "@/db";
 import { cards, collections, sales } from "@/db/schema";
 import { calculateTopMovers } from "@/lib/analytics";
 import { getServerSession, isGoogleAuthConfigured } from "@/lib/betterAuth";
-import { buildWeeklyDigest } from "@/lib/digest";
 import { auditVaultHygiene } from "@/lib/hygiene";
 import { calculateSalesSummary } from "@/lib/portfolio";
 import { queryPortfolioSummarySql } from "@/lib/portfolioQuery";
@@ -61,14 +60,6 @@ export default async function HomePage() {
   const initialTopMovers = calculateTopMovers(allCards, recentSnapshots, 30);
   const initialSellSignals = detectSellSignals(allCards, recentSnapshots);
   const initialHygiene = auditVaultHygiene(allCards);
-  const initialWeeklyDigest = buildWeeklyDigest({
-    history: initialHistory,
-    cards: allCards,
-    snapshots: recentSnapshots,
-    sellSignalsCount: initialSellSignals.length,
-    staleSyncCount: initialHygiene.staleSyncCount,
-  });
-
   return (
     <OverviewView
       initialCards={allCards}
@@ -79,7 +70,6 @@ export default async function HomePage() {
       initialTopMovers={initialTopMovers}
       initialSellSignals={initialSellSignals}
       initialHygiene={initialHygiene}
-      initialWeeklyDigest={initialWeeklyDigest}
     />
   );
 }

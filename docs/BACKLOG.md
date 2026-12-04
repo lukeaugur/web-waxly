@@ -33,7 +33,7 @@
 - [x] Drizzle SQLite migrations + `bootstrapLegacyDbIfNeeded` for pre-migration DBs, transactional CSV import, SQL-level `/api/cards` filtering, and `AGENTS.md` + `pnpm check` gate
 
 ## Phase 5: Comps, Webcam Scanner, Theme & Multi-Page UX
-- [x] Obsidian/amber collector theme (`#09090b`, `amber-400`) & compact full-width holographic lizard banner (`public/waxly-banner.jpg`)
+- [x] Obsidian/amber collector theme (`#09090b`, `amber-400`) & compact full-width holographic lizard banner (`public/waxly-banner.jpg` — *banner later removed in Post-Auth Cleanup*)
 - [x] 1-click eBay Sold Comps lookup (`src/lib/comps.ts`) in table rows and Add/Edit modal
 - [x] Hybrid Webcam Card Scanner (`WebcamScannerModal.tsx`, `/api/scan/analyze`) with local Tesseract OCR, ZXing slab barcode reader, and optional Vision AI (`GEMINI_API_KEY` / `OPENAI_API_KEY`)
 - [x] Error-first file logger (`src/lib/logger.ts` -> `data/waxly.log`) & suppressed non-error browser/ZXing terminal logs
@@ -76,7 +76,7 @@
 - [x] Duplicate card detection / quantity merge prompt on manual add (`AddEditCardModal`) & CSV import (`src/lib/duplicates.ts`, `/api/import/csv`, `CsvImportModal`)
 
 ## Phase 13: Net Liquidation Value & Collector Intelligence
-- [x] **Net-Proceeds / "True Walk-Away Value" Toggle:** Global/view toggle on `/` (`OverviewView`) and `/collection` (`CollectionView`) with configurable fee % and shipping cents in `/settings` (`src/lib/intelligence.ts`)
+- [x] **Net-Proceeds / "True Walk-Away Value" Toggle:** Global/view toggle on `/` (`OverviewView`) and `/collection` (`CollectionView`) with configurable fee % and shipping cents in `/settings` (`src/lib/intelligence.ts`) *(Later removed in Phase 73)*
 - [x] **Reprint / Banlist & Season-Peak Risk Alerts:** `evaluateCardRisk` flags MTG/Pokémon reprint risk and Sports Peak/In-Season/Off-Season windows in `/collection` & `CardDetailDrawer`
 - [x] **Liquidity / Days-to-Sell Score:** `calculateLiquidityScore` badges cards as Liquid / Moderate / Illiquid using recent sold-listing velocity from TheCardAPI comps & `priceSync`
 
@@ -91,7 +91,7 @@
 
 ## Phase 16: Collector Journal & Weekly Digest
 - [x] **Buy/Sell Journal & Thesis Notes:** Structured buy-thesis tags (`Long-Term PC`, `Playoff Hold`, `Reserve List`, `Quick Flip`, `Deck / Play`) on cards & `sales.buy_thesis` (`0004_neat_terror.sql`) with Thesis ROI breakdown in `SalesLedgerPanel`
-- [x] **Automated Weekly Vault Digest:** Dismissible "This Week in Your Vault" summary card on `/` showing 7D change, top gainer/loser, triggered sell signals, and stale cards (`src/lib/digest.ts`)
+- [x] **Automated Weekly Vault Digest:** Dismissible "This Week in Your Vault" summary card on `/` showing 7D change, top gainer/loser, triggered sell signals, and stale cards (`src/lib/digest.ts`) *(Top-of-Overview `WeeklyDigestPanel` banner later moved to Notifications Center in Phase 69; `WeeklyDigestPanel.tsx` removed)*
 
 ## Phase 17: Price Ticker Banner & ATH Tracking
 - [x] **Scrolling Price-Sync Ticker Banner:** Stock-ticker style marquee at the top of `layout.tsx` (`PriceTickerBanner`, `GET /api/portfolio/ticker`, top 10 gainers & top 10 losers of the day, pause-on-hover CSS animation, persists scroll state across routes)
@@ -100,7 +100,7 @@
 ## Phase 18: Scalability, Security Guardrails & Custom CSV Mapping
 - [x] **Scalable Snapshots & Batch Sync:** SQL-scoped ticker/ATH/30d queries (`src/lib/snapshots.ts`), `price_snapshots` time-series indexes + >90d weekly compaction (`0005_demonic_shiva.sql`), $O(S+D)$ `buildPortfolioHistory`, and stalest-first bounded batch sync (`src/lib/priceSync.ts`)
 - [x] **Net-of-Fees Sales & Manual Price Lock:** `sales.fees_cents` / `sales.shipping_cents` and `cards.price_locked` (`0006_sloppy_sabra.sql`)
-- [x] **Security, Auth & Edge Cases:** Magic-byte photo validation & orphan cleanup (`src/lib/photos.ts`), payload/row limits, `AbortSignal.timeout`, optional `WAXLY_ACCESS_TOKEN` auth (`src/proxy.ts`, `/api/auth`, `VaultAuthGate`), and local feature telemetry (`src/lib/usageStats.ts`)
+- [x] **Security, Auth & Edge Cases:** Magic-byte photo validation & orphan cleanup (`src/lib/photos.ts`), payload/row limits, `AbortSignal.timeout`, optional `WAXLY_ACCESS_TOKEN` auth (`src/proxy.ts`, `/api/auth`, `VaultAuthGate` — *legacy token gate later retired in favor of Better Auth*), and local feature telemetry (`src/lib/usageStats.ts`)
 - [x] **Customizable CSV Import & Export:** Left-to-right both-sides dropdown mapping, alias normalization, and custom export column headers (`CsvImportModal`, `CsvExportModal`)
 
 ## Phase 19: Scale & UX Polish (In Progress)
@@ -145,23 +145,23 @@
 - [x] **Settings & Test Endpoint:** Added `tradingcardapi_api_key` (`TRADINGCARDAPI_API_KEY`) to `validation.ts`, `settings.ts`, `/api/settings/test` (`provider: "tradingcardapi"`), and `SettingsView.tsx`
 - [x] **Trading Card API Client & Set Catalog Wiring:** Added `src/lib/tradingcardapi.ts` (`fetchTradingCardApiSets`, `fetchTradingCardApiChecklist`, `testTradingCardApiConnection`) and wired into `setCatalog.ts`, `/api/catalog/sets`, `/api/sets`, and `SetCatalogManager.tsx` for Baseball, Basketball, and Football sets
 
-## Phase 27: Custom Pricing Sidecar Override & Sidecar Spec (Completed)
-- [x] **Custom Pricing Sidecar URL:** Added `custom_pricing_api_url` (`CUSTOM_PRICING_API_URL`) across `validation.ts`, `settings.ts`, `backup.ts`, `thecardapi.ts`, `priceSync.ts`, `/api/pricing/thecardapi`, `/api/settings/test`, and `SettingsView.tsx`
-- [x] **Companion Sidecar Documentation:** Documented HTTP JSON contract, Docker Compose side-by-side setup, and recommended adapters in `docs/PRICING_SIDECAR.md`
+## Phase 27: Custom Pricing Sidecar Override & Sidecar Spec (Completed — *Retired in Phase 73*)
+- [x] **Custom Pricing Sidecar URL:** Added `custom_pricing_api_url` (`CUSTOM_PRICING_API_URL`) across `validation.ts`, `settings.ts`, `backup.ts`, `thecardapi.ts`, `priceSync.ts`, `/api/pricing/thecardapi`, `/api/settings/test`, and `SettingsView.tsx` *(Retired in Phase 73)*
+- [x] **Companion Sidecar Documentation:** Documented HTTP JSON contract, Docker Compose side-by-side setup, and recommended adapters in `docs/PRICING_SIDECAR.md` *(Removed in Phase 73)*
 
-## Phase 28: Companion Pricing Sidecar (`services/waxly-pricer`) (Completed)
-- [x] **Standalone Sidecar Service:** Scaffolded `services/waxly-pricer/` (`package.json`, `tsconfig.json`, `Dockerfile`, `node:http` server) with zero coupling to root `src/` for easy future `git subtree split`
-- [x] **SQLite Cache, CSV Indexer & Adapters:** Built `openPricerDb`, `parseCardQuery`/`isNoiseListing`, `importPriceCsv`/`queryCsvPriceIndex`, `fetchEbayComps` (official eBay Browse API), and `fetchScryfallComps` with Vitest coverage (`services/waxly-pricer/src/__tests__/pricer.test.ts`)
-- [x] **Docker Compose Wiring:** Added `waxly-pricer` service and `CUSTOM_PRICING_API_URL=http://waxly-pricer:4000/v1/market/sales` in `compose.yaml`
+## Phase 28: Companion Pricing Sidecar (`services/waxly-pricer`) (Completed — *Retired in Phase 73*)
+- [x] **Standalone Sidecar Service:** Scaffolded `services/waxly-pricer/` (`package.json`, `tsconfig.json`, `Dockerfile`, `node:http` server) with zero coupling to root `src/` for easy future `git subtree split` *(Retired & removed in Phase 73)*
+- [x] **SQLite Cache, CSV Indexer & Adapters:** Built `openPricerDb`, `parseCardQuery`/`isNoiseListing`, `importPriceCsv`/`queryCsvPriceIndex`, `fetchEbayComps` (official eBay Browse API), and `fetchScryfallComps` with Vitest coverage (`services/waxly-pricer/src/__tests__/pricer.test.ts`) *(Sidecar removed; TCGCSV & web comp logic folded into Next.js `src/lib/pricing/` in Phase 73)*
+- [x] **Docker Compose Wiring:** Added `waxly-pricer` service and `CUSTOM_PRICING_API_URL=http://waxly-pricer:4000/v1/market/sales` in `compose.yaml` *(Removed in Phase 73)*
 
-## Phase 29: `waxly-pricer` Web Scrapers for Pricing & Checklists (Completed)
-- [x] **Rate-Limited Pricing Scraper:** Added `cheerio`-based `webComps.ts` (`parseSportsCardsProSearchHtml`, `fetchSportsCardsProComps`) with per-host rate limiting (`rateLimit.ts`), noise filtering, and graceful bot-gate fallback wired into `pricer.ts`
-- [x] **Checklist Scraper & Cache:** Added `webChecklists.ts` (`parseChecklistHtml`, `fetchSetChecklistFromUrl`) with SQLite `checklist_cache` (7-day TTL) and `GET /v1/catalog/checklist?url=...` in `server.ts`
+## Phase 29: `waxly-pricer` Web Scrapers for Pricing & Checklists (Completed — *Retired in Phase 73*)
+- [x] **Rate-Limited Pricing Scraper:** Added `cheerio`-based `webComps.ts` (`parseSportsCardsProSearchHtml`, `fetchSportsCardsProComps`) with per-host rate limiting (`rateLimit.ts`), noise filtering, and graceful bot-gate fallback wired into `pricer.ts` *(Sidecar removed in Phase 73)*
+- [x] **Checklist Scraper & Cache:** Added `webChecklists.ts` (`parseChecklistHtml`, `fetchSetChecklistFromUrl`) with SQLite `checklist_cache` (7-day TTL) and `GET /v1/catalog/checklist?url=...` in `server.ts` *(Sidecar removed in Phase 73)*
 
-## Phase 30: Pricer Set Search & Checklist URL Import Bridge (Completed)
-- [x] **`waxly-pricer` Set Search:** Added `parseSportsCardsProSetsHtml` / `searchSetsFromSportsCardsPro` (`webChecklists.ts`) and `GET /v1/catalog/sets?q=...` in `server.ts`
-- [x] **Persistent `source_url` & Re-sync:** Added `source_url` column to `catalog_sets` (`src/db/schema.ts`, `drizzle/0009_wide_fat_cobra.sql`), `importCatalogSetFromPricerUrl`, and `sourceUrl` Re-sync support in `setCatalog.ts` & `/api/catalog/sets`
-- [x] **Settings UI:** Added **Import Set via Pricer** (search sets or paste checklist URL) in `SetCatalogManager.tsx`
+## Phase 30: Pricer Set Search & Checklist URL Import Bridge (Completed — *Retired in Phase 73*)
+- [x] **`waxly-pricer` Set Search:** Added `parseSportsCardsProSetsHtml` / `searchSetsFromSportsCardsPro` (`webChecklists.ts`) and `GET /v1/catalog/sets?q=...` in `server.ts` *(Sidecar removed in Phase 73)*
+- [x] **Persistent `source_url` & Re-sync:** Added `source_url` column to `catalog_sets` (`src/db/schema.ts`, `drizzle/0009_wide_fat_cobra.sql`), `importCatalogSetFromPricerUrl`, and `sourceUrl` Re-sync support in `setCatalog.ts` & `/api/catalog/sets` *(Pricer URL import removed in Phase 73)*
+- [x] **Settings UI:** Added **Import Set via Pricer** (search sets or paste checklist URL) in `SetCatalogManager.tsx` (`PricerSetImportForm.tsx` — *Removed in Phase 73*)
 
 ## Phase 31: Parallel/Grade Querying, Observation History & TCGCSV Adapter (Completed)
 - [x] **Parallel & Grade-Aware Queries:** Updated `buildTheCardApiQuery` (`src/lib/thecardapi.ts`, `priceSync.ts`, `AddEditCardModal.tsx`) to include `parallel` and `gradeCompany`/`gradeValue`, plus `filterSalesByGrade` bucketing in `waxly-pricer`
@@ -180,8 +180,8 @@
 - [x] **AI Pre-Grade Condition Hints:** Extended `/api/scan/analyze` (`aiCardResponseSchema`) and `ScannedCardDraft.preGrade` (`src/lib/scanner.ts`) with optional centering/corners/edges/surface/estimatedGrade hints surfaced in `AddEditCardModal.tsx` and `BatchScanStagingTray.tsx`
 - [x] **Batch Multi-Image Scan Queue & Staging Tray:** Added multi-photo upload (`Upload Photos (Batch)`) in `WebcamScannerModal.tsx` for sequential Vision AI / `sharp` + Tesseract OCR scanning, paired with `BatchScanStagingTray.tsx` for inline review/editing and bulk `/api/cards` commit
 
-## Phase 35: Local CLIP Visual Card Matching (`@huggingface/transformers`) (Completed)
-- [x] **CLIP Visual Card Matching:** Added `src/lib/clipMatcher.ts` (`Xenova/clip-vit-base-patch32` CPU ONNX embeddings with SQLite caching in `app_settings`), `POST /api/scan/clip`, and **Visual Match (CLIP)** in `WebcamScannerModal.tsx` for local artwork matching against installed `catalog_cards` thumbnails
+## Phase 35: Local CLIP Visual Card Matching (`@huggingface/transformers`) (Completed — *Removed in Phase 70*)
+- [x] **CLIP Visual Card Matching:** Added `src/lib/clipMatcher.ts` (`Xenova/clip-vit-base-patch32` CPU ONNX embeddings with SQLite caching in `app_settings`), `POST /api/scan/clip`, and **Visual Match (CLIP)** in `WebcamScannerModal.tsx` for local artwork matching against installed `catalog_cards` thumbnails *(Removed in Phase 70)*
 
 ## Phase 36: Codebase Refactoring, Deduplication & Documentation (Completed)
 - [x] **Shared Status & Attribute Helpers:** Added `NON_OWNED_STATUSES`, `isOwnedCardStatus()`, and `buildCardAttributes()` in `src/lib/validation.ts`, replacing duplicated `"sold"`/`"wanted"` filters and category attribute builders across `page.tsx`, `binders/page.tsx`, `import/csv/route.ts`, `cardsQuery.ts`, `bindersQuery.ts`, `setCompletion.ts`, `BindersView.tsx`, `CollectionView.tsx`, `AddEditCardModal.tsx`, and `WebcamScannerModal.tsx`
@@ -318,7 +318,7 @@
 ## Phase 69: Per-User Notifications Center & Quiet Card Indicators (Completed)
 - [x] **Schema & Migration:** Added `notifications` table (`drizzle/0017_nasty_freak.sql`) scoped by `userId` with unique `(userId, dedupeKey)` index and optional `cardId` FK
 - [x] **Configurable Thresholds & Engine:** Added `notify_weekly_digest_enabled`, `notify_price_pop_percent`, `notify_price_drop_percent`, and `notify_stale_days` in `validation.ts`/`settings.ts`, implemented `src/lib/notifications.ts` (`notifications.test.ts`), and hooked into `runDailyPriceSync`
-- [x] **API & UI:** Added `/api/notifications` (`GET`/`PATCH`) and `/api/notifications/refresh` (`POST`) (`notifications.route.test.ts`), built `/notifications` (`NotificationsView.tsx` + `NotificationsView.test.tsx`), added sidebar unread badge in `AppShell.tsx`, quieted `CollectionTable.tsx` rows to a single bell icon linking to `/notifications?cardId=<id>`, removed the top `WeeklyDigestPanel` banner from `OverviewView.tsx`, and added threshold inputs in `PricingPreferencesSection.tsx`
+- [x] **API & UI:** Added `/api/notifications` (`GET`/`PATCH`) and `/api/notifications/refresh` (`POST` — *`refresh` endpoint & button later removed in Phase 72*) (`notifications.route.test.ts`), built `/notifications` (`NotificationsView.tsx` + `NotificationsView.test.tsx`), added sidebar unread badge in `AppShell.tsx`, quieted `CollectionTable.tsx` rows to a single bell icon linking to `/notifications?cardId=<id>`, removed the top `WeeklyDigestPanel` banner from `OverviewView.tsx`, and added threshold inputs in `PricingPreferencesSection.tsx`
 
 ## Phase 70: Scanner Revamp & Extensible Vision AI Provider Dropdown (Completed)
 - [x] **Remove Heavy CLIP Indexing:** Removed `@huggingface/transformers`, `src/lib/clipMatcher.ts`, `/api/scan/clip*`, and `Pre-Index CLIP Visuals` from `SetCatalogManager.tsx` / `DataSyncView.tsx` ("Set Catalogs")

@@ -7,7 +7,6 @@ import { useRouter } from "next/navigation";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { CardRow, CollectionRow } from "@/db/schema";
 import { calculateBinderRoi, type TopMoversResult } from "@/lib/analytics";
-import type { WeeklyVaultDigest } from "@/lib/digest";
 import type { VaultHygieneReport } from "@/lib/hygiene";
 import {
   calculatePortfolioSummary,
@@ -36,7 +35,6 @@ interface OverviewViewProps {
   initialTopMovers?: TopMoversResult | null;
   initialSellSignals?: SellSignal[];
   initialHygiene?: VaultHygieneReport | null;
-  initialWeeklyDigest?: WeeklyVaultDigest | null;
 }
 
 export function OverviewView({
