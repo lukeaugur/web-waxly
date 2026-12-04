@@ -48,6 +48,10 @@ export const vaultBackupSchema = z.object({
       costBasisCents: z.number().int().min(0),
       marketValueCents: z.number().int().min(0),
       priceLocked: z.boolean().default(false),
+      priceConfidence: z.enum(["high", "medium", "low"]).nullable().optional(),
+      priceSampleCount: z.number().int().min(0).optional(),
+      athCents: z.number().int().min(0).optional(),
+      prev30dCents: z.number().int().min(0).optional(),
       lastPriceSyncAt: z.number().int().nullable().optional(),
       lastPriceSyncStatus: z.enum(["updated", "no_data", "error"]).nullable().optional(),
       attributes: z.string(),
@@ -61,6 +65,9 @@ export const vaultBackupSchema = z.object({
       id: z.string().min(1),
       cardId: z.string().min(1),
       marketValueCents: z.number().int().min(0),
+      sampleCount: z.number().int().min(1).optional(),
+      confidence: z.enum(["high", "medium", "low"]).optional(),
+      granularity: z.enum(["daily", "weekly", "monthly"]).optional(),
       source: z.enum(["manual", "csv", "api", "inferred", "sale"]),
       recordedAt: z.number().int(),
     })
@@ -224,6 +231,10 @@ export function restoreVaultBackup(
           .values({
             ...card,
             userId,
+            priceConfidence: card.priceConfidence ?? null,
+            priceSampleCount: card.priceSampleCount ?? 0,
+            athCents: card.athCents ?? card.marketValueCents,
+            prev30dCents: card.prev30dCents ?? 0,
             lastPriceSyncAt: card.lastPriceSyncAt ?? null,
             lastPriceSyncStatus: card.lastPriceSyncStatus ?? null,
           })

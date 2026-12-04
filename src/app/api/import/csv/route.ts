@@ -55,6 +55,7 @@ export const POST = withAuth(async (request, userId) => {
             cardNumber: cards.cardNumber,
             condition: cards.condition,
             quantity: cards.quantity,
+            athCents: cards.athCents,
           })
           .from(cards)
           .where(and(eq(cards.userId, userId), notInArray(cards.status, [...NON_OWNED_STATUSES])))
@@ -115,7 +116,10 @@ export const POST = withAuth(async (request, userId) => {
         .set({
           quantity: nextQty,
           ...(row.card.marketValueCents > 0
-            ? { marketValueCents: row.card.marketValueCents }
+            ? {
+                marketValueCents: row.card.marketValueCents,
+                athCents: Math.max(match.athCents ?? 0, row.card.marketValueCents),
+              }
             : {}),
           updatedAt: nowMs,
         })
@@ -151,6 +155,7 @@ export const POST = withAuth(async (request, userId) => {
             quantity: row.card.quantity,
             costBasisCents: row.card.costBasisCents,
             marketValueCents: row.card.marketValueCents,
+            athCents: row.card.marketValueCents,
             attributes: JSON.stringify(row.card.attributes ?? {}),
             ...extractPromotedCardColumns(row.card.attributes),
             notes: row.card.notes,
@@ -169,6 +174,7 @@ export const POST = withAuth(async (request, userId) => {
             cardNumber: row.card.cardNumber,
             condition: row.card.condition,
             quantity: row.card.quantity,
+            athCents: row.card.marketValueCents,
           });
         }
 
