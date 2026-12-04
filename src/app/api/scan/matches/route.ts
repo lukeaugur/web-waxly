@@ -4,7 +4,7 @@ import { withAuth } from "@/lib/authContext";
 import { searchPokemonCards } from "@/lib/pokemonCatalog";
 import { searchScryfallCards } from "@/lib/scryfall";
 import { searchCatalogCards } from "@/lib/setCatalog";
-import { CATEGORIES, type CardCategory } from "@/lib/validation";
+import { categorySlugSchema, type CardCategory } from "@/lib/validation";
 
 export const dynamic = "force-dynamic";
 
@@ -28,9 +28,8 @@ export const GET = withAuth(async (request) => {
   }
 
   const rawCategory = searchParams.get("category")?.trim() ?? "";
-  const category = (CATEGORIES as readonly string[]).includes(rawCategory)
-    ? (rawCategory as CardCategory)
-    : undefined;
+  const parsedCat = categorySlugSchema.safeParse(rawCategory);
+  const category = parsedCat.success ? (parsedCat.data as CardCategory) : undefined;
 
   const db = getDb();
   const localRows = searchCatalogCards(db, { query, category, limit: 5 });

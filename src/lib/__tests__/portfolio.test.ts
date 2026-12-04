@@ -43,6 +43,15 @@ describe("calculatePortfolioSummary", () => {
     expect(summary.roiPercent).toBe(37.5);
     expect(summary.byCategory.mtg.totalQuantity).toBe(2);
     expect(summary.byCategory.baseball.gainLossCents).toBe(2500);
-    expect(summary.byCategory.football.cardCount).toBe(0);
+    expect(summary.byCategory.football).toBeUndefined();
+  });
+
+  it("supports custom/top-20 categories and optional activeCategories pre-seeding", () => {
+    const summary = calculatePortfolioSummary(
+      [{ category: "marvel", quantity: 1, costBasisCents: 1000, marketValueCents: 2500 }],
+      ["marvel", "hockey"]
+    );
+    expect(summary.byCategory.marvel.marketValueCents).toBe(2500);
+    expect(summary.byCategory.hockey.cardCount).toBe(0);
   });
 });

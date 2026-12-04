@@ -6,8 +6,13 @@ import { runBackgroundJob } from "@/lib/pollJob";
 import type { PublicSettingsSnapshot } from "@/lib/settings";
 import type { FeatureUsageCounts } from "@/lib/usageStats";
 import type { SettingKey } from "@/lib/validation";
+import {
+  parseCustomCategoriesSetting,
+  parseEnabledCategoriesSetting,
+} from "@/lib/categories";
 import { AppShell } from "./AppShell";
 import { ApiKeysSection } from "./settings/ApiKeysSection";
+import { CategoryOnboardingCard } from "./settings/CategoryOnboardingCard";
 import { FeatureUsageSection } from "./settings/FeatureUsageSection";
 import { NotificationsSettingsSection } from "./settings/NotificationsSettingsSection";
 import { PricingPreferencesSection } from "./settings/PricingPreferencesSection";
@@ -129,6 +134,7 @@ export function SettingsView({ initialSettings, usageStats }: SettingsViewProps)
       <Tabs defaultValue="pricing" className="space-y-4">
         <TabsList className="flex-wrap">
           <TabsTrigger value="pricing">Pricing</TabsTrigger>
+          <TabsTrigger value="games">Games</TabsTrigger>
           <TabsTrigger value="scanner">AI Scanner</TabsTrigger>
           <TabsTrigger value="alerts">Alerts</TabsTrigger>
           {usageStats && <TabsTrigger value="usage">Usage</TabsTrigger>}
@@ -158,6 +164,18 @@ export function SettingsView({ initialSettings, usageStats }: SettingsViewProps)
             }
           />
           <ApiKeysSection settings={settings} savingKey={savingKey} onSavePatch={savePatch} />
+        </TabsContent>
+
+        <TabsContent value="games">
+          <CategoryOnboardingCard
+            mode="settings"
+            initialEnabled={parseEnabledCategoriesSetting(settings.enabled_categories)}
+            initialCustomCategories={parseCustomCategoriesSetting(settings.custom_categories)}
+            savingKey={savingKey}
+            onSaveCategories={async (patch) => {
+              await savePatch(patch, "Active Games");
+            }}
+          />
         </TabsContent>
 
         <TabsContent value="scanner">

@@ -2,15 +2,13 @@ import { NextRequest, NextResponse } from "next/server";
 import { getDb } from "@/db";
 import { withAuth } from "@/lib/authContext";
 import { searchCatalogCards } from "@/lib/setCatalog";
-import { CATEGORIES, type CardCategory } from "@/lib/validation";
+import { categorySlugSchema, type CardCategory } from "@/lib/validation";
 
 export const GET = withAuth(async (req: NextRequest) => {
   const params = req.nextUrl.searchParams;
   const rawCat = params.get("category");
-  const category =
-    rawCat && (CATEGORIES as readonly string[]).includes(rawCat)
-      ? (rawCat as CardCategory)
-      : undefined;
+  const parsedCat = rawCat ? categorySlugSchema.safeParse(rawCat) : null;
+  const category = parsedCat?.success ? (parsedCat.data as CardCategory) : undefined;
   const setId = params.get("setId") ?? undefined;
   const setName = params.get("setName") ?? undefined;
   const query = params.get("q") ?? undefined;

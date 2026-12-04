@@ -3,16 +3,16 @@ import { z } from "zod";
 import { getDb } from "@/db";
 import { withAuth } from "@/lib/authContext";
 import { incrementFeatureUsage } from "@/lib/usageStats";
-import { CATEGORIES, CONDITIONS } from "@/lib/validation";
+import { categorySlugSchema, CONDITIONS } from "@/lib/validation";
 import { callVisionProvider, resolveVisionProviderConfig } from "@/lib/visionProviders";
 
 const analyzeRequestSchema = z.object({
   imageBase64: z.string().min(20).max(7_000_000, "Image payload exceeds 5 MB limit"),
-  categoryHint: z.enum(CATEGORIES).optional(),
+  categoryHint: categorySlugSchema.optional(),
 });
 
 const aiCardResponseSchema = z.object({
-  category: z.enum(CATEGORIES).optional(),
+  category: categorySlugSchema.optional(),
   name: z.string().default(""),
   setName: z.string().optional(),
   cardNumber: z.string().optional(),

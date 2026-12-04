@@ -34,7 +34,7 @@ describe("parseCardsCsv", () => {
   it("reports line-level errors without crashing valid rows", () => {
     const csv = [
       "category,name,cost_basis",
-      "yugioh,Blue-Eyes White Dragon,10.00",
+      "invalid!cat,Blue-Eyes White Dragon,10.00",
       "football,Patrick Mahomes,420.00",
     ].join("\n");
 

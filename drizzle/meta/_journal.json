@@ -141,6 +141,13 @@
       "when": 1796334622117,
       "tag": "0019_free_white_tiger",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "6",
+      "when": 1796419835266,
+      "tag": "0020_polite_eternals",
+      "breakpoints": true
     }
   ]
 }

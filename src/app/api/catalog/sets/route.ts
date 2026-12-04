@@ -13,17 +13,15 @@ import {
   upsertCustomCatalogSet,
 } from "@/lib/setCatalog";
 import { getEffectiveSetting } from "@/lib/settings";
-import { CATEGORIES, type CardCategory } from "@/lib/validation";
+import { categorySlugSchema, type CardCategory } from "@/lib/validation";
 
 export const GET = withAuth(async (req: NextRequest, userId) => {
   const db = getDb();
   const params = req.nextUrl.searchParams;
 
   const rawCat = params.get("category");
-  const category =
-    rawCat && (CATEGORIES as readonly string[]).includes(rawCat)
-      ? (rawCat as CardCategory)
-      : undefined;
+  const parsedCat = rawCat ? categorySlugSchema.safeParse(rawCat) : null;
+  const category = parsedCat?.success ? (parsedCat.data as CardCategory) : undefined;
   const query = params.get("q") ?? undefined;
   const installedOnly = params.get("installedOnly") === "true";
   const limitParam = Number.parseInt(params.get("limit") ?? "60", 10);

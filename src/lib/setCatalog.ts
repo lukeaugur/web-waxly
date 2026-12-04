@@ -16,7 +16,7 @@ import {
   fetchTradingCardApiChecklist,
   fetchTradingCardApiSets,
 } from "./tradingcardapi";
-import { CATEGORIES, type CardCategory } from "./validation";
+import { categorySlugSchema, type CardCategory } from "./validation";
 
 export const customSetCardInputSchema = z.object({
   name: z.string().trim().min(1).max(160),
@@ -27,7 +27,7 @@ export const customSetCardInputSchema = z.object({
 });
 
 export const customSetInputSchema = z.object({
-  category: z.enum(CATEGORIES),
+  category: categorySlugSchema,
   setCode: z.string().trim().max(40).optional(),
   name: z.string().trim().min(1, "Set name is required").max(120),
   releaseYear: z.number().int().min(1900).max(2100).nullable().optional(),
@@ -37,7 +37,7 @@ export const customSetInputSchema = z.object({
 export const setCatalogActionSchema = z.discriminatedUnion("action", [
   z.object({
     action: z.literal("sync-directory"),
-    category: z.enum(CATEGORIES).optional(),
+    category: categorySlugSchema.optional(),
   }),
   z.object({
     action: z.literal("install"),
@@ -51,7 +51,7 @@ export const setCatalogActionSchema = z.discriminatedUnion("action", [
   }),
   z.object({
     action: z.literal("create-custom"),
-    category: z.enum(CATEGORIES),
+    category: categorySlugSchema,
     setCode: z.string().trim().max(40).optional(),
     name: z.string().trim().min(1).max(120),
     releaseYear: z.number().int().min(1900).max(2100).nullable().optional(),
@@ -152,7 +152,7 @@ export async function syncSetDirectory(
         cardCount: item.cardCount?.total ?? item.cardCount?.official ?? 0,
       });
     }
-  } else {
+  } else if (category === "baseball" || category === "basketball" || category === "football") {
     const apiKey = options?.tradingCardApiKey?.trim();
     if (!apiKey) {
       throw new Error(
@@ -170,6 +170,8 @@ export async function syncSetDirectory(
         cardCount: item.cardCount,
       });
     }
+  } else {
+    throw new Error(`Set directory sync is not yet configured for category "${category}".`);
   }
 
   db.transaction((tx) => {
@@ -534,9 +536,11 @@ export function searchCatalogCards(
       category: catalogCards.category,
       name: catalogCards.name,
       cardNumber: catalogCards.cardNumber,
+      subset: catalogCards.subset,
       year: catalogCards.year,
       rarity: catalogCards.rarity,
       finishOptions: catalogCards.finishOptions,
+      parallelOptions: catalogCards.parallelOptions,
       imageUrl: catalogCards.imageUrl,
       marketValueCents: catalogCards.marketValueCents,
       externalId: catalogCards.externalId,

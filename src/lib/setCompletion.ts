@@ -2,7 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import type { WaxlyDb } from "@/db";
 import { appSettings, type CardRow } from "@/db/schema";
-import { CATEGORIES, isOwnedCardStatus, type CardCategory } from "./validation";
+import { categorySlugSchema, isOwnedCardStatus, type CardCategory } from "./validation";
 
 export const MASTER_SETS_SETTING_KEY = "tracked_master_sets";
 
@@ -13,7 +13,7 @@ export const masterSetChecklistItemSchema = z.object({
 });
 
 export const masterSetInputSchema = z.object({
-  category: z.enum(CATEGORIES),
+  category: categorySlugSchema,
   setName: z.string().trim().min(1, "Set name is required").max(120),
   setCode: z.string().trim().max(32).optional(),
   targetCardCount: z.number().int().min(1, "Target count must be at least 1").max(5000),

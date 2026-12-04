@@ -71,7 +71,10 @@ describe("queryPortfolioSummarySql", () => {
       expect(summary.unrealizedGainLossCents).toBe(3400);
       expect(summary.byCategory.mtg.marketValueCents).toBe(5000);
       expect(summary.byCategory.baseball.marketValueCents).toBe(900);
-      expect(summary.byCategory.pokemon.totalQuantity).toBe(0);
+      expect(summary.byCategory.pokemon).toBeUndefined();
+
+      const seededSummary = queryPortfolioSummarySql(db, undefined, ["pokemon"]);
+      expect(seededSummary.byCategory.pokemon.totalQuantity).toBe(0);
     } finally {
       sqlite.close();
     }

@@ -59,6 +59,13 @@ export function evaluateCardRisk(
     return null;
   }
 
+  if (
+    input.category !== "baseball" &&
+    input.category !== "basketball" &&
+    input.category !== "football"
+  ) {
+    return null;
+  }
   const schedule = SPORT_SEASONS[input.category];
   if (!schedule) return null;
 

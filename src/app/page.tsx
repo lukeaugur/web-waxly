@@ -10,6 +10,11 @@ import { calculateSalesSummary } from "@/lib/portfolio";
 import { queryPortfolioSummarySql } from "@/lib/portfolioQuery";
 import { getOrBackfillPortfolioHistory } from "@/lib/portfolioHistory";
 import { detectSellSignals } from "@/lib/sellSignals";
+import {
+  parseCustomCategoriesSetting,
+  resolveActiveCategories,
+} from "@/lib/categories";
+import { getEffectiveSetting } from "@/lib/settings";
 import { getRecentSnapshotsDays } from "@/lib/snapshots";
 import { NON_OWNED_STATUSES } from "@/lib/validation";
 
@@ -54,7 +59,16 @@ export default async function HomePage() {
     .where(eq(sales.userId, userId))
     .all();
 
-  const initialSummary = queryPortfolioSummarySql(db, userId);
+  const enabledRaw = getEffectiveSetting(db, "enabled_categories", userId).value;
+  const customRaw = getEffectiveSetting(db, "custom_categories", userId).value;
+  const customCategories = parseCustomCategoriesSetting(customRaw);
+  const ownedCategories = Array.from(new Set(allCards.map((c) => c.category)));
+  const { activeCategories, needsOnboarding } = resolveActiveCategories({
+    enabledCategoriesRaw: enabledRaw,
+    ownedCategories,
+  });
+
+  const initialSummary = queryPortfolioSummarySql(db, userId, activeCategories);
   const initialHistory = getOrBackfillPortfolioHistory(db, undefined, userId);
   const initialSalesSummary = calculateSalesSummary(allSales);
   const initialTopMovers = calculateTopMovers(allCards, recentSnapshots, 30);
@@ -70,6 +84,9 @@ export default async function HomePage() {
       initialTopMovers={initialTopMovers}
       initialSellSignals={initialSellSignals}
       initialHygiene={initialHygiene}
+      needsCategoryOnboarding={needsOnboarding}
+      activeCategories={activeCategories}
+      customCategories={customCategories}
     />
   );
 }

@@ -30,6 +30,8 @@ export interface PublicSettingsSnapshot {
   notify_stale_days: string;
   last_price_sync_at: string;
   last_price_sync_summary: string;
+  enabled_categories: string;
+  custom_categories: string;
 }
 
 interface SettingMeta {
@@ -59,6 +61,8 @@ const SETTING_META: Record<SettingKey, SettingMeta> = {
   notify_stale_days: { secret: false, defaultValue: "30" },
   last_price_sync_at: { secret: false, defaultValue: "" },
   last_price_sync_summary: { secret: false, defaultValue: "" },
+  enabled_categories: { secret: false, defaultValue: "" },
+  custom_categories: { secret: false, defaultValue: "" },
 };
 
 export function maskSecret(value: string): string {
@@ -162,6 +166,8 @@ export function getPublicSettingsSnapshot(
     notify_stale_days: byKey.get("notify_stale_days") ?? "30",
     last_price_sync_at: byKey.get("last_price_sync_at") ?? "",
     last_price_sync_summary: byKey.get("last_price_sync_summary") ?? "",
+    enabled_categories: byKey.get("enabled_categories") ?? "",
+    custom_categories: byKey.get("custom_categories") ?? "",
   };
 }
 

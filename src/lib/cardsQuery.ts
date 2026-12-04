@@ -4,7 +4,7 @@ import { buildFts5MatchQuery } from "@/db/fts";
 import { cards, type CardRow } from "@/db/schema";
 import {
   CARD_STATUSES,
-  CATEGORIES,
+  categorySlugSchema,
   CONDITIONS,
   NON_OWNED_STATUSES,
   type CardCategory,
@@ -50,8 +50,8 @@ export function queryCardsPage(
     filters.push(eq(cards.userId, params.userId));
   }
 
-  if (category && category !== "all" && (CATEGORIES as readonly string[]).includes(category)) {
-    filters.push(eq(cards.category, category as CardCategory));
+  if (category && category !== "all" && categorySlugSchema.safeParse(category).success) {
+    filters.push(eq(cards.category, category.toLowerCase() as CardCategory));
   }
   if (condition && condition !== "all" && (CONDITIONS as readonly string[]).includes(condition)) {
     filters.push(eq(cards.condition, condition as CardCondition));

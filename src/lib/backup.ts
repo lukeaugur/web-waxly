@@ -9,7 +9,7 @@ import {
   priceSnapshots,
   sales,
 } from "@/db/schema";
-import { CARD_STATUSES, CATEGORIES, CONDITIONS, COLLECTION_TYPES } from "./validation";
+import { CARD_STATUSES, categorySlugSchema, CONDITIONS, COLLECTION_TYPES } from "./validation";
 
 export const BACKUP_ALLOWED_SETTING_KEYS = [
   "tracked_master_sets",
@@ -37,7 +37,7 @@ export const vaultBackupSchema = z.object({
     z.object({
       id: z.string().min(1),
       collectionId: z.string().nullable(),
-      category: z.enum(CATEGORIES),
+      category: categorySlugSchema,
       name: z.string().min(1),
       setName: z.string(),
       cardNumber: z.string(),
@@ -78,7 +78,7 @@ export const vaultBackupSchema = z.object({
         id: z.string().min(1),
         cardId: z.string().nullable(),
         cardName: z.string().min(1),
-        category: z.enum(CATEGORIES),
+        category: categorySlugSchema,
         setName: z.string(),
         quantity: z.number().int().min(1),
         costBasisCents: z.number().int().min(0),

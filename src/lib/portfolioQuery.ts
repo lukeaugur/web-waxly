@@ -2,13 +2,17 @@ import { and, eq, notInArray, sql } from "drizzle-orm";
 import type { WaxlyDb } from "@/db";
 import { cards } from "@/db/schema";
 import type { CategoryBreakdown, PortfolioSummary } from "./portfolio";
-import { CATEGORIES, NON_OWNED_STATUSES, type CardCategory } from "./validation";
+import { NON_OWNED_STATUSES, type CardCategory } from "./validation";
 
 /**
  * Computes PortfolioSummary directly in SQLite (`GROUP BY category`) so `/`
  * avoids transferring and iterating full card payloads just for KPI totals.
  */
-export function queryPortfolioSummarySql(db: WaxlyDb, userId?: string): PortfolioSummary {
+export function queryPortfolioSummarySql(
+  db: WaxlyDb,
+  userId?: string,
+  activeCategories?: readonly string[]
+): PortfolioSummary {
   const statusFilter = notInArray(cards.status, [...NON_OWNED_STATUSES]);
   const whereClause = userId ? and(eq(cards.userId, userId), statusFilter) : statusFilter;
   const rows = db
@@ -24,13 +28,17 @@ export function queryPortfolioSummarySql(db: WaxlyDb, userId?: string): Portfoli
     .groupBy(cards.category)
     .all();
 
-  const byCategory: Record<CardCategory, CategoryBreakdown> = {
-    mtg: { category: "mtg", cardCount: 0, totalQuantity: 0, costBasisCents: 0, marketValueCents: 0, gainLossCents: 0 },
-    pokemon: { category: "pokemon", cardCount: 0, totalQuantity: 0, costBasisCents: 0, marketValueCents: 0, gainLossCents: 0 },
-    baseball: { category: "baseball", cardCount: 0, totalQuantity: 0, costBasisCents: 0, marketValueCents: 0, gainLossCents: 0 },
-    basketball: { category: "basketball", cardCount: 0, totalQuantity: 0, costBasisCents: 0, marketValueCents: 0, gainLossCents: 0 },
-    football: { category: "football", cardCount: 0, totalQuantity: 0, costBasisCents: 0, marketValueCents: 0, gainLossCents: 0 },
-  };
+  const byCategory: Record<CardCategory, CategoryBreakdown> = {};
+  for (const cat of activeCategories ?? []) {
+    byCategory[cat] = {
+      category: cat,
+      cardCount: 0,
+      totalQuantity: 0,
+      costBasisCents: 0,
+      marketValueCents: 0,
+      gainLossCents: 0,
+    };
+  }
 
   let uniqueCards = 0;
   let totalQuantity = 0;
@@ -47,16 +55,14 @@ export function queryPortfolioSummarySql(db: WaxlyDb, userId?: string): Portfoli
     totalCostBasisCents += cost;
     totalMarketValueCents += market;
 
-    if ((CATEGORIES as readonly string[]).includes(row.category)) {
-      byCategory[row.category] = {
-        category: row.category,
-        cardCount: count,
-        totalQuantity: qty,
-        costBasisCents: cost,
-        marketValueCents: market,
-        gainLossCents: market - cost,
-      };
-    }
+    byCategory[row.category] = {
+      category: row.category,
+      cardCount: count,
+      totalQuantity: qty,
+      costBasisCents: cost,
+      marketValueCents: market,
+      gainLossCents: market - cost,
+    };
   }
 
   const unrealizedGainLossCents = totalMarketValueCents - totalCostBasisCents;

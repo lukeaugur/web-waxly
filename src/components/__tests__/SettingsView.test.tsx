@@ -32,6 +32,8 @@ describe("SettingsView", () => {
           notify_stale_days: "30",
           last_price_sync_at: "",
           last_price_sync_summary: "",
+          enabled_categories: "",
+          custom_categories: "",
         }}
       />
     );

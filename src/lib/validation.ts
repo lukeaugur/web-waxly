@@ -1,15 +1,12 @@
 import { z } from "zod";
+import {
+  CATEGORIES,
+  CATEGORY_LABELS,
+  categorySlugSchema,
+  type CardCategory,
+} from "./categories";
 
-export const CATEGORIES = ["mtg", "pokemon", "baseball", "basketball", "football"] as const;
-export type CardCategory = (typeof CATEGORIES)[number];
-
-export const CATEGORY_LABELS: Record<CardCategory, string> = {
-  mtg: "MTG",
-  pokemon: "Pokémon",
-  baseball: "Baseball",
-  basketball: "Basketball",
-  football: "Football",
-};
+export { CATEGORIES, CATEGORY_LABELS, categorySlugSchema, type CardCategory };
 
 export const CONDITIONS = ["NM", "LP", "MP", "HP", "DMG", "GRADED"] as const;
 export type CardCondition = (typeof CONDITIONS)[number];
@@ -92,7 +89,7 @@ export const createCollectionSchema = z.object({
 
 export const createCardSchema = z.object({
   collectionId: z.string().trim().min(1).nullable().optional(),
-  category: z.enum(CATEGORIES),
+  category: categorySlugSchema,
   name: z.string().trim().min(1, "Card name is required").max(200),
   setName: z.string().trim().max(160).default(""),
   cardNumber: z.string().trim().max(40).default(""),
@@ -142,6 +139,8 @@ export const SETTING_KEYS = [
   "notify_stale_days",
   "last_price_sync_at",
   "last_price_sync_summary",
+  "enabled_categories",
+  "custom_categories",
 ] as const;
 
 export type SettingKey = (typeof SETTING_KEYS)[number];
@@ -207,6 +206,8 @@ export const updateSettingsSchema = z
         return n >= 1 && n <= 365;
       }, "Stale sync days must be between 1 and 365")
       .optional(),
+    enabled_categories: z.string().trim().max(4000).optional(),
+    custom_categories: z.string().trim().max(8000).optional(),
   })
   .strict();
 

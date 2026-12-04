@@ -16,8 +16,12 @@ import {
 } from "@/lib/portfolio";
 import type { PortfolioHistoryPoint } from "@/lib/portfolioHistory";
 import type { SellSignal } from "@/lib/sellSignals";
-import { CATEGORIES, CATEGORY_LABELS } from "@/lib/validation";
+import {
+  getCategoryLabel,
+  type CustomCategoryDef,
+} from "@/lib/categories";
 import { AppShell } from "./AppShell";
+import { CategoryOnboardingCard } from "./settings/CategoryOnboardingCard";
 const CardDetailDrawer = dynamic(
   () => import("./CardDetailDrawer").then((m) => m.CardDetailDrawer),
   { ssr: false }
@@ -35,6 +39,9 @@ interface OverviewViewProps {
   initialTopMovers?: TopMoversResult | null;
   initialSellSignals?: SellSignal[];
   initialHygiene?: VaultHygieneReport | null;
+  needsCategoryOnboarding?: boolean;
+  activeCategories?: string[];
+  customCategories?: CustomCategoryDef[];
 }
 
 export function OverviewView({
@@ -46,6 +53,9 @@ export function OverviewView({
   initialTopMovers = null,
   initialSellSignals = [],
   initialHygiene = null,
+  needsCategoryOnboarding = false,
+  activeCategories = [],
+  customCategories = [],
 }: OverviewViewProps) {
   const router = useRouter();
   const [cards, setCards] = useState<CardRow[]>(initialCards);
@@ -54,6 +64,11 @@ export function OverviewView({
   const [salesSummary, setSalesSummary] = useState<SalesSummary | null>(initialSalesSummary);
   const [detailCard, setDetailCard] = useState<CardRow | null>(null);
   const [editingCard, setEditingCard] = useState<CardRow | null>(null);
+  const [showOnboarding, setShowOnboarding] = useState(
+    needsCategoryOnboarding && initialCards.length === 0
+  );
+  const [activeCats, setActiveCats] = useState<string[]>(activeCategories);
+  const [customCats, setCustomCats] = useState<CustomCategoryDef[]>(customCategories);
 
   const summary = useMemo(() => {
     if (summaryState) {
@@ -117,6 +132,30 @@ export function OverviewView({
     router.refresh();
   }
 
+  const visibleCategories = useMemo(() => {
+    return Object.values(summary.byCategory)
+      .filter((b) => b.cardCount > 0 || activeCats.includes(b.category))
+      .sort((a, b) => b.marketValueCents - a.marketValueCents);
+  }, [summary.byCategory, activeCats]);
+
+  async function handleSaveOnboarding(
+    patch: Record<string, string | undefined>,
+    enabledIds: string[],
+    nextCustom: CustomCategoryDef[]
+  ) {
+    const res = await fetch("/api/settings", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(patch),
+    });
+    if (res.ok) {
+      setActiveCats(enabledIds);
+      setCustomCats(nextCustom);
+      setShowOnboarding(false);
+      router.push("/collection");
+    }
+  }
+
   return (
     <AppShell
       title="Overview"
@@ -128,8 +167,17 @@ export function OverviewView({
       onEditCardClose={() => setEditingCard(null)}
       onCardsChanged={refreshCards}
     >
-      {/* Portfolio KPI Cards */}
-      <PortfolioKpiGrid
+      {showOnboarding ? (
+        <CategoryOnboardingCard
+          mode="onboarding"
+          initialEnabled={activeCats}
+          initialCustomCategories={customCats}
+          onSaveCategories={handleSaveOnboarding}
+        />
+      ) : (
+        <>
+          {/* Portfolio KPI Cards */}
+          <PortfolioKpiGrid
         displayMarketValueCents={summary.totalMarketValueCents}
         displayGainLossCents={summary.unrealizedGainLossCents}
         displayRoiPercent={summary.roiPercent}
@@ -149,49 +197,71 @@ export function OverviewView({
             <CardTitle className="text-base">Categories</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3" aria-label="Category breakdown">
-            {CATEGORIES.map((cat) => {
-              const b = summary.byCategory[cat];
-              const catPositive = b.gainLossCents >= 0;
-              const share =
-                summary.totalMarketValueCents > 0
-                  ? Math.round((b.marketValueCents / summary.totalMarketValueCents) * 100)
-                  : 0;
-              return (
+            {visibleCategories.length === 0 ? (
+              <div className="rounded-lg border border-dashed border-border bg-background px-4 py-6 text-center text-xs text-muted-foreground">
+                No cards in your vault yet.{" "}
                 <Link
-                  key={cat}
-                  href={`/collection?category=${cat}`}
-                  className="block rounded-lg border border-border bg-muted/30 px-3.5 py-2.5 text-sm transition-colors hover:border-amber-500/40 hover:bg-muted/60"
+                  href="/collection"
+                  className="font-medium text-amber-700 hover:underline dark:text-amber-300"
                 >
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="font-medium text-foreground">{CATEGORY_LABELS[cat]}</p>
-                      <p className="text-xs text-muted-foreground">{b.totalQuantity} cards</p>
-                    </div>
-                    <div className="text-right tabular-nums">
-                      <p className="font-semibold text-foreground">
-                        {formatCents(b.marketValueCents)}
-                      </p>
-                      <p
-                        className={`text-xs ${
-                          catPositive
-                            ? "text-emerald-600 dark:text-emerald-400"
-                            : "text-rose-600 dark:text-rose-400"
-                        }`}
-                      >
-                        {catPositive ? "+" : ""}
-                        {formatCents(b.gainLossCents)}
-                      </p>
-                    </div>
-                  </div>
-                  <div className="mt-2 h-1 w-full overflow-hidden rounded-full bg-muted">
-                    <div
-                      className="h-full rounded-full bg-amber-500/80 transition-all dark:bg-amber-400/80"
-                      style={{ width: `${share}%` }}
-                    />
-                  </div>
+                  Add cards
+                </Link>{" "}
+                or{" "}
+                <Link
+                  href="/settings"
+                  className="font-medium text-amber-700 hover:underline dark:text-amber-300"
+                >
+                  configure games
                 </Link>
-              );
-            })}
+                .
+              </div>
+            ) : (
+              visibleCategories.map((b) => {
+                const cat = b.category;
+                const catPositive = b.gainLossCents >= 0;
+                const share =
+                  summary.totalMarketValueCents > 0
+                    ? Math.round((b.marketValueCents / summary.totalMarketValueCents) * 100)
+                    : 0;
+                return (
+                  <Link
+                    key={cat}
+                    href={`/collection?category=${cat}`}
+                    className="block rounded-lg border border-border bg-muted/30 px-3.5 py-2.5 text-sm transition-colors hover:border-amber-500/40 hover:bg-muted/60"
+                  >
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="font-medium text-foreground">
+                          {getCategoryLabel(cat, customCats)}
+                        </p>
+                        <p className="text-xs text-muted-foreground">{b.totalQuantity} cards</p>
+                      </div>
+                      <div className="text-right tabular-nums">
+                        <p className="font-semibold text-foreground">
+                          {formatCents(b.marketValueCents)}
+                        </p>
+                        <p
+                          className={`text-xs ${
+                            catPositive
+                              ? "text-emerald-600 dark:text-emerald-400"
+                              : "text-rose-600 dark:text-rose-400"
+                          }`}
+                        >
+                          {catPositive ? "+" : ""}
+                          {formatCents(b.gainLossCents)}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="mt-2 h-1 w-full overflow-hidden rounded-full bg-muted">
+                      <div
+                        className="h-full rounded-full bg-amber-500/80 transition-all dark:bg-amber-400/80"
+                        style={{ width: `${share}%` }}
+                      />
+                    </div>
+                  </Link>
+                );
+              })
+            )}
           </CardContent>
         </Card>
       </div>
@@ -210,6 +280,8 @@ export function OverviewView({
           if (matched) setDetailCard(matched);
         }}
       />
+        </>
+      )}
 
       {detailCard && (
         <CardDetailDrawer

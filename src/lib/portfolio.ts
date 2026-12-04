@@ -101,7 +101,10 @@ export function calculateSalesSummary(items: SaleSummaryItem[]): SalesSummary {
   };
 }
 
-export function calculatePortfolioSummary(items: PortfolioCardItem[]): PortfolioSummary {
+export function calculatePortfolioSummary(
+  items: PortfolioCardItem[],
+  activeCategories?: readonly string[]
+): PortfolioSummary {
   const emptyBreakdown = (category: CardCategory): CategoryBreakdown => ({
     category,
     cardCount: 0,
@@ -111,13 +114,10 @@ export function calculatePortfolioSummary(items: PortfolioCardItem[]): Portfolio
     gainLossCents: 0,
   });
 
-  const byCategory: Record<CardCategory, CategoryBreakdown> = {
-    mtg: emptyBreakdown("mtg"),
-    pokemon: emptyBreakdown("pokemon"),
-    baseball: emptyBreakdown("baseball"),
-    basketball: emptyBreakdown("basketball"),
-    football: emptyBreakdown("football"),
-  };
+  const byCategory: Record<CardCategory, CategoryBreakdown> = {};
+  for (const cat of activeCategories ?? []) {
+    byCategory[cat] = emptyBreakdown(cat);
+  }
 
   let totalQuantity = 0;
   let totalCostBasisCents = 0;
@@ -132,6 +132,9 @@ export function calculatePortfolioSummary(items: PortfolioCardItem[]): Portfolio
     totalCostBasisCents += cost;
     totalMarketValueCents += market;
 
+    if (!byCategory[item.category]) {
+      byCategory[item.category] = emptyBreakdown(item.category);
+    }
     const bucket = byCategory[item.category];
     bucket.cardCount += 1;
     bucket.totalQuantity += qty;

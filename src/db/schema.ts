@@ -135,9 +135,7 @@ export const cards = sqliteTable(
     collectionId: text("collection_id").references(() => collections.id, {
       onDelete: "set null",
     }),
-    category: text("category", {
-      enum: ["mtg", "pokemon", "baseball", "basketball", "football"],
-    }).notNull(),
+    category: text("category").notNull(),
     name: text("name").notNull(),
     setName: text("set_name").notNull().default(""),
     cardNumber: text("card_number").notNull().default(""),
@@ -252,9 +250,7 @@ export const sales = sqliteTable(
       .references(() => user.id, { onDelete: "cascade" }),
     cardId: text("card_id"),
     cardName: text("card_name").notNull(),
-    category: text("category", {
-      enum: ["mtg", "pokemon", "baseball", "basketball", "football"],
-    }).notNull(),
+    category: text("category").notNull(),
     setName: text("set_name").notNull().default(""),
     quantity: integer("quantity").notNull().default(1),
     costBasisCents: integer("cost_basis_cents").notNull().default(0),
@@ -290,11 +286,14 @@ export const catalogSets = sqliteTable(
   "catalog_sets",
   {
     id: text("id").primaryKey(),
-    category: text("category", {
-      enum: ["mtg", "pokemon", "baseball", "basketball", "football"],
-    }).notNull(),
+    category: text("category").notNull(),
     setCode: text("set_code").notNull(),
     name: text("name").notNull(),
+    brand: text("brand").notNull().default(""),
+    eraOrSeries: text("era_or_series").notNull().default(""),
+    setType: text("set_type").notNull().default("expansion"),
+    parentSetCode: text("parent_set_code").notNull().default(""),
+    isDigitalOnly: integer("is_digital_only", { mode: "boolean" }).notNull().default(false),
     releaseYear: integer("release_year"),
     cardCount: integer("card_count").notNull().default(0),
     installed: integer("installed", { mode: "boolean" }).notNull().default(false),
@@ -306,6 +305,7 @@ export const catalogSets = sqliteTable(
   (table) => [
     uniqueIndex("catalog_sets_cat_code_uidx").on(table.category, table.setCode),
     index("catalog_sets_cat_name_idx").on(table.category, table.name),
+    index("catalog_sets_cat_year_idx").on(table.category, table.releaseYear),
   ]
 );
 
@@ -316,14 +316,14 @@ export const catalogCards = sqliteTable(
     setId: text("set_id")
       .notNull()
       .references(() => catalogSets.id, { onDelete: "cascade" }),
-    category: text("category", {
-      enum: ["mtg", "pokemon", "baseball", "basketball", "football"],
-    }).notNull(),
+    category: text("category").notNull(),
     name: text("name").notNull(),
     cardNumber: text("card_number").notNull().default(""),
+    subset: text("subset").notNull().default(""),
     year: integer("year"),
     rarity: text("rarity").notNull().default(""),
     finishOptions: text("finish_options").notNull().default("[]"),
+    parallelOptions: text("parallel_options").notNull().default("[]"),
     imageUrl: text("image_url"),
     marketValueCents: integer("market_value_cents").notNull().default(0),
     externalId: text("external_id").notNull().default(""),

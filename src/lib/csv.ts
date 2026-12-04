@@ -2,6 +2,7 @@ import { parseDollarsToCents } from "./portfolio";
 import {
   CARD_STATUSES,
   CATEGORIES,
+  categorySlugSchema,
   CONDITIONS,
   createCardSchema,
   type CardCategory,
@@ -174,8 +175,15 @@ function normalizeCategory(raw: string): CardCategory {
   if (val === "mlb") return "baseball";
   if (val === "nba") return "basketball";
   if (val === "nfl") return "football";
+  if (val === "nhl") return "hockey";
+  if (val === "f1" || val === "racing") return "f1_racing";
+  if (val === "ufc" || val === "mma" || val === "wrestling") return "combat_sports";
   if ((CATEGORIES as readonly string[]).includes(val)) {
     return val as CardCategory;
+  }
+  const slugParsed = categorySlugSchema.safeParse(val);
+  if (slugParsed.success) {
+    return slugParsed.data as CardCategory;
   }
   throw new Error(`Unsupported category "${raw}"`);
 }
