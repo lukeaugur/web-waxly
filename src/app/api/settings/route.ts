@@ -24,3 +24,5 @@ export const PUT = withAuth(async (request, userId) => {
   const settings = upsertSettings(db, parsed.data, userId);
   return NextResponse.json({ settings });
 }, "api/settings");
+
+export { PUT as PATCH };

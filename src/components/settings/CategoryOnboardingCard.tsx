@@ -19,6 +19,7 @@ interface CategoryOnboardingCardProps {
   initialEnabled: string[];
   initialCustomCategories?: CustomCategoryDef[];
   savingKey?: string | null;
+  errorMessage?: string | null;
   onSaveCategories: (
     patch: Partial<Record<SettingKey, string>>,
     enabledIds: string[],
@@ -33,6 +34,7 @@ export function CategoryOnboardingCard({
   initialEnabled,
   initialCustomCategories = [],
   savingKey = null,
+  errorMessage = null,
   onSaveCategories,
 }: CategoryOnboardingCardProps) {
   const [selected, setSelected] = useState<string[]>(initialEnabled);
@@ -188,6 +190,15 @@ export function CategoryOnboardingCard({
             Add Custom
           </Button>
         </form>
+
+        {errorMessage && (
+          <div
+            role="alert"
+            className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-3.5 py-2.5 text-xs text-rose-700 dark:text-rose-300"
+          >
+            {errorMessage}
+          </div>
+        )}
 
         <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
           <p className="text-xs text-muted-foreground">

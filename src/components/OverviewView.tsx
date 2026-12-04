@@ -69,6 +69,7 @@ export function OverviewView({
   );
   const [activeCats, setActiveCats] = useState<string[]>(activeCategories);
   const [customCats, setCustomCats] = useState<CustomCategoryDef[]>(customCategories);
+  const [onboardingError, setOnboardingError] = useState<string | null>(null);
 
   const summary = useMemo(() => {
     if (summaryState) {
@@ -143,16 +144,25 @@ export function OverviewView({
     enabledIds: string[],
     nextCustom: CustomCategoryDef[]
   ) {
-    const res = await fetch("/api/settings", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(patch),
-    });
-    if (res.ok) {
+    setOnboardingError(null);
+    try {
+      const res = await fetch("/api/settings", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(patch),
+      });
+      if (!res.ok) {
+        const body = (await res.json().catch(() => null)) as { error?: string } | null;
+        setOnboardingError(body?.error || `Failed to save settings (HTTP ${res.status}).`);
+        return;
+      }
       setActiveCats(enabledIds);
       setCustomCats(nextCustom);
       setShowOnboarding(false);
       router.push("/collection");
+      router.refresh();
+    } catch {
+      setOnboardingError("Network error while saving settings. Please try again.");
     }
   }
 
@@ -172,6 +182,7 @@ export function OverviewView({
           mode="onboarding"
           initialEnabled={activeCats}
           initialCustomCategories={customCats}
+          errorMessage={onboardingError}
           onSaveCategories={handleSaveOnboarding}
         />
       ) : (

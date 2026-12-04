@@ -22,6 +22,7 @@ import {
   type CardCondition,
   type CardStatus,
 } from "@/lib/validation";
+import { getCategoryLabel } from "@/lib/categories";
 import { CatalogSearchBox, type CatalogMatch } from "./CatalogSearchBox";
 import { CardAttributesSection } from "./cards/CardAttributesSection";
 import { CardPriceSyncBadge } from "./cards/CardPriceSyncBadge";
@@ -428,9 +429,7 @@ export function AddEditCardModal({
               >
                 {CATEGORIES.map((c) => (
                   <option key={c} value={c}>
-                    {c === "mtg"
-                      ? "Magic: The Gathering"
-                      : c.charAt(0).toUpperCase() + c.slice(1)}
+                    {c === "mtg" ? "Magic: The Gathering" : getCategoryLabel(c)}
                   </option>
                 ))}
               </select>
