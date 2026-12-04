@@ -13,6 +13,8 @@ import {
   type TrackedMasterSet,
 } from "@/lib/setCompletion";
 import { CATEGORIES, CATEGORY_LABELS, type CardCategory } from "@/lib/validation";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { AddEditCardModal } from "./AddEditCardModal";
 
 interface SetCompletionPanelProps {
@@ -285,31 +287,33 @@ export function SetCompletionPanel({
   }
 
   return (
-    <section className="mt-8 rounded-2xl border border-border bg-card p-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <Card className="mt-8">
+      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="flex items-center gap-2 text-base font-semibold text-foreground">
+          <CardTitle className="flex items-center gap-2">
             <Layers className="h-4 w-4 text-amber-400" />
             Master Set Completion
-          </h2>
-          <p className="mt-0.5 text-xs text-muted-foreground">
+          </CardTitle>
+          <CardDescription className="mt-0.5">
             Track master set progress, missing cards, and estimated cost to complete.
-          </p>
+          </CardDescription>
         </div>
 
-        <button
+        <Button
           type="button"
+          variant="outline"
+          size="lg"
           onClick={() => setShowForm((prev) => !prev)}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-amber-400/40 bg-amber-400/15 px-3.5 py-2 text-xs font-semibold text-amber-700 dark:text-amber-300 transition hover:bg-amber-400/25"
         >
           <Plus className="h-3.5 w-3.5" />
           {showForm ? "Close Form" : "Track Master Set"}
-        </button>
-      </div>
+        </Button>
+      </CardHeader>
+      <CardContent>
 
       {untrackedOwnedSets.length > 0 && (
-        <div className="mt-4 flex flex-wrap items-center gap-2">
-          <span className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
             Quick Track:
           </span>
           {untrackedOwnedSets.map((s) => (
@@ -347,7 +351,7 @@ export function SetCompletionPanel({
                 aria-label="Master set category"
                 value={category}
                 onChange={(e) => setCategory(e.target.value as CardCategory)}
-                className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground"
+                className="w-full rounded-lg border border-border bg-background px-3 py-2 text-base text-foreground focus-visible:border-amber-400/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
               >
                 {CATEGORIES.map((cat) => (
                   <option key={cat} value={cat}>
@@ -364,7 +368,7 @@ export function SetCompletionPanel({
                 value={setName}
                 onChange={(e) => setSetName(e.target.value)}
                 placeholder="e.g. Foundations, 151, Topps Chrome"
-                className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground"
+                className="w-full rounded-lg border border-border bg-background px-3 py-2 text-base text-foreground focus-visible:border-amber-400/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
               />
             </div>
             <div>
@@ -379,7 +383,7 @@ export function SetCompletionPanel({
                 aria-label="Master set target count"
                 value={targetCardCount}
                 onChange={(e) => setTargetCardCount(e.target.value)}
-                className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground"
+                className="w-full rounded-lg border border-border bg-background px-3 py-2 text-base text-foreground focus-visible:border-amber-400/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
               />
             </div>
             <div>
@@ -391,7 +395,7 @@ export function SetCompletionPanel({
                 value={setCode}
                 onChange={(e) => setSetCode(e.target.value)}
                 placeholder="e.g. fdn, sv03.5"
-                className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground"
+                className="w-full rounded-lg border border-border bg-background px-3 py-2 text-base text-foreground focus-visible:border-amber-400/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
               />
             </div>
           </div>
@@ -408,13 +412,14 @@ export function SetCompletionPanel({
                 Fetch official checklist via {category === "mtg" ? "Scryfall" : "TCGdx"} (requires Set Code)
               </label>
             )}
-            <button
+            <Button
               type="submit"
+              size="lg"
               disabled={saving}
-              className="ml-auto rounded-xl bg-amber-400 px-4 py-2 text-xs font-semibold text-zinc-950 transition hover:bg-amber-300 disabled:opacity-50"
+              className="ml-auto"
             >
               {saving ? "Saving..." : "Save Set Tracker"}
-            </button>
+            </Button>
           </div>
         </form>
       )}
@@ -452,6 +457,7 @@ export function SetCompletionPanel({
           }}
         />
       )}
-    </section>
+      </CardContent>
+    </Card>
   );
 }

@@ -45,12 +45,12 @@ export function BatchScanStagingTray({
         </span>
         {collections.length > 0 && (
           <div className="flex items-center gap-2">
-            <span className="text-[11px] text-muted-foreground">Default Binder:</span>
+            <span className="text-xs text-muted-foreground">Default Binder:</span>
             <select
               value={batchBinderId}
               onChange={(e) => onBatchBinderChange(e.target.value)}
               aria-label="Batch target binder"
-              className="rounded-lg border border-input bg-card px-2.5 py-1 text-xs text-foreground focus:border-amber-400/60 focus:outline-none"
+              className="rounded-lg border border-input bg-card px-2.5 py-1 text-xs text-foreground focus-visible:border-amber-400/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <option value="">Unassigned</option>
               {collections.map((c) => (
@@ -75,7 +75,7 @@ export function BatchScanStagingTray({
               onChange={(e) => onUpdateItem(item.id, { name: e.target.value })}
               placeholder={`Card #${idx + 1} name`}
               aria-label={`Staged card ${idx + 1} name`}
-              className="rounded border border-input bg-background px-2 py-1 text-foreground focus:border-amber-400/60 focus:outline-none sm:col-span-4"
+              className="rounded border border-input bg-background px-2 py-1 text-foreground focus-visible:border-amber-400/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:col-span-4"
             />
             <input
               type="text"
@@ -83,7 +83,7 @@ export function BatchScanStagingTray({
               onChange={(e) => onUpdateItem(item.id, { setName: e.target.value })}
               placeholder="Set"
               aria-label={`Staged card ${idx + 1} set`}
-              className="rounded border border-input bg-background px-2 py-1 text-foreground focus:border-amber-400/60 focus:outline-none sm:col-span-3"
+              className="rounded border border-input bg-background px-2 py-1 text-foreground focus-visible:border-amber-400/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:col-span-3"
             />
             <input
               type="text"
@@ -91,7 +91,7 @@ export function BatchScanStagingTray({
               onChange={(e) => onUpdateItem(item.id, { cardNumber: e.target.value })}
               placeholder="#"
               aria-label={`Staged card ${idx + 1} number`}
-              className="rounded border border-input bg-background px-2 py-1 text-foreground focus:border-amber-400/60 focus:outline-none sm:col-span-1"
+              className="rounded border border-input bg-background px-2 py-1 text-foreground focus-visible:border-amber-400/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:col-span-1"
             />
             <select
               value={item.condition ?? "NM"}
@@ -99,7 +99,7 @@ export function BatchScanStagingTray({
                 onUpdateItem(item.id, { condition: e.target.value as CardCondition })
               }
               aria-label={`Staged card ${idx + 1} condition`}
-              className="rounded border border-input bg-background px-1.5 py-1 text-foreground focus:border-amber-400/60 focus:outline-none sm:col-span-2"
+              className="rounded border border-input bg-background px-1.5 py-1 text-foreground focus-visible:border-amber-400/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:col-span-2"
             >
               {CONDITIONS.map((cond) => (
                 <option key={cond} value={cond}>

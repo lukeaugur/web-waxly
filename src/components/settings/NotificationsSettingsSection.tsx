@@ -1,6 +1,8 @@
 "use client";
 
 import { Bell, Save } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
 interface NotificationsSettingsSectionProps {
   notifyWeeklyDigest: "true" | "false";
@@ -29,20 +31,21 @@ export function NotificationsSettingsSection({
   onSaveNotificationSettings,
 }: NotificationsSettingsSectionProps) {
   return (
-    <section className="rounded-2xl border border-border bg-card p-6 shadow-xl">
-      <div className="mb-5 flex items-center gap-2.5 border-b border-border pb-4">
-        <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-input bg-background text-foreground/90">
-          <Bell className="h-4 w-4 text-amber-500" />
+    <Card>
+      <CardHeader className="border-b border-border pb-4">
+        <div className="flex items-center gap-2.5">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-input bg-background text-foreground/90">
+            <Bell className="h-4 w-4 text-amber-500" />
+          </div>
+          <div>
+            <CardTitle>Alerts &amp; Notification Thresholds</CardTitle>
+            <CardDescription>
+              Control which price movement, hygiene, and weekly report alerts appear in Notifications.
+            </CardDescription>
+          </div>
         </div>
-        <div>
-          <h3 className="text-base font-semibold text-foreground">
-            Alerts &amp; Notification Thresholds
-          </h3>
-          <p className="text-xs text-muted-foreground">
-            Control which price movement, hygiene, and weekly report alerts appear in Notifications.
-          </p>
-        </div>
-      </div>
+      </CardHeader>
+      <CardContent>
 
       <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
         <div>
@@ -57,12 +60,12 @@ export function NotificationsSettingsSection({
             aria-label="Weekly Vault Report"
             value={notifyWeeklyDigest}
             onChange={(e) => onNotifyWeeklyDigestChange(e.target.value as "true" | "false")}
-            className="w-full rounded-xl border border-border bg-background px-3.5 py-2 text-sm text-foreground focus:border-amber-400/60 focus:outline-none"
+            className="w-full rounded-xl border border-border bg-background px-3.5 py-2 text-base text-foreground focus-visible:border-amber-400/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
           >
             <option value="true">Enabled</option>
             <option value="false">Disabled</option>
           </select>
-          <p className="mt-1 text-[11px] text-muted-foreground">
+          <p className="mt-1 text-xs text-muted-foreground">
             7-day portfolio summary generated once per week.
           </p>
         </div>
@@ -80,9 +83,9 @@ export function NotificationsSettingsSection({
             onChange={(e) => onNotifyPopPercentChange(e.target.value)}
             aria-label="Price Pop Alert Percent"
             placeholder="25"
-            className="w-full rounded-xl border border-border bg-background px-3.5 py-2 text-sm text-foreground focus:border-amber-400/60 focus:outline-none"
+            className="w-full rounded-xl border border-border bg-background px-3.5 py-2 text-base text-foreground focus-visible:border-amber-400/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
           />
-          <p className="mt-1 text-[11px] text-muted-foreground">
+          <p className="mt-1 text-xs text-muted-foreground">
             Alert when a card rises by this % in 7 days (1–500%).
           </p>
         </div>
@@ -100,9 +103,9 @@ export function NotificationsSettingsSection({
             onChange={(e) => onNotifyDropPercentChange(e.target.value)}
             aria-label="Steady Drop Alert Percent"
             placeholder="15"
-            className="w-full rounded-xl border border-border bg-background px-3.5 py-2 text-sm text-foreground focus:border-amber-400/60 focus:outline-none"
+            className="w-full rounded-xl border border-border bg-background px-3.5 py-2 text-base text-foreground focus-visible:border-amber-400/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
           />
-          <p className="mt-1 text-[11px] text-muted-foreground">
+          <p className="mt-1 text-xs text-muted-foreground">
             Alert when 7D average drops below 30D average by this % (1–99%).
           </p>
         </div>
@@ -120,25 +123,26 @@ export function NotificationsSettingsSection({
             onChange={(e) => onNotifyStaleDaysChange(e.target.value)}
             aria-label="Stale Sync Alert Days"
             placeholder="30"
-            className="w-full rounded-xl border border-border bg-background px-3.5 py-2 text-sm text-foreground focus:border-amber-400/60 focus:outline-none"
+            className="w-full rounded-xl border border-border bg-background px-3.5 py-2 text-base text-foreground focus-visible:border-amber-400/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
           />
-          <p className="mt-1 text-[11px] text-muted-foreground">
+          <p className="mt-1 text-xs text-muted-foreground">
             Flag cards not synced within this many days (1–365).
           </p>
         </div>
       </div>
 
       <div className="mt-5">
-        <button
+        <Button
           type="button"
+          size="lg"
           disabled={savingKey !== null}
           onClick={onSaveNotificationSettings}
-          className="inline-flex items-center gap-2 rounded-xl border border-amber-400/40 bg-amber-400/15 px-4 py-2 text-sm font-semibold text-amber-700 transition hover:bg-amber-400/25 disabled:opacity-50 dark:text-amber-300"
         >
           <Save className="h-4 w-4" />
           Save Alert Settings
-        </button>
+        </Button>
       </div>
-    </section>
+      </CardContent>
+    </Card>
   );
 }

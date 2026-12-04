@@ -21,13 +21,13 @@ export function TheCardApiLookupPanel({
   return (
     <>
       {priceLookupError && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-400/30 bg-amber-400/10 px-3 py-2 text-xs text-amber-200">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-400/30 bg-amber-400/10 px-3 py-2 text-xs text-amber-800 dark:text-amber-200">
           <span>{priceLookupError.message}</span>
           {priceLookupError.missingKey && (
             <Link
               href="/settings"
               onClick={onCloseModal}
-              className="font-semibold text-amber-700 dark:text-amber-300 underline hover:text-amber-200"
+              className="font-semibold text-amber-700 underline hover:text-amber-600 dark:text-amber-300 dark:hover:text-amber-200"
             >
               Open Configuration →
             </Link>

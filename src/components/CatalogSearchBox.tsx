@@ -5,6 +5,7 @@ import { Search } from "lucide-react";
 import { formatCents } from "@/lib/portfolio";
 import type { TheCardApiLookupResult } from "@/lib/thecardapi";
 import type { CardCategory } from "@/lib/validation";
+import { Button } from "@/components/ui/button";
 
 export interface CatalogMatch {
   id: string;
@@ -179,17 +180,17 @@ export function CatalogSearchBox({
             }
           }}
           placeholder={cfg.placeholder}
-          className="flex-1 rounded-lg border border-input bg-background px-3 py-1.5 text-sm text-foreground"
+          className="flex-1 rounded-lg border border-input bg-background px-3 py-1.5 text-base text-foreground focus-visible:border-amber-400/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
         />
-        <button
+        <Button
           type="button"
+          variant="secondary"
           onClick={() => void handleSearch()}
           disabled={searching}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-input bg-muted px-3 py-1.5 text-xs font-medium text-foreground hover:bg-zinc-700 disabled:opacity-50"
         >
           <Search className="h-3.5 w-3.5" />
           {searching ? "..." : "Lookup"}
-        </button>
+        </Button>
       </div>
       {results.length > 0 && (
         <ul className="mt-2 max-h-40 divide-y divide-border overflow-y-auto rounded-lg border border-border bg-card">

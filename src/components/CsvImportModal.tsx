@@ -11,6 +11,7 @@ import {
   type CsvFieldKey,
 } from "@/lib/csv";
 import { CsvPresetBar } from "./CsvPresetBar";
+import { Button } from "@/components/ui/button";
 
 interface CsvImportModalProps {
   onClose: () => void;
@@ -102,7 +103,7 @@ function CsvFieldMappingSection({
                       )
                     )
                   }
-                  className="w-full rounded-lg border border-input bg-background px-2 py-1.5 text-xs text-foreground focus:border-amber-400/60 focus:outline-none"
+                  className="w-full rounded-lg border border-input bg-background px-2 py-1.5 text-xs text-foreground focus-visible:border-amber-400/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <option value="">-- Select CSV Column --</option>
                   {headers.map((header) => (
@@ -132,7 +133,7 @@ function CsvFieldMappingSection({
                     )
                   )
                 }
-                className="w-full rounded-lg border border-input bg-background px-2 py-1.5 text-xs text-foreground focus:border-amber-400/60 focus:outline-none"
+                className="w-full rounded-lg border border-input bg-background px-2 py-1.5 text-xs text-foreground focus-visible:border-amber-400/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <option value="">-- Skip / Ignore --</option>
                 {CSV_FIELDS.map((field) => (
@@ -301,19 +302,20 @@ export function CsvImportModal({ onClose, onImported }: CsvImportModalProps) {
       role="dialog"
       aria-modal="true"
       aria-label="Import CSV"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center overscroll-contain bg-black/75 p-4 backdrop-blur-sm"
     >
       <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-border bg-card p-6 shadow-2xl">
         <div className="mb-4 flex items-center justify-between">
           <h2 className="text-lg font-semibold text-foreground">Bulk CSV Import</h2>
-          <button
+          <Button
             type="button"
+            variant="ghost"
+            size="icon-sm"
             onClick={onClose}
             aria-label="Close modal"
-            className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
           >
             <X className="h-5 w-5" />
-          </button>
+          </Button>
         </div>
 
         <form onSubmit={handleImport} className="space-y-4">
@@ -330,13 +332,13 @@ export function CsvImportModal({ onClose, onImported }: CsvImportModalProps) {
                 className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition ${
                   customizeFields
                     ? "border-amber-400/60 bg-amber-400/15 text-amber-700 dark:text-amber-300"
-                    : "border-input bg-muted text-foreground hover:bg-zinc-700"
+                    : "border-input bg-muted text-foreground hover:bg-muted/80"
                 }`}
               >
                 <SlidersHorizontal className="h-3.5 w-3.5" />
                 {customizeFields ? "Standard Import" : "Customize Fields"}
               </button>
-              <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-input bg-muted px-3 py-1.5 text-xs font-medium text-foreground hover:bg-zinc-700">
+              <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-input bg-muted px-3 py-1.5 text-xs font-medium text-foreground hover:bg-muted/80">
                 <Upload className="h-3.5 w-3.5" />
                 Choose File
                 <input type="file" accept=".csv,text/csv" onChange={handleFileUpload} className="hidden" />
@@ -360,7 +362,7 @@ export function CsvImportModal({ onClose, onImported }: CsvImportModalProps) {
             rows={customizeFields ? 4 : 8}
             value={csv}
             onChange={(e) => setCsv(e.target.value)}
-            className="w-full rounded-lg border border-input bg-background p-3 font-mono text-xs text-foreground focus:border-amber-400/60 focus:outline-none"
+            className="w-full rounded-lg border border-input bg-background p-3 font-mono text-xs text-foreground focus-visible:border-amber-400/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           />
 
           <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-foreground/90">
@@ -398,23 +400,24 @@ export function CsvImportModal({ onClose, onImported }: CsvImportModalProps) {
           )}
 
           <div className="flex justify-end gap-3">
-            <button
+            <Button
               type="button"
+              variant="outline"
+              size="lg"
               onClick={result && result.imported > 0 ? onImported : onClose}
-              className="rounded-lg border border-input px-4 py-2 text-sm font-medium text-foreground/90 hover:bg-muted"
             >
               {result && result.imported > 0 ? "Done" : "Cancel"}
-            </button>
-            <button
+            </Button>
+            <Button
               type="submit"
+              size="lg"
               disabled={
                 importing ||
                 Boolean(customizeFields && liveValidation && liveValidation.missingRequired.length > 0)
               }
-              className="rounded-lg bg-amber-400 px-4 py-2 text-sm font-semibold text-zinc-950 hover:bg-amber-300 disabled:opacity-50"
             >
               {importing ? "Importing..." : "Import Cards"}
-            </button>
+            </Button>
           </div>
         </form>
       </div>

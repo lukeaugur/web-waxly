@@ -346,7 +346,7 @@ export function CardDetailDrawer({
                 className="h-full w-full object-cover"
               />
             ) : (
-              <div className="flex flex-col items-center gap-1 text-zinc-600">
+              <div className="flex flex-col items-center gap-1 text-muted-foreground">
                 <ImageOff className="h-6 w-6" />
                 <span className="text-[10px]">No Artwork</span>
               </div>
@@ -438,7 +438,7 @@ export function CardDetailDrawer({
                     ? "bg-amber-400"
                     : syncDisplay.tone === "rose"
                       ? "bg-rose-400"
-                      : "bg-zinc-600"
+                      : "bg-muted-foreground"
               }`}
             />
             <span className="text-foreground/90" title={syncDisplay.detailText}>
@@ -467,7 +467,7 @@ export function CardDetailDrawer({
               href={buildCertVerifyUrl(certNumber, gradeCompany ?? undefined)}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 font-medium text-amber-700 dark:text-amber-300 hover:text-amber-200"
+              className="inline-flex items-center gap-1 font-medium text-amber-700 hover:text-amber-600 dark:text-amber-300 dark:hover:text-amber-200"
             >
               <ShieldCheck className="h-3.5 w-3.5" />
               Verify Cert #{certNumber}

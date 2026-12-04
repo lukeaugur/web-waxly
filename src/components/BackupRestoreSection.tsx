@@ -73,7 +73,7 @@ export function BackupRestoreSection() {
         <a
           href="/api/backup"
           download
-          className="inline-flex items-center gap-2 rounded-xl bg-amber-400 px-4 py-2 text-sm font-semibold text-zinc-950 transition hover:bg-amber-300"
+          className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90"
         >
           <Download className="h-4 w-4" />
           Download JSON Backup
@@ -115,7 +115,7 @@ export function BackupRestoreSection() {
       </div>
 
       {restoreMessage && (
-        <p className="mt-3 rounded-lg border border-amber-400/30 bg-amber-400/10 px-3 py-2 text-xs text-amber-200">
+        <p className="mt-3 rounded-lg border border-amber-400/30 bg-amber-400/10 px-3 py-2 text-xs text-amber-800 dark:text-amber-200">
           {restoreMessage}
         </p>
       )}

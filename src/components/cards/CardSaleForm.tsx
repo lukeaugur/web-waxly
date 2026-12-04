@@ -55,7 +55,7 @@ export function CardSaleForm({
       </div>
       <div className="grid grid-cols-3 gap-2">
         <div>
-          <label className="mb-1 block text-[11px] text-muted-foreground">
+          <label className="mb-1 block text-xs text-muted-foreground">
             Qty (max {maxQuantity})
           </label>
           <input
@@ -64,44 +64,44 @@ export function CardSaleForm({
             max={maxQuantity}
             value={sellQty}
             onChange={(e) => onQtyChange(e.target.value)}
-            className="w-full rounded-lg border border-input bg-background px-2.5 py-1.5 text-xs text-foreground"
+            className="w-full rounded-lg border border-input bg-background px-2.5 py-1.5 text-xs text-foreground focus-visible:border-amber-400/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           />
         </div>
         <div>
-          <label className="mb-1 block text-[11px] text-muted-foreground">Sale Price / Unit ($)</label>
+          <label className="mb-1 block text-xs text-muted-foreground">Sale Price / Unit ($)</label>
           <input
             value={sellPrice}
             onChange={(e) => onPriceChange(e.target.value)}
-            className="w-full rounded-lg border border-input bg-background px-2.5 py-1.5 text-xs text-foreground"
+            className="w-full rounded-lg border border-input bg-background px-2.5 py-1.5 text-xs text-foreground focus-visible:border-amber-400/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           />
         </div>
         <div>
-          <label className="mb-1 block text-[11px] text-muted-foreground">Platform</label>
+          <label className="mb-1 block text-xs text-muted-foreground">Platform</label>
           <input
             value={sellPlatform}
             onChange={(e) => onPlatformChange(e.target.value)}
             placeholder="eBay, Local..."
-            className="w-full rounded-lg border border-input bg-background px-2.5 py-1.5 text-xs text-foreground"
+            className="w-full rounded-lg border border-input bg-background px-2.5 py-1.5 text-xs text-foreground focus-visible:border-amber-400/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           />
         </div>
       </div>
       <div className="grid grid-cols-2 gap-2">
         <div>
-          <label className="mb-1 block text-[11px] text-muted-foreground">Fees ($)</label>
+          <label className="mb-1 block text-xs text-muted-foreground">Fees ($)</label>
           <input
             value={sellFees}
             onChange={(e) => onFeesChange(e.target.value)}
             placeholder="0.00"
-            className="w-full rounded-lg border border-input bg-background px-2.5 py-1.5 text-xs text-foreground"
+            className="w-full rounded-lg border border-input bg-background px-2.5 py-1.5 text-xs text-foreground focus-visible:border-amber-400/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           />
         </div>
         <div>
-          <label className="mb-1 block text-[11px] text-muted-foreground">Shipping ($)</label>
+          <label className="mb-1 block text-xs text-muted-foreground">Shipping ($)</label>
           <input
             value={sellShipping}
             onChange={(e) => onShippingChange(e.target.value)}
             placeholder="0.00"
-            className="w-full rounded-lg border border-input bg-background px-2.5 py-1.5 text-xs text-foreground"
+            className="w-full rounded-lg border border-input bg-background px-2.5 py-1.5 text-xs text-foreground focus-visible:border-amber-400/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           />
         </div>
       </div>
@@ -109,7 +109,7 @@ export function CardSaleForm({
         value={sellNotes}
         onChange={(e) => onNotesChange(e.target.value)}
         placeholder="Optional sale notes..."
-        className="w-full rounded-lg border border-input bg-background px-2.5 py-1.5 text-xs text-foreground"
+        className="w-full rounded-lg border border-input bg-background px-2.5 py-1.5 text-xs text-foreground focus-visible:border-amber-400/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       />
       <button
         type="submit"

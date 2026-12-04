@@ -101,7 +101,7 @@ export function CsvPresetBar({
             const found = presets.find((p) => p.id === id);
             if (found) onApplyPreset(found);
           }}
-          className="rounded-lg border border-input bg-background px-2.5 py-1 text-xs text-foreground focus:border-amber-400/60 focus:outline-none"
+          className="rounded-lg border border-input bg-background px-2.5 py-1 text-xs text-foreground focus-visible:border-amber-400/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <option value="">Load saved preset...</option>
           {presets.map((p) => (
@@ -129,7 +129,7 @@ export function CsvPresetBar({
           value={presetName}
           onChange={(e) => setPresetName(e.target.value)}
           placeholder="Preset name (e.g. TCGplayer)"
-          className="w-44 rounded-lg border border-input bg-background px-2.5 py-1 text-xs text-foreground placeholder:text-muted-foreground focus:border-amber-400/60 focus:outline-none"
+          className="w-44 rounded-lg border border-input bg-background px-2.5 py-1 text-xs text-foreground placeholder:text-muted-foreground focus-visible:border-amber-400/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         />
         <button
           type="button"

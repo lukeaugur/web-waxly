@@ -13,7 +13,7 @@ export function PreGradeHintBanner({ preGrade }: PreGradeHintBannerProps) {
       <div className="mb-1.5 flex items-center justify-between gap-2">
         <span className="font-semibold text-amber-700 dark:text-amber-300">AI Pre-Grade Condition Hint</span>
         {preGrade.estimatedGrade && (
-          <span className="rounded-md border border-amber-400/40 bg-amber-400/15 px-2 py-0.5 font-semibold text-amber-200">
+          <span className="rounded-md border border-amber-400/40 bg-amber-400/15 px-2 py-0.5 font-semibold text-amber-800 dark:text-amber-200">
             Est. {preGrade.estimatedGrade}
           </span>
         )}

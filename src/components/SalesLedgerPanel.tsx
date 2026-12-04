@@ -112,7 +112,7 @@ export function SalesLedgerPanel({
                       <div className="flex flex-wrap items-center gap-2">
                         <p className="font-medium text-foreground">{s.cardName}</p>
                         {s.buyThesis && (
-                          <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] text-amber-200">
+                          <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] text-amber-700 dark:text-amber-200">
                             {BUY_THESIS_LABELS[s.buyThesis as BuyThesis] ?? s.buyThesis}
                           </span>
                         )}

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { X } from "lucide-react";
 import { COLLECTION_TYPES, type CollectionType } from "@/lib/validation";
+import { Button } from "@/components/ui/button";
 
 interface CollectionModalProps {
   onClose: () => void;
@@ -47,19 +48,20 @@ export function CollectionModal({ onClose, onCreated }: CollectionModalProps) {
       role="dialog"
       aria-modal="true"
       aria-label="New Collection"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center overscroll-contain bg-black/75 p-4 backdrop-blur-sm"
     >
       <div className="w-full max-w-md rounded-2xl border border-border bg-card p-6 shadow-2xl">
         <div className="mb-4 flex items-center justify-between">
           <h2 className="text-lg font-semibold text-foreground">New Binder / Vault</h2>
-          <button
+          <Button
             type="button"
+            variant="ghost"
+            size="icon-sm"
             onClick={onClose}
             aria-label="Close modal"
-            className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
           >
             <X className="h-5 w-5" />
-          </button>
+          </Button>
         </div>
 
         {error && (
@@ -76,7 +78,7 @@ export function CollectionModal({ onClose, onCreated }: CollectionModalProps) {
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="e.g. Modern Binder, PSA Vault"
-              className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground focus:border-amber-400/60 focus:outline-none"
+              className="w-full rounded-lg border border-input bg-background px-3 py-2 text-base text-foreground focus-visible:border-amber-400/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
             />
           </div>
 
@@ -85,7 +87,7 @@ export function CollectionModal({ onClose, onCreated }: CollectionModalProps) {
             <select
               value={type}
               onChange={(e) => setType(e.target.value as CollectionType)}
-              className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground focus:border-amber-400/60 focus:outline-none"
+              className="w-full rounded-lg border border-input bg-background px-3 py-2 text-base text-foreground focus-visible:border-amber-400/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
             >
               {COLLECTION_TYPES.map((t) => (
                 <option key={t} value={t}>
@@ -101,25 +103,17 @@ export function CollectionModal({ onClose, onCreated }: CollectionModalProps) {
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Optional storage location or notes"
-              className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground focus:border-amber-400/60 focus:outline-none"
+              className="w-full rounded-lg border border-input bg-background px-3 py-2 text-base text-foreground focus-visible:border-amber-400/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
             />
           </div>
 
           <div className="flex justify-end gap-3 pt-2">
-            <button
-              type="button"
-              onClick={onClose}
-              className="rounded-lg border border-input px-4 py-2 text-sm font-medium text-foreground/90 hover:bg-muted"
-            >
+            <Button type="button" variant="outline" size="lg" onClick={onClose}>
               Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={saving}
-              className="rounded-lg bg-amber-400 px-4 py-2 text-sm font-semibold text-zinc-950 hover:bg-amber-300 disabled:opacity-50"
-            >
+            </Button>
+            <Button type="submit" size="lg" disabled={saving}>
               {saving ? "Creating..." : "Create"}
-            </button>
+            </Button>
           </div>
         </form>
       </div>

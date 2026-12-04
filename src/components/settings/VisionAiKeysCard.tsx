@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { Save, Sparkles } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { PublicSettingsSnapshot } from "@/lib/settings";
 import type { SettingKey } from "@/lib/validation";
 import { VISION_PROVIDER_MAP, VISION_PROVIDERS, type VisionProviderId } from "@/lib/visionProviders";
@@ -59,11 +61,14 @@ export function VisionAiKeysCard({
   }
 
   return (
-    <div className="rounded-xl border border-border bg-background p-5">
-      <div className="mb-3 flex items-center gap-2">
-        <Sparkles className="h-4 w-4 text-amber-700 dark:text-amber-300" />
-        <h4 className="text-sm font-semibold text-foreground">Vision AI Scanner (Optional)</h4>
-      </div>
+    <Card className="bg-background">
+      <CardHeader className="pb-0">
+        <CardTitle className="flex items-center gap-2 text-sm">
+          <Sparkles className="h-4 w-4 text-amber-700 dark:text-amber-300" />
+          Vision AI Scanner (Optional)
+        </CardTitle>
+      </CardHeader>
+      <CardContent>
       <p className="mb-4 text-xs text-muted-foreground">
         Webcam scanning works locally with OCR &amp; slab barcodes by default. Select a Vision AI
         service below for higher-accuracy card identification and pre-grade condition hints.
@@ -87,7 +92,7 @@ export function VisionAiKeysCard({
               setModel("");
               setBaseUrl("");
             }}
-            className="w-full rounded-xl border border-border bg-card px-3 py-2 text-xs text-foreground focus:border-amber-400/60 focus:outline-none"
+            className="w-full rounded-xl border border-border bg-card px-3 py-2 text-base text-foreground focus-visible:border-amber-400/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-xs"
           >
             <option value="none">Disabled (Local OCR &amp; Barcodes only)</option>
             {VISION_PROVIDERS.map((p) => (
@@ -104,7 +109,7 @@ export function VisionAiKeysCard({
               <label className="text-xs font-medium text-foreground/90">
                 {selectedSpec.label.split(" (")[0]} API Key
               </label>
-              <span className="text-[11px] text-muted-foreground">
+              <span className="text-xs text-muted-foreground">
                 {keySaved ? `Saved (${maskedKey})` : "Not set"}
               </span>
             </div>
@@ -133,7 +138,7 @@ export function VisionAiKeysCard({
                 value={model}
                 onChange={(e) => setModel(e.target.value)}
                 placeholder={selectedSpec.defaultModel}
-                className="w-full rounded-xl border border-border bg-card px-3 py-2 text-xs text-foreground focus:border-amber-400/60 focus:outline-none"
+                className="w-full rounded-xl border border-border bg-card px-3 py-2 text-base text-foreground focus-visible:border-amber-400/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-xs"
               />
             </div>
 
@@ -150,7 +155,7 @@ export function VisionAiKeysCard({
                   value={baseUrl}
                   onChange={(e) => setBaseUrl(e.target.value)}
                   placeholder={selectedSpec.defaultBaseUrl}
-                  className="w-full rounded-xl border border-border bg-card px-3 py-2 text-xs text-foreground focus:border-amber-400/60 focus:outline-none"
+                  className="w-full rounded-xl border border-border bg-card px-3 py-2 text-base text-foreground focus-visible:border-amber-400/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-xs"
                 />
               </div>
             ) : null}
@@ -159,29 +164,31 @@ export function VisionAiKeysCard({
       </div>
 
       <div className="mt-4 flex flex-wrap items-center gap-2">
-        <button
+        <Button
           type="button"
+          size="lg"
           disabled={savingKey !== null}
           onClick={handleSave}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-amber-400/40 bg-amber-400/15 px-3.5 py-2 text-xs font-semibold text-amber-700 transition hover:bg-amber-400/25 disabled:opacity-50 dark:text-amber-300"
         >
           <Save className="h-3.5 w-3.5" />
           Save Vision AI Settings
-        </button>
+        </Button>
 
         {settings.vision_ai_api_key.configured && settings.vision_ai_api_key.source === "db" && (
-          <button
+          <Button
             type="button"
+            variant="destructive"
+            size="lg"
             disabled={savingKey !== null}
             onClick={() =>
               onSaveKey({ vision_ai_api_key: "", vision_ai_provider: "none" }, "Vision AI Key")
             }
-            className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-700 hover:bg-rose-500/20 dark:text-rose-300"
           >
             Clear Key
-          </button>
+          </Button>
         )}
       </div>
-    </div>
+      </CardContent>
+    </Card>
   );
 }

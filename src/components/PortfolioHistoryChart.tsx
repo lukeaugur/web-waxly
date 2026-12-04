@@ -189,7 +189,7 @@ export function PortfolioHistoryChart({ history }: PortfolioHistoryChartProps) {
                 aria-pressed={active}
                 className={`rounded-lg px-2.5 py-1 text-xs font-medium transition ${
                   active
-                    ? "bg-amber-400 text-zinc-950"
+                    ? "bg-primary text-primary-foreground"
                     : "text-muted-foreground hover:text-foreground"
                 }`}
               >

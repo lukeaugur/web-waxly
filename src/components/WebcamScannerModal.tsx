@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { Camera, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import type { CollectionRow } from "@/db/schema";
 import {
   parseOcrTextToCardDraft,
@@ -411,7 +412,7 @@ export function WebcamScannerModal({
       role="dialog"
       aria-modal="true"
       aria-label="Scan Card"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center overscroll-contain bg-black/75 p-4 backdrop-blur-sm"
     >
       <div className="w-full max-w-2xl rounded-2xl border border-border bg-card p-6 shadow-2xl">
         <div className="mb-4 flex items-center justify-between">
@@ -419,14 +420,15 @@ export function WebcamScannerModal({
             <Camera className="h-5 w-5 text-amber-400" />
             <h2 className="text-lg font-semibold text-foreground">Scan Card via Webcam</h2>
           </div>
-          <button
+          <Button
             type="button"
+            variant="ghost"
+            size="icon-sm"
             onClick={onClose}
             aria-label="Close scanner"
-            className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
           >
             <X className="h-5 w-5" />
-          </button>
+          </Button>
         </div>
 
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
@@ -435,7 +437,7 @@ export function WebcamScannerModal({
             <select
               value={categoryHint}
               onChange={(e) => setCategoryHint(e.target.value as CardCategory)}
-              className="rounded-lg border border-input bg-background px-3 py-1.5 text-xs text-foreground focus:border-amber-400/60 focus:outline-none"
+              className="rounded-lg border border-input bg-background px-3 py-1.5 text-xs text-foreground focus-visible:border-amber-400/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               {CATEGORIES.map((c) => (
                 <option key={c} value={c}>

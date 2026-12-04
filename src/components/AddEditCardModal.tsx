@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { DollarSign, ExternalLink, Loader2, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import type { CardRow, CatalogSetRow, CollectionRow } from "@/db/schema";
 import { buildCardCompQuery, getEbaySoldUrl } from "@/lib/comps";
 import { findMatchingCard } from "@/lib/duplicates";
@@ -363,38 +364,39 @@ export function AddEditCardModal({
       role="dialog"
       aria-modal="true"
       aria-label={card ? "Edit Card" : "Add Card"}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center overscroll-contain bg-black/75 p-4 backdrop-blur-sm"
     >
       <div className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-border bg-card p-6 shadow-2xl">
         <div className="mb-5 flex items-center justify-between">
           <h2 className="text-lg font-semibold text-foreground">
             {card ? "Edit Card" : "Add Card"}
           </h2>
-          <button
+          <Button
             type="button"
+            variant="ghost"
+            size="icon-sm"
             onClick={onClose}
             aria-label="Close modal"
-            className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
           >
             <X className="h-5 w-5" />
-          </button>
+          </Button>
         </div>
 
         {duplicateMatch && (
-          <div className="mb-4 rounded-xl border border-amber-400/40 bg-amber-400/10 p-3 text-xs text-amber-200">
+          <div className="mb-4 rounded-xl border border-amber-400/40 bg-amber-400/10 p-3 text-xs text-amber-800 dark:text-amber-200">
             <p className="font-medium">
               Matching card already in vault (Qty {duplicateMatch.quantity}). Merge quantity (+
               {Math.max(1, Number(quantity) || 1)}) or add as a separate row?
             </p>
             <div className="mt-2 flex flex-wrap gap-2">
-              <button
+              <Button
                 type="button"
+                size="sm"
                 disabled={saving}
                 onClick={() => void handleMergeDuplicate()}
-                className="rounded-lg bg-amber-400 px-3 py-1.5 font-semibold text-zinc-950 hover:bg-amber-300 disabled:opacity-50"
               >
                 Merge Quantity
-              </button>
+              </Button>
               <button
                 type="button"
                 disabled={saving}
@@ -584,7 +586,7 @@ export function AddEditCardModal({
                       )}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-xs font-medium text-amber-700 dark:text-amber-300 hover:text-amber-200"
+                      className="inline-flex items-center gap-1 text-xs font-medium text-amber-700 hover:text-amber-600 dark:text-amber-300 dark:hover:text-amber-200"
                     >
                       eBay Sold
                       <ExternalLink className="h-3 w-3" />
@@ -657,20 +659,12 @@ export function AddEditCardModal({
           </div>
 
           <div className="flex justify-end gap-3 pt-2">
-            <button
-              type="button"
-              onClick={onClose}
-              className="rounded-lg border border-input px-4 py-2 text-sm font-medium text-foreground/90 hover:bg-muted"
-            >
+            <Button type="button" variant="outline" size="lg" onClick={onClose}>
               Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={saving}
-              className="rounded-lg bg-amber-400 px-4 py-2 text-sm font-semibold text-zinc-950 hover:bg-amber-300 disabled:opacity-50"
-            >
+            </Button>
+            <Button type="submit" size="lg" disabled={saving}>
               {saving ? "Saving..." : card ? "Save Changes" : "Add Card"}
-            </button>
+            </Button>
           </div>
         </form>
       </div>

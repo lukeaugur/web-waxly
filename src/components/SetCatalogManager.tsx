@@ -4,6 +4,8 @@ import { useCallback, useEffect, useState } from "react";
 import { CheckCircle2, Database, Download, Loader2, Plus, RefreshCw, Trash2 } from "lucide-react";
 import type { CatalogSetRow } from "@/db/schema";
 import { CATEGORIES, CATEGORY_LABELS, type CardCategory } from "@/lib/validation";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { CustomSetForm } from "./catalog/CustomSetForm";
 
 function parseChecklistLines(raw: string): Array<{ cardNumber: string; name: string }> {
@@ -145,97 +147,100 @@ export function SetCatalogManager() {
   }
 
   return (
-    <section className="rounded-2xl border border-border bg-card p-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+    <Card>
+      <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="flex items-center gap-2 text-base font-semibold text-foreground">
+          <CardTitle className="flex items-center gap-2">
             <Database className="h-4 w-4 text-amber-400" />
             Local Set Catalog &amp; Autofill
-          </h2>
-          <p className="mt-1 text-xs text-muted-foreground">
+          </CardTitle>
+          <CardDescription className="mt-1">
             Sync set directories and install card checklists locally for instant set &amp; reprint
             autofill ({installedCount} installed / {totalCount} sets cached).
-          </p>
+          </CardDescription>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <button
+          <Button
             type="button"
+            variant="outline"
             onClick={() => setShowCustomForm((prev) => !prev)}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-input bg-background px-3 py-1.5 text-xs font-medium text-foreground transition hover:border-amber-400/50 hover:text-amber-700 dark:text-amber-300"
           >
             <Plus className="h-3.5 w-3.5" />
             {showCustomForm ? "Close Custom Set" : "Add Custom / Sports Set"}
-          </button>
+          </Button>
         </div>
-      </div>
+      </CardHeader>
+      <CardContent>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            type="button"
+            size="lg"
+            disabled={busyKey !== null}
+            onClick={() =>
+              void runAction(
+                "sync-directory",
+                { action: "sync-directory" },
+                (d) => `Synced ${String(d.syncedCount ?? 0)} catalog sets into directory.`
+              )
+            }
+          >
+            {busyKey === "sync-directory" ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <RefreshCw className="h-3.5 w-3.5" />
+            )}
+            {sportsDirectoryAvailable
+              ? "Sync Set Directory (MTG, Pokémon & Sports)"
+              : "Sync Set Directory (MTG & Pokémon)"}
+          </Button>
 
-      <div className="mt-4 flex flex-wrap gap-2">
-        <button
-          type="button"
-          disabled={busyKey !== null}
-          onClick={() =>
-            void runAction(
-              "sync-directory",
-              { action: "sync-directory" },
-              (d) => `Synced ${String(d.syncedCount ?? 0)} catalog sets into directory.`
-            )
-          }
-          className="inline-flex items-center gap-1.5 rounded-xl border border-amber-400/40 bg-amber-400/15 px-3.5 py-2 text-xs font-semibold text-amber-700 dark:text-amber-300 transition hover:bg-amber-400/25 disabled:opacity-50"
-        >
-          {busyKey === "sync-directory" ? (
-            <Loader2 className="h-3.5 w-3.5 animate-spin" />
-          ) : (
-            <RefreshCw className="h-3.5 w-3.5" />
-          )}
-          {sportsDirectoryAvailable
-            ? "Sync Set Directory (MTG, Pokémon & Sports)"
-            : "Sync Set Directory (MTG & Pokémon)"}
-        </button>
+          <Button
+            type="button"
+            variant="outline"
+            size="lg"
+            disabled={busyKey !== null}
+            onClick={() =>
+              void runAction(
+                "install-owned",
+                { action: "install-owned" },
+                (d) =>
+                  `Installed ${String(d.installedCount ?? 0)} owned set(s)${
+                    Number(d.failedCount ?? 0) > 0 ? ` (${String(d.failedCount)} failed)` : ""
+                  }.`
+              )
+            }
+          >
+            {busyKey === "install-owned" ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <Download className="h-3.5 w-3.5" />
+            )}
+            Install Owned Sets
+          </Button>
 
-        <button
-          type="button"
-          disabled={busyKey !== null}
-          onClick={() =>
-            void runAction(
-              "install-owned",
-              { action: "install-owned" },
-              (d) =>
-                `Installed ${String(d.installedCount ?? 0)} owned set(s)${
-                  Number(d.failedCount ?? 0) > 0 ? ` (${String(d.failedCount)} failed)` : ""
-                }.`
-            )
-          }
-          className="inline-flex items-center gap-1.5 rounded-xl border border-input bg-background px-3.5 py-2 text-xs font-medium text-foreground transition hover:border-amber-400/40 hover:text-amber-700 dark:text-amber-300 disabled:opacity-50"
-        >
-          {busyKey === "install-owned" ? (
-            <Loader2 className="h-3.5 w-3.5 animate-spin" />
-          ) : (
-            <Download className="h-3.5 w-3.5" />
-          )}
-          Install Owned Sets
-        </button>
-
-        <button
-          type="button"
-          disabled={busyKey !== null || installedCount === 0}
-          onClick={() =>
-            void runAction(
-              "update-installed",
-              { action: "update-installed" },
-              (d) => `Updated ${String(d.updatedSets ?? 0)} installed set(s).`
-            )
-          }
-          className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/35 bg-emerald-500/10 px-3.5 py-2 text-xs font-medium text-emerald-700 dark:text-emerald-300 transition hover:bg-emerald-500/20 disabled:opacity-50"
-        >
-          {busyKey === "update-installed" ? (
-            <Loader2 className="h-3.5 w-3.5 animate-spin" />
-          ) : (
-            <RefreshCw className="h-3.5 w-3.5" />
-          )}
-          Update Installed Sets
-        </button>
-      </div>
+          <Button
+            type="button"
+            variant="outline"
+            size="lg"
+            disabled={busyKey !== null || installedCount === 0}
+            onClick={() =>
+              void runAction(
+                "update-installed",
+                { action: "update-installed" },
+                (d) => `Updated ${String(d.updatedSets ?? 0)} installed set(s).`
+              )
+            }
+            className="border-emerald-500/35 bg-emerald-500/10 text-emerald-700 hover:bg-emerald-500/20 dark:text-emerald-300"
+          >
+            {busyKey === "update-installed" ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <RefreshCw className="h-3.5 w-3.5" />
+            )}
+            Update Installed Sets
+          </Button>
+        </div>
 
       {statusMsg && (
         <div className="mt-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-700 dark:text-emerald-300">
@@ -269,13 +274,13 @@ export function SetCatalogManager() {
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Filter sets by name or code..."
           aria-label="Filter catalog sets"
-          className="min-w-[200px] flex-1 rounded-lg border border-border bg-background px-3 py-1.5 text-sm text-foreground placeholder:text-muted-foreground"
+          className="min-w-[200px] flex-1 rounded-lg border border-border bg-background px-3 py-1.5 text-base text-foreground placeholder:text-muted-foreground focus-visible:border-amber-400/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
         />
         <select
           value={category}
           onChange={(e) => setCategory(e.target.value)}
           aria-label="Filter catalog category"
-          className="rounded-lg border border-border bg-background px-3 py-1.5 text-sm text-foreground"
+          className="rounded-lg border border-border bg-background px-3 py-1.5 text-base text-foreground focus-visible:border-amber-400/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
         >
           <option value="all">All Categories</option>
           {CATEGORIES.map((c) => (
@@ -327,7 +332,7 @@ export function SetCatalogManager() {
                     </span>
                   )}
                 </div>
-                <div className="mt-0.5 text-[11px] text-muted-foreground">
+                <div className="mt-0.5 text-xs text-muted-foreground">
                   {s.releaseYear ? `${s.releaseYear} • ` : ""}
                   {s.cardCount} cards
                 </div>
@@ -335,8 +340,10 @@ export function SetCatalogManager() {
 
               <div className="flex items-center gap-1.5">
                 {!s.isCustom && (
-                  <button
+                  <Button
                     type="button"
+                    variant="outline"
+                    size="xs"
                     disabled={busyKey !== null}
                     onClick={() =>
                       void runAction(
@@ -345,14 +352,13 @@ export function SetCatalogManager() {
                         (d) => `Installed ${s.name} (${String(d.cardCount ?? 0)} cards).`
                       )
                     }
-                    className="rounded-lg border border-input bg-card px-2.5 py-1 text-[11px] font-medium text-foreground transition hover:border-amber-400/50 hover:text-amber-700 dark:text-amber-300 disabled:opacity-50"
                   >
                     {busyKey === `install:${s.id}`
                       ? "Installing..."
                       : s.installed
                         ? "Re-sync"
                         : "Install"}
-                  </button>
+                  </Button>
                 )}
                 {s.installed && (
                   <button
@@ -370,6 +376,7 @@ export function SetCatalogManager() {
           ))}
         </div>
       )}
-    </section>
+      </CardContent>
+    </Card>
   );
 }

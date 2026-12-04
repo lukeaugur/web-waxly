@@ -4,6 +4,7 @@ import { useState } from "react";
 import { ArrowRight, Download, SlidersHorizontal, X } from "lucide-react";
 import { CSV_FIELDS, type CsvExportColumn, type CsvFieldKey } from "@/lib/csv";
 import { CsvPresetBar } from "./CsvPresetBar";
+import { Button } from "@/components/ui/button";
 
 interface CsvExportModalProps {
   cardCount: number;
@@ -48,7 +49,7 @@ export function CsvExportModal({ cardCount, onClose, onExport }: CsvExportModalP
       role="dialog"
       aria-modal="true"
       aria-label="Export CSV"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center overscroll-contain bg-black/75 p-4 backdrop-blur-sm"
     >
       <div className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-border bg-card p-6 shadow-2xl">
         <div className="mb-4 flex items-center justify-between">
@@ -58,14 +59,15 @@ export function CsvExportModal({ cardCount, onClose, onExport }: CsvExportModalP
               Exporting {cardCount} filtered card{cardCount === 1 ? "" : "s"}.
             </p>
           </div>
-          <button
+          <Button
             type="button"
+            variant="ghost"
+            size="icon-sm"
             onClick={onClose}
             aria-label="Close export modal"
-            className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
           >
             <X className="h-5 w-5" />
-          </button>
+          </Button>
         </div>
 
         <div className="mb-4 flex items-center justify-between gap-3 rounded-xl border border-border bg-background px-3.5 py-2.5">
@@ -80,7 +82,7 @@ export function CsvExportModal({ cardCount, onClose, onExport }: CsvExportModalP
             className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition ${
               customizeFields
                 ? "border-amber-400/60 bg-amber-400/15 text-amber-700 dark:text-amber-300"
-                : "border-input bg-muted text-foreground hover:bg-zinc-700"
+                : "border-input bg-muted text-foreground hover:bg-muted/80"
             }`}
           >
             <SlidersHorizontal className="h-3.5 w-3.5" />
@@ -108,7 +110,7 @@ export function CsvExportModal({ cardCount, onClose, onExport }: CsvExportModalP
                 exportColumns: selectedColumns,
               })}
             />
-            <div className="mb-2 grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+            <div className="mb-2 grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
               <span>Waxly Field</span>
               <span />
               <span>Export Column Name</span>
@@ -146,7 +148,7 @@ export function CsvExportModal({ cardCount, onClose, onExport }: CsvExportModalP
                         )
                       )
                     }
-                    className="w-full rounded-lg border border-input bg-background px-2.5 py-1 text-xs text-foreground disabled:opacity-40 focus:border-amber-400/60 focus:outline-none"
+                    className="w-full rounded-lg border border-input bg-background px-2.5 py-1 text-xs text-foreground focus-visible:border-amber-400/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40"
                   />
                 </div>
               ))}
@@ -155,22 +157,18 @@ export function CsvExportModal({ cardCount, onClose, onExport }: CsvExportModalP
         )}
 
         <div className="flex justify-end gap-3">
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-lg border border-input px-4 py-2 text-sm font-medium text-foreground/90 hover:bg-muted"
-          >
+          <Button type="button" variant="outline" size="lg" onClick={onClose}>
             Cancel
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
+            size="lg"
             disabled={customizeFields && selectedColumns.length === 0}
             onClick={handleDownload}
-            className="inline-flex items-center gap-2 rounded-lg bg-amber-400 px-4 py-2 text-sm font-semibold text-zinc-950 hover:bg-amber-300 disabled:opacity-50"
           >
             <Download className="h-4 w-4" />
             {customizeFields ? "Download Custom CSV" : "Download Standard CSV"}
-          </button>
+          </Button>
         </div>
       </div>
     </div>
