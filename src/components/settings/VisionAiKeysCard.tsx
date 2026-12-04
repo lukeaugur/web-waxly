@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Save, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import type { PublicSettingsSnapshot } from "@/lib/settings";
 import type { SettingKey } from "@/lib/validation";
 import { VISION_PROVIDER_MAP, VISION_PROVIDERS, type VisionProviderId } from "@/lib/visionProviders";
@@ -61,18 +61,22 @@ export function VisionAiKeysCard({
   }
 
   return (
-    <Card className="bg-background">
-      <CardHeader className="pb-0">
-        <CardTitle className="flex items-center gap-2 text-sm">
-          <Sparkles className="h-4 w-4 text-amber-700 dark:text-amber-300" />
-          Vision AI Scanner (Optional)
-        </CardTitle>
+    <Card>
+      <CardHeader className="border-b border-border pb-4">
+        <div className="flex items-center gap-2.5">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-input bg-background text-foreground/90">
+            <Sparkles className="h-4 w-4 text-amber-500" />
+          </div>
+          <div>
+            <CardTitle>Vision AI Scanner (Optional)</CardTitle>
+            <CardDescription>
+              Webcam scanning works locally with OCR &amp; slab barcodes by default. Select a Vision AI
+              service below for higher-accuracy card identification and pre-grade condition hints.
+            </CardDescription>
+          </div>
+        </div>
       </CardHeader>
       <CardContent>
-      <p className="mb-4 text-xs text-muted-foreground">
-        Webcam scanning works locally with OCR &amp; slab barcodes by default. Select a Vision AI
-        service below for higher-accuracy card identification and pre-grade condition hints.
-      </p>
 
       <div className="grid gap-4 md:grid-cols-2">
         <div className="space-y-1.5">
@@ -92,7 +96,7 @@ export function VisionAiKeysCard({
               setModel("");
               setBaseUrl("");
             }}
-            className="w-full rounded-xl border border-border bg-card px-3 py-2 text-base text-foreground focus-visible:border-amber-400/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-xs"
+            className="w-full rounded-xl border border-border bg-background px-3.5 py-2 text-base text-foreground focus-visible:border-amber-400/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
           >
             <option value="none">Disabled (Local OCR &amp; Barcodes only)</option>
             {VISION_PROVIDERS.map((p) => (
@@ -138,7 +142,7 @@ export function VisionAiKeysCard({
                 value={model}
                 onChange={(e) => setModel(e.target.value)}
                 placeholder={selectedSpec.defaultModel}
-                className="w-full rounded-xl border border-border bg-card px-3 py-2 text-base text-foreground focus-visible:border-amber-400/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-xs"
+                className="w-full rounded-xl border border-border bg-background px-3.5 py-2 text-base text-foreground focus-visible:border-amber-400/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
               />
             </div>
 
@@ -155,7 +159,7 @@ export function VisionAiKeysCard({
                   value={baseUrl}
                   onChange={(e) => setBaseUrl(e.target.value)}
                   placeholder={selectedSpec.defaultBaseUrl}
-                  className="w-full rounded-xl border border-border bg-card px-3 py-2 text-base text-foreground focus-visible:border-amber-400/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-xs"
+                  className="w-full rounded-xl border border-border bg-background px-3.5 py-2 text-base text-foreground focus-visible:border-amber-400/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
                 />
               </div>
             ) : null}
