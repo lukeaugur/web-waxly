@@ -116,6 +116,59 @@ export async function lookupTcgdexMarketCents(
   }
 }
 
+interface MtgjsonPriceEntry {
+  paper?: {
+    tcgplayer?: { retail?: { normal?: Record<string, number>; foil?: Record<string, number> } };
+    cardkingdom?: { retail?: { normal?: Record<string, number>; foil?: Record<string, number> } };
+  };
+}
+
+/**
+ * Extracts median retail USD cents across TCGplayer & Card Kingdom from an MTGJSON
+ * `AllPricesToday` card entry (`normal` or `foil`).
+ */
+export function parseMtgjsonEntryCents(
+  entry: MtgjsonPriceEntry | undefined,
+  finish: string
+): number | null {
+  if (!entry?.paper) return null;
+  const bucket = finish === "foil" ? "foil" : "normal";
+  const prices: number[] = [];
+
+  for (const vendor of [entry.paper.tcgplayer, entry.paper.cardkingdom]) {
+    const map = vendor?.retail?.[bucket] ?? vendor?.retail?.normal;
+    if (!map) continue;
+    const vals = Object.values(map).filter((v) => typeof v === "number" && Number.isFinite(v) && v > 0);
+    if (vals.length > 0) {
+      prices.push(Math.round(vals[vals.length - 1] * 100));
+    }
+  }
+
+  if (prices.length === 0) return null;
+  return Math.round(prices.reduce((a, b) => a + b, 0) / prices.length);
+}
+
+/**
+ * Looks up MTGJSON cached prices from `catalog_price_cache` (keyed `mtgjson::<name>::<finish>`)
+ * so MTGJSON multi-vendor data triangulates cleanly with Scryfall & TCGCSV without blocking per-card calls.
+ */
+export function lookupMtgjsonCachedCents(
+  db: WaxlyDb,
+  name: string,
+  finish: string
+): number | null {
+  const key = `mtgjson::${name.trim().toLowerCase()}::${finish === "foil" ? "foil" : "normal"}`;
+  const row = db
+    .select()
+    .from(catalogPriceCache)
+    .where(eq(catalogPriceCache.cacheKey, key))
+    .get();
+  if (!row || Date.now() - row.fetchedAt >= ONE_DAY_MS || row.marketValueCents <= 0) {
+    return null;
+  }
+  return row.marketValueCents;
+}
+
 async function getTcgCsvGroupsCached(
   db: WaxlyDb,
   categoryId: number,

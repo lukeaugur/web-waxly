@@ -26,8 +26,10 @@ export async function register() {
       if (enabled !== "true") return;
 
       const lastAtRaw = getEffectiveSetting(db, "last_price_sync_at").value;
+      const lastSummary = getEffectiveSetting(db, "last_price_sync_summary").value;
+      const hasQueued = /\(\d+\s+queued\)/.test(lastSummary);
       const lastAtMs = lastAtRaw ? Date.parse(lastAtRaw) : 0;
-      if (Number.isFinite(lastAtMs) && lastAtMs > 0 && Date.now() - lastAtMs < ONE_DAY_MS) {
+      if (!hasQueued && Number.isFinite(lastAtMs) && lastAtMs > 0 && Date.now() - lastAtMs < ONE_DAY_MS) {
         return;
       }
 

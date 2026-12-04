@@ -43,7 +43,9 @@ describe("SettingsView", () => {
     expect(screen.queryByLabelText("Net Liquidation Fee Percent")).not.toBeInTheDocument();
     expect(screen.getByText(/Built-In Free Sources Active/i)).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "The Card API" }));
+    const cardApiPill = screen.getByRole("button", { name: "The Card API" });
+    fireEvent.click(cardApiPill);
+    expect(cardApiPill).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByText(/Configured \(tca_••••1234\)/)).toBeInTheDocument();
   });
 });

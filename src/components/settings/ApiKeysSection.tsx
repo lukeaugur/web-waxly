@@ -21,6 +21,7 @@ type OptionalPricingProvider =
 interface ProviderMeta {
   id: OptionalPricingProvider;
   label: string;
+  shortLabel: string;
   settingKey: SettingKey;
   description: string;
   placeholder: string;
@@ -31,6 +32,7 @@ const OPTIONAL_PROVIDERS: ProviderMeta[] = [
   {
     id: "justtcg",
     label: "JustTCG (TCG Condition-Split Pricing)",
+    shortLabel: "JustTCG",
     settingKey: "justtcg_api_key",
     description:
       "Optional free-tier API (1,000 req/mo) for condition-split NM/LP/MP/HP pricing on MTG & Pokémon.",
@@ -40,6 +42,7 @@ const OPTIONAL_PROVIDERS: ProviderMeta[] = [
   {
     id: "thecardapi",
     label: "The Card API (Sports & TCG Comps)",
+    shortLabel: "The Card API",
     settingKey: "thecardapi_api_key",
     description:
       "Optional free-tier API (5,000 daily sales rows) for eBay & TCGplayer sold comps.",
@@ -49,6 +52,7 @@ const OPTIONAL_PROVIDERS: ProviderMeta[] = [
   {
     id: "compsniper",
     label: "CompSniper (eBay Best Offers & Slabs)",
+    shortLabel: "CompSniper",
     settingKey: "compsniper_api_key",
     description:
       "Optional free-tier API (100 req/mo) for 3-year eBay sold history & accepted Best Offers.",
@@ -57,6 +61,7 @@ const OPTIONAL_PROVIDERS: ProviderMeta[] = [
   {
     id: "gemrate",
     label: "GemRate (Cross-Grader Cert & Pop)",
+    shortLabel: "GemRate",
     settingKey: "gemrate_api_key",
     description:
       "Optional partner API key for PSA/BGS/SGC/CGC cert verification & population context.",
@@ -65,6 +70,7 @@ const OPTIONAL_PROVIDERS: ProviderMeta[] = [
   {
     id: "tradingcardapi",
     label: "Trading Card API (Sports Set Directory)",
+    shortLabel: "Trading Card API",
     settingKey: "tradingcardapi_api_key",
     description:
       "Optional API key for syncing sports card set directories & checklists.",
@@ -193,6 +199,7 @@ export function ApiKeysSection({ settings, savingKey, onSavePatch }: ApiKeysSect
             <button
               key={p.id}
               type="button"
+              aria-pressed={isSelected}
               onClick={() => {
                 setSelectedProvider(p.id);
                 setKeyInput("");
@@ -208,15 +215,7 @@ export function ApiKeysSection({ settings, savingKey, onSavePatch }: ApiKeysSect
                   st.configured ? "bg-emerald-500" : "bg-zinc-500"
                 }`}
               />
-              {p.id === "justtcg"
-                ? "JustTCG"
-                : p.id === "thecardapi"
-                  ? "The Card API"
-                  : p.id === "compsniper"
-                    ? "CompSniper"
-                    : p.id === "gemrate"
-                      ? "GemRate"
-                      : "Trading Card API"}
+              {p.shortLabel}
             </button>
           );
         })}

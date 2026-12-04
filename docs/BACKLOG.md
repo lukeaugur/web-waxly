@@ -344,6 +344,7 @@
 - [x] **Backup & Dead-Code Pass:** Chunked `price_snapshots` `inArray` export/delete queries in `backup.ts` (`CHUNK_SIZE = 500`) for 10,000+ card collections and removed legacy `compactOldPriceSnapshots` from `snapshots.ts` (superseded by `compactHistoricalSnapshots` in `rollup.ts`)
 - [x] **API & Materialized State Consistency Pass:** Replaced `.all().length` table scans in `/api/catalog/sets` with SQL `count()` and kept `cards.athCents` synchronized on manual `POST /api/cards` and `PATCH /api/cards/[id]` price edits
 - [x] **Full-Repo Audit Pass:** Preserved `priceConfidence`, `priceSampleCount`, `athCents`, `prev30dCents`, and snapshot `sampleCount`/`confidence`/`granularity` in `backup.ts` round-trip restore, synchronized `athCents` on CSV import & duplicate merge (`/api/import/csv`), and verified zero `TODO`/`FIXME` markers, zero theme-violating `slate-*`/`blue-*` classes, and zero unchunked large `inArray` queries
+- [x] **Code-Review Optimization Pass:** Populated `cards.prev30dCents` in `rollup.ts` + read `athCents`/`prev30dCents` in `notifications.ts`, wired `gemrate_api_key` into `certLookup.ts` + `/api/catalog/cert` and `MTGJSON` triangulation into `tcgSources.ts`/`engine.ts`, enabled hourly catch-up sync in `instrumentation.ts` when `remainingStale > 0`, added `shortLabel` + `aria-pressed` on `ApiKeysSection.tsx`, and surfaced confidence badges in `CollectionTable.tsx`
 
 ## Upcoming To-Do (Next)
 - **Card Set Organization (Universal Set Catalog):** Next up from `docs/IDEAS.md`.

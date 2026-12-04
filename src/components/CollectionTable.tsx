@@ -193,9 +193,26 @@ function CollectionCardRow({
         )}
         <div
           title={syncInfo.detailText}
-          className={`mt-0.5 text-[11px] font-medium ${syncToneClass}`}
+          className={`mt-0.5 flex items-center justify-end gap-1.5 text-[11px] font-medium ${syncToneClass}`}
         >
-          {syncInfo.shortLabel}
+          <span>{syncInfo.shortLabel}</span>
+          {card.priceLocked ? (
+            <span className="rounded border border-amber-400/40 bg-amber-400/10 px-1 py-0 text-[10px] text-amber-700 dark:text-amber-300">
+              Locked
+            </span>
+          ) : card.priceConfidence === "high" ? (
+            <span className="rounded border border-emerald-500/35 bg-emerald-500/10 px-1 py-0 text-[10px] text-emerald-700 dark:text-emerald-300">
+              High
+            </span>
+          ) : card.priceConfidence === "medium" ? (
+            <span className="rounded border border-amber-500/35 bg-amber-500/10 px-1 py-0 text-[10px] text-amber-700 dark:text-amber-300">
+              Med ({Math.min(4, Math.max(2, card.priceSampleCount))}/5)
+            </span>
+          ) : card.priceConfidence === "low" ? (
+            <span className="rounded border border-rose-500/35 bg-rose-500/10 px-1 py-0 text-[10px] text-rose-700 dark:text-rose-300">
+              Low ({Math.max(1, card.priceSampleCount)}/5)
+            </span>
+          ) : null}
         </div>
       </TableCell>
       <TableCell className="px-4 py-3 text-right">

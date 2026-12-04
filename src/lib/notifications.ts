@@ -157,6 +157,8 @@ export function generateAndSyncUserNotifications(
       quantity: cards.quantity,
       costBasisCents: cards.costBasisCents,
       marketValueCents: cards.marketValueCents,
+      athCents: cards.athCents,
+      prev30dCents: cards.prev30dCents,
       lastPriceSyncAt: cards.lastPriceSyncAt,
     })
     .from(cards)

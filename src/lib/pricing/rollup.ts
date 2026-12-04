@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { and, desc, eq, inArray, lt } from "drizzle-orm";
+import { and, desc, eq, inArray, lt, lte } from "drizzle-orm";
 import type { WaxlyDb } from "@/db";
 import { cards, priceSnapshots } from "@/db/schema";
 import type { NormalizedValuation } from "./normalize";
@@ -43,6 +43,7 @@ export function recordCardValuation(
         marketValueCents: cards.marketValueCents,
         priceConfidence: cards.priceConfidence,
         athCents: cards.athCents,
+        prev30dCents: cards.prev30dCents,
       })
       .from(cards)
       .where(eq(cards.id, cardId))
@@ -50,7 +51,24 @@ export function recordCardValuation(
 
     if (!existing) return;
 
+    const snap30dAgo = tx
+      .select({ marketValueCents: priceSnapshots.marketValueCents })
+      .from(priceSnapshots)
+      .where(
+        and(eq(priceSnapshots.cardId, cardId), lte(priceSnapshots.recordedAt, nowMs - 30 * DAY_MS))
+      )
+      .orderBy(desc(priceSnapshots.recordedAt))
+      .limit(1)
+      .get();
+
     const nextAth = Math.max(existing.athCents ?? 0, valuation.marketValueCents);
+    const nextPrev30d =
+      snap30dAgo?.marketValueCents ??
+      (existing.prev30dCents > 0
+        ? existing.prev30dCents
+        : existing.marketValueCents > 0
+          ? existing.marketValueCents
+          : valuation.marketValueCents);
 
     tx.update(cards)
       .set({
@@ -58,6 +76,7 @@ export function recordCardValuation(
         priceConfidence: valuation.confidence,
         priceSampleCount: valuation.sampleCount,
         athCents: nextAth,
+        prev30dCents: nextPrev30d,
         lastPriceSyncAt: nowMs,
         lastPriceSyncStatus: "updated",
         updatedAt: nowMs,

@@ -40,15 +40,78 @@ interface PsaCertApiResponse {
   };
 }
 
+interface GemRateCertResponse {
+  subject?: string;
+  player?: string;
+  set?: string;
+  cardNumber?: string;
+  year?: number | string | null;
+  grade?: string;
+  population?: number;
+}
+
+async function lookupGemRateCert(params: {
+  certNumber: string;
+  company: string;
+  verifyUrl: string;
+  apiKey: string;
+  fetchFn?: typeof fetch;
+}): Promise<CertLookupResult | null> {
+  try {
+    const url = `https://api.gemrate.com/v1/cert/${encodeURIComponent(
+      params.company.toLowerCase()
+    )}/${encodeURIComponent(params.certNumber)}`;
+    const res = await fetchWithTimeout(url, {
+      headers: {
+        Authorization: `Bearer ${params.apiKey}`,
+        Accept: "application/json",
+      },
+      fetchFn: params.fetchFn,
+    });
+    if (!res.ok) return null;
+    const data = (await res.json()) as GemRateCertResponse;
+    const name = (data.subject ?? data.player ?? "").trim();
+    if (!name) return null;
+    const parsedYear = data.year ? Number(data.year) : null;
+    return {
+      certNumber: params.certNumber,
+      company: params.company,
+      verifyUrl: params.verifyUrl,
+      matched: true,
+      name,
+      setName: data.set?.trim() || undefined,
+      cardNumber: data.cardNumber?.trim() || undefined,
+      year: parsedYear && Number.isFinite(parsedYear) ? parsedYear : null,
+      gradeValue: data.grade?.trim() || undefined,
+      population: typeof data.population === "number" ? data.population : null,
+    };
+  } catch {
+    return null;
+  }
+}
+
 export async function lookupSlabCert(params: {
   certNumber: string;
   company?: string;
   psaApiToken?: string;
+  gemrateApiKey?: string;
   fetchFn?: typeof fetch;
 }): Promise<CertLookupResult> {
   const certNumber = params.certNumber.trim();
   const company = (params.company || "PSA").toUpperCase();
   const verifyUrl = buildCertVerifyUrl(certNumber, company);
+
+  const gemrateKey = params.gemrateApiKey?.trim() || process.env.GEMRATE_API_KEY?.trim() || "";
+  if (gemrateKey) {
+    const gemResult = await lookupGemRateCert({
+      certNumber,
+      company,
+      verifyUrl,
+      apiKey: gemrateKey,
+      fetchFn: params.fetchFn,
+    });
+    if (gemResult) return gemResult;
+  }
 
   const token = params.psaApiToken?.trim() || process.env.PSA_API_TOKEN?.trim() || "";
   if (company !== "PSA" || !token) {

@@ -8,6 +8,7 @@ import {
   normalizeCompObservations,
 } from "../pricing/normalize";
 import { compactHistoricalSnapshots, recordCardValuation } from "../pricing/rollup";
+import { parseMtgjsonEntryCents } from "../pricing/tcgSources";
 
 const USER_ID = "user-pricing-test";
 
@@ -279,5 +280,19 @@ describe("pricingEngine (Phase 73)", () => {
     const compacted = compactHistoricalSnapshots(db, now);
     expect(compacted.compactedToWeekly).toBe(1);
     expect(compacted.compactedToMonthly).toBe(1);
+    expect(updatedCard.prev30dCents).toBeGreaterThanOrEqual(0);
+  });
+
+  it("parses MTGJSON retail prices across TCGplayer and Card Kingdom", () => {
+    const cents = parseMtgjsonEntryCents(
+      {
+        paper: {
+          tcgplayer: { retail: { normal: { "2026-12-01": 10.0 } } },
+          cardkingdom: { retail: { normal: { "2026-12-01": 12.0 } } },
+        },
+      },
+      "nonfoil"
+    );
+    expect(cents).toBe(1100);
   });
 });

@@ -19,6 +19,7 @@ import {
   lookupLocalSalesCents,
 } from "./sportsSources";
 import {
+  lookupMtgjsonCachedCents,
   lookupScryfallMarketCents,
   lookupTcgCsvMarketCents,
   lookupTcgdexMarketCents,
@@ -169,16 +170,23 @@ export async function resolveCardValuation(
         ),
       ]);
 
-      const feedPrices = [primaryCents, tcgCsvCents].filter(
+      const mtgjsonCents =
+        card.category === "mtg" ? lookupMtgjsonCachedCents(db, card.name, finish) : null;
+
+      const feedPrices = [primaryCents, tcgCsvCents, mtgjsonCents].filter(
         (c): c is number => typeof c === "number" && c > 0
       );
       if (feedPrices.length > 0) {
         const avg = Math.round(feedPrices.reduce((a, b) => a + b, 0) / feedPrices.length);
         const detail =
           card.category === "mtg"
-            ? tcgCsvCents
-              ? "scryfall+tcgcsv"
-              : "scryfall"
+            ? [
+                primaryCents ? "scryfall" : "",
+                tcgCsvCents ? "tcgcsv" : "",
+                mtgjsonCents ? "mtgjson" : "",
+              ]
+                .filter(Boolean)
+                .join("+") || "scryfall"
             : tcgCsvCents
               ? "tcgdex+tcgcsv"
               : "tcgdex";
