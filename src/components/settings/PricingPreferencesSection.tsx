@@ -57,7 +57,7 @@ export function PricingPreferencesSection({
             id="thecardapi-platform"
             value={platform}
             onChange={(e) => onPlatformChange(e.target.value as "all" | "ebay" | "tcgplayer")}
-            className="w-full rounded-xl border border-border bg-background px-3.5 py-2 text-sm text-foreground focus:border-amber-400/60 focus:outline-none"
+            className="w-full rounded-xl border border-border bg-background px-3.5 py-2 text-base text-foreground focus-visible:border-amber-400/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
           >
             <option value="all">All Marketplaces (eBay, TCGplayer, Auctions)</option>
             <option value="ebay">eBay Only</option>
@@ -76,7 +76,7 @@ export function PricingPreferencesSection({
             id="auto-price-snapshot"
             value={autoSnapshot}
             onChange={(e) => onAutoSnapshotChange(e.target.value as "true" | "false")}
-            className="w-full rounded-xl border border-border bg-background px-3.5 py-2 text-sm text-foreground focus:border-amber-400/60 focus:outline-none"
+            className="w-full rounded-xl border border-border bg-background px-3.5 py-2 text-base text-foreground focus-visible:border-amber-400/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
           >
             <option value="true">Enabled (Recommended)</option>
             <option value="false">Disabled</option>
@@ -94,7 +94,7 @@ export function PricingPreferencesSection({
             id="daily-price-sync"
             value={dailySyncEnabled}
             onChange={(e) => onDailySyncChange(e.target.value as "true" | "false")}
-            className="w-full rounded-xl border border-border bg-background px-3.5 py-2 text-sm text-foreground focus:border-amber-400/60 focus:outline-none"
+            className="w-full rounded-xl border border-border bg-background px-3.5 py-2 text-base text-foreground focus-visible:border-amber-400/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
           >
             <option value="true">Enabled (Runs every 24h)</option>
             <option value="false">Disabled (Manual only)</option>

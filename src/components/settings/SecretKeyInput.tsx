@@ -32,7 +32,7 @@ export function SecretKeyInput({
         placeholder={placeholder}
         className={`w-full rounded-xl border border-border bg-card ${
           compact ? "px-3 py-2 pr-9" : "px-3.5 py-2 pr-10"
-        } text-sm text-foreground placeholder:text-muted-foreground focus:border-amber-400/60 focus:outline-none`}
+        } text-base text-foreground placeholder:text-muted-foreground focus-visible:border-amber-400/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm`}
       />
       <button
         type="button"

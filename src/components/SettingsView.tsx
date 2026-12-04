@@ -109,18 +109,21 @@ export function SettingsView({ initialSettings, usageStats }: SettingsViewProps)
       title="Configuration"
       subtitle="Manage pricing sources, AI scanner providers, and alert preferences"
       actions={
-        statusMessage ? (
-          <div
-            role="status"
-            className={`rounded-lg border px-3 py-1.5 text-xs font-medium ${
-              statusMessage.type === "success"
-                ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
-                : "border-rose-500/30 bg-rose-500/10 text-rose-700 dark:text-rose-300"
-            }`}
-          >
-            {statusMessage.text}
-          </div>
-        ) : undefined
+        <div
+          role="status"
+          aria-live="polite"
+          className={
+            statusMessage
+              ? `rounded-lg border px-3 py-1.5 text-xs font-medium ${
+                  statusMessage.type === "success"
+                    ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                    : "border-rose-500/30 bg-rose-500/10 text-rose-700 dark:text-rose-300"
+                }`
+              : "sr-only"
+          }
+        >
+          {statusMessage?.text ?? ""}
+        </div>
       }
     >
       <Tabs defaultValue="pricing" className="space-y-4">

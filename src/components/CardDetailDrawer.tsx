@@ -47,6 +47,24 @@ export function CardDetailDrawer({
   onCardSold,
 }: CardDetailDrawerProps) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const closeButtonRef = useRef<HTMLButtonElement | null>(null);
+
+  useEffect(() => {
+    const prevFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    closeButtonRef.current?.focus();
+
+    function handleKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        onClose();
+      }
+    }
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+      prevFocus?.focus();
+    };
+  }, [onClose]);
 
   const [fetchedCard, setFetchedCard] = useState<CardRow | null>(null);
   const currentCard = fetchedCard && fetchedCard.id === card.id ? fetchedCard : card;
@@ -271,7 +289,7 @@ export function CardDetailDrawer({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <aside className="flex h-full w-full max-w-lg flex-col overflow-y-auto border-l border-border bg-background p-6 shadow-2xl">
+      <aside className="flex h-full w-full max-w-lg flex-col overflow-y-auto overscroll-contain border-l border-border bg-background p-6 shadow-2xl">
         {/* Header */}
         <div className="mb-5 flex items-start justify-between gap-3">
           <div>
@@ -306,7 +324,7 @@ export function CardDetailDrawer({
                 </span>
               )}
               {buyThesis && (
-                <span className="rounded-md border border-input bg-card px-2 py-0.5 text-xs text-amber-200">
+                <span className="rounded-md border border-input bg-card px-2 py-0.5 text-xs text-amber-700 dark:text-amber-300">
                   {BUY_THESIS_LABELS[buyThesis] ?? buyThesis}
                 </span>
               )}
@@ -324,6 +342,7 @@ export function CardDetailDrawer({
             </p>
           </div>
           <button
+            ref={closeButtonRef}
             type="button"
             onClick={onClose}
             aria-label="Close card details"
@@ -358,7 +377,7 @@ export function CardDetailDrawer({
               Card Visual
             </p>
             <p className="text-xs text-muted-foreground">
-              Upload a local photo (`data/uploads/`) or auto-fill MTG art via Scryfall.
+              Upload a local photo or auto-fill MTG art via Scryfall.
             </p>
             <div className="mt-1 flex flex-wrap gap-2">
               <input
@@ -490,7 +509,7 @@ export function CardDetailDrawer({
         )}
 
         {actionMessage && (
-          <p className="mb-4 rounded-lg border border-amber-400/30 bg-amber-400/10 px-3 py-2 text-xs text-amber-200">
+          <p className="mb-4 rounded-lg border border-amber-400/30 bg-amber-400/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-300">
             {actionMessage}
           </p>
         )}

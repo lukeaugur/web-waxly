@@ -232,6 +232,12 @@ export function AppShell({
 
   return (
     <div className="flex min-h-screen">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-primary focus:px-3 focus:py-2 focus:text-sm focus:font-semibold focus:text-primary-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+      >
+        Skip to main content
+      </a>
       {/* Desktop Sidebar */}
       <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r border-border bg-card/70 backdrop-blur-md md:flex">
         <div className="flex h-14 items-center border-b border-border px-4">
@@ -288,7 +294,9 @@ export function AppShell({
           {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
         </header>
 
-        <main className="mx-auto w-full max-w-7xl flex-1 space-y-6 p-5 sm:p-6">{children}</main>
+        <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-7xl flex-1 space-y-6 p-5 outline-none sm:p-6">
+          {children}
+        </main>
       </div>
 
       {(showAddModal || editCard) && (
