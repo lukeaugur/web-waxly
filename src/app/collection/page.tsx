@@ -2,9 +2,14 @@ import { asc, eq } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { CollectionView } from "@/components/CollectionView";
 import { getDb } from "@/db";
-import { collections } from "@/db/schema";
+import { cards, collections } from "@/db/schema";
 import { getServerSession } from "@/lib/betterAuth";
 import { queryCardsPage } from "@/lib/cardsQuery";
+import {
+  parseCustomCategoriesSetting,
+  resolveActiveCategories,
+} from "@/lib/categories";
+import { getEffectiveSetting } from "@/lib/settings";
 
 export const dynamic = "force-dynamic";
 
@@ -40,6 +45,20 @@ export default async function CollectionPage({
     .orderBy(asc(collections.name))
     .all();
 
+  const ownedCategories = db
+    .selectDistinct({ category: cards.category })
+    .from(cards)
+    .where(eq(cards.userId, userId))
+    .all()
+    .map((r) => r.category);
+  const enabledRaw = getEffectiveSetting(db, "enabled_categories", userId).value;
+  const customRaw = getEffectiveSetting(db, "custom_categories", userId).value;
+  const customCategories = parseCustomCategoriesSetting(customRaw);
+  const { activeCategories } = resolveActiveCategories({
+    enabledCategoriesRaw: enabledRaw,
+    ownedCategories,
+  });
+
   return (
     <CollectionView
       initialCards={initialCards}
@@ -48,6 +67,8 @@ export default async function CollectionPage({
       initialCategory={initialCategory}
       initialBinder={initialBinder}
       initialSort={initialSort}
+      activeCategories={activeCategories}
+      customCategories={customCategories}
     />
   );
 }

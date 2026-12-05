@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { CollectionView } from "../CollectionView";
 
@@ -155,5 +155,25 @@ describe("CollectionView", () => {
     expect(await screen.findByText("$600.00")).toBeInTheDocument();
 
     vi.unstubAllGlobals();
+  });
+
+  it("renders only enabled/owned category filters or a link to configure games when none exist", () => {
+    render(
+      <CollectionView
+        initialCards={sampleCards}
+        collections={sampleCollections}
+        activeCategories={["mtg", "baseball", "marvel"]}
+      />
+    );
+
+    expect(screen.getByRole("button", { name: "MTG" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Baseball" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Marvel" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Pokémon" })).not.toBeInTheDocument();
+
+    cleanup();
+    render(<CollectionView initialCards={[]} collections={[]} activeCategories={[]} />);
+    const link = screen.getByRole("link", { name: /Configure games & sports/i });
+    expect(link).toHaveAttribute("href", "/settings");
   });
 });

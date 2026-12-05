@@ -1,20 +1,22 @@
 "use client";
 
+import Link from "next/link";
 import { Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { CollectionRow } from "@/db/schema";
+import { getCategoryLabel, type CustomCategoryDef } from "@/lib/categories";
 import {
   CARD_STATUS_LABELS,
   CARD_STATUSES,
-  CATEGORIES,
-  CATEGORY_LABELS,
   CONDITIONS,
 } from "@/lib/validation";
 
 interface CollectionToolbarProps {
   categoryFilter: string;
   onCategoryFilterChange: (value: string) => void;
+  activeCategories?: string[];
+  customCategories?: CustomCategoryDef[];
   search: string;
   onSearchChange: (value: string) => void;
   collectionFilter: string;
@@ -37,6 +39,8 @@ const SELECT_CLASS =
 export function CollectionToolbar({
   categoryFilter,
   onCategoryFilterChange,
+  activeCategories = [],
+  customCategories = [],
   search,
   onSearchChange,
   collectionFilter,
@@ -54,37 +58,48 @@ export function CollectionToolbar({
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-muted/30 px-5 py-4">
       <div className="flex flex-wrap items-center gap-1.5">
-        <Button
-          type="button"
-          size="sm"
-          variant={categoryFilter === "all" ? "secondary" : "ghost"}
-          onClick={() => onCategoryFilterChange("all")}
-          aria-pressed={categoryFilter === "all"}
-          className={
-            categoryFilter === "all"
-              ? "h-8 bg-amber-500/15 text-amber-700 ring-1 ring-amber-500/30 hover:bg-amber-500/20 dark:text-amber-300"
-              : "h-8 text-muted-foreground"
-          }
-        >
-          All
-        </Button>
-        {CATEGORIES.map((cat) => (
-          <Button
-            key={cat}
-            type="button"
-            size="sm"
-            variant={categoryFilter === cat ? "secondary" : "ghost"}
-            onClick={() => onCategoryFilterChange(cat)}
-            aria-pressed={categoryFilter === cat}
-            className={
-              categoryFilter === cat
-                ? "h-8 bg-amber-500/15 text-amber-700 ring-1 ring-amber-500/30 hover:bg-amber-500/20 dark:text-amber-300"
-                : "h-8 text-muted-foreground"
-            }
+        {activeCategories.length === 0 ? (
+          <Link
+            href="/settings"
+            className="inline-flex h-8 items-center rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 text-xs font-medium text-amber-700 transition hover:bg-amber-500/20 dark:text-amber-300"
           >
-            {CATEGORY_LABELS[cat]}
-          </Button>
-        ))}
+            Configure games &amp; sports →
+          </Link>
+        ) : (
+          <>
+            <Button
+              type="button"
+              size="sm"
+              variant={categoryFilter === "all" ? "secondary" : "ghost"}
+              onClick={() => onCategoryFilterChange("all")}
+              aria-pressed={categoryFilter === "all"}
+              className={
+                categoryFilter === "all"
+                  ? "h-8 bg-amber-500/15 text-amber-700 ring-1 ring-amber-500/30 hover:bg-amber-500/20 dark:text-amber-300"
+                  : "h-8 text-muted-foreground"
+              }
+            >
+              All
+            </Button>
+            {activeCategories.map((cat) => (
+              <Button
+                key={cat}
+                type="button"
+                size="sm"
+                variant={categoryFilter === cat ? "secondary" : "ghost"}
+                onClick={() => onCategoryFilterChange(cat)}
+                aria-pressed={categoryFilter === cat}
+                className={
+                  categoryFilter === cat
+                    ? "h-8 bg-amber-500/15 text-amber-700 ring-1 ring-amber-500/30 hover:bg-amber-500/20 dark:text-amber-300"
+                    : "h-8 text-muted-foreground"
+                }
+              >
+                {getCategoryLabel(cat, customCategories)}
+              </Button>
+            ))}
+          </>
+        )}
       </div>
 
       <div className="flex flex-wrap items-center gap-2">

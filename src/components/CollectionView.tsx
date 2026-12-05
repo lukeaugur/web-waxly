@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { Card } from "@/components/ui/card";
 import type { CardRow, CollectionRow, SaleRow } from "@/db/schema";
+import type { CustomCategoryDef } from "@/lib/categories";
 import { type SalesSummary } from "@/lib/portfolio";
 import {
   isOwnedCardStatus,
@@ -29,6 +30,8 @@ interface CollectionViewProps {
   initialCategory?: string;
   initialBinder?: string;
   initialSort?: string;
+  activeCategories?: string[];
+  customCategories?: CustomCategoryDef[];
 }
 
 export function CollectionView({
@@ -38,6 +41,8 @@ export function CollectionView({
   initialCategory = "all",
   initialBinder = "all",
   initialSort = "recent",
+  activeCategories,
+  customCategories = [],
 }: CollectionViewProps) {
   const router = useRouter();
   const serverPaginated = initialTotal !== undefined;
@@ -310,6 +315,11 @@ export function CollectionView({
     }
   }
 
+  const toolbarCategories = useMemo(() => {
+    const owned = cards.map((c) => c.category);
+    return Array.from(new Set([...(activeCategories ?? []), ...owned]));
+  }, [activeCategories, cards]);
+
   return (
     <AppShell
       title="Collection"
@@ -325,6 +335,8 @@ export function CollectionView({
         <CollectionToolbar
           categoryFilter={categoryFilter}
           onCategoryFilterChange={setCategoryFilter}
+          activeCategories={toolbarCategories}
+          customCategories={customCategories}
           search={search}
           onSearchChange={setSearch}
           collectionFilter={collectionFilter}
