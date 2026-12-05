@@ -1,9 +1,10 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { BookmarkPlus, CheckCircle2, ChevronDown, ChevronUp, ExternalLink, Layers, Plus, Trash2 } from "lucide-react";
-import type { CollectionRow } from "@/db/schema";
+import type { CatalogSetRow, CollectionRow } from "@/db/schema";
 import { buildCardCompQuery, getEbaySoldUrl } from "@/lib/comps";
+import { getCategoryLabel } from "@/lib/categories";
 import { formatCents } from "@/lib/portfolio";
 import type { ScannedCardDraft } from "@/lib/scanner";
 import {
@@ -12,10 +13,11 @@ import {
   type SetCompletionCardInput,
   type TrackedMasterSet,
 } from "@/lib/setCompletion";
-import { CATEGORIES, CATEGORY_LABELS, type CardCategory } from "@/lib/validation";
+import { CATEGORIES, type CardCategory } from "@/lib/validation";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { AddEditCardModal } from "./AddEditCardModal";
+import { SetAutocompleteDropdown } from "./catalog/SetAutocompleteDropdown";
 
 interface SetCompletionPanelProps {
   initialMasterSets: TrackedMasterSet[];
@@ -124,7 +126,7 @@ function MasterSetCard({
           <div className="flex flex-wrap items-center gap-2">
             <span className="font-semibold text-foreground">{masterSet.setName}</span>
             <span className="rounded-md border border-input bg-card px-2 py-0.5 text-[10px] font-medium text-foreground/90">
-              {CATEGORY_LABELS[masterSet.category]}
+              {getCategoryLabel(masterSet.category)}
             </span>
             {isComplete && (
               <span className="inline-flex items-center gap-1 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-medium text-emerald-700 dark:text-emerald-300">
@@ -220,6 +222,31 @@ export function SetCompletionPanel({
   const [error, setError] = useState<string | null>(null);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [pendingDraft, setPendingDraft] = useState<ScannedCardDraft | null>(null);
+  const [setSuggestions, setSetSuggestions] = useState<CatalogSetRow[]>([]);
+  const [showSetSuggestions, setShowSetSuggestions] = useState(false);
+
+  useEffect(() => {
+    const q = setName.trim();
+    if (!showForm || !showSetSuggestions || q.length < 2) return;
+    const timer = setTimeout(async () => {
+      try {
+        const params = new URLSearchParams({
+          category,
+          q,
+          limit: "8",
+          autoSync: "true",
+        });
+        const res = await fetch(`/api/catalog/sets?${params.toString()}`);
+        if (res.ok) {
+          const data = (await res.json()) as { sets?: CatalogSetRow[] };
+          setSetSuggestions(data.sets ?? []);
+        }
+      } catch {
+        // Ignore transient autocomplete errors
+      }
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [category, setName, showForm, showSetSuggestions]);
 
   const completions = useMemo(
     () => masterSets.map((ms) => computeSetCompletion(ms, cards)),
@@ -355,21 +382,38 @@ export function SetCompletionPanel({
               >
                 {CATEGORIES.map((cat) => (
                   <option key={cat} value={cat}>
-                    {CATEGORY_LABELS[cat]}
+                    {getCategoryLabel(cat)}
                   </option>
                 ))}
               </select>
             </div>
-            <div>
+            <div className="relative">
               <label className="mb-1 block text-xs font-medium text-foreground/90">Set Name *</label>
               <input
                 required
                 aria-label="Master set name"
                 value={setName}
-                onChange={(e) => setSetName(e.target.value)}
+                onFocus={() => setShowSetSuggestions(true)}
+                onChange={(e) => {
+                  setSetName(e.target.value);
+                  setShowSetSuggestions(true);
+                }}
                 placeholder="e.g. Foundations, 151, Topps Chrome"
                 className="w-full rounded-lg border border-border bg-background px-3 py-2 text-base text-foreground focus-visible:border-amber-400/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
               />
+              {showSetSuggestions && (
+                <SetAutocompleteDropdown
+                  sets={setSuggestions}
+                  onSelect={(s) => {
+                    setSetName(s.name);
+                    setSetCode(s.setCode);
+                    if (s.cardCount > 0) setTargetCardCount(String(s.cardCount));
+                    setFetchChecklist(true);
+                    setShowSetSuggestions(false);
+                  }}
+                  onClose={() => setShowSetSuggestions(false)}
+                />
+              )}
             </div>
             <div>
               <label className="mb-1 block text-xs font-medium text-foreground/90">
@@ -401,7 +445,10 @@ export function SetCompletionPanel({
           </div>
 
           <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-            {(category === "mtg" || category === "pokemon") && (
+            {(category === "mtg" ||
+              category === "pokemon" ||
+              category === "yugioh" ||
+              category === "lorcana") && (
               <label className="flex items-center gap-2 text-xs text-foreground/90">
                 <input
                   type="checkbox"
@@ -409,7 +456,7 @@ export function SetCompletionPanel({
                   onChange={(e) => setFetchChecklist(e.target.checked)}
                   className="h-4 w-4 rounded border-input bg-background accent-amber-400"
                 />
-                Fetch official checklist via {category === "mtg" ? "Scryfall" : "TCGdx"} (requires Set Code)
+                Autofill official checklist from catalog (uses Set Code)
               </label>
             )}
             <Button

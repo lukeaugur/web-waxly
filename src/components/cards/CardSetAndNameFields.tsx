@@ -4,6 +4,7 @@ import type { CatalogSetRow } from "@/db/schema";
 import { formatCents } from "@/lib/portfolio";
 import type { CatalogCardWithSet } from "@/lib/setCatalog";
 import type { CardCategory } from "@/lib/validation";
+import { SetAutocompleteDropdown } from "../catalog/SetAutocompleteDropdown";
 
 interface CardSetAndNameFieldsProps {
   category: CardCategory;
@@ -62,7 +63,7 @@ export function CardSetAndNameFields({
         {showCardSuggestions && localCardSuggestions.length > 0 && (
           <div className="mt-1 max-h-44 overflow-y-auto rounded-lg border border-input bg-background p-1 shadow-xl">
             <div className="flex items-center justify-between px-2 py-1 text-[10px] uppercase tracking-wider text-muted-foreground">
-              <span>Installed Set Printings</span>
+              <span>Cached Set Printings</span>
               <button
                 type="button"
                 onClick={() => onShowCardSuggestionsChange(false)}
@@ -110,37 +111,12 @@ export function CardSetAndNameFields({
             placeholder={category === "mtg" ? "Dominaria United" : "Topps Update"}
             className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground"
           />
-          {showSetSuggestions && setSuggestions.length > 0 && (
-            <div className="mt-1 max-h-40 overflow-y-auto rounded-lg border border-input bg-background p-1 shadow-xl">
-              <div className="flex items-center justify-between px-2 py-1 text-[10px] uppercase tracking-wider text-muted-foreground">
-                <span>Catalog Sets</span>
-                <button
-                  type="button"
-                  onClick={() => onShowSetSuggestionsChange(false)}
-                  className="text-muted-foreground hover:text-foreground"
-                >
-                  Close
-                </button>
-              </div>
-              {setSuggestions.map((s) => (
-                <button
-                  key={s.id}
-                  type="button"
-                  onClick={() => onSelectSetSuggestion(s)}
-                  className="flex w-full items-center justify-between rounded-md px-2.5 py-1.5 text-left text-xs text-foreground hover:bg-muted"
-                >
-                  <span className="truncate">
-                    {s.name}{" "}
-                    <span className="font-mono text-[10px] uppercase text-muted-foreground">
-                      ({s.setCode})
-                    </span>
-                  </span>
-                  <span className="ml-2 shrink-0 text-[10px] text-muted-foreground">
-                    {s.releaseYear ?? ""} {s.installed ? "• Installed" : ""}
-                  </span>
-                </button>
-              ))}
-            </div>
+          {showSetSuggestions && (
+            <SetAutocompleteDropdown
+              sets={setSuggestions}
+              onSelect={onSelectSetSuggestion}
+              onClose={() => onShowSetSuggestionsChange(false)}
+            />
           )}
         </div>
         <div>

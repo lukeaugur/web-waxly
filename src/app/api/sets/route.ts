@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { getDb } from "@/db";
-import { withAuth } from "@/lib/authContext";
+import { parseJsonRequest, withAuth } from "@/lib/authContext";
 import { fetchWithTimeout } from "@/lib/http";
 import { parseDollarsToCents } from "@/lib/portfolio";
 import { SCRYFALL_HEADERS } from "@/lib/scryfall";
+import { ensureCatalogSetCached, searchCatalogCards } from "@/lib/setCatalog";
 import {
   deleteMasterSet,
   listMasterSets,
@@ -90,8 +91,9 @@ export const GET = withAuth(async (_req, userId) => {
 
 export const POST = withAuth(async (req, userId) => {
   try {
-    const body = await req.json();
-    const parsed = createSetRequestSchema.safeParse(body);
+    const jsonResult = await parseJsonRequest(req);
+    if (!jsonResult.ok) return jsonResult.response;
+    const parsed = createSetRequestSchema.safeParse(jsonResult.data);
     if (!parsed.success) {
       return NextResponse.json(
         { error: parsed.error.issues[0]?.message ?? "Invalid master set payload" },
@@ -109,22 +111,45 @@ export const POST = withAuth(async (req, userId) => {
     if (fetchChecklist && input.setCode && !checklist?.length) {
       try {
         let fetched: { setName?: string; checklist: MasterSetChecklistItem[] } | null = null;
-        if (input.category === "mtg") {
-          fetched = await fetchScryfallChecklist(input.setCode);
-        } else if (input.category === "pokemon") {
-          fetched = await fetchPokemonChecklist(input.setCode);
-        } else if (
-          input.category === "baseball" ||
-          input.category === "basketball" ||
-          input.category === "football"
-        ) {
-          const tcaKey = getEffectiveSetting(db, "tradingcardapi_api_key", userId).value;
-          if (tcaKey.trim()) {
-            const items = await fetchTradingCardApiChecklist(tcaKey, input.setCode);
-            if (items.length > 0) {
-              fetched = {
-                checklist: items.map((c) => ({ number: c.cardNumber, name: c.name })),
-              };
+        const catalogSetId = `${input.category}:${input.setCode.trim().toLowerCase()}`;
+        const tcaKey = getEffectiveSetting(db, "tradingcardapi_api_key", userId).value;
+
+        try {
+          const cached = await ensureCatalogSetCached(db, catalogSetId, fetch, {
+            tradingCardApiKey: tcaKey,
+          });
+          const cardsInSet = searchCatalogCards(db, { setId: cached.set.id, limit: 2000 });
+          if (cardsInSet.length > 0) {
+            fetched = {
+              setName: cached.set.name,
+              checklist: cardsInSet.map((c) => ({
+                number: c.cardNumber,
+                name: c.name,
+                estimatedCents: c.marketValueCents > 0 ? c.marketValueCents : undefined,
+              })),
+            };
+          }
+        } catch {
+          // Fall through to direct provider lookup when set is not yet in catalog_sets
+        }
+
+        if (!fetched) {
+          if (input.category === "mtg") {
+            fetched = await fetchScryfallChecklist(input.setCode);
+          } else if (input.category === "pokemon") {
+            fetched = await fetchPokemonChecklist(input.setCode);
+          } else if (
+            input.category === "baseball" ||
+            input.category === "basketball" ||
+            input.category === "football"
+          ) {
+            if (tcaKey.trim()) {
+              const items = await fetchTradingCardApiChecklist(tcaKey, input.setCode);
+              if (items.length > 0) {
+                fetched = {
+                  checklist: items.map((c) => ({ number: c.cardNumber, name: c.name })),
+                };
+              }
             }
           }
         }

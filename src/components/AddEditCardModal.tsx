@@ -135,7 +135,7 @@ export function AddEditCardModal({
     }
     const timer = setTimeout(async () => {
       try {
-        const params = new URLSearchParams({ category, q, limit: "8" });
+        const params = new URLSearchParams({ category, q, limit: "8", autoSync: "true" });
         const res = await fetch(`/api/catalog/sets?${params.toString()}`);
         if (res.ok) {
           const data = (await res.json()) as { sets?: CatalogSetRow[] };
@@ -157,7 +157,10 @@ export function AddEditCardModal({
     const timer = setTimeout(async () => {
       try {
         const params = new URLSearchParams({ category, limit: "10" });
-        if (selectedSetId) params.set("setId", selectedSetId);
+        if (selectedSetId) {
+          params.set("setId", selectedSetId);
+          params.set("autoCache", "true");
+        }
         if (q) params.set("q", q);
         else if (numQ) params.set("q", numQ);
         const res = await fetch(`/api/catalog/sets/cards?${params.toString()}`);
