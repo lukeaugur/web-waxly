@@ -7,13 +7,13 @@ describe("SetCatalogManager", () => {
     vi.restoreAllMocks();
   });
 
-  it("renders cached sets and installs a set on click", async () => {
+  it("renders grouped sets, expands related promo sets, and caches on click", async () => {
     const fetchMock = vi
       .spyOn(globalThis, "fetch")
       .mockResolvedValueOnce(
         new Response(
           JSON.stringify({
-            totalCount: 1,
+            totalCount: 2,
             installedCount: 0,
             sets: [
               {
@@ -21,8 +21,30 @@ describe("SetCatalogManager", () => {
                 category: "mtg",
                 setCode: "fdn",
                 name: "Foundations",
+                brand: "Wizards of the Coast",
+                eraOrSeries: "Foundations",
+                setType: "flagship",
+                parentSetCode: "",
+                isDigitalOnly: false,
                 releaseYear: 2024,
                 cardCount: 270,
+                installed: false,
+                isCustom: false,
+                lastSyncedAt: null,
+                updatedAt: 1000,
+              },
+              {
+                id: "mtg:pfdn",
+                category: "mtg",
+                setCode: "pfdn",
+                name: "Foundations Promos",
+                brand: "Wizards of the Coast",
+                eraOrSeries: "Foundations",
+                setType: "promo",
+                parentSetCode: "fdn",
+                isDigitalOnly: false,
+                releaseYear: 2024,
+                cardCount: 15,
                 installed: false,
                 isCustom: false,
                 lastSyncedAt: null,
@@ -39,7 +61,7 @@ describe("SetCatalogManager", () => {
       .mockResolvedValueOnce(
         new Response(
           JSON.stringify({
-            totalCount: 1,
+            totalCount: 2,
             installedCount: 1,
             sets: [
               {
@@ -47,6 +69,11 @@ describe("SetCatalogManager", () => {
                 category: "mtg",
                 setCode: "fdn",
                 name: "Foundations",
+                brand: "Wizards of the Coast",
+                eraOrSeries: "Foundations",
+                setType: "flagship",
+                parentSetCode: "",
+                isDigitalOnly: false,
                 releaseYear: 2024,
                 cardCount: 270,
                 installed: true,
@@ -63,10 +90,15 @@ describe("SetCatalogManager", () => {
     render(<SetCatalogManager />);
 
     await waitFor(() => {
-      expect(screen.getByText("Foundations")).toBeInTheDocument();
+      expect(screen.getAllByText("Foundations").length).toBeGreaterThan(0);
     });
 
-    fireEvent.click(screen.getByRole("button", { name: "Cache Checklist" }));
+    // Promo child is nested under parent until expanded
+    expect(screen.queryByText("Foundations Promos")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /1 related/i }));
+    expect(screen.getByText("Foundations Promos")).toBeInTheDocument();
+
+    fireEvent.click(screen.getAllByRole("button", { name: "Cache Checklist" })[0]);
 
     await waitFor(() => {
       expect(screen.getByText(/Cached Foundations \(270 cards\)/i)).toBeInTheDocument();

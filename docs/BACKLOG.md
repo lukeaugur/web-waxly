@@ -351,10 +351,10 @@
 
 ## Upcoming Gameplan (Phased Roadmap)
 
-### Phase 74: Card Set Organization (Universal Set Catalog) — *In Progress (74A & 74B Complete)*
+### Phase 74: Card Set Organization (Universal Set Catalog) — *In Progress (74A–74C Complete)*
 - [x] **74A — Dynamic Categories, First-Run Onboarding & Universal Set Schema:** Added Top 20 built-in physical card categories (`src/lib/categories.ts`) + custom user-defined games (`enabled_categories`, `custom_categories`), Drizzle migration `drizzle/0020_polite_eternals.sql` (`brand`, `eraOrSeries`, `setType`, `parentSetCode`, `isDigitalOnly` on `catalog_sets`; `subset`, `parallelOptions` on `catalog_cards`; relaxed `category` slug constraints), `CategoryOnboardingCard` first-run setup on `/` + **Games** tab in `/settings`, and dynamic non-empty Category Breakdown in `OverviewView` (`categories.test.ts`, `CategoryOnboardingCard.test.tsx`)
 - [x] **74B — Multi-Provider Directory & On-Demand Checklist Caching:** Excluded digital-only sets (`Alchemy`, `MTGO`, `TCG Pocket`, `Duel Links`/`Master Duel`) while preserving physical promos & memorabilia with `parentSetCode`/`brand`/`eraOrSeries`/`setType`, added free no-key **YGOPRODeck** (Yu-Gi-Oh!) and **Lorcast** (Disney Lorcana) providers alongside Scryfall, TCGdex, and TradingCardAPI, added 7-day auto-sync (`ensureSetDirectoryFresh`) and on-demand caching (`ensureCatalogSetCached` + `?autoCache=true`), and replaced "Install" jargon in `SetCatalogManager` with `Cached` / `Cache Checklist` (`setCatalog.test.ts`, `SetCatalogManager.test.tsx`)
-- [ ] **74C — Set Catalog & Browser UX (`/data`):** Upgrade `SetCatalogManager` with year/era/series/set-type grouping, collapsible parent/subset hierarchies, and checklist preview
+- [x] **74C — Set Catalog & Browser UX (`/data`):** Built `src/lib/setBrowser.ts` (`Year • Brand` for Sports, `Era / Year` for TCGs, collapsible `parentSetCode` promo/subset hierarchies), `SetChecklistPreview.tsx` (on-demand inline card grid preview with thumbnails & price), and upgraded `SetCatalogManager.tsx` with active-game filtering (`setBrowser.test.ts`, `SetCatalogManager.test.tsx`)
 - [ ] **74D — Unified Set Picker & Master Set Autofill:** Wire `AddEditCardModal`, `SetCompletionPanel`, and scanner/CSV set matching to the unified catalog for consistent set names, card counts, and variant autofill
 
 ### Phase 75: Virtual 9-Pocket Binder View

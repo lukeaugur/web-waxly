@@ -3,7 +3,10 @@ import { count, eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { catalogSets } from "@/db/schema";
 import { parseJsonRequest, withAuth } from "@/lib/authContext";
-import { parseEnabledCategoriesSetting } from "@/lib/categories";
+import {
+  parseCustomCategoriesSetting,
+  parseEnabledCategoriesSetting,
+} from "@/lib/categories";
 import {
   cacheCatalogSet,
   cacheOwnedCatalogSets,
@@ -28,19 +31,22 @@ export const GET = withAuth(async (req: NextRequest, userId) => {
   const query = params.get("q") ?? undefined;
   const installedOnly = params.get("installedOnly") === "true";
   const autoSync = params.get("autoSync") === "true";
-  const limitParam = Number.parseInt(params.get("limit") ?? "60", 10);
-  const limit = Number.isFinite(limitParam) ? Math.min(Math.max(limitParam, 1), 200) : 60;
+  const limitParam = Number.parseInt(params.get("limit") ?? "120", 10);
+  const limit = Number.isFinite(limitParam) ? Math.min(Math.max(limitParam, 1), 500) : 120;
 
   const tradingCardApiKey = getEffectiveSetting(db, "tradingcardapi_api_key", userId).value;
+  const activeCategories = parseEnabledCategoriesSetting(
+    getEffectiveSetting(db, "enabled_categories", userId).value
+  );
+  const customCategories = parseCustomCategoriesSetting(
+    getEffectiveSetting(db, "custom_categories", userId).value
+  );
   if (autoSync) {
     if (category) {
       await ensureSetDirectoryFresh(db, category, fetch, { tradingCardApiKey });
     } else {
-      const enabled = parseEnabledCategoriesSetting(
-        getEffectiveSetting(db, "enabled_categories", userId).value
-      );
       const targets =
-        enabled.length > 0 ? enabled : [...FREE_DIRECTORY_CATEGORIES];
+        activeCategories.length > 0 ? activeCategories : [...FREE_DIRECTORY_CATEGORIES];
       for (const cat of targets) {
         await ensureSetDirectoryFresh(db, cat, fetch, { tradingCardApiKey });
       }
@@ -62,6 +68,8 @@ export const GET = withAuth(async (req: NextRequest, userId) => {
     totalCount,
     installedCount,
     sportsDirectoryAvailable,
+    activeCategories,
+    customCategories,
   });
 }, "api/catalog/sets");
 
