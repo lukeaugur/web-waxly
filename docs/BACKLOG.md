@@ -351,9 +351,9 @@
 
 ## Upcoming Gameplan (Phased Roadmap)
 
-### Phase 74: Card Set Organization (Universal Set Catalog) — *In Progress (74A Complete)*
+### Phase 74: Card Set Organization (Universal Set Catalog) — *In Progress (74A & 74B Complete)*
 - [x] **74A — Dynamic Categories, First-Run Onboarding & Universal Set Schema:** Added Top 20 built-in physical card categories (`src/lib/categories.ts`) + custom user-defined games (`enabled_categories`, `custom_categories`), Drizzle migration `drizzle/0020_polite_eternals.sql` (`brand`, `eraOrSeries`, `setType`, `parentSetCode`, `isDigitalOnly` on `catalog_sets`; `subset`, `parallelOptions` on `catalog_cards`; relaxed `category` slug constraints), `CategoryOnboardingCard` first-run setup on `/` + **Games** tab in `/settings`, and dynamic non-empty Category Breakdown in `OverviewView` (`categories.test.ts`, `CategoryOnboardingCard.test.tsx`)
-- [ ] **74B — Multi-Provider Directory & Checklist Sync:** Standardize `syncSetDirectory` & `installSetCards` across Scryfall (MTG), TCGdex (Pokémon), and Sports/custom checklists with clear local-cache vs. on-demand rules and bounded timeouts
+- [x] **74B — Multi-Provider Directory & On-Demand Checklist Caching:** Excluded digital-only sets (`Alchemy`, `MTGO`, `TCG Pocket`, `Duel Links`/`Master Duel`) while preserving physical promos & memorabilia with `parentSetCode`/`brand`/`eraOrSeries`/`setType`, added free no-key **YGOPRODeck** (Yu-Gi-Oh!) and **Lorcast** (Disney Lorcana) providers alongside Scryfall, TCGdex, and TradingCardAPI, added 7-day auto-sync (`ensureSetDirectoryFresh`) and on-demand caching (`ensureCatalogSetCached` + `?autoCache=true`), and replaced "Install" jargon in `SetCatalogManager` with `Cached` / `Cache Checklist` (`setCatalog.test.ts`, `SetCatalogManager.test.tsx`)
 - [ ] **74C — Set Catalog & Browser UX (`/data`):** Upgrade `SetCatalogManager` with year/era/series/set-type grouping, collapsible parent/subset hierarchies, and checklist preview
 - [ ] **74D — Unified Set Picker & Master Set Autofill:** Wire `AddEditCardModal`, `SetCompletionPanel`, and scanner/CSV set matching to the unified catalog for consistent set names, card counts, and variant autofill
 

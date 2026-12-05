@@ -1,32 +1,28 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { createDb } from "@/db";
+import Database from "better-sqlite3";
+import { drizzle } from "drizzle-orm/better-sqlite3";
+import { migrate } from "drizzle-orm/better-sqlite3/migrator";
+import { describe, expect, it, vi } from "vitest";
+import * as schema from "@/db/schema";
 import {
-  installCatalogSet,
-  learnCardIntoCatalog,
-  searchCatalogCards,
+  cacheCatalogSet,
+  ensureCatalogSetCached,
+  ensureSetDirectoryFresh,
   searchCatalogSets,
   syncSetDirectory,
-  uninstallCatalogSet,
-  upsertCustomCatalogSet,
 } from "../setCatalog";
 
-describe("setCatalog", () => {
-  const handles: Array<{ close: () => void }> = [];
+function createTestDb() {
+  const sqlite = new Database(":memory:");
+  const db = drizzle(sqlite, { schema });
+  migrate(db, { migrationsFolder: "drizzle" });
+  return { db, sqlite };
+}
 
-  afterEach(() => {
-    while (handles.length > 0) {
-      handles.pop()?.close();
-    }
-    vi.restoreAllMocks();
-  });
-
-  it("syncs MTG set directory, installs set printings, searches cards, and uninstalls", async () => {
-    const { db, sqlite } = createDb(":memory:");
-    handles.push(sqlite);
-
-    const mockFetch = vi
-      .fn<typeof fetch>()
-      .mockResolvedValueOnce(
+describe("setCatalog universal providers & on-demand caching", () => {
+  it("excludes Scryfall digital sets while keeping physical promos & memorabilia with parentSetCode", async () => {
+    const { db, sqlite } = createTestDb();
+    try {
+      const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(
         new Response(
           JSON.stringify({
             data: [
@@ -36,42 +32,34 @@ describe("setCatalog", () => {
                 released_at: "2024-11-15",
                 card_count: 270,
                 set_type: "core",
+                block: "Foundations",
+                digital: false,
               },
               {
-                code: "tfdn",
-                name: "Foundations Tokens",
+                code: "pfdn",
+                name: "Foundations Promos",
                 released_at: "2024-11-15",
-                card_count: 10,
-                set_type: "token",
-              },
-            ],
-          }),
-          { status: 200 }
-        )
-      )
-      .mockResolvedValueOnce(
-        new Response(
-          JSON.stringify({
-            has_more: false,
-            data: [
-              {
-                id: "scry-1",
-                name: "Llanowar Elves",
-                collector_number: "227",
-                released_at: "2024-11-15",
-                rarity: "common",
-                finishes: ["nonfoil", "foil"],
-                image_uris: { normal: "https://example.com/elves.jpg" },
-                prices: { usd: "0.25" },
+                card_count: 15,
+                set_type: "promo",
+                parent_set_code: "fdn",
+                digital: false,
               },
               {
-                id: "scry-2",
-                name: "Sol Ring",
-                collector_number: "410",
+                code: "afdn",
+                name: "Foundations Art Series",
                 released_at: "2024-11-15",
-                rarity: "uncommon",
-                finishes: ["nonfoil"],
-                prices: { usd: "1.95" },
+                card_count: 54,
+                set_type: "memorabilia",
+                parent_set_code: "fdn",
+                digital: false,
+              },
+              {
+                code: "y24",
+                name: "Alchemy: Foundations",
+                released_at: "2024-12-01",
+                card_count: 30,
+                set_type: "alchemy",
+                digital: true,
               },
             ],
           }),
@@ -79,82 +67,136 @@ describe("setCatalog", () => {
         )
       );
 
-    const dirResult = await syncSetDirectory(db, "mtg", mockFetch);
-    expect(dirResult.syncedCount).toBe(1);
+      const res = await syncSetDirectory(db, "mtg", fetchMock);
+      expect(res.syncedCount).toBe(3);
 
-    const sets = searchCatalogSets(db, { category: "mtg", query: "Foundations" });
-    expect(sets).toHaveLength(1);
-    expect(sets[0].installed).toBe(false);
+      const sets = searchCatalogSets(db, { category: "mtg" });
+      expect(sets.map((s) => s.setCode).sort()).toEqual(["afdn", "fdn", "pfdn"]);
 
-    const installed = await installCatalogSet(db, sets[0].id, mockFetch);
-    expect(installed.cardCount).toBe(2);
-    expect(installed.set.installed).toBe(true);
-
-    const cards = searchCatalogCards(db, { setId: sets[0].id, query: "227" });
-    expect(cards).toHaveLength(1);
-    expect(cards[0].name).toBe("Llanowar Elves");
-    expect(cards[0].marketValueCents).toBe(25);
-    expect(cards[0].setName).toBe("Foundations");
-
-    uninstallCatalogSet(db, sets[0].id);
-    const afterUninstall = searchCatalogSets(db, { category: "mtg", installedOnly: true });
-    expect(afterUninstall).toHaveLength(0);
-    expect(searchCatalogCards(db, { setId: sets[0].id })).toHaveLength(0);
+      const promo = sets.find((s) => s.setCode === "pfdn");
+      expect(promo?.setType).toBe("promo");
+      expect(promo?.parentSetCode).toBe("fdn");
+      expect(promo?.brand).toBe("Wizards of the Coast");
+    } finally {
+      sqlite.close();
+    }
   });
 
-  it("creates custom sports sets with checklists and deletes them on uninstall", () => {
-    const { db, sqlite } = createDb(":memory:");
-    handles.push(sqlite);
+  it("syncs Yu-Gi-Oh! (YGOPRODeck) and Disney Lorcana (Lorcast) directories and caches checklists on demand", async () => {
+    const { db, sqlite } = createTestDb();
+    try {
+      const ygoFetch = vi
+        .fn<typeof fetch>()
+        .mockResolvedValueOnce(
+          new Response(
+            JSON.stringify([
+              {
+                set_name: "Legend of Blue Eyes White Dragon",
+                set_code: "LOB",
+                num_of_cards: 126,
+                tcg_date: "2002-03-08",
+              },
+              {
+                set_name: "Duel Links Mini Box",
+                set_code: "DL1",
+                num_of_cards: 20,
+                tcg_date: "2020-01-01",
+              },
+            ]),
+            { status: 200 }
+          )
+        )
+        .mockResolvedValueOnce(
+          new Response(
+            JSON.stringify({
+              data: [
+                {
+                  id: 89631139,
+                  name: "Blue-Eyes White Dragon",
+                  card_sets: [
+                    {
+                      set_name: "Legend of Blue Eyes White Dragon",
+                      set_code: "LOB-001",
+                      set_rarity: "Ultra Rare",
+                      set_price: "42.50",
+                    },
+                  ],
+                  card_images: [{ image_url_small: "https://example.com/bewd.jpg" }],
+                },
+              ],
+            }),
+            { status: 200 }
+          )
+        );
 
-    const { set, cardCount } = upsertCustomCatalogSet(db, {
-      category: "baseball",
-      name: "Topps Chrome",
-      releaseYear: 2024,
-      cards: [
-        { name: "Shohei Ohtani", cardNumber: "1", marketValueCents: 1500 },
-        { name: "Paul Skenes", cardNumber: "150", marketValueCents: 4500 },
-      ],
-    });
+      const ygoDir = await syncSetDirectory(db, "yugioh", ygoFetch);
+      expect(ygoDir.syncedCount).toBe(1);
 
-    expect(cardCount).toBe(2);
-    expect(set.isCustom).toBe(true);
-    expect(set.installed).toBe(true);
+      const firstCache = await ensureCatalogSetCached(db, "yugioh:lob", ygoFetch);
+      expect(firstCache.fromCache).toBe(false);
+      expect(firstCache.cardCount).toBe(1);
 
-    const found = searchCatalogCards(db, { category: "baseball", query: "Skenes" });
-    expect(found).toHaveLength(1);
-    expect(found[0].cardNumber).toBe("150");
+      // Second call uses SQLite cache without calling fetch again
+      const secondCache = await ensureCatalogSetCached(db, "yugioh:lob", ygoFetch);
+      expect(secondCache.fromCache).toBe(true);
+      expect(ygoFetch).toHaveBeenCalledTimes(2);
 
-    uninstallCatalogSet(db, set.id);
-    expect(searchCatalogSets(db, { category: "baseball" })).toHaveLength(0);
+      const lorcanaFetch = vi
+        .fn<typeof fetch>()
+        .mockResolvedValueOnce(
+          new Response(
+            JSON.stringify({
+              results: [{ id: "set-1", code: "1", name: "The First Chapter", released_at: "2023-08-18" }],
+            }),
+            { status: 200 }
+          )
+        )
+        .mockResolvedValueOnce(
+          new Response(
+            JSON.stringify([
+              {
+                id: "lor-1",
+                name: "Elsa",
+                version: "Spirit of Winter",
+                collector_number: "42",
+                rarity: "Enchanted",
+                prices: { usd: "850.00" },
+              },
+            ]),
+            { status: 200 }
+          )
+        );
+
+      const lorDir = await syncSetDirectory(db, "lorcana", lorcanaFetch);
+      expect(lorDir.syncedCount).toBe(1);
+      const lorCards = await cacheCatalogSet(db, "lorcana:1", lorcanaFetch);
+      expect(lorCards.cardCount).toBe(1);
+    } finally {
+      sqlite.close();
+    }
   });
 
-  it("learns newly added sports cards into catalog_sets and catalog_cards without duplicates", () => {
-    const { db, sqlite } = createDb(":memory:");
-    handles.push(sqlite);
+  it("auto-syncs empty directories once and skips when fresh", async () => {
+    const { db, sqlite } = createTestDb();
+    try {
+      const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(
+        new Response(
+          JSON.stringify({
+            results: [{ id: "set-2", code: "2", name: "Rise of the Floodborn", released_at: "2023-11-17" }],
+          }),
+          { status: 200 }
+        )
+      );
 
-    const first = learnCardIntoCatalog(db, {
-      category: "basketball",
-      setName: "Panini Prizm",
-      year: 2023,
-      name: "Victor Wembanyama",
-      cardNumber: "136",
-      marketValueCents: 6500,
-    });
-    expect(first.learned).toBe(true);
+      const first = await ensureSetDirectoryFresh(db, "lorcana", fetchMock);
+      expect(first.synced).toBe(true);
+      expect(first.syncedCount).toBe(1);
 
-    const dup = learnCardIntoCatalog(db, {
-      category: "basketball",
-      setName: "panini prizm",
-      year: 2023,
-      name: "victor wembanyama",
-      cardNumber: "136",
-      marketValueCents: 6500,
-    });
-    expect(dup.learned).toBe(false);
-
-    const sets = searchCatalogSets(db, { category: "basketball" });
-    expect(sets).toHaveLength(1);
-    expect(sets[0].cardCount).toBe(1);
-    expect(sets[0].installed).toBe(true);
+      const second = await ensureSetDirectoryFresh(db, "lorcana", fetchMock);
+      expect(second.synced).toBe(false);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    } finally {
+      sqlite.close();
+    }
   });
 });

@@ -66,10 +66,10 @@ describe("SetCatalogManager", () => {
       expect(screen.getByText("Foundations")).toBeInTheDocument();
     });
 
-    fireEvent.click(screen.getByRole("button", { name: "Install" }));
+    fireEvent.click(screen.getByRole("button", { name: "Cache Checklist" }));
 
     await waitFor(() => {
-      expect(screen.getByText(/Installed Foundations \(270 cards\)/i)).toBeInTheDocument();
+      expect(screen.getByText(/Cached Foundations \(270 cards\)/i)).toBeInTheDocument();
     });
     expect(fetchMock).toHaveBeenCalledWith(
       "/api/catalog/sets",

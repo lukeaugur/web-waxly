@@ -54,7 +54,7 @@ export function SetCatalogManager() {
   const loadSets = useCallback(async () => {
     setLoading(true);
     try {
-      const params = new URLSearchParams({ limit: "60" });
+      const params = new URLSearchParams({ limit: "60", autoSync: "true" });
       if (category !== "all") params.set("category", category);
       if (query.trim()) params.set("q", query.trim());
       if (installedOnly) params.set("installedOnly", "true");
@@ -155,8 +155,8 @@ export function SetCatalogManager() {
             Local Set Catalog &amp; Autofill
           </CardTitle>
           <CardDescription className="mt-1">
-            Sync set directories and install card checklists locally for instant set &amp; reprint
-            autofill ({installedCount} installed / {totalCount} sets cached).
+            Browse physical set directories and cache checklists locally for offline card-show
+            autofill ({installedCount} cached / {totalCount} sets indexed).
           </CardDescription>
         </div>
 
@@ -191,8 +191,8 @@ export function SetCatalogManager() {
               <RefreshCw className="h-3.5 w-3.5" />
             )}
             {sportsDirectoryAvailable
-              ? "Sync Set Directory (MTG, Pokémon & Sports)"
-              : "Sync Set Directory (MTG & Pokémon)"}
+              ? "Refresh Directory (TCG & Sports)"
+              : "Refresh Directory (MTG, Pokémon, Yu-Gi-Oh!, Lorcana)"}
           </Button>
 
           <Button
@@ -202,21 +202,21 @@ export function SetCatalogManager() {
             disabled={busyKey !== null}
             onClick={() =>
               void runAction(
-                "install-owned",
-                { action: "install-owned" },
+                "cache-owned",
+                { action: "cache-owned" },
                 (d) =>
-                  `Installed ${String(d.installedCount ?? 0)} owned set(s)${
+                  `Cached ${String(d.installedCount ?? 0)} owned set(s)${
                     Number(d.failedCount ?? 0) > 0 ? ` (${String(d.failedCount)} failed)` : ""
                   }.`
               )
             }
           >
-            {busyKey === "install-owned" ? (
+            {busyKey === "cache-owned" ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
             ) : (
               <Download className="h-3.5 w-3.5" />
             )}
-            Install Owned Sets
+            Cache Owned Sets
           </Button>
 
           <Button
@@ -226,19 +226,19 @@ export function SetCatalogManager() {
             disabled={busyKey !== null || installedCount === 0}
             onClick={() =>
               void runAction(
-                "update-installed",
-                { action: "update-installed" },
-                (d) => `Updated ${String(d.updatedSets ?? 0)} installed set(s).`
+                "refresh-cached",
+                { action: "refresh-cached" },
+                (d) => `Refreshed ${String(d.updatedSets ?? 0)} cached set(s).`
               )
             }
             className="border-emerald-500/35 bg-emerald-500/10 text-emerald-700 hover:bg-emerald-500/20 dark:text-emerald-300"
           >
-            {busyKey === "update-installed" ? (
+            {busyKey === "refresh-cached" ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
             ) : (
               <RefreshCw className="h-3.5 w-3.5" />
             )}
-            Update Installed Sets
+            Re-fetch Cached Sets
           </Button>
         </div>
 
@@ -296,7 +296,7 @@ export function SetCatalogManager() {
             onChange={(e) => setInstalledOnly(e.target.checked)}
             className="h-4 w-4 rounded border-input bg-background accent-amber-400"
           />
-          Installed only
+          Cached only
         </label>
       </div>
 
@@ -306,8 +306,8 @@ export function SetCatalogManager() {
         </div>
       ) : sets.length === 0 ? (
         <div className="mt-4 rounded-xl border border-dashed border-border bg-background px-4 py-6 text-center text-xs text-muted-foreground">
-          No sets in local directory yet. Click{" "}
-          <strong className="text-foreground/90">Sync Set Directory</strong> or add a custom set.
+          No sets match this filter yet. Click{" "}
+          <strong className="text-foreground/90">Refresh Directory</strong> or add a custom set.
         </div>
       ) : (
         <div className="mt-3 max-h-72 divide-y divide-border overflow-y-auto rounded-xl border border-border bg-background">
@@ -328,12 +328,13 @@ export function SetCatalogManager() {
                   {s.installed && (
                     <span className="inline-flex items-center gap-1 rounded border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-medium text-emerald-700 dark:text-emerald-300">
                       <CheckCircle2 className="h-3 w-3" />
-                      Installed
+                      Cached
                     </span>
                   )}
                 </div>
                 <div className="mt-0.5 text-xs text-muted-foreground">
                   {s.releaseYear ? `${s.releaseYear} • ` : ""}
+                  {s.brand ? `${s.brand} • ` : ""}
                   {s.cardCount} cards
                 </div>
               </div>
@@ -347,17 +348,17 @@ export function SetCatalogManager() {
                     disabled={busyKey !== null}
                     onClick={() =>
                       void runAction(
-                        `install:${s.id}`,
-                        { action: "install", setId: s.id },
-                        (d) => `Installed ${s.name} (${String(d.cardCount ?? 0)} cards).`
+                        `cache:${s.id}`,
+                        { action: "cache", setId: s.id },
+                        (d) => `Cached ${s.name} (${String(d.cardCount ?? 0)} cards).`
                       )
                     }
                   >
-                    {busyKey === `install:${s.id}`
-                      ? "Installing..."
+                    {busyKey === `cache:${s.id}`
+                      ? "Caching..."
                       : s.installed
-                        ? "Re-sync"
-                        : "Install"}
+                        ? "Re-fetch"
+                        : "Cache Checklist"}
                   </Button>
                 )}
                 {s.installed && (
@@ -365,7 +366,7 @@ export function SetCatalogManager() {
                     type="button"
                     disabled={busyKey !== null}
                     onClick={() => void handleUninstall(s.id)}
-                    aria-label={`Uninstall ${s.name}`}
+                    aria-label={`Clear cached ${s.name}`}
                     className="rounded-lg p-1.5 text-muted-foreground transition hover:bg-rose-500/10 hover:text-rose-400 disabled:opacity-50"
                   >
                     <Trash2 className="h-3.5 w-3.5" />

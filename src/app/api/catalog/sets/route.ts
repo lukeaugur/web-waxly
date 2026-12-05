@@ -2,14 +2,17 @@ import { NextRequest, NextResponse } from "next/server";
 import { count, eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { catalogSets } from "@/db/schema";
-import { withAuth } from "@/lib/authContext";
+import { parseJsonRequest, withAuth } from "@/lib/authContext";
+import { parseEnabledCategoriesSetting } from "@/lib/categories";
 import {
-  installCatalogSet,
-  installOwnedCatalogSets,
+  cacheCatalogSet,
+  cacheOwnedCatalogSets,
+  clearCachedCatalogSet,
+  ensureSetDirectoryFresh,
+  FREE_DIRECTORY_CATEGORIES,
   searchCatalogSets,
   setCatalogActionSchema,
   syncSetDirectory,
-  uninstallCatalogSet,
   upsertCustomCatalogSet,
 } from "@/lib/setCatalog";
 import { getEffectiveSetting } from "@/lib/settings";
@@ -24,8 +27,25 @@ export const GET = withAuth(async (req: NextRequest, userId) => {
   const category = parsedCat?.success ? (parsedCat.data as CardCategory) : undefined;
   const query = params.get("q") ?? undefined;
   const installedOnly = params.get("installedOnly") === "true";
+  const autoSync = params.get("autoSync") === "true";
   const limitParam = Number.parseInt(params.get("limit") ?? "60", 10);
   const limit = Number.isFinite(limitParam) ? Math.min(Math.max(limitParam, 1), 200) : 60;
+
+  const tradingCardApiKey = getEffectiveSetting(db, "tradingcardapi_api_key", userId).value;
+  if (autoSync) {
+    if (category) {
+      await ensureSetDirectoryFresh(db, category, fetch, { tradingCardApiKey });
+    } else {
+      const enabled = parseEnabledCategoriesSetting(
+        getEffectiveSetting(db, "enabled_categories", userId).value
+      );
+      const targets =
+        enabled.length > 0 ? enabled : [...FREE_DIRECTORY_CATEGORIES];
+      for (const cat of targets) {
+        await ensureSetDirectoryFresh(db, cat, fetch, { tradingCardApiKey });
+      }
+    }
+  }
 
   const sets = searchCatalogSets(db, { category, query, installedOnly, limit });
   const totalCount = db.select({ value: count() }).from(catalogSets).get()?.value ?? 0;
@@ -35,9 +55,7 @@ export const GET = withAuth(async (req: NextRequest, userId) => {
       .from(catalogSets)
       .where(eq(catalogSets.installed, true))
       .get()?.value ?? 0;
-  const sportsDirectoryAvailable = Boolean(
-    getEffectiveSetting(db, "tradingcardapi_api_key", userId).value.trim()
-  );
+  const sportsDirectoryAvailable = Boolean(tradingCardApiKey.trim());
 
   return NextResponse.json({
     sets,
@@ -49,8 +67,9 @@ export const GET = withAuth(async (req: NextRequest, userId) => {
 
 export const POST = withAuth(async (req: NextRequest, userId) => {
   try {
-    const body = await req.json();
-    const parsed = setCatalogActionSchema.safeParse(body);
+    const jsonResult = await parseJsonRequest(req);
+    if (!jsonResult.ok) return jsonResult.response;
+    const parsed = setCatalogActionSchema.safeParse(jsonResult.data);
     if (!parsed.success) {
       return NextResponse.json(
         { error: parsed.error.issues[0]?.message ?? "Invalid catalog set request" },
@@ -68,8 +87,9 @@ export const POST = withAuth(async (req: NextRequest, userId) => {
         const res = await syncSetDirectory(db, data.category, fetch, { tradingCardApiKey });
         syncedCount += res.syncedCount;
       } else {
-        syncedCount += (await syncSetDirectory(db, "mtg")).syncedCount;
-        syncedCount += (await syncSetDirectory(db, "pokemon")).syncedCount;
+        for (const cat of FREE_DIRECTORY_CATEGORIES) {
+          syncedCount += (await syncSetDirectory(db, cat)).syncedCount;
+        }
         if (tradingCardApiKey.trim()) {
           for (const sport of ["baseball", "basketball", "football"] as const) {
             syncedCount += (
@@ -81,20 +101,20 @@ export const POST = withAuth(async (req: NextRequest, userId) => {
       return NextResponse.json({ ok: true, syncedCount });
     }
 
-    if (data.action === "install") {
-      const result = await installCatalogSet(db, data.setId, fetch, {
+    if (data.action === "install" || data.action === "cache") {
+      const result = await cacheCatalogSet(db, data.setId, fetch, {
         tradingCardApiKey,
       });
       return NextResponse.json({ ok: true, ...result });
     }
 
-    if (data.action === "install-owned") {
-      const result = await installOwnedCatalogSets(db, fetch, { tradingCardApiKey });
+    if (data.action === "install-owned" || data.action === "cache-owned") {
+      const result = await cacheOwnedCatalogSets(db, fetch, { tradingCardApiKey });
       return NextResponse.json({ ok: true, ...result });
     }
 
-    if (data.action === "update-installed") {
-      const installed = db
+    if (data.action === "update-installed" || data.action === "refresh-cached") {
+      const cachedSets = db
         .select()
         .from(catalogSets)
         .where(eq(catalogSets.installed, true))
@@ -103,9 +123,9 @@ export const POST = withAuth(async (req: NextRequest, userId) => {
 
       let updatedSets = 0;
       let failedSets = 0;
-      for (const s of installed) {
+      for (const s of cachedSets) {
         try {
-          await installCatalogSet(db, s.id, fetch, {
+          await cacheCatalogSet(db, s.id, fetch, {
             tradingCardApiKey,
           });
           updatedSets += 1;
@@ -139,6 +159,6 @@ export const DELETE = withAuth(async (req: NextRequest) => {
     return NextResponse.json({ error: "Set id is required" }, { status: 400 });
   }
   const db = getDb();
-  uninstallCatalogSet(db, id.trim());
+  clearCachedCatalogSet(db, id.trim());
   return NextResponse.json({ ok: true });
 }, "api/catalog/sets");

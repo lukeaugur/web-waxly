@@ -16,6 +16,7 @@ import {
   fetchTradingCardApiChecklist,
   fetchTradingCardApiSets,
 } from "./tradingcardapi";
+import { type UniversalSetType } from "./categories";
 import { categorySlugSchema, type CardCategory } from "./validation";
 
 export const customSetCardInputSchema = z.object({
@@ -42,12 +43,24 @@ export const setCatalogActionSchema = z.discriminatedUnion("action", [
   z.object({
     action: z.literal("install"),
     setId: z.string().trim().min(1),
+    forceRefresh: z.boolean().optional(),
+  }),
+  z.object({
+    action: z.literal("cache"),
+    setId: z.string().trim().min(1),
+    forceRefresh: z.boolean().optional(),
   }),
   z.object({
     action: z.literal("update-installed"),
   }),
   z.object({
+    action: z.literal("refresh-cached"),
+  }),
+  z.object({
     action: z.literal("install-owned"),
+  }),
+  z.object({
+    action: z.literal("cache-owned"),
   }),
   z.object({
     action: z.literal("create-custom"),
@@ -81,7 +94,48 @@ function parseReleaseYear(dateStr: string | null | undefined): number | null {
   return Number.isFinite(yr) && yr >= 1900 && yr <= 2100 ? yr : null;
 }
 
-/** Syncs the lightweight set directory from Scryfall (MTG), TCGdx (Pokemon), or TradingCardAPI (Sports). */
+export const DIRECTORY_STALE_MS = 7 * 24 * 60 * 60 * 1000;
+export const FREE_DIRECTORY_CATEGORIES = ["mtg", "pokemon", "yugioh", "lorcana"] as const;
+
+function mapScryfallSetType(rawType?: string): UniversalSetType {
+  switch (rawType) {
+    case "core":
+      return "flagship";
+    case "promo":
+      return "promo";
+    case "commander":
+    case "box":
+    case "duel_deck":
+    case "from_the_vault":
+    case "spellbook":
+    case "premium_deck":
+    case "starter":
+    case "archenemy":
+    case "planechase":
+      return "box_set";
+    case "masterpiece":
+    case "token":
+    case "memorabilia":
+      return "subset";
+    default:
+      return "expansion";
+  }
+}
+
+function inferSportsBrand(name: string): string {
+  const lower = name.toLowerCase();
+  if (lower.includes("topps")) return "Topps";
+  if (lower.includes("bowman")) return "Bowman";
+  if (lower.includes("panini") || lower.includes("prizm") || lower.includes("select")) return "Panini";
+  if (lower.includes("upper deck") || lower.includes("o-pee-chee")) return "Upper Deck";
+  if (lower.includes("donruss") || lower.includes("optic")) return "Donruss";
+  if (lower.includes("fleer")) return "Fleer";
+  if (lower.includes("leaf")) return "Leaf";
+  if (lower.includes("score")) return "Score";
+  return "";
+}
+
+/** Syncs the lightweight set directory from Scryfall, TCGdx, YGOPRODeck, Lorcast, or TradingCardAPI. */
 export async function syncSetDirectory(
   db: WaxlyDb,
   category: CardCategory,
@@ -94,6 +148,10 @@ export async function syncSetDirectory(
     category: CardCategory;
     setCode: string;
     name: string;
+    brand: string;
+    eraOrSeries: string;
+    setType: UniversalSetType;
+    parentSetCode: string;
     releaseYear: number | null;
     cardCount: number;
   }> = [];
@@ -113,16 +171,30 @@ export async function syncSetDirectory(
         released_at?: string;
         card_count?: number;
         set_type?: string;
+        block?: string;
+        parent_set_code?: string;
+        digital?: boolean;
       }>;
     };
     for (const item of json.data ?? []) {
       if (!item.code || !item.name) continue;
-      if (item.set_type === "token" || item.set_type === "memorabilia") continue;
+      // Exclude digital-only sets (MTGO, Arena, Alchemy); keep all physical promos & memorabilia
+      if (
+        item.digital === true ||
+        item.set_type === "alchemy" ||
+        item.name.toLowerCase().includes("alchemy")
+      ) {
+        continue;
+      }
       rowsToUpsert.push({
         id: `mtg:${item.code.toLowerCase()}`,
         category: "mtg",
         setCode: item.code.toLowerCase(),
         name: item.name,
+        brand: "Wizards of the Coast",
+        eraOrSeries: item.block?.trim() ?? "",
+        setType: mapScryfallSetType(item.set_type),
+        parentSetCode: item.parent_set_code?.trim().toLowerCase() ?? "",
         releaseYear: parseReleaseYear(item.released_at),
         cardCount: item.card_count ?? 0,
       });
@@ -139,17 +211,94 @@ export async function syncSetDirectory(
       id?: string;
       name?: string;
       releaseDate?: string;
+      serie?: { name?: string };
       cardCount?: { total?: number; official?: number };
     }>;
     for (const item of Array.isArray(json) ? json : []) {
       if (!item.id || !item.name) continue;
+      const code = item.id.toLowerCase();
+      const lowerName = item.name.toLowerCase();
+      // Exclude TCG Pocket digital-only sets
+      if (code.startsWith("tcgp") || lowerName.includes("tcg pocket")) continue;
+      const isPromo = code.endsWith("p") || lowerName.includes("promo");
       rowsToUpsert.push({
-        id: `pokemon:${item.id.toLowerCase()}`,
+        id: `pokemon:${code}`,
         category: "pokemon",
-        setCode: item.id.toLowerCase(),
+        setCode: code,
         name: item.name,
+        brand: "The Pokémon Company",
+        eraOrSeries: item.serie?.name?.trim() ?? "",
+        setType: isPromo ? "promo" : "expansion",
+        parentSetCode: "",
         releaseYear: parseReleaseYear(item.releaseDate),
         cardCount: item.cardCount?.total ?? item.cardCount?.official ?? 0,
+      });
+    }
+  } else if (category === "yugioh") {
+    const res = await fetchWithTimeout("https://db.ygoprodeck.com/api/v7/cardsets.php", {
+      headers: { Accept: "application/json" },
+      fetchFn,
+    });
+    if (!res.ok) {
+      throw new Error(`YGOPRODeck sets directory failed (${res.status})`);
+    }
+    const json = (await res.json()) as Array<{
+      set_name?: string;
+      set_code?: string;
+      num_of_cards?: number;
+      tcg_date?: string;
+    }>;
+    const seen = new Set<string>();
+    for (const item of Array.isArray(json) ? json : []) {
+      if (!item.set_name || !item.set_code) continue;
+      const lowerName = item.set_name.toLowerCase();
+      if (lowerName.includes("duel links") || lowerName.includes("master duel")) continue;
+      const code = item.set_code.trim().toLowerCase();
+      if (!code || seen.has(code)) continue;
+      seen.add(code);
+      rowsToUpsert.push({
+        id: `yugioh:${code}`,
+        category: "yugioh",
+        setCode: code,
+        name: item.set_name.trim(),
+        brand: "Konami",
+        eraOrSeries: "",
+        setType: lowerName.includes("promo") ? "promo" : "expansion",
+        parentSetCode: "",
+        releaseYear: parseReleaseYear(item.tcg_date),
+        cardCount: item.num_of_cards ?? 0,
+      });
+    }
+  } else if (category === "lorcana") {
+    const res = await fetchWithTimeout("https://api.lorcast.com/v0/sets", {
+      headers: { Accept: "application/json" },
+      fetchFn,
+    });
+    if (!res.ok) {
+      throw new Error(`Lorcast sets directory failed (${res.status})`);
+    }
+    const json = (await res.json()) as {
+      results?: Array<{
+        id?: string;
+        code?: string;
+        name?: string;
+        released_at?: string;
+      }>;
+    };
+    for (const item of json.results ?? []) {
+      const code = (item.code ?? item.id)?.trim().toLowerCase();
+      if (!code || !item.name) continue;
+      rowsToUpsert.push({
+        id: `lorcana:${code}`,
+        category: "lorcana",
+        setCode: code,
+        name: item.name.trim(),
+        brand: "Ravensburger",
+        eraOrSeries: "",
+        setType: item.name.toLowerCase().includes("promo") ? "promo" : "expansion",
+        parentSetCode: "",
+        releaseYear: parseReleaseYear(item.released_at),
+        cardCount: 0,
       });
     }
   } else if (category === "baseball" || category === "basketball" || category === "football") {
@@ -161,11 +310,16 @@ export async function syncSetDirectory(
     }
     const sportsSets = await fetchTradingCardApiSets(apiKey, category, fetchFn);
     for (const item of sportsSets) {
+      const brand = inferSportsBrand(item.name);
       rowsToUpsert.push({
         id: `${category}:${item.setCode}`,
         category,
         setCode: item.setCode,
         name: item.name,
+        brand,
+        eraOrSeries: item.releaseYear && brand ? `${item.releaseYear} ${brand}` : "",
+        setType: "flagship",
+        parentSetCode: "",
         releaseYear: item.releaseYear,
         cardCount: item.cardCount,
       });
@@ -182,6 +336,11 @@ export async function syncSetDirectory(
           category: row.category,
           setCode: row.setCode,
           name: row.name,
+          brand: row.brand,
+          eraOrSeries: row.eraOrSeries,
+          setType: row.setType,
+          parentSetCode: row.parentSetCode,
+          isDigitalOnly: false,
           releaseYear: row.releaseYear,
           cardCount: row.cardCount,
           installed: false,
@@ -193,6 +352,11 @@ export async function syncSetDirectory(
           target: [catalogSets.category, catalogSets.setCode],
           set: {
             name: row.name,
+            brand: row.brand,
+            eraOrSeries: row.eraOrSeries,
+            setType: row.setType,
+            parentSetCode: row.parentSetCode,
+            isDigitalOnly: false,
             releaseYear: row.releaseYear,
             cardCount: row.cardCount,
             updatedAt: now,
@@ -205,8 +369,46 @@ export async function syncSetDirectory(
   return { syncedCount: rowsToUpsert.length };
 }
 
-/** Downloads and installs all card printings for a Scryfall, TCGdx, TradingCardAPI, or sourceUrl set into catalog_cards. */
-export async function installCatalogSet(
+/** Auto-syncs a category directory in the background when empty or older than 7 days. */
+export async function ensureSetDirectoryFresh(
+  db: WaxlyDb,
+  category: CardCategory,
+  fetchFn: typeof fetch = fetch,
+  options?: { tradingCardApiKey?: string; staleMs?: number }
+): Promise<{ synced: boolean; syncedCount: number }> {
+  const isSports = category === "baseball" || category === "basketball" || category === "football";
+  const isFree = (FREE_DIRECTORY_CATEGORIES as readonly string[]).includes(category);
+  if (!isFree && !(isSports && options?.tradingCardApiKey?.trim())) {
+    return { synced: false, syncedCount: 0 };
+  }
+
+  const stats = db
+    .select({
+      count: sql<number>`count(*)`,
+      maxUpdated: sql<number>`coalesce(max(${catalogSets.updatedAt}), 0)`,
+    })
+    .from(catalogSets)
+    .where(and(eq(catalogSets.category, category), eq(catalogSets.isCustom, false)))
+    .get();
+
+  const count = Number(stats?.count ?? 0);
+  const maxUpdated = Number(stats?.maxUpdated ?? 0);
+  const staleMs = options?.staleMs ?? DIRECTORY_STALE_MS;
+
+  if (count > 0 && Date.now() - maxUpdated < staleMs) {
+    return { synced: false, syncedCount: 0 };
+  }
+
+  try {
+    const res = await syncSetDirectory(db, category, fetchFn, options);
+    return { synced: true, syncedCount: res.syncedCount };
+  } catch {
+    return { synced: false, syncedCount: 0 };
+  }
+}
+
+/** Downloads and caches all card printings for a catalog set into catalog_cards. */
+export async function cacheCatalogSet(
   db: WaxlyDb,
   setId: string,
   fetchFn: typeof fetch = fetch,
@@ -309,11 +511,111 @@ export async function installCatalogSet(
         externalId: card.id ?? "",
       });
     }
-  } else {
+  } else if (targetSet.category === "yugioh") {
+    const res = await fetchWithTimeout(
+      `https://db.ygoprodeck.com/api/v7/cardinfo.php?cardset=${encodeURIComponent(targetSet.name)}`,
+      { headers: { Accept: "application/json" }, fetchFn }
+    );
+    if (!res.ok) {
+      throw new Error(`YGOPRODeck set checklist failed (${res.status})`);
+    }
+    const json = (await res.json()) as {
+      data?: Array<{
+        id?: number;
+        name?: string;
+        card_sets?: Array<{
+          set_name?: string;
+          set_code?: string;
+          set_rarity?: string;
+          set_price?: string;
+        }>;
+        card_images?: Array<{ image_url_small?: string; image_url?: string }>;
+      }>;
+    };
+    for (const card of json.data ?? []) {
+      if (!card.name) continue;
+      const matchingSet =
+        card.card_sets?.find(
+          (s) =>
+            s.set_name?.toLowerCase() === targetSet.name.toLowerCase() ||
+            s.set_code?.toLowerCase().startsWith(targetSet.setCode.toLowerCase())
+        ) ?? card.card_sets?.[0];
+      const setPrice = matchingSet?.set_price;
+      let marketValueCents = 0;
+      if (setPrice) {
+        try {
+          marketValueCents = parseDollarsToCents(setPrice);
+        } catch {
+          marketValueCents = 0;
+        }
+      }
+      mappedCards.push({
+        id: card.id ? `yugioh:${targetSet.setCode}:${card.id}:${matchingSet?.set_code ?? ""}` : randomUUID(),
+        setId: targetSet.id,
+        category: "yugioh",
+        name: card.name,
+        cardNumber: matchingSet?.set_code ?? "",
+        year: targetSet.releaseYear,
+        rarity: matchingSet?.set_rarity ?? "",
+        finishOptions: "[]",
+        imageUrl: card.card_images?.[0]?.image_url_small ?? card.card_images?.[0]?.image_url ?? null,
+        marketValueCents,
+        externalId: card.id ? String(card.id) : "",
+      });
+    }
+  } else if (targetSet.category === "lorcana") {
+    const res = await fetchWithTimeout(
+      `https://api.lorcast.com/v0/sets/${encodeURIComponent(targetSet.setCode)}/cards`,
+      { headers: { Accept: "application/json" }, fetchFn }
+    );
+    if (!res.ok) {
+      throw new Error(`Lorcast set checklist failed (${res.status})`);
+    }
+    const json = (await res.json()) as Array<{
+      id?: string;
+      name?: string;
+      version?: string;
+      collector_number?: string;
+      rarity?: string;
+      released_at?: string;
+      image_uris?: { digital?: { small?: string; normal?: string } };
+      prices?: { usd?: string | null; usd_foil?: string | null };
+    }>;
+    for (const card of Array.isArray(json) ? json : []) {
+      if (!card.name) continue;
+      const fullName = card.version ? `${card.name} - ${card.version}` : card.name;
+      const usd = card.prices?.usd ?? card.prices?.usd_foil;
+      let marketValueCents = 0;
+      if (usd) {
+        try {
+          marketValueCents = parseDollarsToCents(usd);
+        } catch {
+          marketValueCents = 0;
+        }
+      }
+      mappedCards.push({
+        id: card.id ? `lorcana:${card.id}` : randomUUID(),
+        setId: targetSet.id,
+        category: "lorcana",
+        name: fullName,
+        cardNumber: card.collector_number ?? "",
+        year: parseReleaseYear(card.released_at) ?? targetSet.releaseYear,
+        rarity: card.rarity ?? "",
+        finishOptions: JSON.stringify(["normal", "foil"]),
+        imageUrl: card.image_uris?.digital?.normal ?? card.image_uris?.digital?.small ?? null,
+        marketValueCents,
+        externalId: card.id ?? "",
+      });
+    }
+  } else if (
+    targetSet.category === "baseball" ||
+    targetSet.category === "basketball" ||
+    targetSet.category === "football"
+  ) {
     const apiKey = options?.tradingCardApiKey?.trim();
     if (!apiKey) {
       throw new Error(
-        "Trading Card API key is required to install Sports set checklists. Configure it in Settings."
+        "Trading Card API key is required to cache Sports set checklists. Configure it in Configuration."
       );
     }
     const checklist = await fetchTradingCardApiChecklist(apiKey, targetSet.setCode, fetchFn);
@@ -332,6 +634,8 @@ export async function installCatalogSet(
         externalId: card.externalId,
       });
     }
+  } else {
+    throw new Error(`Checklist caching is not yet configured for category "${targetSet.category}".`);
   }
 
   const now = Date.now();
@@ -353,6 +657,37 @@ export async function installCatalogSet(
 
   const updated = db.select().from(catalogSets).where(eq(catalogSets.id, targetSet.id)).get()!;
   return { set: updated, cardCount: mappedCards.length };
+}
+
+export const installCatalogSet = cacheCatalogSet;
+
+/** Returns cached cards immediately if available; otherwise fetches & caches the set on demand. */
+export async function ensureCatalogSetCached(
+  db: WaxlyDb,
+  setId: string,
+  fetchFn: typeof fetch = fetch,
+  options?: { tradingCardApiKey?: string; forceRefresh?: boolean }
+): Promise<{ set: CatalogSetRow; cardCount: number; fromCache: boolean }> {
+  const targetSet = db.select().from(catalogSets).where(eq(catalogSets.id, setId)).get();
+  if (!targetSet) {
+    throw new Error("Catalog set not found");
+  }
+  const existingCount =
+    db
+      .select({ value: sql<number>`count(*)` })
+      .from(catalogCards)
+      .where(eq(catalogCards.setId, setId))
+      .get()?.value ?? 0;
+
+  if (targetSet.installed && existingCount > 0 && !options?.forceRefresh) {
+    return { set: targetSet, cardCount: Number(existingCount), fromCache: true };
+  }
+  if (targetSet.isCustom) {
+    return { set: targetSet, cardCount: Number(existingCount), fromCache: true };
+  }
+
+  const res = await cacheCatalogSet(db, setId, fetchFn, options);
+  return { ...res, fromCache: false };
 }
 
 /** Creates or updates a custom/sports catalog set and its optional card checklist. */
@@ -418,8 +753,8 @@ export function upsertCustomCatalogSet(
   return { set: saved, cardCount: parsed.cards.length };
 }
 
-/** Uninstalls a set's cards (or deletes a custom set entirely). */
-export function uninstallCatalogSet(db: WaxlyDb, setId: string): void {
+/** Clears a cached set's cards (or deletes a custom set entirely). */
+export function clearCachedCatalogSet(db: WaxlyDb, setId: string): void {
   const existing = db.select().from(catalogSets).where(eq(catalogSets.id, setId)).get();
   if (!existing) return;
 
@@ -436,8 +771,10 @@ export function uninstallCatalogSet(db: WaxlyDb, setId: string): void {
   });
 }
 
-/** Installs any catalog sets matching active owned cards' set names. */
-export async function installOwnedCatalogSets(
+export const uninstallCatalogSet = clearCachedCatalogSet;
+
+/** Caches any catalog sets matching active owned cards' set names. */
+export async function cacheOwnedCatalogSets(
   db: WaxlyDb,
   fetchFn: typeof fetch = fetch,
   options?: { tradingCardApiKey?: string }
@@ -463,7 +800,7 @@ export async function installOwnedCatalogSets(
   let failedCount = 0;
   for (const candidate of candidates) {
     try {
-      await installCatalogSet(db, candidate.id, fetchFn, options);
+      await cacheCatalogSet(db, candidate.id, fetchFn, options);
       installedCount += 1;
     } catch {
       failedCount += 1;
@@ -472,7 +809,9 @@ export async function installOwnedCatalogSets(
   return { installedCount, failedCount };
 }
 
-/** Searches local catalog_sets directory with optional category, query, and installed filter. */
+export const installOwnedCatalogSets = cacheOwnedCatalogSets;
+
+/** Searches local catalog_sets directory with optional category, query, and cached filter. */
 export function searchCatalogSets(
   db: WaxlyDb,
   options?: {
@@ -482,7 +821,7 @@ export function searchCatalogSets(
     limit?: number;
   }
 ): CatalogSetRow[] {
-  const conditions = [];
+  const conditions = [eq(catalogSets.isDigitalOnly, false)];
   if (options?.category) {
     conditions.push(eq(catalogSets.category, options.category));
   }
@@ -491,7 +830,8 @@ export function searchCatalogSets(
   }
   if (options?.query?.trim()) {
     const pattern = `%${options.query.trim()}%`;
-    conditions.push(or(like(catalogSets.name, pattern), like(catalogSets.setCode, pattern)));
+    const queryCondition = or(like(catalogSets.name, pattern), like(catalogSets.setCode, pattern));
+    if (queryCondition) conditions.push(queryCondition);
   }
 
   return db
