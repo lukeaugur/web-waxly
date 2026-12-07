@@ -357,22 +357,19 @@
 - [x] **74C — Set Catalog & Browser UX (`/data`):** Built `src/lib/setBrowser.ts` (`Year • Brand` for Sports, `Era / Year` for TCGs, collapsible `parentSetCode` promo/subset hierarchies), `SetChecklistPreview.tsx` (on-demand inline card grid preview with thumbnails & price), and upgraded `SetCatalogManager.tsx` with active-game filtering (`setBrowser.test.ts`, `SetCatalogManager.test.tsx`)
 - [x] **74D — Unified Set Picker & Master Set Autofill:** Built shared `SetAutocompleteDropdown.tsx` with set-type badges and `Cached` status, enabled `autoSync=true` + `autoCache=true` in `AddEditCardModal.tsx` & `CardSetAndNameFields.tsx`, and wired `SetCompletionPanel.tsx` + `POST /api/sets` to autofill `setName`, `setCode`, `targetCardCount`, and checklists directly from the universal catalog (`SetAutocompleteDropdown.test.tsx`)
 
-### Phase 75: Card-Show Trade Evaluator ("My Side vs. Their Side") — *Up Next*
-- [ ] Split-screen trade builder selecting from `for_trade` inventory vs. scanned/searched incoming cards, showing live market delta and executing atomic swaps in SQLite
-
-### Phase 76: Grading EV ("Should I Grade This?") Calculator
+### Phase 75: Grading EV ("Should I Grade This?") Calculator — *Up Next*
 - [ ] Compare `Raw` vs. `PSA 9` vs. `PSA 10` comps against grading fees, shipping, and Vision AI pre-grade hints to compute Expected Value (`EV`) and break-even gem rate
 
-### Phase 77: Vault Treemap Heatmap & External Notification Channels
+### Phase 76: Vault Treemap Heatmap & External Notification Channels
 - [ ] Value-sized, 7D/30D-colored concentration treemap on `/` plus Discord / `ntfy.sh` / Pushover / email dispatchers extending the Notifications Center
 
-### Phase 78: Offline-First Card-Show Sync (PWA + IndexedDB / SQLite-WASM)
+### Phase 77: Offline-First Card-Show Sync (PWA + IndexedDB / SQLite-WASM)
 - [ ] Installable PWA with local offline storage for scanning, comp checks, and trade logging at card shows, syncing deltas back to Unraid `waxly.db`
 
-### Phase 79: Vault MCP Server (`@modelcontextprotocol/sdk`)
+### Phase 78: Vault MCP Server (`@modelcontextprotocol/sdk`)
 - [ ] Local Model Context Protocol server exposing `waxly.db` inventory, `for_trade` trade bundle building, and liquidity audits to AI assistants
 
-### Phase 80: Virtual 9-Pocket Binder View (Low Priority)
+### Phase 79: Virtual 9-Pocket Binder View (Low Priority)
 - [ ] Visual 3×3 binder pages on `/binders` showing card artwork in each pocket, with dimmed "ghost" slots for missing Master Set cards featuring 1-click **Want** or **eBay Comps** actions
 
 
