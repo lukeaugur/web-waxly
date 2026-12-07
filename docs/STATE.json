@@ -21,7 +21,7 @@
     "ingestion": "Manual entry, Scryfall MTG lookup, TheCardAPI pricing lookup, CSV import/export, Hybrid Webcam Scanner, eBay Sold Comps"
   },
   "active_tasks": [
-    "Phase 74 (Next): Card Set Organization (Universal Set Catalog) — unify TCG & Sports set directory, grouping, and autofill sources",
-    "Then prioritize Next-Level UX: Virtual 9-Pocket Binder View, Card-Show Trade Evaluator, Grading EV Calculator, Vault Treemap + External Notifications"
+    "Phase 75 (Next): Card-Show Trade Evaluator (My Side vs. Their Side)",
+    "Queued: Phase 76 Grading EV Calculator, Phase 77 Vault Treemap & External Notifications, Phase 78 Offline PWA, Phase 79 Vault MCP Server, Phase 80 Virtual 9-Pocket Binder View"
   ]
 }
