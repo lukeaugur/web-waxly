@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
+  Award,
   Camera,
   DollarSign,
   ExternalLink,
@@ -30,6 +31,7 @@ import {
 } from "@/lib/validation";
 import { CardPriceSparkline } from "./cards/CardPriceSparkline";
 import { CardSaleForm } from "./cards/CardSaleForm";
+import { GradingEvCalculator } from "./cards/GradingEvCalculator";
 
 interface CardDetailDrawerProps {
   card: CardRow;
@@ -58,6 +60,7 @@ export function CardDetailDrawer({
   const [syncing, setSyncing] = useState(false);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [showSellForm, setShowSellForm] = useState(false);
+  const [showGradingEv, setShowGradingEv] = useState(false);
   const [sellQty, setSellQty] = useState("1");
   const [sellPrice, setSellPrice] = useState((card.marketValueCents / 100).toFixed(2));
   const [sellFees, setSellFees] = useState("0.00");
@@ -495,6 +498,20 @@ export function CardDetailDrawer({
           </p>
         )}
 
+        {showGradingEv && (
+          <GradingEvCalculator
+            cardId={currentCard.id}
+            cardName={currentCard.name}
+            setName={currentCard.setName}
+            cardNumber={currentCard.cardNumber}
+            year={currentCard.year}
+            category={currentCard.category}
+            condition={currentCard.condition}
+            rawMarketValueCents={currentCard.marketValueCents}
+            attributes={attrs}
+          />
+        )}
+
         {showSellForm && (
           <CardSaleForm
             maxQuantity={currentCard.quantity}
@@ -538,6 +555,19 @@ export function CardDetailDrawer({
             <RefreshCw className={`h-3.5 w-3.5 ${syncing ? "animate-spin" : ""}`} />
             {syncing ? "Syncing..." : "Re-Sync Price"}
           </Button>
+          {currentCard.condition !== "GRADED" && (
+            <Button
+              type="button"
+              variant="outline"
+              size="lg"
+              aria-pressed={showGradingEv}
+              onClick={() => setShowGradingEv((prev) => !prev)}
+              className="flex-1 border-amber-400/40 text-xs text-amber-700 hover:border-amber-400 dark:text-amber-300"
+            >
+              <Award className="h-3.5 w-3.5" />
+              Grade EV
+            </Button>
+          )}
           <Button
             type="button"
             variant="outline"
