@@ -49,11 +49,10 @@ export function VaultTreemapCard({
     let inputs: TreemapItemInput[] = [];
 
     if (grouping === "cards") {
-      const sorted = [...cards]
+      const top = [...cards]
         .filter((c) => c.marketValueCents * c.quantity > 0)
-        .sort((a, b) => b.marketValueCents * b.quantity - a.marketValueCents * a.quantity);
-      const top = sorted.slice(0, 18);
-      const rest = sorted.slice(18);
+        .sort((a, b) => b.marketValueCents * b.quantity - a.marketValueCents * a.quantity)
+        .slice(0, 12);
 
       inputs = top.map((c) => {
         const totalMarket = c.marketValueCents * c.quantity;
@@ -68,18 +67,6 @@ export function VaultTreemapCard({
           cardId: c.id,
         };
       });
-
-      if (rest.length > 0) {
-        const restMarket = rest.reduce((s, c) => s + c.marketValueCents * c.quantity, 0);
-        const restPrev = rest.reduce((s, c) => s + c.prev30dCents * c.quantity, 0);
-        const restCost = rest.reduce((s, c) => s + c.costBasisCents * c.quantity, 0);
-        inputs.push({
-          id: "other-cards",
-          label: `Other (${rest.length} cards)`,
-          valueCents: restMarket,
-          changePercent: computeChangePct(restMarket, restPrev, restCost),
-        });
-      }
     } else if (grouping === "categories") {
       const buckets = new Map<string, { market: number; prev: number; cost: number; qty: number }>();
       for (const c of cards) {
@@ -165,11 +152,11 @@ export function VaultTreemapCard({
       </CardHeader>
 
       <CardContent>
-        <div className="relative h-64 w-full overflow-hidden rounded-xl border border-border bg-background">
+        <div className="relative h-72 w-full overflow-hidden rounded-xl border border-border bg-background">
           {rects.map((rect) => {
             const card = rect.cardId ? cardById.get(rect.cardId) : undefined;
-            const showDetail = rect.width >= 12 && rect.height >= 16;
-            const showSub = rect.width >= 18 && rect.height >= 26;
+            const isTall = rect.width >= 16 && rect.height >= 22;
+            const showSub = rect.width >= 20 && rect.height >= 30;
             const changeLabel =
               rect.changePercent !== null
                 ? `${rect.changePercent >= 0 ? "+" : ""}${rect.changePercent}%`
@@ -190,11 +177,13 @@ export function VaultTreemapCard({
                   width: `${rect.width}%`,
                   height: `${rect.height}%`,
                 }}
-                className={`absolute flex flex-col justify-between overflow-hidden border p-2 text-left transition focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-                  card ? "cursor-pointer" : "cursor-default"
-                } ${getTreemapTileClasses(rect.changePercent)}`}
+                className={`absolute flex overflow-hidden border px-2 py-1.5 text-left transition focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                  isTall ? "flex-col justify-between" : "flex-row items-center justify-between gap-1.5"
+                } ${card ? "cursor-pointer" : "cursor-default"} ${getTreemapTileClasses(
+                  rect.changePercent
+                )}`}
               >
-                {showDetail && (
+                {isTall ? (
                   <>
                     <div className="min-w-0">
                       <p className="truncate text-xs font-semibold">{rect.label}</p>
@@ -206,6 +195,13 @@ export function VaultTreemapCard({
                       <span className="font-semibold">{formatCents(rect.valueCents)}</span>
                       <span className="text-[11px] font-medium opacity-85">{changeLabel}</span>
                     </div>
+                  </>
+                ) : (
+                  <>
+                    <span className="min-w-0 truncate text-xs font-medium">{rect.label}</span>
+                    <span className="shrink-0 text-xs font-semibold tabular-nums">
+                      {formatCents(rect.valueCents)}
+                    </span>
                   </>
                 )}
               </button>
