@@ -169,14 +169,19 @@ export function OverviewView({
 
   return (
     <AppShell
-      title="Overview"
-      subtitle="Portfolio valuation, category allocation, and market movers"
+      title={showOnboarding ? "Get Started" : "Overview"}
+      subtitle={
+        showOnboarding
+          ? "Configure your TCG, Sports, and Entertainment categories to begin"
+          : "Portfolio valuation, category allocation, and market movers"
+      }
       collections={collections}
       existingCards={cards}
       enableRemoteDuplicateCheck
       editCard={editingCard}
       onEditCardClose={() => setEditingCard(null)}
       onCardsChanged={refreshCards}
+      needsSetup={showOnboarding}
     >
       {showOnboarding ? (
         <CategoryOnboardingCard

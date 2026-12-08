@@ -1,9 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import { Check, Gamepad2, Plus, Sparkles } from "lucide-react";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   BUILT_IN_CATEGORY_CATALOG,
@@ -207,14 +206,6 @@ export function CategoryOnboardingCard({
               : "Adding or importing cards in another game automatically activates it here."}
           </p>
           <div className="flex items-center gap-2.5">
-            {mode === "onboarding" && (
-              <Link
-                href="/collection"
-                className={buttonVariants({ variant: "outline", size: "lg" })}
-              >
-                Skip to Collection
-              </Link>
-            )}
             <Button
               type="button"
               size="lg"

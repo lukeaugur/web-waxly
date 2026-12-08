@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { SettingsView } from "@/components/SettingsView";
 import { getDb } from "@/db";
 import { getServerSession } from "@/lib/betterAuth";
+import { getUserOnboardingState } from "@/lib/onboarding";
 import { getPublicSettingsSnapshot } from "@/lib/settings";
 import { getFeatureUsageStats } from "@/lib/usageStats";
 
@@ -17,6 +18,13 @@ export default async function SettingsPage() {
   const db = getDb();
   const initialSettings = getPublicSettingsSnapshot(db, userId);
   const usageStats = getFeatureUsageStats(db, userId);
+  const onboarding = getUserOnboardingState(db, userId);
 
-  return <SettingsView initialSettings={initialSettings} usageStats={usageStats} />;
+  return (
+    <SettingsView
+      initialSettings={initialSettings}
+      usageStats={usageStats}
+      needsSetup={onboarding.needsSetup}
+    />
+  );
 }

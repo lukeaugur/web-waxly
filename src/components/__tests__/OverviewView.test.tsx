@@ -76,6 +76,13 @@ describe("OverviewView", () => {
 
     render(<OverviewView initialCards={[]} collections={[]} needsCategoryOnboarding />);
 
+    expect(screen.queryByRole("button", { name: /Add Card/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Scan Card/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Collection" })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Get Started" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Configuration/i })).toBeInTheDocument();
+    expect(screen.getByText(/Setup Required/i)).toBeInTheDocument();
+
     fireEvent.click(screen.getByRole("button", { name: "MTG" }));
     fireEvent.click(screen.getByRole("button", { name: /Save & Start Adding Cards/i }));
 
@@ -107,6 +114,13 @@ describe("OverviewView", () => {
       });
 
     render(<OverviewView initialCards={[]} collections={[]} needsCategoryOnboarding />);
+
+    expect(screen.queryByRole("button", { name: /Add Card/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Scan Card/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Collection" })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Get Started" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Configuration/i })).toBeInTheDocument();
+    expect(screen.getByText(/Setup Required/i)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "MTG" }));
     fireEvent.click(screen.getByRole("button", { name: /Save & Start Adding Cards/i }));

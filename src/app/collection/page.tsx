@@ -1,15 +1,13 @@
 import { asc, eq } from "drizzle-orm";
 import { redirect } from "next/navigation";
+import { AppShell } from "@/components/AppShell";
 import { CollectionView } from "@/components/CollectionView";
+import { SetupRequiredView } from "@/components/settings/SetupRequiredView";
 import { getDb } from "@/db";
-import { cards, collections } from "@/db/schema";
+import { collections } from "@/db/schema";
 import { getServerSession } from "@/lib/betterAuth";
 import { queryCardsPage } from "@/lib/cardsQuery";
-import {
-  parseCustomCategoriesSetting,
-  resolveActiveCategories,
-} from "@/lib/categories";
-import { getEffectiveSetting } from "@/lib/settings";
+import { getUserOnboardingState } from "@/lib/onboarding";
 
 export const dynamic = "force-dynamic";
 
@@ -24,8 +22,21 @@ export default async function CollectionPage({
   }
 
   const userId = session.user.id;
-  const params = await searchParams;
   const db = getDb();
+  const onboarding = getUserOnboardingState(db, userId);
+  if (onboarding.needsSetup) {
+    return (
+      <AppShell
+        title="Get Started"
+        subtitle="Configure your TCG, Sports, and Entertainment categories to begin"
+        needsSetup
+      >
+        <SetupRequiredView />
+      </AppShell>
+    );
+  }
+
+  const params = await searchParams;
   const initialCategory = params.category ?? "all";
   const initialBinder = params.binder ?? "all";
   const initialSort = params.sort ?? "recent";
@@ -45,20 +56,6 @@ export default async function CollectionPage({
     .orderBy(asc(collections.name))
     .all();
 
-  const ownedCategories = db
-    .selectDistinct({ category: cards.category })
-    .from(cards)
-    .where(eq(cards.userId, userId))
-    .all()
-    .map((r) => r.category);
-  const enabledRaw = getEffectiveSetting(db, "enabled_categories", userId).value;
-  const customRaw = getEffectiveSetting(db, "custom_categories", userId).value;
-  const customCategories = parseCustomCategoriesSetting(customRaw);
-  const { activeCategories } = resolveActiveCategories({
-    enabledCategoriesRaw: enabledRaw,
-    ownedCategories,
-  });
-
   return (
     <CollectionView
       initialCards={initialCards}
@@ -67,8 +64,8 @@ export default async function CollectionPage({
       initialCategory={initialCategory}
       initialBinder={initialBinder}
       initialSort={initialSort}
-      activeCategories={activeCategories}
-      customCategories={customCategories}
+      activeCategories={onboarding.activeCategories}
+      customCategories={onboarding.customCategories}
     />
   );
 }

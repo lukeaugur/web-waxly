@@ -54,4 +54,45 @@ describe("SettingsView", () => {
     expect(cardApiPill).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByText(/Configured \(tca_••••1234\)/)).toBeInTheDocument();
   });
+
+  it("opens Games tab with Step 1 banner and hides non-setup nav links when needsSetup is true", () => {
+    render(
+      <SettingsView
+        needsSetup
+        initialSettings={{
+          thecardapi_api_key: { configured: false, masked: "", source: "none" },
+          tradingcardapi_api_key: { configured: false, masked: "", source: "none" },
+          justtcg_api_key: { configured: false, masked: "", source: "none" },
+          compsniper_api_key: { configured: false, masked: "", source: "none" },
+          gemrate_api_key: { configured: false, masked: "", source: "none" },
+          gemini_api_key: { configured: false, masked: "", source: "none" },
+          openai_api_key: { configured: false, masked: "", source: "none" },
+          vision_ai_provider: "none",
+          vision_ai_api_key: { configured: false, masked: "", source: "none" },
+          vision_ai_model: "",
+          vision_ai_base_url: "",
+          thecardapi_platform: "all",
+          auto_price_snapshot: "true",
+          daily_price_sync_enabled: "true",
+          notify_weekly_digest_enabled: "true",
+          notify_price_pop_percent: "25",
+          notify_price_drop_percent: "15",
+          notify_stale_days: "30",
+          notify_discord_webhook_url: "",
+          notify_ntfy_topic_url: "",
+          notify_pushover_user_key: { configured: false, masked: "", source: "none" },
+          notify_pushover_api_token: { configured: false, masked: "", source: "none" },
+          last_price_sync_at: "",
+          last_price_sync_summary: "",
+          enabled_categories: "",
+          custom_categories: "",
+        }}
+      />
+    );
+
+    expect(screen.getByText(/Step 1:/i)).toBeInTheDocument();
+    expect(screen.getByText(/Active Card Games & Sports/i)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Add Card/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Collection" })).not.toBeInTheDocument();
+  });
 });

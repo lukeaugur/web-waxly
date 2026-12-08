@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { runBackgroundJob } from "@/lib/pollJob";
 import type { PublicSettingsSnapshot } from "@/lib/settings";
@@ -21,9 +22,15 @@ import { VisionAiKeysCard } from "./settings/VisionAiKeysCard";
 interface SettingsViewProps {
   initialSettings: PublicSettingsSnapshot;
   usageStats?: FeatureUsageCounts;
+  needsSetup?: boolean;
 }
 
-export function SettingsView({ initialSettings, usageStats }: SettingsViewProps) {
+export function SettingsView({
+  initialSettings,
+  usageStats,
+  needsSetup = false,
+}: SettingsViewProps) {
+  const router = useRouter();
   const [settings, setSettings] = useState<PublicSettingsSnapshot>(initialSettings);
   const [platform, setPlatform] = useState<"all" | "ebay" | "tcgplayer">(
     initialSettings.thecardapi_platform
@@ -113,6 +120,7 @@ export function SettingsView({ initialSettings, usageStats }: SettingsViewProps)
     <AppShell
       title="Configuration"
       subtitle="Manage pricing sources, AI scanner providers, and alert preferences"
+      needsSetup={needsSetup}
       actions={
         <div
           role="status"
@@ -131,7 +139,7 @@ export function SettingsView({ initialSettings, usageStats }: SettingsViewProps)
         </div>
       }
     >
-      <Tabs defaultValue="pricing" className="space-y-4">
+      <Tabs defaultValue={needsSetup ? "games" : "pricing"} className="space-y-4">
         <TabsList className="flex-wrap">
           <TabsTrigger value="pricing">Pricing</TabsTrigger>
           <TabsTrigger value="games">Games</TabsTrigger>
@@ -139,6 +147,14 @@ export function SettingsView({ initialSettings, usageStats }: SettingsViewProps)
           <TabsTrigger value="alerts">Alerts</TabsTrigger>
           {usageStats && <TabsTrigger value="usage">Usage</TabsTrigger>}
         </TabsList>
+
+        {needsSetup && (
+          <div className="rounded-xl border border-amber-400/40 bg-amber-400/10 px-4 py-3 text-xs text-amber-800 dark:text-amber-200">
+            <strong>Step 1:</strong> Select the TCGs, Sports, or Entertainment categories you
+            collect below and click <strong>Save Active Games</strong> to unlock Collection,
+            Scanning, and Binders.
+          </div>
+        )}
 
         <TabsContent value="pricing" className="space-y-5">
           <PricingPreferencesSection
@@ -174,6 +190,7 @@ export function SettingsView({ initialSettings, usageStats }: SettingsViewProps)
             savingKey={savingKey}
             onSaveCategories={async (patch) => {
               await savePatch(patch, "Active Games");
+              router.refresh();
             }}
           />
         </TabsContent>

@@ -15,7 +15,9 @@ import {
   Menu,
   Plus,
   Settings,
+  Sparkles,
 } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { ThemeToggle } from "@/components/ThemeToggle";
@@ -43,6 +45,7 @@ interface AppShellProps {
   editCard?: CardRow | null;
   onEditCardClose?: () => void;
   onCardsChanged?: () => void | Promise<void>;
+  needsSetup?: boolean;
 }
 
 const NAV_ITEMS = [
@@ -67,6 +70,7 @@ export function AppShell({
   editCard = null,
   onEditCardClose,
   onCardsChanged,
+  needsSetup = false,
 }: AppShellProps) {
   const pathname = usePathname();
   const router = useRouter();
@@ -143,6 +147,22 @@ export function AppShell({
   }
 
   function renderQuickActions() {
+    if (needsSetup) {
+      return (
+        <div className="border-b border-border px-3 py-3">
+          <div className="rounded-xl border border-amber-400/35 bg-amber-400/10 px-3 py-2.5 text-xs text-amber-800 dark:text-amber-200">
+            <p className="flex items-center gap-1.5 font-semibold">
+              <Sparkles className="h-3.5 w-3.5 text-amber-500" />
+              Setup Required
+            </p>
+            <p className="mt-1 leading-relaxed opacity-90">
+              Select your Games &amp; Sports to unlock adding and scanning cards.
+            </p>
+          </div>
+        </div>
+      );
+    }
+
     return (
       <div className="grid grid-cols-2 gap-2 border-b border-border px-3 py-3">
         <Button
@@ -171,9 +191,15 @@ export function AppShell({
   }
 
   function renderNavLinks(onNavigate?: () => void) {
+    const items = needsSetup
+      ? NAV_ITEMS.filter((item) => item.href === "/" || item.href === "/settings").map((item) =>
+          item.href === "/" ? { ...item, label: "Get Started" } : item
+        )
+      : NAV_ITEMS;
+
     return (
       <nav aria-label="Primary navigation" className="flex flex-1 flex-col gap-1 overflow-y-auto p-3">
-        {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
+        {items.map(({ href, label, icon: Icon }) => {
           const active =
             href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
           return (
@@ -190,7 +216,15 @@ export function AppShell({
             >
               <Icon className="h-4 w-4 shrink-0" />
               <span className="flex-1">{label}</span>
-              {href === "/notifications" && unreadNotifications > 0 && (
+              {needsSetup && href === "/settings" && (
+                <Badge
+                  variant="outline"
+                  className="border-amber-500/40 bg-amber-500/10 text-[10px] text-amber-700 dark:text-amber-300"
+                >
+                  Setup
+                </Badge>
+              )}
+              {!needsSetup && href === "/notifications" && unreadNotifications > 0 && (
                 <span className="rounded-full bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-amber-700 dark:text-amber-300">
                   {unreadNotifications > 99 ? "99+" : unreadNotifications}
                 </span>

@@ -363,6 +363,7 @@
 ### Phase 76: Vault Treemap Heatmap & External Notification Channels — *Completed*
 - [x] **Vault Concentration Treemap Heatmap:** Built binary-partition treemap layout (`src/lib/treemap.ts`) and interactive `VaultTreemapCard.tsx` placed directly on `/` (`OverviewView.tsx` below History & Categories) with `Cards` / `Games` / `Binders` grouping, 30D/ROI color scale, and click-to-open `CardDetailDrawer` (`treemap.test.ts`)
 - [x] **External Notification Channels:** Added `src/lib/externalNotifications.ts` supporting Discord webhooks, `ntfy.sh`, and Pushover (with SSRF guards and 4s bounded timeouts), wired automatic dispatch on new alerts in `notifications.ts`, added `POST /api/notifications/test`, and added channel inputs + **Send Test Alert** in `NotificationsSettingsSection.tsx` (`externalNotifications.test.ts`)
+- [x] **Tight First-Run Setup Gate (`src/lib/onboarding.ts`, `AppShell.tsx`, `SetupRequiredView.tsx`):** Enforced consistent onboarding across `/`, `/collection`, `/binders`, `/data`, `/notifications`, and `/settings` — hiding `+ Add Card`, `Scan`, and non-setup nav tabs until Games & Sports are configured, showing a `Setup Required` sidebar callout + `Setup` badge on Configuration, and defaulting `/settings` to the `Games` tab with a Step 1 prompt (`OverviewView.test.tsx`, `SettingsView.test.tsx`)
 
 ### Phase 77: Offline-First Card-Show Sync (PWA + IndexedDB / SQLite-WASM) — *Up Next*
 - [ ] Installable PWA with local offline storage for scanning, comp checks, and trade logging at card shows, syncing deltas back to Unraid `waxly.db`
