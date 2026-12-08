@@ -122,6 +122,7 @@ export function NotificationsView({
   return (
     <AppShell
       title="Notifications"
+      needsSetup={false}
       subtitle={`${unreadCount} unread alert${unreadCount === 1 ? "" : "s"} across your vault`}
       actions={
         unreadCount > 0 ? (

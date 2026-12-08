@@ -73,6 +73,7 @@ export function DataSyncView({ cards, collectionNamesById }: DataSyncViewProps) 
   return (
     <AppShell
       title="Data & Sync"
+      needsSetup={false}
       subtitle="CSV import/export, JSON vault backups, offline set catalogs, and price sync"
     >
       <Tabs defaultValue="csv" className="space-y-4">

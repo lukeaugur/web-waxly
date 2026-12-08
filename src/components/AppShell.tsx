@@ -58,6 +58,7 @@ const NAV_ITEMS = [
 ] as const;
 
 let cachedUnreadNotifications = 0;
+let cachedNeedsSetup = false;
 
 export function AppShell({
   children,
@@ -70,8 +71,14 @@ export function AppShell({
   editCard = null,
   onEditCardClose,
   onCardsChanged,
-  needsSetup = false,
+  needsSetup,
 }: AppShellProps) {
+  const effectiveNeedsSetup = needsSetup ?? cachedNeedsSetup;
+  useEffect(() => {
+    if (typeof needsSetup === "boolean") {
+      cachedNeedsSetup = needsSetup;
+    }
+  }, [needsSetup]);
   const pathname = usePathname();
   const router = useRouter();
   const { data: session } = authClient.useSession();
@@ -79,6 +86,7 @@ export function AppShell({
   const [unreadNotifications, setUnreadNotifications] = useState(cachedUnreadNotifications);
 
   useEffect(() => {
+    if (effectiveNeedsSetup) return;
     let active = true;
     fetch("/api/notifications")
       .then((res) => (res.ok ? res.json() : null))
@@ -92,7 +100,7 @@ export function AppShell({
     return () => {
       active = false;
     };
-  }, [pathname]);
+  }, [pathname, effectiveNeedsSetup]);
 
   const [fetchedCollections, setFetchedCollections] = useState<CollectionRow[]>([]);
   const [showAddModal, setShowAddModal] = useState(false);
@@ -147,7 +155,7 @@ export function AppShell({
   }
 
   function renderQuickActions() {
-    if (needsSetup) {
+    if (effectiveNeedsSetup) {
       return (
         <div className="border-b border-border px-3 py-3">
           <div className="rounded-xl border border-amber-400/35 bg-amber-400/10 px-3 py-2.5 text-xs text-amber-800 dark:text-amber-200">
@@ -191,7 +199,7 @@ export function AppShell({
   }
 
   function renderNavLinks(onNavigate?: () => void) {
-    const items = needsSetup
+    const items = effectiveNeedsSetup
       ? NAV_ITEMS.filter((item) => item.href === "/" || item.href === "/settings").map((item) =>
           item.href === "/" ? { ...item, label: "Get Started" } : item
         )
@@ -216,7 +224,7 @@ export function AppShell({
             >
               <Icon className="h-4 w-4 shrink-0" />
               <span className="flex-1">{label}</span>
-              {needsSetup && href === "/settings" && (
+              {effectiveNeedsSetup && href === "/settings" && (
                 <Badge
                   variant="outline"
                   className="border-amber-500/40 bg-amber-500/10 text-[10px] text-amber-700 dark:text-amber-300"
@@ -224,7 +232,7 @@ export function AppShell({
                   Setup
                 </Badge>
               )}
-              {!needsSetup && href === "/notifications" && unreadNotifications > 0 && (
+              {!effectiveNeedsSetup && href === "/notifications" && unreadNotifications > 0 && (
                 <span className="rounded-full bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-amber-700 dark:text-amber-300">
                   {unreadNotifications > 99 ? "99+" : unreadNotifications}
                 </span>

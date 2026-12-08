@@ -323,6 +323,7 @@ export function CollectionView({
   return (
     <AppShell
       title="Collection"
+      needsSetup={false}
       subtitle={`${totalCount} cards`}
       collections={collections}
       existingCards={cards}

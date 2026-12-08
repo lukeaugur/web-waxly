@@ -68,6 +68,7 @@ export function BindersView({
 
   return (
     <AppShell
+      needsSetup={false}
       actions={
         <Button
           type="button"
