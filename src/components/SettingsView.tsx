@@ -188,6 +188,7 @@ export function SettingsView({ initialSettings, usageStats }: SettingsViewProps)
 
         <TabsContent value="alerts">
           <NotificationsSettingsSection
+            settings={settings}
             notifyWeeklyDigest={notifyWeeklyDigest}
             notifyPopPercent={notifyPopPercent}
             notifyDropPercent={notifyDropPercent}
@@ -197,13 +198,14 @@ export function SettingsView({ initialSettings, usageStats }: SettingsViewProps)
             onNotifyPopPercentChange={setNotifyPopPercent}
             onNotifyDropPercentChange={setNotifyDropPercent}
             onNotifyStaleDaysChange={setNotifyStaleDays}
-            onSaveNotificationSettings={() =>
+            onSaveNotificationSettings={(extraPatch) =>
               savePatch(
                 {
                   notify_weekly_digest_enabled: notifyWeeklyDigest,
                   notify_price_pop_percent: notifyPopPercent.trim() || "25",
                   notify_price_drop_percent: notifyDropPercent.trim() || "15",
                   notify_stale_days: notifyStaleDays.trim() || "30",
+                  ...(extraPatch ?? {}),
                 },
                 "Alert Settings"
               )

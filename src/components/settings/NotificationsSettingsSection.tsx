@@ -1,10 +1,14 @@
 "use client";
 
-import { Bell, Save } from "lucide-react";
+import { useState } from "react";
+import { Bell, Save, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import type { PublicSettingsSnapshot } from "@/lib/settings";
+import type { SettingKey } from "@/lib/validation";
 
 interface NotificationsSettingsSectionProps {
+  settings?: PublicSettingsSnapshot;
   notifyWeeklyDigest: "true" | "false";
   notifyPopPercent: string;
   notifyDropPercent: string;
@@ -14,11 +18,12 @@ interface NotificationsSettingsSectionProps {
   onNotifyPopPercentChange: (value: string) => void;
   onNotifyDropPercentChange: (value: string) => void;
   onNotifyStaleDaysChange: (value: string) => void;
-  onSaveNotificationSettings: () => void;
+  onSaveNotificationSettings: (extraPatch?: Partial<Record<SettingKey, string>>) => void;
 }
 
 /** Dedicated Configuration section for user alert thresholds and Weekly Vault Reports. */
 export function NotificationsSettingsSection({
+  settings,
   notifyWeeklyDigest,
   notifyPopPercent,
   notifyDropPercent,
@@ -30,6 +35,39 @@ export function NotificationsSettingsSection({
   onNotifyStaleDaysChange,
   onSaveNotificationSettings,
 }: NotificationsSettingsSectionProps) {
+  const [discordUrl, setDiscordUrl] = useState(settings?.notify_discord_webhook_url ?? "");
+  const [ntfyUrl, setNtfyUrl] = useState(settings?.notify_ntfy_topic_url ?? "");
+  const [pushoverUser, setPushoverUser] = useState("");
+  const [pushoverToken, setPushoverToken] = useState("");
+  const [testingChannels, setTestingChannels] = useState(false);
+  const [testResult, setTestResult] = useState<{ ok: boolean; text: string } | null>(null);
+
+  async function handleTestChannels() {
+    setTestingChannels(true);
+    setTestResult(null);
+    try {
+      const res = await fetch("/api/notifications/test", { method: "POST" });
+      const data = (await res.json()) as {
+        sentChannels?: string[];
+        errors?: string[];
+        error?: string;
+      };
+      if (!res.ok) {
+        setTestResult({ ok: false, text: data.error ?? "Test dispatch failed." });
+        return;
+      }
+      const sent = data.sentChannels?.join(", ") || "none";
+      const errNote = data.errors?.length ? ` (${data.errors.join("; ")})` : "";
+      setTestResult({
+        ok: (data.sentChannels?.length ?? 0) > 0,
+        text: `Sent test alert to: ${sent}${errNote}`,
+      });
+    } catch {
+      setTestResult({ ok: false, text: "Network error sending test alert." });
+    } finally {
+      setTestingChannels(false);
+    }
+  }
   return (
     <Card>
       <CardHeader className="border-b border-border pb-4">
@@ -131,15 +169,133 @@ export function NotificationsSettingsSection({
         </div>
       </div>
 
-      <div className="mt-5">
+      <div className="mt-6 border-t border-border pt-5">
+        <h4 className="text-sm font-semibold text-foreground">
+          External Notification Channels (Optional)
+        </h4>
+        <p className="mt-0.5 text-xs text-muted-foreground">
+          Forward new price pops, drops, and weekly digests to Discord, ntfy.sh, or Pushover.
+        </p>
+
+        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+          <div>
+            <label
+              htmlFor="notify-discord-url"
+              className="mb-1.5 block text-xs font-medium text-foreground/90"
+            >
+              Discord Webhook URL
+            </label>
+            <input
+              id="notify-discord-url"
+              value={discordUrl}
+              onChange={(e) => setDiscordUrl(e.target.value)}
+              placeholder="https://discord.com/api/webhooks/..."
+              className="w-full rounded-xl border border-border bg-background px-3.5 py-2 text-base text-foreground focus-visible:border-amber-400/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
+            />
+          </div>
+          <div>
+            <label
+              htmlFor="notify-ntfy-url"
+              className="mb-1.5 block text-xs font-medium text-foreground/90"
+            >
+              ntfy.sh Topic URL
+            </label>
+            <input
+              id="notify-ntfy-url"
+              value={ntfyUrl}
+              onChange={(e) => setNtfyUrl(e.target.value)}
+              placeholder="https://ntfy.sh/my-waxly-alerts"
+              className="w-full rounded-xl border border-border bg-background px-3.5 py-2 text-base text-foreground focus-visible:border-amber-400/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
+            />
+          </div>
+          <div>
+            <div className="mb-1.5 flex items-center justify-between">
+              <label
+                htmlFor="notify-pushover-user"
+                className="text-xs font-medium text-foreground/90"
+              >
+                Pushover User Key
+              </label>
+              {settings?.notify_pushover_user_key.configured && (
+                <span className="text-xs text-muted-foreground">
+                  Saved ({settings.notify_pushover_user_key.masked})
+                </span>
+              )}
+            </div>
+            <input
+              id="notify-pushover-user"
+              type="password"
+              value={pushoverUser}
+              onChange={(e) => setPushoverUser(e.target.value)}
+              placeholder="Enter new user key to update"
+              className="w-full rounded-xl border border-border bg-background px-3.5 py-2 text-base text-foreground focus-visible:border-amber-400/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
+            />
+          </div>
+          <div>
+            <div className="mb-1.5 flex items-center justify-between">
+              <label
+                htmlFor="notify-pushover-token"
+                className="text-xs font-medium text-foreground/90"
+              >
+                Pushover API Token
+              </label>
+              {settings?.notify_pushover_api_token.configured && (
+                <span className="text-xs text-muted-foreground">
+                  Saved ({settings.notify_pushover_api_token.masked})
+                </span>
+              )}
+            </div>
+            <input
+              id="notify-pushover-token"
+              type="password"
+              value={pushoverToken}
+              onChange={(e) => setPushoverToken(e.target.value)}
+              placeholder="Enter new app token to update"
+              className="w-full rounded-xl border border-border bg-background px-3.5 py-2 text-base text-foreground focus-visible:border-amber-400/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
+            />
+          </div>
+        </div>
+      </div>
+
+      {testResult && (
+        <p
+          className={`mt-4 rounded-xl border px-3 py-2 text-xs ${
+            testResult.ok
+              ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+              : "border-rose-500/30 bg-rose-500/10 text-rose-700 dark:text-rose-300"
+          }`}
+        >
+          {testResult.text}
+        </p>
+      )}
+
+      <div className="mt-5 flex flex-wrap items-center gap-2.5">
         <Button
           type="button"
           size="lg"
           disabled={savingKey !== null}
-          onClick={onSaveNotificationSettings}
+          onClick={() => {
+            const extra: Partial<Record<SettingKey, string>> = {
+              notify_discord_webhook_url: discordUrl.trim(),
+              notify_ntfy_topic_url: ntfyUrl.trim(),
+            };
+            if (pushoverUser.trim()) extra.notify_pushover_user_key = pushoverUser.trim();
+            if (pushoverToken.trim()) extra.notify_pushover_api_token = pushoverToken.trim();
+            onSaveNotificationSettings(extra);
+          }}
         >
           <Save className="h-4 w-4" />
           Save Alert Settings
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          size="lg"
+          disabled={testingChannels}
+          onClick={() => void handleTestChannels()}
+        >
+          <Send className="h-4 w-4" />
+          {testingChannels ? "Sending..." : "Send Test Alert"}
         </Button>
       </div>
       </CardContent>

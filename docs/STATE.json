@@ -1,6 +1,6 @@
 {
   "project": "web-waxly",
-  "phase": "75-complete",
+  "phase": "76-complete",
   "target_os": "macOS 27.2",
   "stack": {
     "framework": "Next.js 16 (App Router) + TypeScript 6",
@@ -21,7 +21,7 @@
     "ingestion": "Manual entry, Scryfall MTG lookup, TheCardAPI pricing lookup, CSV import/export, Hybrid Webcam Scanner, eBay Sold Comps"
   },
   "active_tasks": [
-    "Phase 76 (Next): Vault Treemap Heatmap & External Notification Channels",
-    "Queued: Phase 77 Offline PWA, Phase 78 Vault MCP Server, Phase 79 Virtual 9-Pocket Binder View"
+    "Phase 77 (Next): Offline-First Card-Show Sync (PWA + IndexedDB / SQLite-WASM)",
+    "Queued: Phase 78 Vault MCP Server, Phase 79 Virtual 9-Pocket Binder View"
   ]
 }

@@ -28,6 +28,10 @@ export interface PublicSettingsSnapshot {
   notify_price_pop_percent: string;
   notify_price_drop_percent: string;
   notify_stale_days: string;
+  notify_discord_webhook_url: string;
+  notify_ntfy_topic_url: string;
+  notify_pushover_user_key: SecretSettingStatus;
+  notify_pushover_api_token: SecretSettingStatus;
   last_price_sync_at: string;
   last_price_sync_summary: string;
   enabled_categories: string;
@@ -59,6 +63,10 @@ const SETTING_META: Record<SettingKey, SettingMeta> = {
   notify_price_pop_percent: { secret: false, defaultValue: "25" },
   notify_price_drop_percent: { secret: false, defaultValue: "15" },
   notify_stale_days: { secret: false, defaultValue: "30" },
+  notify_discord_webhook_url: { secret: false, defaultValue: "" },
+  notify_ntfy_topic_url: { secret: false, defaultValue: "" },
+  notify_pushover_user_key: { secret: true, defaultValue: "" },
+  notify_pushover_api_token: { secret: true, defaultValue: "" },
   last_price_sync_at: { secret: false, defaultValue: "" },
   last_price_sync_summary: { secret: false, defaultValue: "" },
   enabled_categories: { secret: false, defaultValue: "" },
@@ -119,6 +127,8 @@ export function getPublicSettingsSnapshot(
       | "gemini_api_key"
       | "openai_api_key"
       | "vision_ai_api_key"
+      | "notify_pushover_user_key"
+      | "notify_pushover_api_token"
   ): SecretSettingStatus {
     const dbVal = byKey.get(key)?.trim();
     if (dbVal) {
@@ -164,6 +174,10 @@ export function getPublicSettingsSnapshot(
     notify_price_pop_percent: byKey.get("notify_price_pop_percent") ?? "25",
     notify_price_drop_percent: byKey.get("notify_price_drop_percent") ?? "15",
     notify_stale_days: byKey.get("notify_stale_days") ?? "30",
+    notify_discord_webhook_url: byKey.get("notify_discord_webhook_url") ?? "",
+    notify_ntfy_topic_url: byKey.get("notify_ntfy_topic_url") ?? "",
+    notify_pushover_user_key: secretStatus("notify_pushover_user_key"),
+    notify_pushover_api_token: secretStatus("notify_pushover_api_token"),
     last_price_sync_at: byKey.get("last_price_sync_at") ?? "",
     last_price_sync_summary: byKey.get("last_price_sync_summary") ?? "",
     enabled_categories: byKey.get("enabled_categories") ?? "",

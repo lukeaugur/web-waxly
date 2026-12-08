@@ -29,6 +29,7 @@ const CardDetailDrawer = dynamic(
 import { PortfolioHistoryChart } from "./PortfolioHistoryChart";
 import { PortfolioInsightsTabs } from "./overview/PortfolioInsightsTabs";
 import { PortfolioKpiGrid } from "./overview/PortfolioKpiGrid";
+import { VaultTreemapCard } from "./overview/VaultTreemapCard";
 
 interface OverviewViewProps {
   initialCards: CardRow[];
@@ -276,6 +277,14 @@ export function OverviewView({
           </CardContent>
         </Card>
       </div>
+
+      {/* Vault Concentration Heatmap */}
+      <VaultTreemapCard
+        cards={cards}
+        collections={collections}
+        customCategories={customCats}
+        onSelectCard={(card) => setDetailCard(card)}
+      />
 
       {/* Tabbed Portfolio Insights */}
       <PortfolioInsightsTabs

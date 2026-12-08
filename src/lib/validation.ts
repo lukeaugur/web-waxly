@@ -137,6 +137,10 @@ export const SETTING_KEYS = [
   "notify_price_pop_percent",
   "notify_price_drop_percent",
   "notify_stale_days",
+  "notify_discord_webhook_url",
+  "notify_ntfy_topic_url",
+  "notify_pushover_user_key",
+  "notify_pushover_api_token",
   "last_price_sync_at",
   "last_price_sync_summary",
   "enabled_categories",
@@ -208,6 +212,20 @@ export const updateSettingsSchema = z
       .optional(),
     enabled_categories: z.string().trim().max(4000).optional(),
     custom_categories: z.string().trim().max(8000).optional(),
+    notify_discord_webhook_url: z
+      .string()
+      .trim()
+      .max(500)
+      .refine((v) => v === "" || /^https?:\/\/.+/i.test(v), "Enter a valid http(s) URL")
+      .optional(),
+    notify_ntfy_topic_url: z
+      .string()
+      .trim()
+      .max(500)
+      .refine((v) => v === "" || /^https?:\/\/.+/i.test(v), "Enter a valid http(s) URL")
+      .optional(),
+    notify_pushover_user_key: z.string().trim().max(150).optional(),
+    notify_pushover_api_token: z.string().trim().max(150).optional(),
   })
   .strict();
 

@@ -10,6 +10,7 @@ import { detectSellSignals } from "./sellSignals";
 import { getNotificationPreferences } from "./settings";
 import { getCardAthMapFromDb, getRecentSnapshotsDays, groupSnapshotsByCard } from "./snapshots";
 import { NON_OWNED_STATUSES, type NotificationType } from "./validation";
+import { dispatchExternalNotifications } from "./externalNotifications";
 
 const DAY_MS = 86_400_000;
 
@@ -215,6 +216,7 @@ export function generateAndSyncUserNotifications(
   if (candidates.length === 0) return { inserted: 0 };
 
   let inserted = 0;
+  const newlyInserted: NewNotificationRow[] = [];
   db.transaction((tx) => {
     for (const row of candidates) {
       const res = tx
@@ -222,9 +224,24 @@ export function generateAndSyncUserNotifications(
         .values(row)
         .onConflictDoNothing({ target: [notifications.userId, notifications.dedupeKey] })
         .run();
-      inserted += res.changes;
+      if (res.changes > 0) {
+        inserted += res.changes;
+        newlyInserted.push(row);
+      }
     }
   });
+
+  if (newlyInserted.length > 0) {
+    void dispatchExternalNotifications(
+      db,
+      userId,
+      newlyInserted.map((n) => ({
+        title: n.title,
+        message: n.message,
+        severity: n.severity,
+      }))
+    );
+  }
 
   return { inserted };
 }

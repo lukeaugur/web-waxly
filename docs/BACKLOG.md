@@ -360,10 +360,11 @@
 ### Phase 75: Grading EV ("Should I Grade This?") Calculator — *Completed*
 - [x] Built integer-cent Grading EV engine (`src/lib/gradingEv.ts` with `calculateGradingEv`, `estimateGradeValuesFromRaw`, `suggestGemRateFromCard` using Vision AI pre-grade hints & condition, and PSA/CGC/SGC fee presets), added `GET /api/cards/[id]/grading-ev` (fetching live PSA 9 & PSA 10 comps via `130point` / `PSA APR` with multiplier fallback & eBay Sold links), and wired `GradingEvCalculator.tsx` into `CardDetailDrawer.tsx` (`gradingEv.test.ts`, `GradingEvCalculator.test.tsx`)
 
-### Phase 76: Vault Treemap Heatmap & External Notification Channels — *Up Next*
-- [ ] Value-sized, 7D/30D-colored concentration treemap on `/` plus Discord / `ntfy.sh` / Pushover / email dispatchers extending the Notifications Center
+### Phase 76: Vault Treemap Heatmap & External Notification Channels — *Completed*
+- [x] **Vault Concentration Treemap Heatmap:** Built binary-partition treemap layout (`src/lib/treemap.ts`) and interactive `VaultTreemapCard.tsx` placed directly on `/` (`OverviewView.tsx` below History & Categories) with `Cards` / `Games` / `Binders` grouping, 30D/ROI color scale, and click-to-open `CardDetailDrawer` (`treemap.test.ts`)
+- [x] **External Notification Channels:** Added `src/lib/externalNotifications.ts` supporting Discord webhooks, `ntfy.sh`, and Pushover (with SSRF guards and 4s bounded timeouts), wired automatic dispatch on new alerts in `notifications.ts`, added `POST /api/notifications/test`, and added channel inputs + **Send Test Alert** in `NotificationsSettingsSection.tsx` (`externalNotifications.test.ts`)
 
-### Phase 77: Offline-First Card-Show Sync (PWA + IndexedDB / SQLite-WASM)
+### Phase 77: Offline-First Card-Show Sync (PWA + IndexedDB / SQLite-WASM) — *Up Next*
 - [ ] Installable PWA with local offline storage for scanning, comp checks, and trade logging at card shows, syncing deltas back to Unraid `waxly.db`
 
 ### Phase 78: Vault MCP Server (`@modelcontextprotocol/sdk`)
