@@ -13,7 +13,7 @@ import type { BinderRoiItem, CardMover, TopMoversResult } from "@/lib/analytics"
 import type { VaultHygieneReport } from "@/lib/hygiene";
 import { formatCents } from "@/lib/portfolio";
 import type { SellSignal } from "@/lib/sellSignals";
-import { CATEGORY_LABELS } from "@/lib/validation";
+import { getCategoryLabel } from "@/lib/categories";
 
 interface PortfolioInsightsTabsProps {
   topCards: CardRow[];
@@ -64,38 +64,31 @@ function OverviewCardListTab({
         </div>
 
         {cards.length === 0 ? (
-          <p className="py-6 text-center text-sm text-muted-foreground">{emptyText}</p>
+          <p className="py-4 text-center text-sm text-muted-foreground">{emptyText}</p>
         ) : (
           <ul className="divide-y divide-border">
             {cards.map((card) => (
-              <li key={card.id} className="flex items-center justify-between py-2.5 text-sm">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => onSelectCard(card)}
-                      className="text-left font-medium text-foreground transition-colors hover:text-amber-600 hover:underline dark:text-amber-300 dark:hover:text-amber-700"
-                    >
-                      {card.name}
-                    </button>
-                    {showQuantityBadge && card.quantity > 1 && (
-                      <Badge variant="secondary" className="px-1.5 py-0 text-[10px] tabular-nums">
-                        ×{card.quantity}
-                      </Badge>
-                    )}
-                  </div>
-                  <p className="text-xs text-muted-foreground">{renderSubtitle(card)}</p>
-                </div>
-                <div className="text-right tabular-nums">
-                  <span className="font-semibold text-foreground">
-                    {formatCents(card.marketValueCents * card.quantity)}
-                  </span>
-                  {card.quantity > 1 && (
-                    <p className="text-[11px] text-muted-foreground">
-                      {formatCents(card.marketValueCents)} ea
-                    </p>
+              <li key={card.id} className="flex items-center justify-between gap-3 py-2 text-sm">
+                <div className="flex min-w-0 items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => onSelectCard(card)}
+                    className="truncate text-left font-medium text-foreground transition-colors hover:text-amber-600 hover:underline dark:text-amber-300 dark:hover:text-amber-200"
+                  >
+                    {card.name}
+                  </button>
+                  {showQuantityBadge && card.quantity > 1 && (
+                    <Badge variant="secondary" className="shrink-0 px-1.5 py-0 text-[10px] tabular-nums">
+                      ×{card.quantity}
+                    </Badge>
                   )}
+                  <span className="hidden truncate text-xs text-muted-foreground sm:inline">
+                    {renderSubtitle(card)}
+                  </span>
                 </div>
+                <span className="shrink-0 font-semibold tabular-nums text-foreground">
+                  {formatCents(card.marketValueCents * card.quantity)}
+                </span>
               </li>
             ))}
           </ul>
@@ -239,7 +232,7 @@ export function PortfolioInsightsTabs({
           emptyText="No cards yet. Add or scan your first card above."
           cards={topCards}
           showQuantityBadge
-          renderSubtitle={(c) => `${CATEGORY_LABELS[c.category]} • ${c.setName || "Unlisted set"}`}
+          renderSubtitle={(c) => `${getCategoryLabel(c.category)} • ${c.setName || "Unlisted set"}`}
           onSelectCard={onSelectCard}
         />
       </TabsContent>

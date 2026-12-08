@@ -122,7 +122,7 @@ export function PortfolioHistoryChart({ history }: PortfolioHistoryChartProps) {
   return (
     <section
       aria-label="Portfolio value history"
-      className="mb-8 rounded-2xl border border-border bg-card p-5 backdrop-blur"
+      className="flex h-full flex-col rounded-xl border border-border bg-card p-5 backdrop-blur"
     >
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>

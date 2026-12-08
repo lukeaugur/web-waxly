@@ -204,16 +204,19 @@ export function OverviewView({
       />
 
       {/* Main Split: History Chart (8 cols) + Category Breakdown (4 cols) */}
-      <div className="grid gap-6 lg:grid-cols-12">
-        <div className="lg:col-span-8">
+      <div className="mb-8 grid gap-6 lg:grid-cols-12 lg:items-stretch">
+        <div className="lg:col-span-8 lg:h-[320px]">
           <PortfolioHistoryChart history={history} />
         </div>
 
-        <Card className="lg:col-span-4">
-          <CardHeader className="pb-3">
+        <Card className="flex flex-col lg:col-span-4 lg:h-[320px]">
+          <CardHeader className="pb-2">
             <CardTitle className="text-base">Categories</CardTitle>
           </CardHeader>
-          <CardContent className="space-y-3" aria-label="Category breakdown">
+          <CardContent
+            className="flex-1 space-y-1.5 overflow-y-auto pr-2"
+            aria-label="Category breakdown"
+          >
             {visibleCategories.length === 0 ? (
               <div className="rounded-lg border border-dashed border-border bg-background px-4 py-6 text-center text-xs text-muted-foreground">
                 No cards in your vault yet.{" "}
@@ -235,7 +238,6 @@ export function OverviewView({
             ) : (
               visibleCategories.map((b) => {
                 const cat = b.category;
-                const catPositive = b.gainLossCents >= 0;
                 const share =
                   summary.totalMarketValueCents > 0
                     ? Math.round((b.marketValueCents / summary.totalMarketValueCents) * 100)
@@ -244,36 +246,21 @@ export function OverviewView({
                   <Link
                     key={cat}
                     href={`/collection?category=${cat}`}
-                    className="block rounded-lg border border-border bg-muted/30 px-3.5 py-2.5 text-sm transition-colors hover:border-amber-500/40 hover:bg-muted/60"
+                    className="flex items-center justify-between gap-2 rounded-lg border border-border bg-muted/30 px-3 py-2 text-xs transition-colors hover:border-amber-500/40 hover:bg-muted/60"
                   >
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <p className="font-medium text-foreground">
-                          {getCategoryLabel(cat, customCats)}
-                        </p>
-                        <p className="text-xs text-muted-foreground">{b.totalQuantity} cards</p>
-                      </div>
-                      <div className="text-right tabular-nums">
-                        <p className="font-semibold text-foreground">
-                          {formatCents(b.marketValueCents)}
-                        </p>
-                        <p
-                          className={`text-xs ${
-                            catPositive
-                              ? "text-emerald-600 dark:text-emerald-400"
-                              : "text-rose-600 dark:text-rose-400"
-                          }`}
-                        >
-                          {catPositive ? "+" : ""}
-                          {formatCents(b.gainLossCents)}
-                        </p>
-                      </div>
+                    <div className="flex min-w-0 items-center gap-2">
+                      <span className="truncate font-medium text-foreground">
+                        {getCategoryLabel(cat, customCats)}
+                      </span>
+                      <span className="shrink-0 text-muted-foreground tabular-nums">
+                        {b.totalQuantity}
+                      </span>
                     </div>
-                    <div className="mt-2 h-1 w-full overflow-hidden rounded-full bg-muted">
-                      <div
-                        className="h-full rounded-full bg-amber-500/80 transition-all dark:bg-amber-400/80"
-                        style={{ width: `${share}%` }}
-                      />
+                    <div className="flex shrink-0 items-center gap-2.5 tabular-nums">
+                      <span className="font-semibold text-foreground">
+                        {formatCents(b.marketValueCents)}
+                      </span>
+                      <span className="w-8 text-right text-muted-foreground">{share}%</span>
                     </div>
                   </Link>
                 );
