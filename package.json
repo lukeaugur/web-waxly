@@ -15,7 +15,9 @@
     "test:e2e": "playwright test",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
-    "db:seed": "tsx src/db/seed.ts"
+    "db:seed": "tsx src/db/seed.ts",
+    "db:playground": "WAXLY_DB_PATH=./data/playground.db tsx scripts/seed-playground.ts",
+    "dev:playground": "WAXLY_DB_PATH=./data/playground.db next dev --turbopack"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

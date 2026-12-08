@@ -11,5 +11,6 @@ data
 playwright-report
 test-results
 coverage
+scripts
 .env*
 .DS_Store
