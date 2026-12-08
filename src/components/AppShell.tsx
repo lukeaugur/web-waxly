@@ -74,11 +74,6 @@ export function AppShell({
   needsSetup,
 }: AppShellProps) {
   const effectiveNeedsSetup = needsSetup ?? cachedNeedsSetup;
-  useEffect(() => {
-    if (typeof needsSetup === "boolean") {
-      cachedNeedsSetup = needsSetup;
-    }
-  }, [needsSetup]);
   const pathname = usePathname();
   const router = useRouter();
   const { data: session } = authClient.useSession();
@@ -86,6 +81,9 @@ export function AppShell({
   const [unreadNotifications, setUnreadNotifications] = useState(cachedUnreadNotifications);
 
   useEffect(() => {
+    if (typeof needsSetup === "boolean") {
+      cachedNeedsSetup = needsSetup;
+    }
     if (effectiveNeedsSetup) return;
     let active = true;
     fetch("/api/notifications")
@@ -100,7 +98,7 @@ export function AppShell({
     return () => {
       active = false;
     };
-  }, [pathname, effectiveNeedsSetup]);
+  }, [pathname, needsSetup, effectiveNeedsSetup]);
 
   const [fetchedCollections, setFetchedCollections] = useState<CollectionRow[]>([]);
   const [showAddModal, setShowAddModal] = useState(false);
