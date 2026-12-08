@@ -21,6 +21,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { TopNotificationBanner } from "@/components/TopNotificationBanner";
 import { WaxlyLogo } from "@/components/WaxlyLogo";
 import type { CardRow, CollectionRow } from "@/db/schema";
 import { authClient } from "@/lib/authClient";
@@ -58,7 +59,35 @@ const NAV_ITEMS = [
 ] as const;
 
 let cachedUnreadNotifications = 0;
+let cachedLatestUnreadId: string | null = null;
+let cachedLatestUnreadTitle: string | null = null;
+let cachedNotificationsLoaded = false;
 let cachedNeedsSetup = false;
+
+interface NotificationSummaryPayload {
+  unreadCount?: number;
+  notifications?: Array<{
+    id: string;
+    title: string;
+    readAt: number | null;
+    dismissedAt: number | null;
+  }>;
+}
+
+function applyNotificationPayload(data: NotificationSummaryPayload) {
+  const count = typeof data.unreadCount === "number" ? data.unreadCount : 0;
+  const latestUnread =
+    data.notifications?.find((n) => n.readAt == null && n.dismissedAt == null) ?? null;
+  cachedUnreadNotifications = count;
+  cachedLatestUnreadId = latestUnread?.id ?? null;
+  cachedLatestUnreadTitle = latestUnread?.title ?? null;
+  cachedNotificationsLoaded = true;
+  return {
+    count,
+    latestId: cachedLatestUnreadId,
+    latestTitle: cachedLatestUnreadTitle,
+  };
+}
 
 export function AppShell({
   children,
@@ -79,6 +108,9 @@ export function AppShell({
   const { data: session } = authClient.useSession();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [unreadNotifications, setUnreadNotifications] = useState(cachedUnreadNotifications);
+  const [latestUnreadId, setLatestUnreadId] = useState<string | null>(cachedLatestUnreadId);
+  const [latestUnreadTitle, setLatestUnreadTitle] = useState<string | null>(cachedLatestUnreadTitle);
+  const [notificationsLoaded, setNotificationsLoaded] = useState(cachedNotificationsLoaded);
 
   useEffect(() => {
     if (typeof needsSetup === "boolean") {
@@ -88,17 +120,55 @@ export function AppShell({
     let active = true;
     fetch("/api/notifications")
       .then((res) => (res.ok ? res.json() : null))
-      .then((data: { unreadCount?: number } | null) => {
-        if (active && typeof data?.unreadCount === "number") {
-          cachedUnreadNotifications = data.unreadCount;
-          setUnreadNotifications(data.unreadCount);
-        }
+      .then((data: NotificationSummaryPayload | null) => {
+        if (!active || !data || typeof data.unreadCount !== "number") return;
+        const summary = applyNotificationPayload(data);
+        setUnreadNotifications(summary.count);
+        setLatestUnreadId(summary.latestId);
+        setLatestUnreadTitle(summary.latestTitle);
+        setNotificationsLoaded(true);
       })
       .catch(() => {});
     return () => {
       active = false;
     };
   }, [pathname, needsSetup, effectiveNeedsSetup]);
+
+  useEffect(() => {
+    function handleNotificationsUpdated(event: Event) {
+      const detail = (event as CustomEvent<NotificationSummaryPayload>).detail;
+      if (!detail || typeof detail.unreadCount !== "number") return;
+      const summary = applyNotificationPayload(detail);
+      setUnreadNotifications(summary.count);
+      setLatestUnreadId(summary.latestId);
+      setLatestUnreadTitle(summary.latestTitle);
+      setNotificationsLoaded(true);
+    }
+    window.addEventListener("waxly:notifications-updated", handleNotificationsUpdated);
+    return () => {
+      window.removeEventListener("waxly:notifications-updated", handleNotificationsUpdated);
+    };
+  }, []);
+
+  async function handleBannerMarkAllRead() {
+    try {
+      const res = await fetch("/api/notifications", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "read_all" }),
+      });
+      if (!res.ok) return;
+      const data = (await res.json()) as NotificationSummaryPayload;
+      const summary = applyNotificationPayload(data);
+      setUnreadNotifications(summary.count);
+      setLatestUnreadId(summary.latestId);
+      setLatestUnreadTitle(summary.latestTitle);
+      setNotificationsLoaded(true);
+      window.dispatchEvent(new CustomEvent("waxly:notifications-updated", { detail: data }));
+    } catch {
+      // Non-blocking
+    }
+  }
 
   const [fetchedCollections, setFetchedCollections] = useState<CollectionRow[]>([]);
   const [showAddModal, setShowAddModal] = useState(false);
@@ -311,7 +381,17 @@ export function AppShell({
 
       {/* Main Content Column */}
       <div className="flex min-w-0 flex-1 flex-col md:overflow-hidden md:rounded-2xl md:border md:border-border md:bg-card/25">
-        <header className="sticky top-0 z-20 flex min-h-14 flex-wrap items-center justify-between gap-3 border-b border-border bg-card/75 px-5 py-2.5 backdrop-blur-md sm:px-6">
+        <div className="sticky top-0 z-20">
+          {!effectiveNeedsSetup && notificationsLoaded && (
+            <TopNotificationBanner
+              unreadCount={unreadNotifications}
+              latestUnreadId={latestUnreadId}
+              latestUnreadTitle={latestUnreadTitle}
+              pathname={pathname}
+              onMarkAllRead={handleBannerMarkAllRead}
+            />
+          )}
+          <header className="flex min-h-14 flex-wrap items-center justify-between gap-3 border-b border-border bg-card/75 px-5 py-2.5 backdrop-blur-md sm:px-6">
           <div className="flex items-center gap-3">
             <Button
               type="button"
@@ -332,7 +412,8 @@ export function AppShell({
           </div>
 
           {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
-        </header>
+          </header>
+        </div>
 
         <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-7xl flex-1 space-y-6 p-5 outline-none sm:p-6">
           {children}

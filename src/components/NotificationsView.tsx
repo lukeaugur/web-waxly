@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   AlertTriangle,
@@ -73,6 +73,21 @@ export function NotificationsView({
   const [cardFilter, setCardFilter] = useState(initialCardId);
   const [busy, setBusy] = useState(false);
 
+  useEffect(() => {
+    function handleSync(event: Event) {
+      const detail = (
+        event as CustomEvent<{ notifications?: NotificationRow[]; unreadCount?: number }>
+      ).detail;
+      if (!detail) return;
+      if (detail.notifications) setItems(detail.notifications);
+      if (typeof detail.unreadCount === "number") setUnreadCount(detail.unreadCount);
+    }
+    window.addEventListener("waxly:notifications-updated", handleSync);
+    return () => {
+      window.removeEventListener("waxly:notifications-updated", handleSync);
+    };
+  }, []);
+
   const counts = useMemo(() => {
     const active = items.filter((i) => i.dismissedAt === null);
     return {
@@ -113,6 +128,7 @@ export function NotificationsView({
         };
         if (data.notifications) setItems(data.notifications);
         if (typeof data.unreadCount === "number") setUnreadCount(data.unreadCount);
+        window.dispatchEvent(new CustomEvent("waxly:notifications-updated", { detail: data }));
       }
     } finally {
       setBusy(false);
