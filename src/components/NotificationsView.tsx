@@ -71,6 +71,7 @@ export function NotificationsView({
     initialUnreadCount > 0 || initialCardId ? "unread" : "read"
   );
   const [cardFilter, setCardFilter] = useState(initialCardId);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -110,8 +111,41 @@ export function NotificationsView({
     });
   }, [items, activeTab, cardFilter]);
 
+  const visibleSelectedIds = useMemo(() => {
+    return filteredItems.filter((i) => selectedIds.has(i.id)).map((i) => i.id);
+  }, [filteredItems, selectedIds]);
+
+  const allVisibleSelected =
+    filteredItems.length > 0 && visibleSelectedIds.length === filteredItems.length;
+
+  function toggleSelectAll() {
+    if (allVisibleSelected) {
+      setSelectedIds(new Set());
+    } else {
+      setSelectedIds(new Set(filteredItems.map((i) => i.id)));
+    }
+  }
+
+  function toggleSelectOne(id: string) {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
   async function runAction(
-    action: "read" | "unread" | "save" | "unsave" | "delete" | "restore" | "purge" | "read_all",
+    action:
+      | "read"
+      | "unread"
+      | "save"
+      | "unsave"
+      | "delete"
+      | "restore"
+      | "purge"
+      | "purge_deleted"
+      | "read_all",
     notificationIds?: string[]
   ) {
     setBusy(true);
@@ -128,6 +162,7 @@ export function NotificationsView({
         };
         if (data.notifications) setItems(data.notifications);
         if (typeof data.unreadCount === "number") setUnreadCount(data.unreadCount);
+        setSelectedIds(new Set());
         window.dispatchEvent(new CustomEvent("waxly:notifications-updated", { detail: data }));
       }
     } finally {
@@ -156,7 +191,13 @@ export function NotificationsView({
       }
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as LifecycleTab)}>
+        <Tabs
+          value={activeTab}
+          onValueChange={(v) => {
+            setActiveTab(v as LifecycleTab);
+            setSelectedIds(new Set());
+          }}
+        >
           <TabsList className="flex-wrap">
             <TabsTrigger value="unread">Unread ({counts.unread})</TabsTrigger>
             <TabsTrigger value="read">Read ({counts.read})</TabsTrigger>
@@ -165,19 +206,149 @@ export function NotificationsView({
           </TabsList>
         </Tabs>
 
-        {cardFilter && (
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => setCardFilter("")}
-            className="h-8 gap-1.5 text-xs"
-          >
-            Filtered to selected card
-            <X className="h-3.5 w-3.5" />
-          </Button>
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          {activeTab === "deleted" && counts.deleted > 0 && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={busy}
+              onClick={() => void runAction("purge_deleted")}
+              className="h-8 gap-1.5 border-rose-500/40 text-xs text-rose-500 hover:bg-rose-500/10 hover:text-rose-400"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              Purge All Deleted
+            </Button>
+          )}
+          {cardFilter && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setCardFilter("")}
+              className="h-8 gap-1.5 text-xs"
+            >
+              Filtered to selected card
+              <X className="h-3.5 w-3.5" />
+            </Button>
+          )}
+        </div>
       </div>
+
+      {activeTab === "deleted" && (
+        <p className="text-xs text-muted-foreground">
+          Deleted notifications are automatically removed after 30 days.
+        </p>
+      )}
+
+      {filteredItems.length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-card/60 px-3.5 py-2">
+          <label className="flex cursor-pointer items-center gap-2.5 text-xs font-medium text-foreground">
+            <input
+              type="checkbox"
+              checked={allVisibleSelected}
+              onChange={toggleSelectAll}
+              aria-label="Select all notifications"
+              className="h-4 w-4 rounded border-border accent-amber-500"
+            />
+            <span>
+              {visibleSelectedIds.length > 0
+                ? `${visibleSelectedIds.length} of ${filteredItems.length} selected`
+                : `Select all (${filteredItems.length})`}
+            </span>
+          </label>
+
+          {visibleSelectedIds.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5">
+              {activeTab === "deleted" ? (
+                <>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={busy}
+                    onClick={() => void runAction("restore", visibleSelectedIds)}
+                    className="h-7 gap-1 px-2.5 text-xs"
+                  >
+                    <RotateCcw className="h-3 w-3" />
+                    Restore ({visibleSelectedIds.length})
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={busy}
+                    onClick={() => void runAction("purge", visibleSelectedIds)}
+                    className="h-7 px-2.5 text-xs text-rose-500 hover:bg-rose-500/10 hover:text-rose-400"
+                  >
+                    Delete Forever ({visibleSelectedIds.length})
+                  </Button>
+                </>
+              ) : (
+                <>
+                  {activeTab !== "read" && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={busy}
+                      onClick={() => void runAction("read", visibleSelectedIds)}
+                      className="h-7 px-2.5 text-xs"
+                    >
+                      Mark Read
+                    </Button>
+                  )}
+                  {activeTab === "read" && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={busy}
+                      onClick={() => void runAction("unread", visibleSelectedIds)}
+                      className="h-7 px-2.5 text-xs"
+                    >
+                      Mark Unread
+                    </Button>
+                  )}
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={busy}
+                    onClick={() =>
+                      void runAction(activeTab === "saved" ? "unsave" : "save", visibleSelectedIds)
+                    }
+                    className="h-7 gap-1 px-2.5 text-xs"
+                  >
+                    <Bookmark className="h-3 w-3" />
+                    {activeTab === "saved" ? "Unsave" : "Save"}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={busy}
+                    onClick={() => void runAction("delete", visibleSelectedIds)}
+                    className="h-7 gap-1 px-2.5 text-xs text-rose-500 hover:bg-rose-500/10 hover:text-rose-400"
+                  >
+                    <Trash2 className="h-3 w-3" />
+                    Delete
+                  </Button>
+                </>
+              )}
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => setSelectedIds(new Set())}
+                className="h-7 px-2 text-xs text-muted-foreground"
+              >
+                Clear
+              </Button>
+            </div>
+          )}
+        </div>
+      )}
 
       {filteredItems.length === 0 ? (
         <Card>
@@ -195,18 +366,26 @@ export function NotificationsView({
             const isUnread = item.readAt === null;
             const isSaved = item.savedAt !== null;
             const isDeleted = item.dismissedAt !== null;
+            const isSelected = selectedIds.has(item.id);
 
             return (
               <Card
                 key={item.id}
-                className={
+                className={`${
                   isUnread && !isDeleted
                     ? "border-amber-500/40 bg-amber-500/[0.04]"
                     : "border-border bg-card/80 opacity-90"
-                }
+                } ${isSelected ? "ring-1 ring-amber-500/70" : ""}`}
               >
                 <CardContent className="flex flex-wrap items-start justify-between gap-3 p-4">
                   <div className="flex min-w-0 flex-1 items-start gap-3">
+                    <input
+                      type="checkbox"
+                      checked={isSelected}
+                      onChange={() => toggleSelectOne(item.id)}
+                      aria-label={`Select ${item.title}`}
+                      className="mt-2.5 h-4 w-4 shrink-0 rounded border-border accent-amber-500"
+                    />
                     <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border bg-background">
                       <NotificationIcon type={item.type} />
                     </div>

@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { and, desc, eq, inArray, isNull, notInArray } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull, isNull, lte, notInArray } from "drizzle-orm";
 import type { WaxlyDb } from "@/db";
 import { cards, notifications, type NewNotificationRow, type NotificationRow } from "@/db/schema";
 import { buildWeeklyDigest, getIsoWeekKey } from "./digest";
@@ -13,6 +13,28 @@ import { NON_OWNED_STATUSES, type NotificationType } from "./validation";
 import { dispatchExternalNotifications } from "./externalNotifications";
 
 const DAY_MS = 86_400_000;
+export const DELETED_RETENTION_DAYS = 30;
+export const DELETED_RETENTION_MS = DELETED_RETENTION_DAYS * DAY_MS;
+
+/** Permanently deletes notifications that have been in the Deleted state for 30+ days. */
+export function purgeExpiredDeletedNotifications(
+  db: WaxlyDb,
+  userId: string,
+  nowMs: number = Date.now()
+): { purged: number } {
+  const cutoffMs = nowMs - DELETED_RETENTION_MS;
+  const res = db
+    .delete(notifications)
+    .where(
+      and(
+        eq(notifications.userId, userId),
+        isNotNull(notifications.dismissedAt),
+        lte(notifications.dismissedAt, cutoffMs)
+      )
+    )
+    .run();
+  return { purged: res.changes };
+}
 
 export interface NotificationFeedResult {
   notifications: NotificationRow[];
@@ -147,6 +169,7 @@ export function generateAndSyncUserNotifications(
 ): { inserted: number } {
   if (!userId) return { inserted: 0 };
 
+  purgeExpiredDeletedNotifications(db, userId, nowMs);
   const prefs = getNotificationPreferences(db, userId);
   const weekKey = getIsoWeekKey(nowMs);
 
@@ -313,12 +336,29 @@ export function applyNotificationAction(
   db: WaxlyDb,
   userId: string,
   input: {
-    action: "read" | "unread" | "save" | "unsave" | "delete" | "restore" | "purge" | "read_all";
+    action:
+      | "read"
+      | "unread"
+      | "save"
+      | "unsave"
+      | "delete"
+      | "restore"
+      | "purge"
+      | "purge_deleted"
+      | "read_all";
     notificationIds?: string[];
   },
   nowMs: number = Date.now()
 ): { updated: number } {
   return db.transaction((tx) => {
+    if (input.action === "purge_deleted") {
+      const res = tx
+        .delete(notifications)
+        .where(and(eq(notifications.userId, userId), isNotNull(notifications.dismissedAt)))
+        .run();
+      return { updated: res.changes };
+    }
+
     if (input.action === "read_all") {
       const res = tx
         .update(notifications)

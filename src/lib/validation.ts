@@ -242,7 +242,17 @@ export const NOTIFICATION_TYPES = [
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 
 export const patchNotificationsSchema = z.object({
-  action: z.enum(["read", "unread", "save", "unsave", "delete", "restore", "purge", "read_all"]),
+  action: z.enum([
+    "read",
+    "unread",
+    "save",
+    "unsave",
+    "delete",
+    "restore",
+    "purge",
+    "purge_deleted",
+    "read_all",
+  ]),
   notificationIds: z.array(z.string().trim().min(1)).max(500).optional(),
 });
 

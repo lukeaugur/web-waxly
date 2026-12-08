@@ -79,4 +79,82 @@ describe("NotificationsView", () => {
     );
     vi.unstubAllGlobals();
   });
+
+  it("supports Select All, multi-select bulk actions, and Purge All Deleted", async () => {
+    const items: NotificationRow[] = [
+      ...SAMPLE_NOTIFICATIONS,
+      {
+        id: "n3",
+        userId: "u1",
+        cardId: null,
+        type: "stale_sync",
+        severity: "warning",
+        title: "Pikachu price sync stale",
+        message: "Last synced 45 days ago.",
+        dedupeKey: "stale:c2:2026-W49",
+        readAt: null,
+        savedAt: null,
+        dismissedAt: null,
+        createdAt: Date.now() - 10_000,
+      },
+      {
+        id: "n4",
+        userId: "u1",
+        cardId: null,
+        type: "missing_valuation",
+        severity: "warning",
+        title: "Blastoise missing valuation",
+        message: "Market value is $0.00.",
+        dedupeKey: "missing:c3",
+        readAt: Date.now() - 50_000,
+        savedAt: null,
+        dismissedAt: Date.now() - 10_000,
+        createdAt: Date.now() - 90_000,
+      },
+    ];
+
+    const fetchMock = vi.fn(async () =>
+      new Response(JSON.stringify({ notifications: items, unreadCount: 2 }), { status: 200 })
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(
+      <ThemeProvider>
+        <NotificationsView initialNotifications={items} initialUnreadCount={2} />
+      </ThemeProvider>
+    );
+
+    // Select all unread notifications (n1 and n3) and bulk delete
+    fireEvent.click(screen.getByRole("checkbox", { name: "Select all notifications" }));
+    expect(screen.getByText("2 of 2 selected")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /^Delete$/i }));
+    await waitFor(() =>
+      expect(fetchMock).toHaveBeenCalledWith(
+        "/api/notifications",
+        expect.objectContaining({
+          method: "PATCH",
+          body: JSON.stringify({ action: "delete", notificationIds: ["n1", "n3"] }),
+        })
+      )
+    );
+
+    // Switch to Deleted tab and click Purge All Deleted
+    fireEvent.click(screen.getByRole("tab", { name: /Deleted/i }));
+    expect(
+      screen.getByText("Deleted notifications are automatically removed after 30 days.")
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /Purge All Deleted/i }));
+    await waitFor(() =>
+      expect(fetchMock).toHaveBeenCalledWith(
+        "/api/notifications",
+        expect.objectContaining({
+          method: "PATCH",
+          body: JSON.stringify({ action: "purge_deleted" }),
+        })
+      )
+    );
+    vi.unstubAllGlobals();
+  });
 });

@@ -6,6 +6,7 @@ import {
   applyNotificationAction,
   generateAndSyncUserNotifications,
   listUserNotifications,
+  purgeExpiredDeletedNotifications,
   type NotificationLifecycleFilter,
 } from "@/lib/notifications";
 import { NOTIFICATION_TYPES, patchNotificationsSchema, type NotificationType } from "@/lib/validation";
@@ -34,6 +35,8 @@ export const GET = withAuth(async (request, userId) => {
   const db = getDb();
   if (searchParams.get("sync") === "true") {
     generateAndSyncUserNotifications(db, userId);
+  } else {
+    purgeExpiredDeletedNotifications(db, userId);
   }
 
   const feed = listUserNotifications(db, userId, { unreadOnly, status, cardId, type, limit });

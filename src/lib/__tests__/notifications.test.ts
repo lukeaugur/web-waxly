@@ -1,11 +1,13 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { createDb } from "@/db";
-import { cards, priceSnapshots } from "@/db/schema";
+import { cards, notifications, priceSnapshots } from "@/db/schema";
 import { ensureTestUser, TEST_USER_ID } from "@/db/seed";
 import {
   applyNotificationAction,
+  DELETED_RETENTION_MS,
   generateAndSyncUserNotifications,
   listUserNotifications,
+  purgeExpiredDeletedNotifications,
 } from "../notifications";
 import { upsertSettings } from "../settings";
 
@@ -145,5 +147,67 @@ describe("notifications engine", () => {
 
     applyNotificationAction(db, TEST_USER_ID, { action: "read_all" }, now + 3000);
     expect(listUserNotifications(db, TEST_USER_ID).unreadCount).toBe(0);
+  });
+
+  it("purges all deleted notifications via purge_deleted and auto-purges deleted items older than 30 days", () => {
+    const handle = createDb(":memory:");
+    handles.push(handle.sqlite);
+    const { db } = handle;
+    ensureTestUser(db);
+
+    const now = Date.UTC(2026, 11, 8, 12, 0, 0);
+    db.insert(notifications)
+      .values([
+        {
+          id: "n-expired",
+          userId: TEST_USER_ID,
+          cardId: null,
+          type: "weekly_digest",
+          severity: "info",
+          title: "Old deleted alert",
+          message: "Should auto-purge after 30 days",
+          dedupeKey: "old-del",
+          dismissedAt: now - DELETED_RETENTION_MS - 1000,
+          createdAt: now - DELETED_RETENTION_MS - 10_000,
+        },
+        {
+          id: "n-recent-del",
+          userId: TEST_USER_ID,
+          cardId: null,
+          type: "weekly_digest",
+          severity: "info",
+          title: "Recent deleted alert",
+          message: "Should remain until 30 days or manual purge",
+          dedupeKey: "recent-del",
+          dismissedAt: now - 5 * 86_400_000,
+          createdAt: now - 6 * 86_400_000,
+        },
+        {
+          id: "n-active",
+          userId: TEST_USER_ID,
+          cardId: null,
+          type: "weekly_digest",
+          severity: "info",
+          title: "Active alert",
+          message: "Should stay untouched",
+          dedupeKey: "active-alert",
+          dismissedAt: null,
+          createdAt: now - 1000,
+        },
+      ])
+      .run();
+
+    const autoPurge = purgeExpiredDeletedNotifications(db, TEST_USER_ID, now);
+    expect(autoPurge.purged).toBe(1);
+    const afterAuto = listUserNotifications(db, TEST_USER_ID);
+    expect(afterAuto.deletedCount).toBe(1);
+    expect(afterAuto.notifications.some((n) => n.id === "n-expired")).toBe(false);
+    expect(afterAuto.notifications.some((n) => n.id === "n-recent-del")).toBe(true);
+
+    const manualPurge = applyNotificationAction(db, TEST_USER_ID, { action: "purge_deleted" }, now);
+    expect(manualPurge.updated).toBe(1);
+    const afterManual = listUserNotifications(db, TEST_USER_ID);
+    expect(afterManual.deletedCount).toBe(0);
+    expect(afterManual.notifications.map((n) => n.id)).toEqual(["n-active"]);
   });
 });
