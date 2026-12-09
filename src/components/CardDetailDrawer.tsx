@@ -270,9 +270,10 @@ export function CardDetailDrawer({
     <Sheet open onOpenChange={(open) => { if (!open) onClose(); }}>
       <SheetContent
         side="right"
+        size="2xl"
         showCloseButton={false}
         aria-label={`Card details for ${currentCard.name}`}
-        className="flex h-full w-full flex-col gap-0 overflow-y-auto overscroll-contain bg-background p-6 sm:max-w-lg"
+        className="flex h-full w-full flex-col gap-0 overflow-y-auto overscroll-contain bg-background p-6"
       >
         {/* Header */}
         <div className="mb-5 flex items-start justify-between gap-3">
