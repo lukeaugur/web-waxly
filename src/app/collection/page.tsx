@@ -1,10 +1,10 @@
-import { asc, eq } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { AppShell } from "@/components/AppShell";
 import { CollectionView } from "@/components/CollectionView";
 import { SetupRequiredView } from "@/components/settings/SetupRequiredView";
 import { getDb } from "@/db";
-import { collections } from "@/db/schema";
+import { cards, collections } from "@/db/schema";
 import { getServerSession } from "@/lib/betterAuth";
 import { queryCardsPage } from "@/lib/cardsQuery";
 import { getUserOnboardingState } from "@/lib/onboarding";
@@ -14,7 +14,7 @@ export const dynamic = "force-dynamic";
 export default async function CollectionPage({
   searchParams,
 }: {
-  searchParams: Promise<{ category?: string; binder?: string; sort?: string }>;
+  searchParams: Promise<{ category?: string; binder?: string; sort?: string; cardId?: string }>;
 }) {
   const session = await getServerSession();
   if (!session?.user) {
@@ -40,6 +40,7 @@ export default async function CollectionPage({
   const initialCategory = params.category ?? "all";
   const initialBinder = params.binder ?? "all";
   const initialSort = params.sort ?? "recent";
+  const requestedCardId = params.cardId?.trim() || "";
 
   const { cards: initialCards, total: initialTotal } = queryCardsPage(db, {
     userId,
@@ -49,6 +50,15 @@ export default async function CollectionPage({
     limit: 50,
     offset: 0,
   });
+  const initialDetailCard = requestedCardId
+    ? initialCards.find((c) => c.id === requestedCardId) ??
+      db
+        .select()
+        .from(cards)
+        .where(and(eq(cards.id, requestedCardId), eq(cards.userId, userId)))
+        .get() ??
+      null
+    : null;
   const allCollections = db
     .select()
     .from(collections)
@@ -64,6 +74,7 @@ export default async function CollectionPage({
       initialCategory={initialCategory}
       initialBinder={initialBinder}
       initialSort={initialSort}
+      initialDetailCard={initialDetailCard}
       activeCategories={onboarding.activeCategories}
       customCategories={onboarding.customCategories}
     />

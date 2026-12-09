@@ -176,4 +176,25 @@ describe("CollectionView", () => {
     const link = screen.getByRole("link", { name: /Configure games & sports/i });
     expect(link).toHaveAttribute("href", "/settings");
   });
+
+  it("opens CardDetailDrawer immediately when initialDetailCard is provided", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(JSON.stringify({ card: sampleCards[0], snapshots: [] }), { status: 200 }))
+    );
+
+    render(
+      <CollectionView
+        initialCards={sampleCards}
+        collections={sampleCollections}
+        initialDetailCard={sampleCards[0]}
+      />
+    );
+
+    expect(
+      await screen.findByRole("dialog", { name: "Card details for Black Lotus" })
+    ).toBeInTheDocument();
+
+    vi.unstubAllGlobals();
+  });
 });

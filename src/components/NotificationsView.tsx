@@ -411,14 +411,7 @@ export function NotificationsView({
                   <div className="flex shrink-0 flex-wrap items-center gap-1.5">
                     {item.cardId && !isDeleted && (
                       <Link
-                        href={`/collection?q=${encodeURIComponent(
-                          item.title
-                            .split(" popped")[0]
-                            .split(" dropped")[0]
-                            .split(" hit")[0]
-                            .split(" is missing")[0]
-                            .split(" price sync")[0]
-                        )}`}
+                        href={`/collection?cardId=${encodeURIComponent(item.cardId)}`}
                         className="rounded-md border border-border bg-background px-2.5 py-1 text-xs font-medium text-foreground hover:border-amber-500/40 hover:text-amber-600 dark:hover:text-amber-300"
                       >
                         View Card

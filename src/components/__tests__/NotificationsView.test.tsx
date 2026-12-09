@@ -67,6 +67,10 @@ describe("NotificationsView", () => {
     );
 
     expect(screen.getByText("Charizard popped (+35% 7D)")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "View Card" })).toHaveAttribute(
+      "href",
+      "/collection?cardId=c1"
+    );
     expect(screen.queryByRole("button", { name: /Refresh Alerts/i })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("tab", { name: /Saved/i }));

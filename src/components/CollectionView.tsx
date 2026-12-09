@@ -30,6 +30,7 @@ interface CollectionViewProps {
   initialCategory?: string;
   initialBinder?: string;
   initialSort?: string;
+  initialDetailCard?: CardRow | null;
   activeCategories?: string[];
   customCategories?: CustomCategoryDef[];
 }
@@ -41,6 +42,7 @@ export function CollectionView({
   initialCategory = "all",
   initialBinder = "all",
   initialSort = "recent",
+  initialDetailCard = null,
   activeCategories,
   customCategories = [],
 }: CollectionViewProps) {
@@ -70,7 +72,7 @@ export function CollectionView({
   const [bulkBusy, setBulkBusy] = useState(false);
   const [bulkMessage, setBulkMessage] = useState<string | null>(null);
 
-  const [detailCard, setDetailCard] = useState<CardRow | null>(null);
+  const [detailCard, setDetailCard] = useState<CardRow | null>(initialDetailCard);
   const [editingCard, setEditingCard] = useState<CardRow | null>(null);
   const [alertCardIds, setAlertCardIds] = useState<Set<string>>(new Set());
 
@@ -440,7 +442,15 @@ export function CollectionView({
           collectionName={
             detailCard.collectionId ? collectionNamesById[detailCard.collectionId] ?? null : null
           }
-          onClose={() => setDetailCard(null)}
+          onClose={() => {
+            setDetailCard(null);
+            if (typeof window !== "undefined" && window.location.search.includes("cardId=")) {
+              const nextParams = new URLSearchParams(window.location.search);
+              nextParams.delete("cardId");
+              const qs = nextParams.toString();
+              window.history.replaceState(null, "", qs ? `/collection?${qs}` : "/collection");
+            }
+          }}
           onEdit={(card) => {
             setDetailCard(null);
             setEditingCard(card);
