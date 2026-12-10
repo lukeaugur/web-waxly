@@ -37,6 +37,7 @@ All protected routes wrap handlers with `withAuth(handler, routeLabel)` (`src/li
 | **Notifications** | `GET/PATCH /api/notifications` | `withAuth` + `userId`-scoped persistent alerts (`unread`, `read`, `saved`, `deleted` lifecycle) |
 | **Scanner** | `POST /api/scan/preprocess`, `GET /api/scan/matches`, `GET/POST /api/scan/analyze` | `withAuth`; `sharp` zone crop + Tesseract/ZXing prep, Top-5 catalog/Scryfall/Pokémon match picker, and configurable Vision AI (`src/lib/visionProviders.ts`) |
 | **Settings** | `GET/PATCH /api/settings`, `POST /api/settings/test` | `withAuth` + `userId`-scoped `app_settings` & upstream provider test |
+| **Vault MCP** | `POST/GET/DELETE /api/mcp`, `GET/POST/DELETE /api/mcp/tokens` | Bearer-authenticated (`mcp_tokens`, SHA-256 hashed, `read`/`write` scopes) Streamable HTTP MCP server (`src/mcp/tools.ts`); token CRUD via `withAuth` |
 
 ---
 

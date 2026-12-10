@@ -415,6 +415,29 @@ export const notifications = sqliteTable(
   ]
 );
 
+export const mcpTokens = sqliteTable(
+  "mcp_tokens",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    tokenPrefix: text("token_prefix").notNull(),
+    tokenHash: text("token_hash").notNull(),
+    scope: text("scope", { enum: ["read", "write"] })
+      .notNull()
+      .default("read"),
+    lastUsedAt: integer("last_used_at", { mode: "number" }),
+    revokedAt: integer("revoked_at", { mode: "number" }),
+    createdAt: integer("created_at", { mode: "number" }).notNull(),
+  },
+  (table) => [
+    uniqueIndex("mcp_tokens_hash_uidx").on(table.tokenHash),
+    index("mcp_tokens_user_idx").on(table.userId),
+  ]
+);
+
 export type CollectionRow = typeof collections.$inferSelect;
 export type NewCollectionRow = typeof collections.$inferInsert;
 export type CardRow = typeof cards.$inferSelect;
@@ -428,5 +451,6 @@ export type CatalogSetRow = typeof catalogSets.$inferSelect;
 export type NewCatalogSetRow = typeof catalogSets.$inferInsert;
 export type CatalogCardRow = typeof catalogCards.$inferSelect;
 export type NewCatalogCardRow = typeof catalogCards.$inferInsert;
+export type McpTokenRow = typeof mcpTokens.$inferSelect;
 export type NotificationRow = typeof notifications.$inferSelect;
 export type NewNotificationRow = typeof notifications.$inferInsert;

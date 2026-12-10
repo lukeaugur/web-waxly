@@ -15,4 +15,5 @@ Waxly is a local-first, self-hosted trading card collection and portfolio tracke
 - [[Card Scanner & CLIP|Card-Scanner-and-CLIP]]
 - [[Pricing Sidecar (waxly-pricer)|Pricing-Sidecar-waxly-pricer]]
 - [[CSV Import & Backup|CSV-Import-and-Backup]]
+- [[Vault MCP Server|MCP-Server]]
 - [[Architecture & Development|Architecture-and-Development]]

@@ -15,6 +15,7 @@ import { AppShell } from "./AppShell";
 import { ApiKeysSection } from "./settings/ApiKeysSection";
 import { CategoryOnboardingCard } from "./settings/CategoryOnboardingCard";
 import { FeatureUsageSection } from "./settings/FeatureUsageSection";
+import { McpTokensSection } from "./settings/McpTokensSection";
 import { NotificationsSettingsSection } from "./settings/NotificationsSettingsSection";
 import { PricingPreferencesSection } from "./settings/PricingPreferencesSection";
 import { VisionAiKeysCard } from "./settings/VisionAiKeysCard";
@@ -145,6 +146,7 @@ export function SettingsView({
           <TabsTrigger value="games">Games</TabsTrigger>
           <TabsTrigger value="scanner">AI Scanner</TabsTrigger>
           <TabsTrigger value="alerts">Alerts</TabsTrigger>
+          <TabsTrigger value="mcp">MCP / AI</TabsTrigger>
           {usageStats && <TabsTrigger value="usage">Usage</TabsTrigger>}
         </TabsList>
 
@@ -235,6 +237,10 @@ export function SettingsView({
             <FeatureUsageSection usageStats={usageStats} />
           </TabsContent>
         )}
+
+        <TabsContent value="mcp">
+          <McpTokensSection />
+        </TabsContent>
       </Tabs>
     </AppShell>
   );

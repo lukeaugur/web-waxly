@@ -17,10 +17,12 @@
     "db:migrate": "drizzle-kit migrate",
     "db:seed": "tsx src/db/seed.ts",
     "db:playground": "WAXLY_DB_PATH=./data/playground.db tsx scripts/seed-playground.ts",
-    "dev:playground": "WAXLY_DB_PATH=./data/playground.db next dev --turbopack"
+    "dev:playground": "WAXLY_DB_PATH=./data/playground.db next dev --turbopack",
+    "mcp": "tsx scripts/mcp-server.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
+    "@modelcontextprotocol/sdk": "^1.32.2",
     "@zxing/browser": "^0.2.1",
     "better-auth": "^1.7.29",
     "better-sqlite3": "^13.2.0",

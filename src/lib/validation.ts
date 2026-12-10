@@ -345,3 +345,12 @@ export function extractPromotedCardColumns(
   };
 }
 
+export const createMcpTokenSchema = z.object({
+  name: z.string().trim().min(1, "Token name is required").max(80),
+  scope: z.enum(["read", "write"]).default("read"),
+});
+
+export const revokeMcpTokenSchema = z.object({
+  id: z.string().trim().min(1, "Token ID is required"),
+});
+
