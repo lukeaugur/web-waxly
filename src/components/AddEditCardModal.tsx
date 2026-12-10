@@ -2,7 +2,17 @@
 
 import { useEffect, useState } from "react";
 import { DollarSign, ExternalLink, Loader2, X } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Textarea } from "@/components/ui/textarea";
 import type { CardRow, CatalogSetRow, CollectionRow } from "@/db/schema";
 import { buildCardCompQuery, getEbaySoldUrl } from "@/lib/comps";
 import { findMatchingCard } from "@/lib/duplicates";
@@ -120,6 +130,96 @@ export function AddEditCardModal({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [duplicateMatch, setDuplicateMatch] = useState<CardRow | null>(null);
+  const [showDiscardConfirm, setShowDiscardConfirm] = useState(false);
+  const [showSaleDialog, setShowSaleDialog] = useState(false);
+  const [salePriceInput, setSalePriceInput] = useState(
+    card ? (card.marketValueCents / 100).toFixed(2) : "0.00"
+  );
+  const [saleQtyInput, setSaleQtyInput] = useState(String(card?.quantity ?? 1));
+  const [salePlatformInput, setSalePlatformInput] = useState("");
+  const [saleFeesInput, setSaleFeesInput] = useState("0.00");
+  const [saleError, setSaleError] = useState<string | null>(null);
+
+  const [initialSnapshot] = useState(() => ({
+    category: card?.category ?? initialDraft?.category ?? "mtg",
+    cardName: card?.name ?? initialDraft?.name ?? "",
+    setName: card?.setName ?? initialDraft?.setName ?? "",
+    cardNumber: card?.cardNumber ?? initialDraft?.cardNumber ?? "",
+    year: card?.year ? String(card.year) : initialDraft?.year ? String(initialDraft.year) : "",
+    condition: card?.condition ?? initialDraft?.condition ?? "NM",
+    status: card?.status ?? initialDraft?.status ?? "vaulted",
+    quantity: String(card?.quantity ?? 1),
+    costBasis: card ? (card.costBasisCents / 100).toFixed(2) : "0.00",
+    marketValue: card
+      ? (card.marketValueCents / 100).toFixed(2)
+      : initialDraft?.marketValueCents
+        ? (initialDraft.marketValueCents / 100).toFixed(2)
+        : "0.00",
+    priceLocked: Boolean(card?.priceLocked),
+    collectionId: card?.collectionId ?? "",
+    notes: card?.notes ?? initialDraft?.notes ?? "",
+    finish: typeof attrs.finish === "string" ? attrs.finish : "nonfoil",
+    player: typeof attrs.player === "string" ? attrs.player : initialDraft?.player ?? "",
+    team: typeof attrs.team === "string" ? attrs.team : initialDraft?.team ?? "",
+    parallel: typeof attrs.parallel === "string" ? attrs.parallel : initialDraft?.parallel ?? "",
+    isRookie: Boolean(attrs.isRookie ?? initialDraft?.isRookie),
+    gradeCompany:
+      typeof attrs.gradeCompany === "string"
+        ? attrs.gradeCompany
+        : initialDraft?.gradeCompany ?? "",
+    gradeValue:
+      typeof attrs.gradeValue === "string" ? attrs.gradeValue : initialDraft?.gradeValue ?? "",
+    imageUrl: typeof attrs.imageUrl === "string" ? attrs.imageUrl : "",
+    buyThesis: typeof attrs.buyThesis === "string" ? attrs.buyThesis : "",
+  }));
+
+  const hasUnsavedChanges =
+    category !== initialSnapshot.category ||
+    cardName !== initialSnapshot.cardName ||
+    setName !== initialSnapshot.setName ||
+    cardNumber !== initialSnapshot.cardNumber ||
+    year !== initialSnapshot.year ||
+    condition !== initialSnapshot.condition ||
+    status !== initialSnapshot.status ||
+    quantity !== initialSnapshot.quantity ||
+    costBasis !== initialSnapshot.costBasis ||
+    marketValue !== initialSnapshot.marketValue ||
+    priceLocked !== initialSnapshot.priceLocked ||
+    collectionId !== initialSnapshot.collectionId ||
+    notes !== initialSnapshot.notes ||
+    finish !== initialSnapshot.finish ||
+    player !== initialSnapshot.player ||
+    team !== initialSnapshot.team ||
+    parallel !== initialSnapshot.parallel ||
+    isRookie !== initialSnapshot.isRookie ||
+    gradeCompany !== initialSnapshot.gradeCompany ||
+    gradeValue !== initialSnapshot.gradeValue ||
+    imageUrl !== initialSnapshot.imageUrl ||
+    buyThesis !== initialSnapshot.buyThesis;
+
+  function requestClose() {
+    if (saving) return;
+    if (hasUnsavedChanges) {
+      setShowDiscardConfirm(true);
+      return;
+    }
+    onClose();
+  }
+
+  useEffect(() => {
+    function handleKeyDown(e: KeyboardEvent) {
+      if (e.key !== "Escape" || showDiscardConfirm || showSaleDialog) return;
+      e.preventDefault();
+      if (saving) return;
+      if (hasUnsavedChanges) {
+        setShowDiscardConfirm(true);
+      } else {
+        onClose();
+      }
+    }
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [hasUnsavedChanges, onClose, saving, showDiscardConfirm, showSaleDialog]);
 
   // Local Set Catalog autofill state
   const [selectedSetId, setSelectedSetId] = useState<string | null>(null);
@@ -360,7 +460,49 @@ export function AddEditCardModal({
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (card && initialSnapshot.status !== "sold" && status === "sold") {
+      setSalePriceInput(marketValue);
+      setSaleQtyInput(String(Math.max(1, Number(quantity) || card.quantity || 1)));
+      setSaleError(null);
+      setShowSaleDialog(true);
+      return;
+    }
     await saveCard(false);
+  }
+
+  async function handleConfirmSale(e: React.FormEvent) {
+    e.preventDefault();
+    if (!card) return;
+    setSaleError(null);
+    const qtyToSell = Math.max(1, Math.min(card.quantity, Number(saleQtyInput) || 1));
+    const salePriceCents = parseDollarsToCents(salePriceInput);
+    const feesCents = parseDollarsToCents(saleFeesInput);
+
+    setSaving(true);
+    try {
+      const res = await fetch(`/api/cards/${card.id}/sell`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          quantitySold: qtyToSell,
+          salePriceCents,
+          feesCents,
+          shippingCents: 0,
+          platform: salePlatformInput.trim(),
+          notes: notes.trim(),
+        }),
+      });
+      if (!res.ok) {
+        const data = (await res.json().catch(() => ({}))) as { error?: string };
+        throw new Error(data.error || "Failed to record card sale");
+      }
+      setShowSaleDialog(false);
+      onSaved();
+    } catch (err) {
+      setSaleError(err instanceof Error ? err.message : "Failed to record card sale");
+    } finally {
+      setSaving(false);
+    }
   }
 
   return (
@@ -372,14 +514,24 @@ export function AddEditCardModal({
     >
       <div className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-border bg-card p-6 shadow-2xl">
         <div className="mb-5 flex items-center justify-between">
-          <h2 className="text-lg font-semibold text-foreground">
-            {card ? "Edit Card" : "Add Card"}
-          </h2>
+          <div className="flex items-center gap-2.5">
+            <h2 className="text-lg font-semibold text-foreground">
+              {card ? "Edit Card" : "Add Card"}
+            </h2>
+            {hasUnsavedChanges && (
+              <Badge
+                variant="outline"
+                className="border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300"
+              >
+                Unsaved changes
+              </Badge>
+            )}
+          </div>
           <Button
             type="button"
             variant="ghost"
             size="icon-sm"
-            onClick={onClose}
+            onClick={requestClose}
             aria-label="Close modal"
           >
             <X className="h-5 w-5" />
@@ -399,16 +551,17 @@ export function AddEditCardModal({
                 disabled={saving}
                 onClick={() => void handleMergeDuplicate()}
               >
-                Merge Quantity
+                Increment Quantity (+{Math.max(1, Number(quantity) || 1)})
               </Button>
-              <button
+              <Button
                 type="button"
+                variant="outline"
+                size="sm"
                 disabled={saving}
-                onClick={() => void saveCard(true)}
-                className="rounded-lg border border-input bg-card px-3 py-1.5 font-medium text-foreground hover:bg-muted disabled:opacity-50"
+                onClick={() => setDuplicateMatch(null)}
               >
-                Add Separate
-              </button>
+                Cancel
+              </Button>
             </div>
           </div>
         )}
@@ -652,16 +805,16 @@ export function AddEditCardModal({
 
           <div>
             <label className="mb-1 block text-xs font-medium text-foreground/90">Notes</label>
-            <textarea
+            <Textarea
               rows={2}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground"
+              className="min-h-14 max-h-40 bg-background px-3 py-2 text-sm text-foreground"
             />
           </div>
 
           <div className="flex justify-end gap-3 pt-2">
-            <Button type="button" variant="outline" size="lg" onClick={onClose}>
+            <Button type="button" variant="outline" size="lg" onClick={requestClose}>
               Cancel
             </Button>
             <Button type="submit" size="lg" disabled={saving}>
@@ -670,6 +823,142 @@ export function AddEditCardModal({
           </div>
         </form>
       </div>
+
+      <Dialog open={showDiscardConfirm} onOpenChange={setShowDiscardConfirm}>
+        <DialogContent showCloseButton={false} className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Discard unsaved changes?</DialogTitle>
+            <DialogDescription>
+              You have unsaved edits to this card. If you close now, your changes will be lost.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setShowDiscardConfirm(false)}
+            >
+              Keep editing
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              onClick={() => {
+                setShowDiscardConfirm(false);
+                onClose();
+              }}
+            >
+              Discard changes
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={showSaleDialog} onOpenChange={setShowSaleDialog}>
+        <DialogContent showCloseButton={false} className="sm:max-w-md">
+          <form onSubmit={handleConfirmSale}>
+            <DialogHeader>
+              <DialogTitle>Record Card Sale</DialogTitle>
+              <DialogDescription>
+                Enter the sale price for <strong>{cardName || card?.name}</strong>. It will be
+                logged in Transactions and archived from your active Collection.
+              </DialogDescription>
+            </DialogHeader>
+
+            {saleError && (
+              <div className="mt-3 rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-700 dark:text-rose-300">
+                {saleError}
+              </div>
+            )}
+
+            <div className="my-4 grid gap-3 sm:grid-cols-2">
+              <div>
+                <label
+                  htmlFor="sale-price-input"
+                  className="mb-1 block text-xs font-medium text-foreground/90"
+                >
+                  Sale Price / Unit ($)
+                </label>
+                <input
+                  id="sale-price-input"
+                  type="text"
+                  inputMode="decimal"
+                  required
+                  value={salePriceInput}
+                  onChange={(e) => setSalePriceInput(e.target.value)}
+                  className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground tabular-nums focus-visible:border-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="sale-qty-input"
+                  className="mb-1 block text-xs font-medium text-foreground/90"
+                >
+                  Qty Sold (max {card?.quantity ?? 1})
+                </label>
+                <input
+                  id="sale-qty-input"
+                  type="number"
+                  min={1}
+                  max={card?.quantity ?? 1}
+                  value={saleQtyInput}
+                  onChange={(e) => setSaleQtyInput(e.target.value)}
+                  className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground tabular-nums focus-visible:border-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="sale-platform-input"
+                  className="mb-1 block text-xs font-medium text-foreground/90"
+                >
+                  Platform (optional)
+                </label>
+                <input
+                  id="sale-platform-input"
+                  type="text"
+                  value={salePlatformInput}
+                  onChange={(e) => setSalePlatformInput(e.target.value)}
+                  placeholder="eBay, Local, TCGplayer..."
+                  className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground focus-visible:border-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="sale-fees-input"
+                  className="mb-1 block text-xs font-medium text-foreground/90"
+                >
+                  Fees ($)
+                </label>
+                <input
+                  id="sale-fees-input"
+                  type="text"
+                  inputMode="decimal"
+                  value={saleFeesInput}
+                  onChange={(e) => setSaleFeesInput(e.target.value)}
+                  className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground tabular-nums focus-visible:border-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                />
+              </div>
+            </div>
+
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={saving}
+                onClick={() => setShowSaleDialog(false)}
+              >
+                Cancel
+              </Button>
+              <Button type="submit" disabled={saving}>
+                {saving ? "Recording..." : "Confirm Sale"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

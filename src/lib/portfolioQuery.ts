@@ -67,7 +67,9 @@ export function queryPortfolioSummarySql(
 
   const unrealizedGainLossCents = totalMarketValueCents - totalCostBasisCents;
   const roiPercent =
-    totalCostBasisCents > 0 ? (unrealizedGainLossCents / totalCostBasisCents) * 100 : null;
+    totalCostBasisCents > 0
+      ? Number(((unrealizedGainLossCents / totalCostBasisCents) * 100).toFixed(2))
+      : null;
 
   return {
     uniqueCards,

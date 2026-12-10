@@ -36,3 +36,21 @@
 11. **Architecture & Setup Documentation Sync:** Keep `docs/ARCHITECTURE.md` (routes, data models, and backend rules) as well as setup instructions and environment notes (`README.md`, `docs/wiki/Installation-and-Docker.md`, `docs/wiki/Architecture-and-Development.md`) up to date whenever routes, schema, backend rules, or env vars change.
 12. **Enforce Static Analysis & Ban Lazy Suppressions:** Always run automated lint and type/test checks (`pnpm check`) and fix root causes from concrete failures rather than piling on patches. Never silence lint or type errors with `eslint-disable`, `@ts-ignore`, `@ts-expect-error`, `@ts-nocheck`, or `as any` just to pass a check.
 13. **Plan for Failures Beyond the Happy Path:** Always implement proper error handling, bounded timeouts (`AbortSignal.timeout`), retries/backoff for transient upstream failures where safe, idempotency for imports/syncs/jobs, and strict security boundaries for auth (`withAuth`), data access (`userId` scoping + Zod + `db.transaction`), and external dependencies (SSRF/redirect guards).
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->

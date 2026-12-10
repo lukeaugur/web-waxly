@@ -71,23 +71,25 @@ export function CardDetailDrawer({
   const [actionMessage, setActionMessage] = useState<string | null>(null);
 
   useEffect(() => {
-    let active = true;
-    fetch(`/api/cards/${encodeURIComponent(card.id)}`)
+    let ignore = false;
+    const controller = new AbortController();
+    fetch(`/api/cards/${encodeURIComponent(card.id)}`, { signal: controller.signal })
       .then((res) => (res.ok ? res.json() : null))
       .then((data: { card?: CardRow; snapshots?: PriceSnapshotRow[] } | null) => {
-        if (!active || !data) return;
+        if (ignore || !data) return;
         if (data.card) setFetchedCard(data.card);
         if (Array.isArray(data.snapshots)) setSnapshots(data.snapshots);
       })
       .catch(() => {
-        // Ignore transient fetch errors in drawer
+        // Ignore transient or aborted fetch errors in drawer
       })
       .finally(() => {
-        if (active) setLoadedCardId(card.id);
+        if (!ignore) setLoadedCardId(card.id);
       });
 
     return () => {
-      active = false;
+      ignore = true;
+      controller.abort();
     };
   }, [card.id]);
 
@@ -339,12 +341,14 @@ export function CardDetailDrawer({
 
         {/* Artwork & Local Photo */}
         <div className="mb-5 flex items-center gap-4 rounded-2xl border border-border bg-card p-4">
-          <div className="flex h-36 w-26 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border bg-background">
+          <div className="flex aspect-[5/7] w-26 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border bg-background">
             {imageUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={imageUrl}
                 alt={currentCard.name}
+                width={240}
+                height={336}
                 loading="lazy"
                 decoding="async"
                 className="h-full w-full object-cover"

@@ -172,4 +172,114 @@ describe("AddEditCardModal", () => {
       expect.objectContaining({ signal: expect.any(AbortSignal) })
     );
   });
+
+  it("closes immediately when no changes are staged", () => {
+    const onClose = vi.fn();
+    render(
+      <AddEditCardModal card={null} collections={[]} onClose={onClose} onSaved={vi.fn()} />
+    );
+
+    expect(screen.queryByText("Unsaved changes")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText("Discard unsaved changes?")).not.toBeInTheDocument();
+  });
+
+  it("shows Unsaved changes indicator and confirms before discarding edits", async () => {
+    const onClose = vi.fn();
+    render(
+      <AddEditCardModal card={null} collections={[]} onClose={onClose} onSaved={vi.fn()} />
+    );
+
+    fireEvent.change(screen.getByPlaceholderText("Sheoldred, the Apocalypse"), {
+      target: { value: "Black Lotus" },
+    });
+
+    expect(screen.getByText("Unsaved changes")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.getByText("Discard unsaved changes?")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Keep editing" }));
+    await waitFor(() => {
+      expect(screen.queryByText("Discard unsaved changes?")).not.toBeInTheDocument();
+    });
+    expect(onClose).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.getByText("Discard unsaved changes?")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Discard changes" }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("prompts for sale price auto-filled from market value when status changes to sold", async () => {
+    const onSaved = vi.fn();
+    const fetchMock = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ sale: { id: "s1" }, archived: true }), { status: 201 })
+      );
+
+    render(
+      <AddEditCardModal
+        card={{
+          id: "card-99",
+          userId: "u1",
+          collectionId: null,
+          category: "pokemon",
+          name: "Pikachu ex",
+          setName: "Surging Sparks",
+          cardNumber: "238",
+          year: 2024,
+          condition: "NM",
+          status: "vaulted",
+          quantity: 1,
+          costBasisCents: 5000,
+          marketValueCents: 12500,
+          priceLocked: false,
+          priceConfidence: "high",
+          priceSampleCount: 5,
+          athCents: 12500,
+          prev30dCents: 10000,
+          lastPriceSyncAt: null,
+          lastPriceSyncStatus: null,
+          imageUrl: null,
+          buyThesis: null,
+          gradeCompany: null,
+          gradeValue: null,
+          certNumber: null,
+          attributes: "{}",
+          notes: "",
+          createdAt: 1,
+          updatedAt: 1,
+        }}
+        collections={[]}
+        onClose={vi.fn()}
+        onSaved={onSaved}
+      />
+    );
+
+    fireEvent.change(screen.getByLabelText("Status"), { target: { value: "sold" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save Changes" }));
+
+    expect(screen.getByText("Record Card Sale")).toBeInTheDocument();
+    const salePriceInput = screen.getByLabelText("Sale Price / Unit ($)");
+    expect(salePriceInput).toHaveValue("125.00");
+
+    fireEvent.change(salePriceInput, { target: { value: "140.00" } });
+    fireEvent.click(screen.getByRole("button", { name: "Confirm Sale" }));
+
+    await waitFor(() => {
+      expect(onSaved).toHaveBeenCalledTimes(1);
+    });
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/cards/card-99/sell",
+      expect.objectContaining({
+        method: "POST",
+        body: expect.stringContaining('"salePriceCents":14000'),
+      })
+    );
+  });
 });

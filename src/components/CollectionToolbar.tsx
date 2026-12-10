@@ -28,14 +28,12 @@ interface CollectionToolbarProps {
   onStatusFilterChange: (value: string) => void;
   sortBy: string;
   onSortByChange: (value: string) => void;
-  viewMode: "inventory" | "sales";
-  onViewModeChange: (mode: "inventory" | "sales") => void;
 }
 
 const SELECT_CLASS =
   "h-9 rounded-md border border-input bg-background px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
-/** Category pills, search, binder/condition/status filters, sort, valuation, and view toggles. */
+/** Category pills, search, binder/condition/status filters, and sort controls. */
 export function CollectionToolbar({
   categoryFilter,
   onCategoryFilterChange,
@@ -52,8 +50,6 @@ export function CollectionToolbar({
   onStatusFilterChange,
   sortBy,
   onSortByChange,
-  viewMode,
-  onViewModeChange,
 }: CollectionToolbarProps) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-muted/30 px-5 py-4">
@@ -168,37 +164,6 @@ export function CollectionToolbar({
           <option value="gain">Gain / Loss (High → Low)</option>
           <option value="name">Name (A → Z)</option>
         </select>
-
-        <div
-          role="group"
-          aria-label="Collection view mode"
-          className="inline-flex h-9 items-center rounded-md border border-border bg-background p-0.5"
-        >
-          <button
-            type="button"
-            onClick={() => onViewModeChange("inventory")}
-            aria-pressed={viewMode === "inventory"}
-            className={`h-7 rounded-sm px-2.5 text-xs font-medium transition-colors ${
-              viewMode === "inventory"
-                ? "bg-primary text-primary-foreground"
-                : "text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            Inventory
-          </button>
-          <button
-            type="button"
-            onClick={() => onViewModeChange("sales")}
-            aria-pressed={viewMode === "sales"}
-            className={`h-7 rounded-sm px-2.5 text-xs font-medium transition-colors ${
-              viewMode === "sales"
-                ? "bg-primary text-primary-foreground"
-                : "text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            Sales Ledger
-          </button>
-        </div>
       </div>
     </div>
   );

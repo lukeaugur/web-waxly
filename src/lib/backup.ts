@@ -12,7 +12,6 @@ import {
 import { CARD_STATUSES, categorySlugSchema, CONDITIONS, COLLECTION_TYPES } from "./validation";
 
 export const BACKUP_ALLOWED_SETTING_KEYS = [
-  "tracked_master_sets",
   "csv_mapping_presets",
   "thecardapi_platform",
   "auto_price_snapshot",
@@ -28,7 +27,10 @@ export const vaultBackupSchema = z.object({
     z.object({
       id: z.string().min(1),
       name: z.string().min(1),
-      type: z.enum(COLLECTION_TYPES),
+      type: z.preprocess(
+        (v) => (v === "deck" ? "box" : v),
+        z.enum(COLLECTION_TYPES)
+      ),
       description: z.string(),
       createdAt: z.number().int(),
     })
@@ -43,7 +45,10 @@ export const vaultBackupSchema = z.object({
       cardNumber: z.string(),
       year: z.number().int().nullable(),
       condition: z.enum(CONDITIONS),
-      status: z.enum(CARD_STATUSES).default("vaulted"),
+      status: z.preprocess(
+        (v) => (v === "in_deck" ? "vaulted" : v),
+        z.enum(CARD_STATUSES).default("vaulted")
+      ),
       quantity: z.number().int().min(0),
       costBasisCents: z.number().int().min(0),
       marketValueCents: z.number().int().min(0),

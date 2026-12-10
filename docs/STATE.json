@@ -4,7 +4,7 @@
   "target_os": "macOS 27.2",
   "stack": {
     "framework": "Next.js 16 (App Router) + TypeScript 6",
-    "styling": "Tailwind CSS v4 + shadcn/ui (Dark Obsidian & Amber default + Light Mode)",
+    "styling": "Tailwind CSS v4 + shadcn/ui (oklch + light-dark() Obsidian & Amber default + Light Mode)",
     "database": "SQLite (better-sqlite3) + Drizzle ORM",
     "validation": "Zod",
     "container": "Docker (standalone) + compose.yaml",
@@ -17,7 +17,7 @@
   "v1_scope": {
     "deployment": "Local-first SQLite + Docker",
     "categories": ["mtg", "pokemon", "baseball", "basketball", "football"],
-    "views": ["Overview (/)", "Collection (/collection)", "Binders & Vaults (/binders)", "Configuration (/settings)"],
+    "views": ["Dashboard (/)", "Collection (/collection)", "Binders & Boxes (/binders)", "Transactions (/transactions)", "Configuration (/settings)"],
     "ingestion": "Manual entry, Scryfall MTG lookup, TheCardAPI pricing lookup, CSV import/export, Hybrid Webcam Scanner, eBay Sold Comps"
   },
   "active_tasks": [

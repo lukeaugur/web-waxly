@@ -62,13 +62,13 @@ export function SetChecklistPreview({ setId, setName, onLoaded }: SetChecklistPr
           Checklist Preview — {setName}
         </span>
         <div className="relative">
-          <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3 w-3 -translate-y-1/2 text-muted-foreground" />
+          <Search className="pointer-events-none absolute inset-y-0 start-2.5 my-auto h-3 w-3 text-muted-foreground" />
           <input
             value={filter}
             onChange={(e) => setFilter(e.target.value)}
             placeholder="Filter cards or #..."
             aria-label={`Filter cards in ${setName}`}
-            className="w-44 rounded-lg border border-border bg-background py-1 pl-7 pr-2.5 text-xs text-foreground placeholder:text-muted-foreground focus-visible:border-amber-400/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="w-44 rounded-lg border border-border bg-background py-1 pe-2.5 ps-7 text-xs text-foreground placeholder:text-muted-foreground focus-visible:border-amber-400/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           />
         </div>
       </div>
@@ -85,7 +85,7 @@ export function SetChecklistPreview({ setId, setName, onLoaded }: SetChecklistPr
           No cards cached for this set{filter.trim() ? " matching that filter" : " yet"}.
         </p>
       ) : (
-        <div className="grid max-h-64 gap-2 overflow-y-auto pr-1 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid max-h-64 gap-2 overflow-y-auto pe-1 sm:grid-cols-2 lg:grid-cols-3">
           {cards.map((card) => (
             <div
               key={card.id}
@@ -96,9 +96,11 @@ export function SetChecklistPreview({ setId, setName, onLoaded }: SetChecklistPr
                 <img
                   src={card.imageUrl}
                   alt={card.name}
+                  width={32}
+                  height={44}
                   loading="lazy"
                   decoding="async"
-                  className="h-11 w-8 shrink-0 rounded border border-border object-cover"
+                  className="aspect-[5/7] w-8 shrink-0 rounded border border-border object-cover"
                 />
               )}
               <div className="min-w-0 flex-1">

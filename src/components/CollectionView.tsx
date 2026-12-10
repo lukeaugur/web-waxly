@@ -4,16 +4,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { Card } from "@/components/ui/card";
-import type { CardRow, CollectionRow, SaleRow } from "@/db/schema";
+import type { CardRow, CollectionRow } from "@/db/schema";
 import type { CustomCategoryDef } from "@/lib/categories";
-import { type SalesSummary } from "@/lib/portfolio";
-import {
-  isOwnedCardStatus,
-  type CardCondition,
-  type CardStatus,
-} from "@/lib/validation";
+import { isOwnedCardStatus } from "@/lib/validation";
 import { AppShell } from "./AppShell";
-import { BulkActionsBar } from "./BulkActionsBar";
+import { BulkActionsBar, type BatchEditPatch } from "./BulkActionsBar";
 const CardDetailDrawer = dynamic(
   () => import("./CardDetailDrawer").then((m) => m.CardDetailDrawer),
   { ssr: false }
@@ -21,7 +16,6 @@ const CardDetailDrawer = dynamic(
 import { CollectionPaginationBar } from "./CollectionPaginationBar";
 import { CollectionTable } from "./CollectionTable";
 import { CollectionToolbar } from "./CollectionToolbar";
-import { SalesLedgerPanel } from "./SalesLedgerPanel";
 
 interface CollectionViewProps {
   initialCards: CardRow[];
@@ -50,6 +44,7 @@ export function CollectionView({
   const serverPaginated = initialTotal !== undefined;
   const [cards, setCards] = useState<CardRow[]>(initialCards);
   const [serverTotal, setServerTotal] = useState<number>(initialTotal ?? initialCards.length);
+  const [isFetching, setIsFetching] = useState(false);
   const firstFetchRef = useRef(true);
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState(initialCategory);
@@ -60,15 +55,7 @@ export function CollectionView({
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState<number>(50);
 
-  const [viewMode, setViewMode] = useState<"inventory" | "sales">("inventory");
-  const [sales, setSales] = useState<SaleRow[]>([]);
-  const [salesSummary, setSalesSummary] = useState<SalesSummary | null>(null);
-  const [loadingSales, setLoadingSales] = useState(false);
-
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
-  const [bulkBinder, setBulkBinder] = useState("");
-  const [bulkCondition, setBulkCondition] = useState<CardCondition>("NM");
-  const [bulkStatus, setBulkStatus] = useState<CardStatus>("vaulted");
   const [bulkBusy, setBulkBusy] = useState(false);
   const [bulkMessage, setBulkMessage] = useState<string | null>(null);
 
@@ -77,19 +64,21 @@ export function CollectionView({
   const [alertCardIds, setAlertCardIds] = useState<Set<string>>(new Set());
 
   useEffect(() => {
-    let active = true;
-    fetch("/api/notifications")
+    let ignore = false;
+    const controller = new AbortController();
+    fetch("/api/notifications", { signal: controller.signal })
       .then((res) => (res.ok ? res.json() : null))
       .then((data: { unreadCardIds?: string[] } | null) => {
-        if (active && Array.isArray(data?.unreadCardIds)) {
+        if (!ignore && Array.isArray(data?.unreadCardIds)) {
           setAlertCardIds(new Set(data.unreadCardIds));
         }
       })
       .catch(() => {});
     return () => {
-      active = false;
+      ignore = true;
+      controller.abort();
     };
-  }, [cards.length]);
+  }, []);
 
   const collectionNamesById = useMemo(() => {
     const map: Record<string, string> = {};
@@ -134,42 +123,10 @@ export function CollectionView({
     });
   }, [cards, search, categoryFilter, conditionFilter, statusFilter, collectionFilter, sortBy]);
 
-  async function refreshSales() {
-    setLoadingSales(true);
-    try {
-      const res = await fetch("/api/sales");
-      if (res.ok) {
-        const data = (await res.json()) as { sales: SaleRow[]; summary: SalesSummary };
-        setSales(data.sales);
-        setSalesSummary(data.summary);
-      }
-    } finally {
-      setLoadingSales(false);
-    }
-  }
-
-  async function handleBulkAction(
-    action: "move" | "condition" | "status" | "sync" | "delete"
-  ) {
-    if (selectedIds.size === 0) return;
-    if (
-      action === "delete" &&
-      typeof window !== "undefined" &&
-      !window.confirm(`Delete ${selectedIds.size} selected card(s)?`)
-    ) {
-      return;
-    }
-
+  async function runBulkRequest(payload: Record<string, unknown>, isSync = false) {
     setBulkBusy(true);
     setBulkMessage(null);
     try {
-      const payload = {
-        cardIds: Array.from(selectedIds),
-        action,
-        ...(action === "move" ? { collectionId: bulkBinder || null } : {}),
-        ...(action === "condition" ? { condition: bulkCondition } : {}),
-        ...(action === "status" ? { status: bulkStatus } : {}),
-      };
       const res = await fetch("/api/cards/bulk", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -185,7 +142,7 @@ export function CollectionView({
       if (!res.ok) {
         throw new Error(data.error || "Bulk action failed");
       }
-      if (action === "sync") {
+      if (isSync) {
         setBulkMessage(
           `Synced: ${data.updated ?? 0} updated, ${data.noData ?? 0} no data, ${data.errors ?? 0} errors.`
         );
@@ -201,14 +158,28 @@ export function CollectionView({
     }
   }
 
-  async function handleDeleteSale(saleId: string) {
-    const res = await fetch(`/api/sales/${encodeURIComponent(saleId)}`, {
-      method: "DELETE",
+  async function handleBatchEdit(patch: BatchEditPatch) {
+    if (selectedIds.size === 0) return;
+    await runBulkRequest({
+      cardIds: Array.from(selectedIds),
+      action: "edit",
+      ...patch,
     });
-    if (res.ok) {
-      await refreshSales();
-      router.refresh();
+  }
+
+  async function handleBulkAction(action: "sync" | "delete") {
+    if (selectedIds.size === 0) return;
+    if (
+      action === "delete" &&
+      typeof window !== "undefined" &&
+      !window.confirm(`Delete ${selectedIds.size} selected card(s)?`)
+    ) {
+      return;
     }
+    await runBulkRequest({
+      cardIds: Array.from(selectedIds),
+      action,
+    }, action === "sync");
   }
 
   const totalCount = serverPaginated ? serverTotal : filteredCards.length;
@@ -220,6 +191,36 @@ export function CollectionView({
     const start = (safePage - 1) * pageSize;
     return filteredCards.slice(start, start + pageSize);
   }, [cards, filteredCards, pageSize, safePage, serverPaginated]);
+
+  const handleCategoryFilterChange = useCallback((next: string) => {
+    setCategoryFilter(next);
+    setPage(1);
+  }, []);
+
+  const handleSearchChange = useCallback((next: string) => {
+    setSearch(next);
+    setPage(1);
+  }, []);
+
+  const handleCollectionFilterChange = useCallback((next: string) => {
+    setCollectionFilter(next);
+    setPage(1);
+  }, []);
+
+  const handleConditionFilterChange = useCallback((next: string) => {
+    setConditionFilter(next);
+    setPage(1);
+  }, []);
+
+  const handleStatusFilterChange = useCallback((next: string) => {
+    setStatusFilter(next);
+    setPage(1);
+  }, []);
+
+  const handleSortByChange = useCallback((next: string) => {
+    setSortBy(next);
+    setPage(1);
+  }, []);
 
   const buildCardsQueryUrl = useCallback(
     (limitOverride?: number, offsetOverride?: number) => {
@@ -254,23 +255,26 @@ export function CollectionView({
       firstFetchRef.current = false;
       return;
     }
-    let active = true;
+    let ignore = false;
     const controller = new AbortController();
     const timer = setTimeout(async () => {
+      setIsFetching(true);
       try {
         const res = await fetch(buildCardsQueryUrl(), { signal: controller.signal });
-        if (!res.ok || !active) return;
+        if (!res.ok || ignore) return;
         const data = (await res.json()) as { cards: CardRow[]; total?: number };
-        if (!active) return;
+        if (ignore) return;
         setCards(data.cards);
         if (typeof data.total === "number") setServerTotal(data.total);
       } catch (err) {
         if (err instanceof DOMException && err.name === "AbortError") return;
         // Ignore transient query errors
+      } finally {
+        if (!ignore) setIsFetching(false);
       }
     }, 120);
     return () => {
-      active = false;
+      ignore = true;
       clearTimeout(timer);
       controller.abort();
     };
@@ -337,42 +341,30 @@ export function CollectionView({
       <Card className="overflow-hidden py-0 gap-0">
         <CollectionToolbar
           categoryFilter={categoryFilter}
-          onCategoryFilterChange={setCategoryFilter}
+          onCategoryFilterChange={handleCategoryFilterChange}
           activeCategories={toolbarCategories}
           customCategories={customCategories}
           search={search}
-          onSearchChange={setSearch}
+          onSearchChange={handleSearchChange}
           collectionFilter={collectionFilter}
-          onCollectionFilterChange={setCollectionFilter}
+          onCollectionFilterChange={handleCollectionFilterChange}
           collections={collections}
           conditionFilter={conditionFilter}
-          onConditionFilterChange={setConditionFilter}
+          onConditionFilterChange={handleConditionFilterChange}
           statusFilter={statusFilter}
-          onStatusFilterChange={setStatusFilter}
+          onStatusFilterChange={handleStatusFilterChange}
           sortBy={sortBy}
-          onSortByChange={setSortBy}
-          viewMode={viewMode}
-          onViewModeChange={(mode) => {
-            setViewMode(mode);
-            if (mode === "sales") void refreshSales();
-          }}
+          onSortByChange={handleSortByChange}
         />
 
-        {viewMode === "inventory" && (
-          <BulkActionsBar
-            selectedCount={selectedIds.size}
-            collections={collections}
-            bulkBinder={bulkBinder}
-            onBulkBinderChange={setBulkBinder}
-            bulkCondition={bulkCondition}
-            onBulkConditionChange={setBulkCondition}
-            bulkStatus={bulkStatus}
-            onBulkStatusChange={setBulkStatus}
-            bulkBusy={bulkBusy}
-            onAction={(action) => void handleBulkAction(action)}
-            onClear={() => setSelectedIds(new Set())}
-          />
-        )}
+        <BulkActionsBar
+          selectedCount={selectedIds.size}
+          collections={collections}
+          bulkBusy={bulkBusy}
+          onBatchEdit={(patch) => handleBatchEdit(patch)}
+          onAction={(action) => void handleBulkAction(action)}
+          onClear={() => setSelectedIds(new Set())}
+        />
 
         {bulkMessage && (
           <div className="border-b border-border bg-muted/40 px-5 py-2 text-xs text-amber-700 dark:text-amber-200">
@@ -380,20 +372,19 @@ export function CollectionView({
           </div>
         )}
 
-        {viewMode === "sales" ? (
-          <SalesLedgerPanel
-            sales={sales}
-            summary={salesSummary}
-            loading={loadingSales}
-            onDeleteSale={(saleId) => void handleDeleteSale(saleId)}
-          />
-        ) : filteredCards.length === 0 ? (
+        {pagedCards.length === 0 ? (
           <div className="px-6 py-14 text-center text-sm text-muted-foreground">
-            No matching cards found. Click <strong className="text-foreground">Add Card</strong> or{" "}
-            <strong className="text-foreground">Scan Card</strong> to add one.
+            {isFetching ? (
+              "Loading matching cards..."
+            ) : (
+              <>
+                No matching cards found. Click <strong className="text-foreground">Add Card</strong> or{" "}
+                <strong className="text-foreground">Scan Card</strong> to add one.
+              </>
+            )}
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <div className={`overflow-x-auto transition-opacity ${isFetching ? "opacity-60" : ""}`}>
             <CollectionTable
               cards={pagedCards}
               selectedIds={selectedIds}
@@ -461,9 +452,6 @@ export function CollectionView({
           }}
           onCardSold={async () => {
             await refreshCards();
-            if (viewMode === "sales") {
-              await refreshSales();
-            }
           }}
         />
       )}

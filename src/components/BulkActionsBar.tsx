@@ -1,5 +1,16 @@
 "use client";
 
+import { useState } from "react";
+import { Pencil, RefreshCw, Trash2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import type { CollectionRow } from "@/db/schema";
 import {
   CARD_STATUS_LABELS,
@@ -9,134 +20,216 @@ import {
   type CardStatus,
 } from "@/lib/validation";
 
+export interface BatchEditPatch {
+  collectionId?: string | null;
+  condition?: CardCondition;
+  status?: CardStatus;
+}
+
 interface BulkActionsBarProps {
   selectedCount: number;
   collections: CollectionRow[];
-  bulkBinder: string;
-  onBulkBinderChange: (value: string) => void;
-  bulkCondition: CardCondition;
-  onBulkConditionChange: (value: CardCondition) => void;
-  bulkStatus: CardStatus;
-  onBulkStatusChange: (value: CardStatus) => void;
   bulkBusy: boolean;
-  onAction: (action: "move" | "condition" | "status" | "sync" | "delete") => void;
+  onBatchEdit: (patch: BatchEditPatch) => void | Promise<void>;
+  onAction: (action: "sync" | "delete") => void;
   onClear: () => void;
 }
+
+const KEEP_CURRENT = "__keep__";
+const UNASSIGNED = "__unassigned__";
+const BATCH_STATUSES = CARD_STATUSES.filter((st) => st !== "sold");
 
 export function BulkActionsBar({
   selectedCount,
   collections,
-  bulkBinder,
-  onBulkBinderChange,
-  bulkCondition,
-  onBulkConditionChange,
-  bulkStatus,
-  onBulkStatusChange,
   bulkBusy,
+  onBatchEdit,
   onAction,
   onClear,
 }: BulkActionsBarProps) {
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [targetBinder, setTargetBinder] = useState(KEEP_CURRENT);
+  const [targetCondition, setTargetCondition] = useState(KEEP_CURRENT);
+  const [targetStatus, setTargetStatus] = useState(KEEP_CURRENT);
+
   if (selectedCount === 0) return null;
 
+  const hasChanges =
+    targetBinder !== KEEP_CURRENT ||
+    targetCondition !== KEEP_CURRENT ||
+    targetStatus !== KEEP_CURRENT;
+
+  function openDialog() {
+    setTargetBinder(KEEP_CURRENT);
+    setTargetCondition(KEEP_CURRENT);
+    setTargetStatus(KEEP_CURRENT);
+    setDialogOpen(true);
+  }
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!hasChanges) return;
+    const patch: BatchEditPatch = {};
+    if (targetBinder !== KEEP_CURRENT) {
+      patch.collectionId = targetBinder === UNASSIGNED ? null : targetBinder;
+    }
+    if (targetCondition !== KEEP_CURRENT) {
+      patch.condition = targetCondition as CardCondition;
+    }
+    if (targetStatus !== KEEP_CURRENT) {
+      patch.status = targetStatus as CardStatus;
+    }
+    setDialogOpen(false);
+    await onBatchEdit(patch);
+  }
+
   return (
-    <div className="flex flex-wrap items-center gap-2 border-b border-amber-400/20 bg-amber-400/5 px-5 py-3 text-xs">
-      <span className="font-semibold text-amber-700 dark:text-amber-300">{selectedCount} selected</span>
+    <>
+      <div className="flex flex-wrap items-center gap-2 border-b border-amber-400/20 bg-amber-400/5 px-5 py-3 text-xs">
+        <span className="font-semibold text-amber-700 dark:text-amber-300">
+          {selectedCount} selected
+        </span>
 
-      <div className="flex flex-wrap items-center gap-1.5">
-        <select
-          value={bulkBinder}
-          onChange={(e) => onBulkBinderChange(e.target.value)}
-          aria-label="Bulk target binder"
-          className="rounded-lg border border-input bg-background px-2 py-1 text-xs text-foreground"
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          disabled={bulkBusy}
+          onClick={openDialog}
+          className="h-7 gap-1.5 text-xs"
         >
-          <option value="">Unassigned</option>
-          {collections.map((col) => (
-            <option key={col.id} value={col.id}>
-              {col.name}
-            </option>
-          ))}
-        </select>
+          <Pencil className="h-3 w-3" />
+          Batch Edit
+        </Button>
+
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          disabled={bulkBusy}
+          onClick={() => onAction("sync")}
+          className="h-7 gap-1.5 border-amber-400/40 text-xs text-amber-700 hover:border-amber-400 dark:text-amber-300"
+        >
+          <RefreshCw className="h-3 w-3" />
+          Sync Prices
+        </Button>
+
+        <Button
+          type="button"
+          size="sm"
+          variant="destructive"
+          disabled={bulkBusy}
+          onClick={() => onAction("delete")}
+          className="h-7 gap-1.5 text-xs"
+        >
+          <Trash2 className="h-3 w-3" />
+          Delete
+        </Button>
+
         <button
           type="button"
-          disabled={bulkBusy}
-          onClick={() => onAction("move")}
-          className="rounded-lg border border-input bg-card px-2.5 py-1 font-medium text-foreground hover:border-amber-400/50 disabled:opacity-50"
+          onClick={onClear}
+          className="ms-auto text-muted-foreground hover:text-foreground"
         >
-          Move
+          Clear
         </button>
       </div>
 
-      <div className="flex items-center gap-1.5">
-        <select
-          value={bulkCondition}
-          onChange={(e) => onBulkConditionChange(e.target.value as CardCondition)}
-          aria-label="Bulk target condition"
-          className="rounded-lg border border-input bg-background px-2 py-1 text-xs text-foreground"
-        >
-          {CONDITIONS.map((c) => (
-            <option key={c} value={c}>
-              {c}
-            </option>
-          ))}
-        </select>
-        <button
-          type="button"
-          disabled={bulkBusy}
-          onClick={() => onAction("condition")}
-          className="rounded-lg border border-input bg-card px-2.5 py-1 font-medium text-foreground hover:border-amber-400/50 disabled:opacity-50"
-        >
-          Set Cond.
-        </button>
-      </div>
+      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+        <DialogContent className="sm:max-w-md">
+          <form onSubmit={handleSubmit}>
+            <DialogHeader>
+              <DialogTitle>Batch Edit ({selectedCount} selected)</DialogTitle>
+              <DialogDescription>
+                Only fields you change below will be updated on the selected cards.
+              </DialogDescription>
+            </DialogHeader>
 
-      <div className="flex items-center gap-1.5">
-        <select
-          value={bulkStatus}
-          onChange={(e) => onBulkStatusChange(e.target.value as CardStatus)}
-          aria-label="Bulk target status"
-          className="rounded-lg border border-input bg-background px-2 py-1 text-xs text-foreground"
-        >
-          {CARD_STATUSES.map((st) => (
-            <option key={st} value={st}>
-              {CARD_STATUS_LABELS[st]}
-            </option>
-          ))}
-        </select>
-        <button
-          type="button"
-          disabled={bulkBusy}
-          onClick={() => onAction("status")}
-          className="rounded-lg border border-input bg-card px-2.5 py-1 font-medium text-foreground hover:border-amber-400/50 disabled:opacity-50"
-        >
-          Set Status
-        </button>
-      </div>
+            <div className="my-4 space-y-3">
+              <div>
+                <label
+                  htmlFor="batch-binder-select"
+                  className="mb-1 block text-xs font-medium text-foreground/90"
+                >
+                  Binder / Box
+                </label>
+                <select
+                  id="batch-binder-select"
+                  value={targetBinder}
+                  onChange={(e) => setTargetBinder(e.target.value)}
+                  className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground"
+                >
+                  <option value={KEEP_CURRENT}>Keep current</option>
+                  <option value={UNASSIGNED}>Loose / Unassigned</option>
+                  {collections.map((col) => (
+                    <option key={col.id} value={col.id}>
+                      {col.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
 
-      <button
-        type="button"
-        disabled={bulkBusy}
-        onClick={() => onAction("sync")}
-        className="rounded-lg border border-amber-400/40 bg-card px-2.5 py-1 font-medium text-amber-700 dark:text-amber-300 hover:border-amber-400 disabled:opacity-50"
-      >
-        Sync Prices
-      </button>
+              <div>
+                <label
+                  htmlFor="batch-condition-select"
+                  className="mb-1 block text-xs font-medium text-foreground/90"
+                >
+                  Condition
+                </label>
+                <select
+                  id="batch-condition-select"
+                  value={targetCondition}
+                  onChange={(e) => setTargetCondition(e.target.value)}
+                  className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground"
+                >
+                  <option value={KEEP_CURRENT}>Keep current</option>
+                  {CONDITIONS.map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </select>
+              </div>
 
-      <button
-        type="button"
-        disabled={bulkBusy}
-        onClick={() => onAction("delete")}
-        className="rounded-lg border border-rose-500/40 bg-rose-500/10 px-2.5 py-1 font-medium text-rose-700 dark:text-rose-300 hover:bg-rose-500/20 disabled:opacity-50"
-      >
-        Delete
-      </button>
+              <div>
+                <label
+                  htmlFor="batch-status-select"
+                  className="mb-1 block text-xs font-medium text-foreground/90"
+                >
+                  Status
+                </label>
+                <select
+                  id="batch-status-select"
+                  value={targetStatus}
+                  onChange={(e) => setTargetStatus(e.target.value)}
+                  className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground"
+                >
+                  <option value={KEEP_CURRENT}>Keep current</option>
+                  {BATCH_STATUSES.map((st) => (
+                    <option key={st} value={st}>
+                      {CARD_STATUS_LABELS[st]}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
 
-      <button
-        type="button"
-        onClick={onClear}
-        className="ml-auto text-muted-foreground hover:text-foreground"
-      >
-        Clear
-      </button>
-    </div>
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={bulkBusy}
+                onClick={() => setDialogOpen(false)}
+              >
+                Cancel
+              </Button>
+              <Button type="submit" disabled={bulkBusy || !hasChanges}>
+                {bulkBusy ? "Applying..." : "Apply Changes"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }

@@ -44,7 +44,7 @@ describe("parseCardsCsv", () => {
     expect(result.errors[0].line).toBe(2);
   });
 
-  it("supports pokémon/pkmn aliases and status round-trip", () => {
+  it("supports pokémon/pkmn aliases and maps legacy In Deck status to vaulted", () => {
     const csv = [
       "category,name,status,finish",
       "pokémon,Pikachu,for_trade,foil",
@@ -57,7 +57,7 @@ describe("parseCardsCsv", () => {
     expect(result.rows[0].card.category).toBe("pokemon");
     expect(result.rows[0].card.status).toBe("for_trade");
     expect(result.rows[1].card.category).toBe("pokemon");
-    expect(result.rows[1].card.status).toBe("in_deck");
+    expect(result.rows[1].card.status).toBe("vaulted");
   });
 
   it("exports cards to CSV and round-trips cleanly", () => {

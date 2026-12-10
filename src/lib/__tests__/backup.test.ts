@@ -46,7 +46,7 @@ describe("Vault backup and restore", () => {
     source.db
       .insert(appSettings)
       .values([
-        { key: "tracked_master_sets", value: '[{"id":"s1"}]', updatedAt: 1000 },
+        { key: "csv_mapping_presets", value: '[{"id":"p1"}]', updatedAt: 1000 },
         { key: "auto_price_snapshot", value: "false", updatedAt: 1000 },
         { key: "thecardapi_api_key", value: "super-secret-key", updatedAt: 1000 },
       ])
@@ -55,7 +55,7 @@ describe("Vault backup and restore", () => {
     const backup = exportVaultBackup(source.db);
     expect(backup.settings.map((s) => s.key).sort()).toEqual([
       "auto_price_snapshot",
-      "tracked_master_sets",
+      "csv_mapping_presets",
     ]);
 
     const target = createDb(":memory:");
@@ -68,7 +68,7 @@ describe("Vault backup and restore", () => {
 
     restoreVaultBackup(target.db, backup, "replace", TEST_USER_ID);
     const restored = target.db.select().from(appSettings).all();
-    expect(restored.find((r) => r.key === "tracked_master_sets")?.value).toBe('[{"id":"s1"}]');
+    expect(restored.find((r) => r.key === "csv_mapping_presets")?.value).toBe('[{"id":"p1"}]');
     expect(restored.find((r) => r.key === "auto_price_snapshot")?.value).toBe("false");
     expect(restored.find((r) => r.key === "thecardapi_api_key")?.value).toBe("target-secret");
   });

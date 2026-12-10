@@ -1,6 +1,7 @@
 "use client";
 
 import type { FormEvent } from "react";
+import { Textarea } from "@/components/ui/textarea";
 import { CATEGORIES, CATEGORY_LABELS, type CardCategory } from "@/lib/validation";
 
 interface CustomSetFormProps {
@@ -76,13 +77,13 @@ export function CustomSetForm({
         <label className="mb-1 block text-xs font-medium text-foreground/90">
           Checklist (optional — one per line: <code>#1, Shohei Ohtani</code> or card name)
         </label>
-        <textarea
+        <Textarea
           rows={4}
           aria-label="Custom set checklist"
           value={customChecklist}
           onChange={(e) => onChecklistChange(e.target.value)}
           placeholder={"1, Shohei Ohtani\n150, Paul Skenes"}
-          className="w-full rounded-lg border border-border bg-background px-3 py-2 font-mono text-xs text-foreground"
+          className="min-h-24 max-h-48 bg-background px-3 py-2 font-mono text-xs text-foreground md:text-xs"
         />
       </div>
 

@@ -156,4 +156,49 @@ describe("Cards API routes (/api/cards, /api/cards/[id], /api/cards/bulk)", () =
     });
     expect(delRes.status).toBe(200);
   });
+
+  it("increments existing card quantity instead of creating a duplicate listing", async () => {
+    setupDb();
+
+    const payload = {
+      category: "pokemon",
+      name: "Pikachu ex",
+      setName: "Surging Sparks",
+      cardNumber: "238",
+      condition: "NM",
+      status: "vaulted",
+      quantity: 1,
+      costBasisCents: 5000,
+      marketValueCents: 12000,
+    };
+
+    const firstRes = await createCard(
+      new Request("http://localhost/api/cards", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      })
+    );
+    expect(firstRes.status).toBe(201);
+
+    const secondRes = await createCard(
+      new Request("http://localhost/api/cards", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...payload, quantity: 2 }),
+      })
+    );
+    expect(secondRes.status).toBe(200);
+    const mergedData = (await secondRes.json()) as {
+      merged?: boolean;
+      card: { quantity: number };
+    };
+    expect(mergedData.merged).toBe(true);
+    expect(mergedData.card.quantity).toBe(3);
+
+    const listRes = await listCards(new Request("http://localhost/api/cards?q=Pikachu&limit=10"));
+    const listData = (await listRes.json()) as { total: number; cards: Array<{ quantity: number }> };
+    expect(listData.total).toBe(1);
+    expect(listData.cards[0]?.quantity).toBe(3);
+  });
 });

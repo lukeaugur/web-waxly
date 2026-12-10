@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
+  ArrowLeftRight,
   Bell,
   Camera,
   Database,
@@ -50,9 +51,10 @@ interface AppShellProps {
 }
 
 const NAV_ITEMS = [
-  { href: "/", label: "Overview", icon: LayoutDashboard },
+  { href: "/", label: "Dashboard", icon: LayoutDashboard },
   { href: "/collection", label: "Collection", icon: Library },
-  { href: "/binders", label: "Binders & Vaults", icon: FolderKanban },
+  { href: "/binders", label: "Binders & Boxes", icon: FolderKanban },
+  { href: "/transactions", label: "Transactions", icon: ArrowLeftRight },
   { href: "/notifications", label: "Notifications", icon: Bell },
   { href: "/data", label: "Data & Sync", icon: Database },
   { href: "/settings", label: "Configuration", icon: Settings },
@@ -116,12 +118,13 @@ export function AppShell({
     if (typeof needsSetup === "boolean") {
       cachedNeedsSetup = needsSetup;
     }
-    if (effectiveNeedsSetup) return;
-    let active = true;
-    fetch("/api/notifications")
+    if (effectiveNeedsSetup || cachedNotificationsLoaded) return;
+    let ignore = false;
+    const controller = new AbortController();
+    fetch("/api/notifications", { signal: controller.signal })
       .then((res) => (res.ok ? res.json() : null))
       .then((data: NotificationSummaryPayload | null) => {
-        if (!active || !data || typeof data.unreadCount !== "number") return;
+        if (ignore || !data || typeof data.unreadCount !== "number") return;
         const summary = applyNotificationPayload(data);
         setUnreadNotifications(summary.count);
         setLatestUnreadId(summary.latestId);
@@ -130,7 +133,8 @@ export function AppShell({
       })
       .catch(() => {});
     return () => {
-      active = false;
+      ignore = true;
+      controller.abort();
     };
   }, [pathname, needsSetup, effectiveNeedsSetup]);
 
@@ -404,7 +408,7 @@ export function AppShell({
               <Menu className="h-4 w-4" />
             </Button>
             <div>
-              <h1 className="text-base font-semibold tracking-tight text-foreground sm:text-lg">
+              <h1 className="text-[length:var(--text-page-title)] font-semibold tracking-tight text-foreground">
                 {pageTitle}
               </h1>
               {subtitle && <p className="text-xs text-muted-foreground">{subtitle}</p>}
@@ -415,7 +419,7 @@ export function AppShell({
           </header>
         </div>
 
-        <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-7xl flex-1 space-y-6 p-5 outline-none sm:p-6">
+        <main id="main-content" tabIndex={-1} className="@container/main mx-auto w-full max-w-7xl flex-1 space-y-6 p-5 outline-none sm:p-6">
           {children}
         </main>
       </div>

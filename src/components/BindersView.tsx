@@ -3,41 +3,69 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight, FolderPlus, Trash2 } from "lucide-react";
+import { ArrowRight, FolderPlus, LayoutGrid, List, Search, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import type { CardRow, CollectionRow } from "@/db/schema";
 import type { BinderCollectionStats } from "@/lib/bindersQuery";
 import { formatCents } from "@/lib/portfolio";
-import type { SetCompletionCardInput, TrackedMasterSet } from "@/lib/setCompletion";
-import { isOwnedCardStatus } from "@/lib/validation";
+import { isOwnedCardStatus, type CollectionType } from "@/lib/validation";
 import { AppShell } from "./AppShell";
 import { CollectionModal } from "./CollectionModal";
-import { SetCompletionPanel } from "./SetCompletionPanel";
+
+interface BindersCardInput {
+  collectionId?: string | null;
+  status?: string;
+  quantity: number;
+  marketValueCents: number;
+  costBasisCents: number;
+}
 
 interface BindersViewProps {
   initialCollections: CollectionRow[];
-  cards?: Array<Partial<CardRow> & SetCompletionCardInput>;
+  cards?: Array<Partial<CardRow> & BindersCardInput>;
   initialStatsByCollection?: Record<string, BinderCollectionStats>;
-  initialMasterSets?: TrackedMasterSet[];
 }
+
+type TypeFilter = "all" | CollectionType;
+type SortOption = "value" | "qty" | "gain" | "name";
+type ViewMode = "table" | "cards";
+
+const TYPE_FILTER_OPTIONS: ReadonlyArray<{ id: TypeFilter; label: string }> = [
+  { id: "all", label: "All" },
+  { id: "binder", label: "Binders" },
+  { id: "box", label: "Boxes" },
+  { id: "vault", label: "Vaults" },
+];
 
 export function BindersView({
   initialCollections,
   cards = [],
   initialStatsByCollection,
-  initialMasterSets = [],
 }: BindersViewProps) {
   const router = useRouter();
   const [collections, setCollections] = useState<CollectionRow[]>(initialCollections);
   const [showModal, setShowModal] = useState(false);
+  const [search, setSearch] = useState("");
+  const [typeFilter, setTypeFilter] = useState<TypeFilter>("all");
+  const [sortBy, setSortBy] = useState<SortOption>("value");
+  const [viewMode, setViewMode] = useState<ViewMode>("table");
 
   const statsByCollection = useMemo(() => {
     if (initialStatsByCollection) return initialStatsByCollection;
     const map: Record<string, BinderCollectionStats> = {};
     for (const c of cards) {
-      if (!isOwnedCardStatus(c.status)) continue;
+      if (c.status && !isOwnedCardStatus(c.status)) continue;
       const key = c.collectionId ?? "unassigned";
       if (!map[key]) map[key] = { qty: 0, marketCents: 0, costCents: 0 };
       map[key].qty += c.quantity;
@@ -66,6 +94,47 @@ export function BindersView({
 
   const unassigned = statsByCollection.unassigned ?? { qty: 0, marketCents: 0, costCents: 0 };
 
+  const totals = useMemo(() => {
+    let storedQty = 0;
+    let storedMarketCents = 0;
+    let storedCostCents = 0;
+    for (const col of collections) {
+      const stats = statsByCollection[col.id];
+      if (!stats) continue;
+      storedQty += stats.qty;
+      storedMarketCents += stats.marketCents;
+      storedCostCents += stats.costCents;
+    }
+    return {
+      storedQty,
+      storedMarketCents,
+      storedGainCents: storedMarketCents - storedCostCents,
+    };
+  }, [collections, statsByCollection]);
+
+  const filteredCollections = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    const list = collections.filter((col) => {
+      if (typeFilter !== "all" && col.type !== typeFilter) return false;
+      if (q && !`${col.name} ${col.description}`.toLowerCase().includes(q)) return false;
+      return true;
+    });
+
+    return [...list].sort((a, b) => {
+      const sa = statsByCollection[a.id] ?? { qty: 0, marketCents: 0, costCents: 0 };
+      const sb = statsByCollection[b.id] ?? { qty: 0, marketCents: 0, costCents: 0 };
+      if (sortBy === "qty") return sb.qty - sa.qty || a.name.localeCompare(b.name);
+      if (sortBy === "gain") {
+        return (
+          sb.marketCents - sb.costCents - (sa.marketCents - sa.costCents) ||
+          a.name.localeCompare(b.name)
+        );
+      }
+      if (sortBy === "name") return a.name.localeCompare(b.name);
+      return sb.marketCents - sa.marketCents || a.name.localeCompare(b.name);
+    });
+  }, [collections, search, sortBy, statsByCollection, typeFilter]);
+
   return (
     <AppShell
       needsSetup={false}
@@ -77,112 +146,330 @@ export function BindersView({
           className="h-9 gap-1.5 font-semibold"
         >
           <FolderPlus className="h-4 w-4" />
-          New Binder
+          New Binder / Box
         </Button>
       }
     >
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {collections.map((col) => {
-          const stats = statsByCollection[col.id] ?? { qty: 0, marketCents: 0, costCents: 0 };
-          const gain = stats.marketCents - stats.costCents;
-          return (
-            <Card key={col.id} className="flex flex-col justify-between py-5">
-              <CardContent className="flex h-full flex-col justify-between px-5">
-                <div>
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <Badge
-                        variant="outline"
-                        className="border-amber-500/30 bg-amber-500/10 text-[11px] uppercase text-amber-700 dark:text-amber-300"
-                      >
-                        {col.type}
-                      </Badge>
-                      <h2 className="mt-2 text-lg font-semibold text-foreground">{col.name}</h2>
-                    </div>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => handleDelete(col.id)}
-                      aria-label={`Delete ${col.name}`}
-                      className="h-8 w-8 text-muted-foreground hover:bg-rose-500/10 hover:text-rose-600 dark:hover:text-rose-400"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
-                  </div>
-                  {col.description && (
-                    <p className="mt-1 text-xs text-muted-foreground">{col.description}</p>
-                  )}
-                </div>
-
-                <div className="mt-5 border-t border-border pt-4">
-                  <div className="flex items-baseline justify-between text-sm">
-                    <span className="text-muted-foreground">{stats.qty} cards</span>
-                    <span className="font-semibold tabular-nums text-foreground">
-                      {formatCents(stats.marketCents)}
-                    </span>
-                  </div>
-                  <div className="mt-1 flex items-center justify-between text-xs">
-                    <span
-                      className={
-                        gain >= 0
-                          ? "text-emerald-600 dark:text-emerald-400"
-                          : "text-rose-600 dark:text-rose-400"
-                      }
-                    >
-                      {gain >= 0 ? "+" : ""}
-                      {formatCents(gain)}
-                    </span>
-                    <Link
-                      href={`/collection?binder=${col.id}`}
-                      className="inline-flex items-center gap-1 font-medium text-amber-700 hover:text-amber-600 dark:text-amber-300 dark:hover:text-amber-200"
-                    >
-                      View Cards <ArrowRight className="h-3.5 w-3.5" />
-                    </Link>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          );
-        })}
-
-        <Card className="flex flex-col justify-between border-dashed bg-card/50 py-5">
-          <CardContent className="flex h-full flex-col justify-between px-5">
-            <div>
-              <Badge variant="secondary" className="text-[11px] uppercase">
-                Unassigned
-              </Badge>
-              <h2 className="mt-2 text-lg font-semibold text-foreground">Loose / Unassigned</h2>
-              <p className="mt-1 text-xs text-muted-foreground">
-                Cards not yet placed into a binder or vault.
-              </p>
-            </div>
-            <div className="mt-5 border-t border-border pt-4">
-              <div className="flex items-baseline justify-between text-sm">
-                <span className="text-muted-foreground">{unassigned.qty} cards</span>
-                <span className="font-semibold tabular-nums text-foreground">
-                  {formatCents(unassigned.marketCents)}
-                </span>
-              </div>
-              <div className="mt-1 flex justify-end text-xs">
-                <Link
-                  href="/collection?binder=unassigned"
-                  className="inline-flex items-center gap-1 font-medium text-amber-700 hover:text-amber-600 dark:text-amber-300 dark:hover:text-amber-200"
-                >
-                  View Cards <ArrowRight className="h-3.5 w-3.5" />
-                </Link>
-              </div>
-            </div>
+      <section
+        aria-label="Storage summary"
+        className="grid gap-4 @md/main:grid-cols-2 @4xl/main:grid-cols-4"
+      >
+        <Card className="py-5">
+          <CardContent className="px-5">
+            <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+              Total Locations
+            </p>
+            <p className="mt-2 text-[length:var(--text-kpi)] font-bold tabular-nums text-foreground">
+              {collections.length}
+            </p>
           </CardContent>
         </Card>
-      </div>
 
-      <SetCompletionPanel
-        initialMasterSets={initialMasterSets}
-        cards={cards}
-        collections={collections}
-        onCardAdded={() => router.refresh()}
-      />
+        <Card className="py-5">
+          <CardContent className="px-5">
+            <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+              Stored Cards
+            </p>
+            <p className="mt-2 text-[length:var(--text-kpi)] font-bold tabular-nums text-foreground">
+              {totals.storedQty}
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card className="py-5">
+          <CardContent className="px-5">
+            <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+              Stored Market Value
+            </p>
+            <p className="mt-2 text-[length:var(--text-kpi)] font-bold tabular-nums text-foreground">
+              {formatCents(totals.storedMarketCents)}
+            </p>
+            <p
+              className={`mt-1 text-xs font-medium tabular-nums ${
+                totals.storedGainCents >= 0
+                  ? "text-emerald-600 dark:text-emerald-400"
+                  : "text-rose-600 dark:text-rose-400"
+              }`}
+            >
+              {totals.storedGainCents >= 0 ? "+" : ""}
+              {formatCents(totals.storedGainCents)} unrealized
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card className="border-dashed bg-card/60 py-5">
+          <CardContent className="px-5">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                Loose / Unassigned
+              </p>
+              <Link
+                href="/collection?binder=unassigned"
+                className="inline-flex items-center gap-1 text-xs font-medium text-amber-700 hover:text-amber-600 dark:text-amber-300 dark:hover:text-amber-200"
+              >
+                View <ArrowRight className="h-3 w-3" />
+              </Link>
+            </div>
+            <p className="mt-2 text-[length:var(--text-kpi)] font-bold tabular-nums text-foreground">
+              {unassigned.qty} cards
+            </p>
+            <p className="mt-1 text-xs tabular-nums text-muted-foreground">
+              {formatCents(unassigned.marketCents)}
+            </p>
+          </CardContent>
+        </Card>
+      </section>
+
+      <Card className="overflow-hidden py-0 gap-0">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-3.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative w-full sm:w-60">
+              <Search className="pointer-events-none absolute inset-y-0 start-2.5 my-auto h-3.5 w-3.5 text-muted-foreground" />
+              <Input
+                type="search"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Filter binders & boxes..."
+                aria-label="Filter binders and boxes"
+                className="ps-8 text-xs"
+              />
+            </div>
+
+            <div
+              role="group"
+              aria-label="Filter by location type"
+              className="inline-flex h-8 items-center rounded-lg border border-border bg-background p-0.5"
+            >
+              {TYPE_FILTER_OPTIONS.map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  aria-pressed={typeFilter === opt.id}
+                  onClick={() => setTypeFilter(opt.id)}
+                  className={`h-6.5 rounded-md px-2.5 text-xs font-medium transition-colors ${
+                    typeFilter === opt.id
+                      ? "bg-primary text-primary-foreground"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <select
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value as SortOption)}
+              aria-label="Sort locations"
+              className="h-8 rounded-lg border border-input bg-background px-2.5 text-xs text-foreground"
+            >
+              <option value="value">Market Value (High → Low)</option>
+              <option value="qty">Card Count (High → Low)</option>
+              <option value="gain">Gain / Loss (High → Low)</option>
+              <option value="name">Name (A → Z)</option>
+            </select>
+
+            <div
+              role="group"
+              aria-label="Storage view mode"
+              className="inline-flex h-8 items-center rounded-lg border border-border bg-background p-0.5"
+            >
+              <button
+                type="button"
+                aria-label="Table view"
+                aria-pressed={viewMode === "table"}
+                onClick={() => setViewMode("table")}
+                className={`inline-flex h-6.5 items-center gap-1 rounded-md px-2 text-xs font-medium transition-colors ${
+                  viewMode === "table"
+                    ? "bg-primary text-primary-foreground"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                <List className="h-3.5 w-3.5" />
+                Table
+              </button>
+              <button
+                type="button"
+                aria-label="Grid view"
+                aria-pressed={viewMode === "cards"}
+                onClick={() => setViewMode("cards")}
+                className={`inline-flex h-6.5 items-center gap-1 rounded-md px-2 text-xs font-medium transition-colors ${
+                  viewMode === "cards"
+                    ? "bg-primary text-primary-foreground"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                <LayoutGrid className="h-3.5 w-3.5" />
+                Grid
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {filteredCollections.length === 0 ? (
+          <div className="px-6 py-12 text-center text-sm text-muted-foreground">
+            {collections.length === 0
+              ? "No binders or boxes yet. Click New Binder / Box to create one."
+              : "No binders or boxes match your current filter."}
+          </div>
+        ) : viewMode === "table" ? (
+          <div className="overflow-x-auto">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="px-3">Location</TableHead>
+                  <TableHead className="px-3">Type</TableHead>
+                  <TableHead className="px-3 text-end">Cards</TableHead>
+                  <TableHead className="px-3 text-end">Cost Basis</TableHead>
+                  <TableHead className="px-3 text-end">Market Value</TableHead>
+                  <TableHead className="px-3 text-end">Unrealized P&amp;L</TableHead>
+                  <TableHead className="px-3 text-end">Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {filteredCollections.map((col) => {
+                  const stats = statsByCollection[col.id] ?? {
+                    qty: 0,
+                    marketCents: 0,
+                    costCents: 0,
+                  };
+                  const gain = stats.marketCents - stats.costCents;
+                  return (
+                    <TableRow key={col.id}>
+                      <TableCell className="px-4">
+                        <Link
+                          href={`/collection?binder=${col.id}`}
+                          className="font-medium text-foreground hover:text-amber-600 hover:underline dark:hover:text-amber-300"
+                        >
+                          {col.name}
+                        </Link>
+                        {col.description && (
+                          <p className="text-xs text-muted-foreground">{col.description}</p>
+                        )}
+                      </TableCell>
+                      <TableCell className="px-4">
+                        <Badge
+                          variant="outline"
+                          className="border-amber-500/30 bg-amber-500/10 text-[11px] uppercase text-amber-700 dark:text-amber-300"
+                        >
+                          {col.type}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="px-4 text-end tabular-nums">{stats.qty}</TableCell>
+                      <TableCell className="px-4 text-end tabular-nums text-muted-foreground">
+                        {formatCents(stats.costCents)}
+                      </TableCell>
+                      <TableCell className="px-4 text-end font-semibold tabular-nums">
+                        {formatCents(stats.marketCents)}
+                      </TableCell>
+                      <TableCell
+                        className={`px-4 text-end font-medium tabular-nums ${
+                          gain >= 0
+                            ? "text-emerald-600 dark:text-emerald-400"
+                            : "text-rose-600 dark:text-rose-400"
+                        }`}
+                      >
+                        {gain >= 0 ? "+" : ""}
+                        {formatCents(gain)}
+                      </TableCell>
+                      <TableCell className="px-4 text-end">
+                        <div className="inline-flex items-center justify-end gap-2">
+                          <Link
+                            href={`/collection?binder=${col.id}`}
+                            className="inline-flex items-center gap-1 text-xs font-medium text-amber-700 hover:text-amber-600 dark:text-amber-300 dark:hover:text-amber-200"
+                          >
+                            View Cards <ArrowRight className="h-3.5 w-3.5" />
+                          </Link>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => handleDelete(col.id)}
+                            aria-label={`Delete ${col.name}`}
+                            className="h-7 w-7 text-muted-foreground hover:bg-rose-500/10 hover:text-rose-600 dark:hover:text-rose-400"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          </div>
+        ) : (
+          <div className="grid gap-4 p-5 @md/main:grid-cols-2 @4xl/main:grid-cols-3">
+            {filteredCollections.map((col) => {
+              const stats = statsByCollection[col.id] ?? { qty: 0, marketCents: 0, costCents: 0 };
+              const gain = stats.marketCents - stats.costCents;
+              return (
+                <Card key={col.id} className="flex flex-col justify-between py-4">
+                  <CardContent className="flex h-full flex-col justify-between px-4">
+                    <div>
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <Badge
+                            variant="outline"
+                            className="border-amber-500/30 bg-amber-500/10 text-[11px] uppercase text-amber-700 dark:text-amber-300"
+                          >
+                            {col.type}
+                          </Badge>
+                          <h2 className="mt-1.5 text-base font-semibold text-foreground">
+                            {col.name}
+                          </h2>
+                        </div>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => handleDelete(col.id)}
+                          aria-label={`Delete ${col.name}`}
+                          className="h-7 w-7 text-muted-foreground hover:bg-rose-500/10 hover:text-rose-600 dark:hover:text-rose-400"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </Button>
+                      </div>
+                      {col.description && (
+                        <p className="mt-1 text-xs text-muted-foreground">{col.description}</p>
+                      )}
+                    </div>
+
+                    <div className="mt-4 border-t border-border pt-3">
+                      <div className="flex items-baseline justify-between text-sm">
+                        <span className="text-muted-foreground">{stats.qty} cards</span>
+                        <span className="font-semibold tabular-nums text-foreground">
+                          {formatCents(stats.marketCents)}
+                        </span>
+                      </div>
+                      <div className="mt-1 flex items-center justify-between text-xs">
+                        <span
+                          className={
+                            gain >= 0
+                              ? "text-emerald-600 dark:text-emerald-400"
+                              : "text-rose-600 dark:text-rose-400"
+                          }
+                        >
+                          {gain >= 0 ? "+" : ""}
+                          {formatCents(gain)}
+                        </span>
+                        <Link
+                          href={`/collection?binder=${col.id}`}
+                          className="inline-flex items-center gap-1 font-medium text-amber-700 hover:text-amber-600 dark:text-amber-300 dark:hover:text-amber-200"
+                        >
+                          View Cards <ArrowRight className="h-3.5 w-3.5" />
+                        </Link>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              );
+            })}
+          </div>
+        )}
+      </Card>
 
       {showModal && (
         <CollectionModal

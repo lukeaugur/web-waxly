@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { getDb } from "../src/db";
 import {
   appSettings,
@@ -18,6 +18,7 @@ import {
   TEST_USER_ID,
   TEST_USER_PASSWORD,
 } from "../src/db/seed";
+import { findMatchingCard } from "../src/lib/duplicates";
 import type { CardCondition, CardStatus } from "../src/lib/validation";
 
 const SAMPLE_POOL = [
@@ -44,17 +45,17 @@ const SAMPLE_POOL = [
 ] as const;
 
 const CONDITIONS: CardCondition[] = ["NM", "NM", "NM", "LP", "GRADED"];
-const STATUSES: CardStatus[] = ["vaulted", "vaulted", "for_trade", "in_deck", "listed"];
+const STATUSES: CardStatus[] = ["vaulted", "vaulted", "for_trade", "listed"];
 
 function parseArgs() {
   const args = process.argv.slice(2);
-  let cardCount = 60;
+  let cardCount = 500;
   let reset = false;
   let empty = false;
   for (let i = 0; i < args.length; i++) {
     if (args[i] === "--cards" && args[i + 1]) {
       const n = Number.parseInt(args[i + 1], 10);
-      if (Number.isFinite(n) && n >= 0 && n <= 2000) cardCount = n;
+      if (Number.isFinite(n) && n >= 0 && n <= 5000) cardCount = n;
     }
     if (args[i] === "--reset") reset = true;
     if (args[i] === "--empty") empty = true;
@@ -118,17 +119,33 @@ async function main() {
     })
     .run();
 
-  const binderIds = [
-    { id: randomUUID(), name: "Main Binder", type: "binder" as const, desc: "Top-loader & 9-pocket binder" },
-    { id: randomUUID(), name: "PSA Vault", type: "vault" as const, desc: "Graded slabs" },
-    { id: randomUUID(), name: "Trade Box", type: "box" as const, desc: "Card-show trade inventory" },
+  const binderTemplates = [
+    { name: "Main Binder", type: "binder" as const, desc: "Top-loader & 9-pocket binder" },
+    { name: "PSA Vault", type: "vault" as const, desc: "Graded slabs" },
+    { name: "Trade Box", type: "box" as const, desc: "Card-show trade inventory" },
   ];
 
+  let uniqueInserted = 0;
+  let mergedCount = 0;
+  let totalPortfolioUnits = 0;
+
   db.transaction((tx) => {
-    for (const b of binderIds) {
+    const existingCollections = tx
+      .select({ id: collections.id, name: collections.name })
+      .from(collections)
+      .where(eq(collections.userId, TEST_USER_ID))
+      .all();
+    const collectionByName = new Map(existingCollections.map((c) => [c.name, c.id]));
+
+    const binderIds = binderTemplates.map((b) => {
+      const existingId = collectionByName.get(b.name);
+      if (existingId) {
+        return { ...b, id: existingId };
+      }
+      const id = randomUUID();
       tx.insert(collections)
         .values({
-          id: b.id,
+          id,
           userId: TEST_USER_ID,
           name: b.name,
           type: b.type,
@@ -136,18 +153,68 @@ async function main() {
           createdAt: now,
         })
         .run();
-    }
+      return { ...b, id };
+    });
 
-    let totalMarket = 0;
-    let totalCost = 0;
+    const existingCandidates = tx
+      .select({
+        id: cards.id,
+        collectionId: cards.collectionId,
+        category: cards.category,
+        name: cards.name,
+        setName: cards.setName,
+        cardNumber: cards.cardNumber,
+        condition: cards.condition,
+        quantity: cards.quantity,
+        costBasisCents: cards.costBasisCents,
+        marketValueCents: cards.marketValueCents,
+      })
+      .from(cards)
+      .where(eq(cards.userId, TEST_USER_ID))
+      .all();
+
+    let totalMarket = existingCandidates.reduce((sum, c) => sum + c.marketValueCents * c.quantity, 0);
+    let totalCost = existingCandidates.reduce((sum, c) => sum + c.costBasisCents * c.quantity, 0);
 
     for (let i = 0; i < cardCount; i++) {
       const template = SAMPLE_POOL[i % SAMPLE_POOL.length];
-      const suffix = i >= SAMPLE_POOL.length ? ` #${Math.floor(i / SAMPLE_POOL.length) + 1}` : "";
       const condition = CONDITIONS[randomInt(0, CONDITIONS.length - 1)];
       const status = STATUSES[randomInt(0, STATUSES.length - 1)];
-      const quantity = status === "in_deck" ? randomInt(1, 4) : randomInt(1, 2);
+      const quantity = status === "for_trade" ? randomInt(1, 3) : randomInt(1, 2);
       const isGraded = condition === "GRADED";
+      const collectionId = isGraded
+        ? binderIds[1].id
+        : status === "for_trade"
+          ? binderIds[2].id
+          : binderIds[0].id;
+
+      const duplicate = findMatchingCard(
+        {
+          collectionId,
+          category: template.category,
+          name: template.name,
+          setName: template.setName,
+          cardNumber: template.num,
+          condition,
+        },
+        existingCandidates
+      );
+
+      if (duplicate) {
+        duplicate.quantity += quantity;
+        tx.update(cards)
+          .set({
+            quantity: duplicate.quantity,
+            updatedAt: now,
+          })
+          .where(and(eq(cards.id, duplicate.id), eq(cards.userId, TEST_USER_ID)))
+          .run();
+        totalMarket += duplicate.marketValueCents * quantity;
+        totalCost += duplicate.costBasisCents * quantity;
+        mergedCount += 1;
+        continue;
+      }
+
       const multiplier = isGraded ? 2.4 : 1;
       const costBasisCents = Math.round(template.baseCents * multiplier * (0.65 + Math.random() * 0.45));
       const deltaPct = -0.22 + Math.random() * 0.55; // -22% to +33%
@@ -155,11 +222,6 @@ async function main() {
       const prev30dCents = Math.max(100, Math.round(marketValueCents * (0.82 + Math.random() * 0.36)));
       const athCents = Math.max(marketValueCents, prev30dCents);
       const cardId = randomUUID();
-      const collectionId = isGraded
-        ? binderIds[1].id
-        : status === "for_trade"
-          ? binderIds[2].id
-          : binderIds[0].id;
 
       totalMarket += marketValueCents * quantity;
       totalCost += costBasisCents * quantity;
@@ -170,7 +232,7 @@ async function main() {
           userId: TEST_USER_ID,
           collectionId,
           category: template.category,
-          name: `${template.name}${suffix}`,
+          name: template.name,
           setName: template.setName,
           cardNumber: template.num,
           year: template.year,
@@ -197,6 +259,20 @@ async function main() {
         })
         .run();
 
+      existingCandidates.push({
+        id: cardId,
+        collectionId,
+        category: template.category,
+        name: template.name,
+        setName: template.setName,
+        cardNumber: template.num,
+        condition,
+        quantity,
+        costBasisCents,
+        marketValueCents,
+      });
+      uniqueInserted += 1;
+
       // Seed 4 historical snapshots per card for sparklines
       for (const daysAgo of [30, 20, 10, 0]) {
         const snapVal =
@@ -220,6 +296,8 @@ async function main() {
       }
     }
 
+    totalPortfolioUnits = existingCandidates.reduce((sum, c) => sum + c.quantity, 0);
+
     // Seed 30 days of portfolio history
     for (let d = 30; d >= 0; d--) {
       const ts = now - d * dayMs;
@@ -232,7 +310,7 @@ async function main() {
           timestamp: ts,
           marketValueCents: Math.round(totalMarket * factor),
           costBasisCents: totalCost,
-          cardCount,
+          cardCount: totalPortfolioUnits,
           updatedAt: ts,
         })
         .onConflictDoUpdate({
@@ -240,7 +318,7 @@ async function main() {
           set: {
             marketValueCents: Math.round(totalMarket * factor),
             costBasisCents: totalCost,
-            cardCount,
+            cardCount: totalPortfolioUnits,
             updatedAt: ts,
           },
         })
@@ -248,7 +326,9 @@ async function main() {
     }
   });
 
-  console.log(`Seeded ${cardCount} random cards into playground DB: ${dbPath}`);
+  console.log(
+    `Seeded ${cardCount} card entries (${uniqueInserted} new rows, ${mergedCount} quantity increments; ${totalPortfolioUnits} total units) into playground DB: ${dbPath}`
+  );
   console.log(`Login: ${TEST_USER_EMAIL} / ${TEST_USER_PASSWORD}`);
 }
 

@@ -52,7 +52,7 @@ export function CollectionModal({ onClose, onCreated }: CollectionModalProps) {
     >
       <div className="w-full max-w-md rounded-2xl border border-border bg-card p-6 shadow-2xl">
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-lg font-semibold text-foreground">New Binder / Vault</h2>
+          <h2 className="text-lg font-semibold text-foreground">New Binder / Box</h2>
           <Button
             type="button"
             variant="ghost"
@@ -77,7 +77,7 @@ export function CollectionModal({ onClose, onCreated }: CollectionModalProps) {
               required
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="e.g. Modern Binder, PSA Vault"
+              placeholder="e.g. Modern Binder, Deck Box, PSA Vault"
               className="w-full rounded-lg border border-input bg-background px-3 py-2 text-base text-foreground focus-visible:border-amber-400/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
             />
           </div>

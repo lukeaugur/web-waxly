@@ -110,7 +110,7 @@ function CollectionCardRow({
           <button
             type="button"
             onClick={() => onSelectCard(card)}
-            className="text-left font-medium text-foreground transition-colors hover:text-amber-600 hover:underline dark:hover:text-amber-700 dark:text-amber-300"
+            className="text-start font-medium text-foreground transition-colors hover:text-amber-600 hover:underline dark:text-amber-300 dark:hover:text-amber-200"
           >
             {card.name}
           </button>
@@ -152,7 +152,7 @@ function CollectionCardRow({
           {card.condition}
         </Badge>
       </TableCell>
-      <TableCell className="px-4 py-3 text-right tabular-nums">
+      <TableCell className="px-2.5 py-3 text-right tabular-nums">
         <div className="inline-flex items-center gap-1 rounded-md border border-border bg-background px-1 py-0.5">
           <button
             type="button"
@@ -170,13 +170,13 @@ function CollectionCardRow({
             type="button"
             onClick={() => onQuantityStep(card, 1)}
             aria-label={`Increase quantity for ${card.name}`}
-            className="rounded px-1.5 py-0.5 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-amber-600 dark:hover:text-amber-700 dark:text-amber-300"
+            className="rounded px-1.5 py-0.5 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-amber-600 dark:text-amber-300 dark:hover:text-amber-200"
           >
             +
           </button>
         </div>
       </TableCell>
-      <TableCell className="px-4 py-3 text-right tabular-nums text-muted-foreground">
+      <TableCell className="px-2.5 py-3 text-right tabular-nums text-muted-foreground">
         <div>{formatCents(card.costBasisCents * card.quantity)}</div>
         {card.quantity > 1 && (
           <div className="text-[11px] text-muted-foreground/80">
@@ -184,7 +184,7 @@ function CollectionCardRow({
           </div>
         )}
       </TableCell>
-      <TableCell className="px-4 py-3 text-right tabular-nums">
+      <TableCell className="px-2.5 py-3 text-right tabular-nums">
         <div className="font-semibold text-foreground">{formatCents(displayMarketCents)}</div>
         {card.quantity > 1 && (
           <div className="text-xs text-muted-foreground">
@@ -215,7 +215,7 @@ function CollectionCardRow({
           ) : null}
         </div>
       </TableCell>
-      <TableCell className="px-4 py-3 text-right">
+      <TableCell className="px-2.5 py-3 text-right">
         <div className="inline-flex items-center gap-1">
           <a
             href={getEbaySoldUrl(buildCardCompQuery(card))}
@@ -270,7 +270,7 @@ export function CollectionTable({
     <Table>
       <TableHeader>
         <TableRow className="hover:bg-transparent">
-          <TableHead className="w-10 px-4">
+          <TableHead className="w-9 px-2.5">
             <input
               type="checkbox"
               aria-label="Select all visible cards"
@@ -279,14 +279,14 @@ export function CollectionTable({
               className="h-4 w-4 rounded border-input bg-background accent-amber-500"
             />
           </TableHead>
-          <TableHead className="px-4">Card</TableHead>
-          <TableHead className="px-4">Category</TableHead>
-          <TableHead className="px-4">Set</TableHead>
-          <TableHead className="px-4">Cond.</TableHead>
-          <TableHead className="px-4 text-right">Qty</TableHead>
-          <TableHead className="px-4 text-right">Cost</TableHead>
-          <TableHead className="px-4 text-right">Market</TableHead>
-          <TableHead className="px-4 text-right">Actions</TableHead>
+          <TableHead className="px-2.5">Card</TableHead>
+          <TableHead className="px-2.5">Category</TableHead>
+          <TableHead className="px-2.5">Set</TableHead>
+          <TableHead className="px-2.5">Cond.</TableHead>
+          <TableHead className="px-2.5 text-right">Qty</TableHead>
+          <TableHead className="px-2.5 text-right">Cost</TableHead>
+          <TableHead className="px-2.5 text-right">Market</TableHead>
+          <TableHead className="px-2.5 text-right">Actions</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>

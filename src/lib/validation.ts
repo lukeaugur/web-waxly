@@ -11,7 +11,7 @@ export { CATEGORIES, CATEGORY_LABELS, categorySlugSchema, type CardCategory };
 export const CONDITIONS = ["NM", "LP", "MP", "HP", "DMG", "GRADED"] as const;
 export type CardCondition = (typeof CONDITIONS)[number];
 
-export const CARD_STATUSES = ["vaulted", "for_trade", "in_deck", "listed", "sold", "wanted"] as const;
+export const CARD_STATUSES = ["vaulted", "for_trade", "listed", "sold", "wanted"] as const;
 export type CardStatus = (typeof CARD_STATUSES)[number];
 
 /** Statuses excluded from owned portfolio totals, cost basis, and set completion. */
@@ -25,9 +25,8 @@ export function isOwnedCardStatus(status: string): boolean {
 export const CARD_STATUS_LABELS: Record<CardStatus, string> = {
   vaulted: "Vaulted",
   for_trade: "For Trade",
-  in_deck: "In Deck",
   listed: "Listed",
-  sold: "Sold / Archived",
+  sold: "Sold",
   wanted: "Want List",
 };
 
@@ -48,7 +47,7 @@ export const BUY_THESIS_LABELS: Record<BuyThesis, string> = {
   deck_play: "Deck / Play",
 };
 
-export const COLLECTION_TYPES = ["binder", "box", "deck", "vault"] as const;
+export const COLLECTION_TYPES = ["binder", "box", "vault"] as const;
 export type CollectionType = (typeof COLLECTION_TYPES)[number];
 
 export const mtgAttributesSchema = z
@@ -263,7 +262,7 @@ export const testApiKeySchema = z.object({
 
 export const bulkCardsSchema = z.object({
   cardIds: z.array(z.string().trim().min(1)).min(1, "Select at least one card").max(500),
-  action: z.enum(["move", "condition", "status", "sync", "delete"]),
+  action: z.enum(["edit", "move", "condition", "status", "sync", "delete"]),
   collectionId: z.string().trim().min(1).nullable().optional(),
   condition: z.enum(CONDITIONS).optional(),
   status: z.enum(CARD_STATUSES).optional(),

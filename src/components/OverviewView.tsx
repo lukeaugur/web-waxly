@@ -169,7 +169,7 @@ export function OverviewView({
 
   return (
     <AppShell
-      title={showOnboarding ? "Get Started" : "Overview"}
+      title={showOnboarding ? "Get Started" : "Dashboard"}
       subtitle={
         showOnboarding
           ? "Configure your TCG, Sports, and Entertainment categories to begin"

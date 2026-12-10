@@ -50,7 +50,7 @@ test("navigates overview chart ranges, binders, and settings backup", async ({
     "true"
   );
 
-  await page.getByRole("link", { name: "Binders & Vaults", exact: true }).click();
+  await page.getByRole("link", { name: "Binders & Boxes", exact: true }).click();
   await expect(page).toHaveURL(/\/binders/);
   await expect(page.getByRole("button", { name: /New Binder/i })).toBeVisible();
 

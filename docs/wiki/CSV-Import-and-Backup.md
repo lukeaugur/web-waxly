@@ -11,9 +11,8 @@
 |---|---|---|---|
 | `vaulted` | Vaulted | Yes | Yes |
 | `for_trade` | For Trade | Yes | Yes |
-| `in_deck` | In Deck | Yes | Yes |
 | `listed` | Listed | Yes | Yes |
-| `sold` | Sold / Archived | No (tracked in Sales Ledger) | No |
+| `sold` | Sold | No (tracked in Transactions) | No |
 | `wanted` | Want List | No | Yes |
 
 On `/binders`, tracked **Master Sets** let you click **Vault**, **Want**, or **Comps** directly on any missing card.

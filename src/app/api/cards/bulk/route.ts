@@ -39,6 +39,31 @@ export const POST = withAuth(async (request, userId) => {
     const db = getDb();
     const now = Date.now();
 
+    if (action === "edit") {
+      const patch: Partial<typeof cards.$inferInsert> = { updatedAt: now };
+      let hasChange = false;
+      if (collectionId !== undefined) {
+        patch.collectionId = collectionId;
+        hasChange = true;
+      }
+      if (condition !== undefined) {
+        patch.condition = condition;
+        hasChange = true;
+      }
+      if (status !== undefined) {
+        patch.status = status;
+        hasChange = true;
+      }
+      if (!hasChange) {
+        return NextResponse.json(
+          { error: "Provide at least one field to update" },
+          { status: 400 }
+        );
+      }
+      const result = bulkUpdateCards(db, userId, cardIds, patch);
+      return NextResponse.json({ ok: true, affected: result.changes });
+    }
+
     if (action === "move") {
       if (collectionId === undefined) {
         return NextResponse.json({ error: "collectionId is required for move" }, { status: 400 });

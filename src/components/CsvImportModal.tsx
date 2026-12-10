@@ -12,6 +12,7 @@ import {
 } from "@/lib/csv";
 import { CsvPresetBar } from "./CsvPresetBar";
 import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
 
 interface CsvImportModalProps {
   onClose: () => void;
@@ -358,11 +359,11 @@ export function CsvImportModal({ onClose, onImported }: CsvImportModalProps) {
             />
           )}
 
-          <textarea
+          <Textarea
             rows={customizeFields ? 4 : 8}
             value={csv}
             onChange={(e) => setCsv(e.target.value)}
-            className="w-full rounded-lg border border-input bg-background p-3 font-mono text-xs text-foreground focus-visible:border-amber-400/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="min-h-24 max-h-64 bg-background p-3 font-mono text-xs text-foreground md:text-xs"
           />
 
           <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-foreground/90">

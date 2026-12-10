@@ -3,7 +3,8 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { BulkActionsBar } from "../BulkActionsBar";
 
 describe("BulkActionsBar", () => {
-  it("hides when 0 selected and triggers bulk actions when cards are selected", () => {
+  it("hides when 0 selected and opens Batch Edit dialog for multi-field updates", () => {
+    const onBatchEdit = vi.fn();
     const onAction = vi.fn();
     const onClear = vi.fn();
 
@@ -11,13 +12,8 @@ describe("BulkActionsBar", () => {
       <BulkActionsBar
         selectedCount={0}
         collections={[]}
-        bulkBinder=""
-        onBulkBinderChange={vi.fn()}
-        bulkCondition="NM"
-        onBulkConditionChange={vi.fn()}
-        bulkStatus="vaulted"
-        onBulkStatusChange={vi.fn()}
         bulkBusy={false}
+        onBatchEdit={onBatchEdit}
         onAction={onAction}
         onClear={onClear}
       />
@@ -28,28 +24,40 @@ describe("BulkActionsBar", () => {
       <BulkActionsBar
         selectedCount={3}
         collections={[
-          { id: "b1", userId: "test-user", name: "Vault", type: "binder", description: "", createdAt: 1000 },
+          {
+            id: "b1",
+            userId: "test-user",
+            name: "Main Binder",
+            type: "binder",
+            description: "",
+            createdAt: 1000,
+          },
         ]}
-        bulkBinder="b1"
-        onBulkBinderChange={vi.fn()}
-        bulkCondition="NM"
-        onBulkConditionChange={vi.fn()}
-        bulkStatus="wanted"
-        onBulkStatusChange={vi.fn()}
         bulkBusy={false}
+        onBatchEdit={onBatchEdit}
         onAction={onAction}
         onClear={onClear}
       />
     );
 
     expect(screen.getByText("3 selected")).toBeInTheDocument();
-    fireEvent.click(screen.getByText("Move"));
-    expect(onAction).toHaveBeenCalledWith("move");
 
-    fireEvent.click(screen.getByText("Sync Prices"));
+    fireEvent.click(screen.getByRole("button", { name: "Batch Edit" }));
+    expect(screen.getByText("Batch Edit (3 selected)")).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText("Binder / Box"), { target: { value: "b1" } });
+    fireEvent.change(screen.getByLabelText("Status"), { target: { value: "for_trade" } });
+    fireEvent.click(screen.getByRole("button", { name: "Apply Changes" }));
+
+    expect(onBatchEdit).toHaveBeenCalledWith({
+      collectionId: "b1",
+      status: "for_trade",
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Sync Prices" }));
     expect(onAction).toHaveBeenCalledWith("sync");
 
-    fireEvent.click(screen.getByText("Clear"));
+    fireEvent.click(screen.getByRole("button", { name: "Clear" }));
     expect(onClear).toHaveBeenCalledTimes(1);
   });
 });

@@ -24,13 +24,16 @@ export function PortfolioKpiGrid({
   const gainPositive = displayGainLossCents >= 0;
 
   return (
-    <section aria-label="Portfolio summary" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <section
+      aria-label="Portfolio summary"
+      className="grid gap-4 @md/main:grid-cols-2 @4xl/main:grid-cols-4"
+    >
       <Card className="py-5">
         <CardContent className="px-5">
           <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
             Market Value
           </p>
-          <p className="mt-2 text-2xl font-bold tabular-nums text-foreground">
+          <p className="mt-2 text-[length:var(--text-kpi)] font-bold tabular-nums text-foreground">
             {formatCents(displayMarketValueCents)}
           </p>
         </CardContent>
@@ -41,7 +44,7 @@ export function PortfolioKpiGrid({
           <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
             Cost Basis
           </p>
-          <p className="mt-2 text-2xl font-bold tabular-nums text-foreground">
+          <p className="mt-2 text-[length:var(--text-kpi)] font-bold tabular-nums text-foreground">
             {formatCents(summary.totalCostBasisCents)}
           </p>
         </CardContent>
@@ -58,7 +61,7 @@ export function PortfolioKpiGrid({
             )}
           </p>
           <p
-            className={`mt-2 text-2xl font-bold tabular-nums ${
+            className={`mt-2 text-[length:var(--text-kpi)] font-bold tabular-nums ${
               gainPositive
                 ? "text-emerald-600 dark:text-emerald-400"
                 : "text-rose-600 dark:text-rose-400"
@@ -67,8 +70,8 @@ export function PortfolioKpiGrid({
             {gainPositive ? "+" : ""}
             {formatCents(displayGainLossCents)}
             {displayRoiPercent !== null ? (
-              <span className="ml-1.5 text-sm font-medium opacity-80">
-                ({displayRoiPercent}%)
+              <span className="ms-1.5 text-sm font-medium opacity-80">
+                ({Number(displayRoiPercent.toFixed(2))}%)
               </span>
             ) : (
               ""
@@ -99,7 +102,7 @@ export function PortfolioKpiGrid({
             <Layers className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
             Total Cards
           </p>
-          <p className="mt-2 text-2xl font-bold tabular-nums text-foreground">
+          <p className="mt-2 text-[length:var(--text-kpi)] font-bold tabular-nums text-foreground">
             {summary.totalQuantity}{" "}
             <span className="text-sm font-normal text-muted-foreground">
               ({summary.uniqueCards} unique • {collectionsCount} binders)

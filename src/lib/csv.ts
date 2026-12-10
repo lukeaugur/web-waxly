@@ -191,6 +191,9 @@ function normalizeCategory(raw: string): CardCategory {
 function normalizeStatus(raw: string | undefined): CardStatus {
   if (!raw || raw.trim() === "") return "vaulted";
   const val = raw.trim().toLowerCase().replace(/\s+/g, "_");
+  if (val === "in_deck") {
+    return "vaulted";
+  }
   if ((CARD_STATUSES as readonly string[]).includes(val)) {
     return val as CardStatus;
   }

@@ -48,9 +48,9 @@ describe("OverviewView", () => {
   it("renders navigation tabs, portfolio KPIs, and top value cards", () => {
     render(<OverviewView initialCards={sampleCards} collections={[]} />);
 
-    expect(screen.getByRole("link", { name: "Overview" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Dashboard" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Collection" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Binders & Vaults" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Binders & Boxes" })).toBeInTheDocument();
     expect(screen.getAllByText("$1,500.00").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Black Lotus").length).toBeGreaterThan(0);
     expect(screen.getByText("Portfolio Value History")).toBeInTheDocument();

@@ -116,7 +116,7 @@ export const collections = sqliteTable(
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
     name: text("name").notNull(),
-    type: text("type", { enum: ["binder", "box", "deck", "vault"] })
+    type: text("type", { enum: ["binder", "box", "vault"] })
       .notNull()
       .default("binder"),
     description: text("description").notNull().default(""),
@@ -146,7 +146,7 @@ export const cards = sqliteTable(
       .notNull()
       .default("NM"),
     status: text("status", {
-      enum: ["vaulted", "for_trade", "in_deck", "listed", "sold", "wanted"],
+      enum: ["vaulted", "for_trade", "listed", "sold", "wanted"],
     })
       .notNull()
       .default("vaulted"),
