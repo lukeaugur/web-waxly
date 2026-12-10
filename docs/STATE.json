@@ -21,7 +21,7 @@
     "ingestion": "Manual entry, Scryfall MTG lookup, TheCardAPI pricing lookup, CSV import/export, Hybrid Webcam Scanner, eBay Sold Comps"
   },
   "active_tasks": [
-    "Phase 77 (Next): Offline-First Card-Show Sync (PWA + IndexedDB / SQLite-WASM)",
-    "Queued: Phase 78 Vault MCP Server, Phase 79 Virtual 9-Pocket Binder View"
+    "Phase 78 (Next): Vault MCP Server (@modelcontextprotocol/sdk)",
+    "Queued: Phase 79 Virtual 9-Pocket Binder View"
   ]
 }

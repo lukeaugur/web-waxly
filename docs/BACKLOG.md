@@ -385,10 +385,7 @@
 - [x] **Collection Filter Performance & UI Polish (`CollectionView.tsx`, `AppShell.tsx`, `CardDetailDrawer.tsx`, `portfolioQuery.ts`, `PortfolioKpiGrid.tsx`):** Eliminated the `/api/notifications` waterfall on every `/collection` filter/search change, stopped client-side double-filtering of stale pages during server-paginated queries, deduplicated `GET /api/cards` fetches via `lastFetchedUrlRef` (removing StrictMode mount/duplicate fetches and bypassing debounce on instant filter/select clicks), reset `page` to `1` on filter/sort changes, added `AbortController` + `ignore` cleanup to `CollectionView`, `AppShell`, and `CardDetailDrawer`, rounded `roiPercent` to 2 decimals in `queryPortfolioSummarySql` and `PortfolioKpiGrid`, and tightened table horizontal padding across `CollectionTable`, `BindersView`, and `TransactionsView`
 - [x] **End-to-End UX Polish Round 3 (`PortfolioInsightsTabs.tsx`, `PortfolioKpiGrid.tsx`, `CardDetailDrawer.tsx`, `hygiene.ts`, `CollectionTable.tsx`, `TransactionsView.tsx`, `NotificationsView.tsx`, `AppShell.tsx`, `AddEditCardModal.tsx`):** Hid empty `Alerts` tab when no sell signals or hygiene issues exist, wrapped ROI% cleanly in `PortfolioKpiGrid`, added `Escape` key closing to `CardDetailDrawer`, aligned `calculateCardMomentum` (`±3%` vs older 30D baseline) so Rising/Cooling labels match sparklines, eliminated `1280×800` horizontal table overflow on `/collection` and `/transactions`, styled `$0.00` Realized P&L neutrally when 0 sales exist, hid duplicate `TopNotificationBanner` on `/notifications` while syncing unread count via `waxly:notifications-updated`, and added `max-h-[90vh] overflow-y-auto` to `AddEditCardModal`
 
-### Phase 77: Offline-First Card-Show Sync (PWA + IndexedDB / SQLite-WASM) — *Up Next*
-- [ ] Installable PWA with local offline storage for scanning, comp checks, and trade logging at card shows, syncing deltas back to Unraid `waxly.db`
-
-### Phase 78: Vault MCP Server (`@modelcontextprotocol/sdk`)
+### Phase 78: Vault MCP Server (`@modelcontextprotocol/sdk`) — *Up Next*
 - [ ] Local Model Context Protocol server exposing `waxly.db` inventory, `for_trade` trade bundle building, and liquidity audits to AI assistants
 
 ### Phase 79: Virtual 9-Pocket Binder View (Low Priority)
