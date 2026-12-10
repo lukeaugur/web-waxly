@@ -1,18 +1,18 @@
-import { randomUUID } from "node:crypto";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { and, asc, desc, eq, notInArray } from "drizzle-orm";
 import { z } from "zod";
 import type { WaxlyDb } from "@/db";
-import { cards, collections, priceSnapshots, sales } from "@/db/schema";
+import { cards, collections } from "@/db/schema";
 import { calculateTopMovers } from "@/lib/analytics";
 import { queryBinderStats } from "@/lib/bindersQuery";
+import { upsertOwnedCard } from "@/lib/cardMutations";
 import { queryCardsPage } from "@/lib/cardsQuery";
-import { findMatchingCard } from "@/lib/duplicates";
 import { calculateGradingEv, estimateGradeValuesFromRaw, suggestGemRateFromCard } from "@/lib/gradingEv";
 import { auditVaultHygiene } from "@/lib/hygiene";
 import type { McpTokenScope } from "@/lib/mcpAuth";
 import { formatCents } from "@/lib/portfolio";
 import { queryPortfolioSummarySql } from "@/lib/portfolioQuery";
+import { recordCardSale } from "@/lib/sales";
 import { detectSellSignals } from "@/lib/sellSignals";
 import { getRecentSnapshotsDays } from "@/lib/snapshots";
 import {
@@ -21,7 +21,6 @@ import {
   NON_OWNED_STATUSES,
   categorySlugSchema,
   createCardSchema,
-  extractPromotedCardColumns,
 } from "@/lib/validation";
 
 export interface McpServerAuthContext {
@@ -334,81 +333,8 @@ export function createWaxlyMcpServer(db: WaxlyDb, auth: McpServerAuthContext): M
       if (!parsed.success) {
         return errorContent(`Validation failed: ${parsed.error.message}`);
       }
-      const data = parsed.data;
-      const now = Date.now();
-
-      if (data.status !== "wanted" && data.status !== "sold") {
-        const candidates = db
-          .select()
-          .from(cards)
-          .where(
-            and(
-              eq(cards.userId, auth.userId),
-              eq(cards.category, data.category),
-              notInArray(cards.status, [...NON_OWNED_STATUSES])
-            )
-          )
-          .all();
-        const duplicate = findMatchingCard(
-          {
-            collectionId: data.collectionId ?? null,
-            category: data.category,
-            name: data.name,
-            setName: data.setName,
-            cardNumber: data.cardNumber,
-            condition: data.condition,
-          },
-          candidates
-        );
-        if (duplicate) {
-          const updated = db
-            .update(cards)
-            .set({ quantity: duplicate.quantity + data.quantity, updatedAt: now })
-            .where(and(eq(cards.id, duplicate.id), eq(cards.userId, auth.userId)))
-            .returning()
-            .get();
-          return jsonContent({ merged: true, card: updated });
-        }
-      }
-
-      const id = randomUUID();
-      const newCard = {
-        id,
-        userId: auth.userId,
-        collectionId: data.collectionId ?? null,
-        category: data.category,
-        name: data.name,
-        setName: data.setName,
-        cardNumber: data.cardNumber,
-        year: data.year ?? null,
-        condition: data.condition,
-        status: data.status,
-        quantity: data.quantity,
-        costBasisCents: data.costBasisCents,
-        marketValueCents: data.marketValueCents,
-        athCents: data.marketValueCents,
-        priceLocked: data.priceLocked,
-        attributes: JSON.stringify(data.attributes ?? {}),
-        ...extractPromotedCardColumns(data.attributes),
-        notes: data.notes,
-        createdAt: now,
-        updatedAt: now,
-      };
-
-      db.transaction((tx) => {
-        tx.insert(cards).values(newCard).run();
-        tx.insert(priceSnapshots)
-          .values({
-            id: randomUUID(),
-            cardId: id,
-            marketValueCents: data.marketValueCents,
-            source: "manual",
-            recordedAt: now,
-          })
-          .run();
-      });
-
-      return jsonContent({ merged: false, card: newCard });
+      const { card, merged } = upsertOwnedCard(db, auth.userId, parsed.data);
+      return jsonContent({ merged, card });
     }
   );
 
@@ -475,61 +401,33 @@ export function createWaxlyMcpServer(db: WaxlyDb, auth: McpServerAuthContext): M
       if (denied) return denied;
 
       const card = db
-        .select()
+        .select({ id: cards.id })
         .from(cards)
         .where(and(eq(cards.id, cardId), eq(cards.userId, auth.userId)))
         .get();
       if (!card) {
         return errorContent(`Card "${cardId}" not found.`);
       }
-      if (quantity > card.quantity) {
-        return errorContent(`Cannot sell ${quantity} units; only ${card.quantity} available.`);
+
+      try {
+        const result = recordCardSale(db, cardId, {
+          quantity,
+          salePriceCents,
+          feesCents,
+          shippingCents,
+          platform,
+          notes,
+        });
+        return jsonContent({
+          saleId: result.sale.id,
+          cardId,
+          soldQuantity: quantity,
+          remainingQuantity: result.remainingQuantity,
+          salePriceFormatted: formatCents(salePriceCents),
+        });
+      } catch (err) {
+        return errorContent(err instanceof Error ? err.message : "Failed to log sale");
       }
-
-      const now = Date.now();
-      const saleId = randomUUID();
-      const remaining = card.quantity - quantity;
-
-      db.transaction((tx) => {
-        tx.insert(sales)
-          .values({
-            id: saleId,
-            userId: auth.userId,
-            cardId: card.id,
-            cardName: card.name,
-            category: card.category,
-            setName: card.setName,
-            quantity,
-            costBasisCents: card.costBasisCents,
-            salePriceCents,
-            feesCents,
-            shippingCents,
-            platform,
-            notes,
-            soldAt: now,
-          })
-          .run();
-
-        if (remaining > 0) {
-          tx.update(cards)
-            .set({ quantity: remaining, updatedAt: now })
-            .where(and(eq(cards.id, card.id), eq(cards.userId, auth.userId)))
-            .run();
-        } else {
-          tx.update(cards)
-            .set({ status: "sold", quantity: 1, updatedAt: now })
-            .where(and(eq(cards.id, card.id), eq(cards.userId, auth.userId)))
-            .run();
-        }
-      });
-
-      return jsonContent({
-        saleId,
-        cardId: card.id,
-        soldQuantity: quantity,
-        remainingQuantity: remaining,
-        salePriceFormatted: formatCents(salePriceCents),
-      });
     }
   );
 
