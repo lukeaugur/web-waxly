@@ -32,7 +32,7 @@ All protected routes wrap handlers with `withAuth(handler, routeLabel)` (`src/li
 | **Collections** | `GET/POST /api/collections`, `PATCH/DELETE /api/collections/[id]` | `withAuth` + `userId`-scoped binders, vaults, and decks |
 | **Portfolio** | `GET /api/portfolio/history`, `GET /api/portfolio/ticker` | `withAuth` + `userId`-scoped historical snapshots & ticker movers |
 | **Import & Backup** | `POST /api/import/csv`, `GET/POST /api/import/csv/presets`, `GET/POST /api/backup` | `withAuth` + `userId`-scoped; `import/csv` & `backup` restore (`replace`/`merge`) run inside `db.transaction` |
-| **Catalogs & Sets** | `GET /api/catalog/scryfall`, `GET /api/catalog/pokemon`, `GET /api/catalog/cert`, `GET/POST/DELETE /api/catalog/sets`, `GET /api/catalog/sets/cards`, `GET/POST/DELETE /api/sets` | `withAuth`; Scryfall, Pokémon TCG, PSA/BGS/CGC cert lookup, local set catalog, and tracked master sets |
+| **Catalogs & Sets** | `GET /api/catalog/scryfall`, `GET /api/catalog/pokemon`, `GET /api/catalog/cert`, `GET/POST/DELETE /api/catalog/sets`, `GET /api/catalog/sets/cards` | `withAuth`; Scryfall, Pokémon TCG, PSA/BGS/CGC cert lookup, and local set catalog |
 | **Pricing & Jobs** | `GET /api/pricing/thecardapi`, `POST /api/pricing/sync`, `GET /api/jobs` | `withAuth` + `userId`-scoped; daily/single-card price sync & async background job queue |
 | **Notifications** | `GET/PATCH /api/notifications` | `withAuth` + `userId`-scoped persistent alerts (`unread`, `read`, `saved`, `deleted` lifecycle) |
 | **Scanner** | `POST /api/scan/preprocess`, `GET /api/scan/matches`, `GET/POST /api/scan/analyze` | `withAuth`; `sharp` zone crop + Tesseract/ZXing prep, Top-5 catalog/Scryfall/Pokémon match picker, and configurable Vision AI (`src/lib/visionProviders.ts`) |
@@ -52,12 +52,13 @@ All protected routes wrap handlers with `withAuth(handler, routeLabel)` (`src/li
 | `price_snapshots` | Append-only per-card market value history (`cardId`, `marketValueCents`, `source`, `recordedAt`) |
 | `sales` | Realized P&L ledger (`userId` `NOT NULL`, `cardId`, `quantity`, `salePriceCents`, `feesCents`, `shippingCents`, `buyThesis`, `platform`) |
 | `portfolio_daily_snapshots` | Daily aggregated portfolio value snapshots per user |
-| `app_settings` | Per-user key-value store for API keys, liquidation fee config, and tracked master sets |
+| `app_settings` | Per-user key-value store for API keys, liquidation fee config, and sync/alert preferences |
 | `catalog_sets` | Local set directory (`installed`, `isCustom`, `sourceUrl`, `lastSyncedAt`) |
 | `catalog_cards` | Local card index per set (`name`, `cardNumber`, `imageUrl`, `marketValueCents`) |
 | `catalog_card_embeddings` | Per-card CLIP vector embeddings (`cardId`, `modelId`, raw `Float32Array` `BLOB`) for fast visual matching |
 | `jobs` | Background job tracking (`userId` `NOT NULL`, `type`, `status`, `payloadJson`, `resultJson`, `error`) |
 | `notifications` | Persistent per-user alerts (`userId` `NOT NULL`, optional `cardId`, `type`, `severity`, `dedupeKey`, `readAt`, `savedAt`, `dismissedAt`) with unique `(userId, dedupeKey)` index |
+| `mcp_tokens` | Scoped Bearer API tokens (`userId` `NOT NULL`, `name`, `tokenPrefix`, unique `tokenHash` SHA-256, `scope` `read`/`write`, `lastUsedAt`, `revokedAt`) |
 
 ---
 
