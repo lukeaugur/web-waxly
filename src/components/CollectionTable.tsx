@@ -105,7 +105,7 @@ function CollectionCardRow({
           className="h-4 w-4 rounded border-input bg-background accent-amber-500"
         />
       </TableCell>
-      <TableCell className="max-w-[240px] px-2.5 py-3">
+      <TableCell className="max-w-[190px] px-2.5 py-3 xl:max-w-[240px]">
         <div className="flex flex-wrap items-center gap-1.5">
           <button
             type="button"
@@ -186,7 +186,7 @@ function CollectionCardRow({
           </button>
         </div>
       </TableCell>
-      <TableCell className="px-2.5 py-3 text-right tabular-nums text-muted-foreground">
+      <TableCell className="hidden px-2.5 py-3 text-right tabular-nums text-muted-foreground xl:table-cell">
         <div>{formatCents(card.costBasisCents * card.quantity)}</div>
         {card.quantity > 1 && (
           <div className="text-[11px] text-muted-foreground/80">
@@ -196,6 +196,9 @@ function CollectionCardRow({
       </TableCell>
       <TableCell className="px-2.5 py-3 text-right tabular-nums">
         <div className="font-semibold text-foreground">{formatCents(displayMarketCents)}</div>
+        <div className="text-[11px] text-muted-foreground xl:hidden">
+          Cost {formatCents(card.costBasisCents * card.quantity)}
+        </div>
         {card.quantity > 1 && (
           <div className="text-xs text-muted-foreground">
             {formatCents(card.marketValueCents)} ea
@@ -294,7 +297,7 @@ export function CollectionTable({
           <TableHead className="hidden px-2.5 2xl:table-cell">Set</TableHead>
           <TableHead className="px-2.5">Cond.</TableHead>
           <TableHead className="px-2.5 text-right">Qty</TableHead>
-          <TableHead className="px-2.5 text-right">Cost</TableHead>
+          <TableHead className="hidden px-2.5 text-right xl:table-cell">Cost</TableHead>
           <TableHead className="px-2.5 text-right">Market</TableHead>
           <TableHead className="px-2.5 text-right">Actions</TableHead>
         </TableRow>

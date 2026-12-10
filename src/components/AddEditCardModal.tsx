@@ -512,8 +512,8 @@ export function AddEditCardModal({
       aria-label={card ? "Edit Card" : "Add Card"}
       className="fixed inset-0 z-50 flex items-center justify-center overscroll-contain bg-black/75 p-4 backdrop-blur-sm"
     >
-      <div className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-border bg-card p-6 shadow-2xl">
-        <div className="mb-5 flex items-center justify-between">
+      <div className="flex max-h-[90vh] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-2xl">
+        <div className="flex shrink-0 items-center justify-between border-b border-border px-6 py-4">
           <div className="flex items-center gap-2.5">
             <h2 className="text-lg font-semibold text-foreground">
               {card ? "Edit Card" : "Add Card"}
@@ -538,41 +538,41 @@ export function AddEditCardModal({
           </Button>
         </div>
 
-        {duplicateMatch && (
-          <div className="mb-4 rounded-xl border border-amber-400/40 bg-amber-400/10 p-3 text-xs text-amber-800 dark:text-amber-200">
-            <p className="font-medium">
-              Matching card already in vault (Qty {duplicateMatch.quantity}). Merge quantity (+
-              {Math.max(1, Number(quantity) || 1)}) or add as a separate row?
-            </p>
-            <div className="mt-2 flex flex-wrap gap-2">
-              <Button
-                type="button"
-                size="sm"
-                disabled={saving}
-                onClick={() => void handleMergeDuplicate()}
-              >
-                Increment Quantity (+{Math.max(1, Number(quantity) || 1)})
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={saving}
-                onClick={() => setDuplicateMatch(null)}
-              >
-                Cancel
-              </Button>
+        <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
+          <div className="flex-1 space-y-4 overflow-y-auto px-6 py-4">
+          {duplicateMatch && (
+            <div className="rounded-xl border border-amber-400/40 bg-amber-400/10 p-3 text-xs text-amber-800 dark:text-amber-200">
+              <p className="font-medium">
+                Matching card already in vault (Qty {duplicateMatch.quantity}). Merge quantity (+
+                {Math.max(1, Number(quantity) || 1)}) or add as a separate row?
+              </p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                <Button
+                  type="button"
+                  size="sm"
+                  disabled={saving}
+                  onClick={() => void handleMergeDuplicate()}
+                >
+                  Increment Quantity (+{Math.max(1, Number(quantity) || 1)})
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={saving}
+                  onClick={() => setDuplicateMatch(null)}
+                >
+                  Cancel
+                </Button>
+              </div>
             </div>
-          </div>
-        )}
+          )}
 
-        {error && (
-          <div className="mb-4 rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-sm text-rose-700 dark:text-rose-300">
-            {error}
-          </div>
-        )}
-
-        <form onSubmit={handleSubmit} className="space-y-4">
+          {error && (
+            <div className="rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-sm text-rose-700 dark:text-rose-300">
+              {error}
+            </div>
+          )}
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label className="mb-1 block text-xs font-medium text-foreground/90">
@@ -813,7 +813,9 @@ export function AddEditCardModal({
             />
           </div>
 
-          <div className="flex justify-end gap-3 pt-2">
+          </div>
+
+          <div className="flex shrink-0 justify-end gap-3 border-t border-border bg-card px-6 py-4">
             <Button type="button" variant="outline" size="lg" onClick={requestClose}>
               Cancel
             </Button>
