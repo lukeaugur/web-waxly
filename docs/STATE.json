@@ -21,6 +21,6 @@
     "ingestion": "Manual entry, Scryfall MTG lookup, TheCardAPI pricing lookup, CSV import/export, Hybrid Webcam Scanner, eBay Sold Comps"
   },
   "active_tasks": [
-    "Phase 79 (Next): Virtual 9-Pocket Binder View (Low Priority)"
+    "Phase 79 (In Progress): Codebase Optimization & Scalability (5 steps)"
   ]
 }
