@@ -3,7 +3,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import type { CardRow, CollectionRow } from "@/db/schema";
 import type { CustomCategoryDef } from "@/lib/categories";
 import { isOwnedCardStatus } from "@/lib/validation";
@@ -60,6 +69,9 @@ export function CollectionView({
 
   const [detailCard, setDetailCard] = useState<CardRow | null>(initialDetailCard);
   const [editingCard, setEditingCard] = useState<CardRow | null>(null);
+  const [pendingDeleteCard, setPendingDeleteCard] = useState<CardRow | null>(null);
+  const [showBulkDeleteConfirm, setShowBulkDeleteConfirm] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [alertCardIds, setAlertCardIds] = useState<Set<string>>(new Set());
 
   useEffect(() => {
@@ -169,17 +181,22 @@ export function CollectionView({
 
   async function handleBulkAction(action: "sync" | "delete") {
     if (selectedIds.size === 0) return;
-    if (
-      action === "delete" &&
-      typeof window !== "undefined" &&
-      !window.confirm(`Delete ${selectedIds.size} selected card(s)?`)
-    ) {
+    if (action === "delete") {
+      setShowBulkDeleteConfirm(true);
       return;
     }
     await runBulkRequest({
       cardIds: Array.from(selectedIds),
       action,
-    }, action === "sync");
+    }, true);
+  }
+
+  async function confirmBulkDelete() {
+    setShowBulkDeleteConfirm(false);
+    await runBulkRequest({
+      cardIds: Array.from(selectedIds),
+      action: "delete",
+    });
   }
 
   const totalCount = serverPaginated ? serverTotal : filteredCards.length;
@@ -331,11 +348,48 @@ export function CollectionView({
     }
   }
 
-  async function handleDelete(id: string) {
-    const res = await fetch(`/api/cards/${id}`, { method: "DELETE" });
-    if (res.ok) {
-      setCards((prev) => prev.filter((c) => c.id !== id));
-      router.refresh();
+  function requestDelete(id: string) {
+    const target = cards.find((c) => c.id === id) ?? null;
+    if (target) {
+      setPendingDeleteCard(target);
+    }
+  }
+
+  async function confirmSingleDelete() {
+    if (!pendingDeleteCard) return;
+    const target = pendingDeleteCard;
+    setDeleting(true);
+    setBulkMessage(null);
+    try {
+      const res = await fetch(`/api/cards/${encodeURIComponent(target.id)}`, {
+        method: "DELETE",
+      });
+      if (!res.ok) {
+        const body = (await res.json().catch(() => null)) as { error?: string } | null;
+        setBulkMessage(body?.error || "Failed to delete card.");
+        return;
+      }
+      setPendingDeleteCard(null);
+      setSelectedIds((prev) => {
+        if (!prev.has(target.id)) return prev;
+        const next = new Set(prev);
+        next.delete(target.id);
+        return next;
+      });
+      if (detailCard?.id === target.id) {
+        setDetailCard(null);
+      }
+      setCards((prev) => prev.filter((c) => c.id !== target.id));
+      setServerTotal((prev) => Math.max(0, prev - 1));
+      if (serverPaginated) {
+        await refreshCards();
+      } else {
+        router.refresh();
+      }
+    } catch {
+      setBulkMessage("Network error deleting card.");
+    } finally {
+      setDeleting(false);
     }
   }
 
@@ -428,7 +482,7 @@ export function CollectionView({
               onEditCard={(card) => {
                 setEditingCard(card);
               }}
-              onDeleteCard={handleDelete}
+              onDeleteCard={requestDelete}
             />
             <CollectionPaginationBar
               totalCount={totalCount}
@@ -473,6 +527,72 @@ export function CollectionView({
           }}
         />
       )}
+
+      <Dialog
+        open={Boolean(pendingDeleteCard)}
+        onOpenChange={(open) => {
+          if (!open && !deleting) setPendingDeleteCard(null);
+        }}
+      >
+        <DialogContent showCloseButton={false} className="max-h-[90vh] overflow-y-auto sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Delete card?</DialogTitle>
+            <DialogDescription>
+              Are you sure you want to delete{" "}
+              <strong>{pendingDeleteCard?.name}</strong>? This will permanently remove it and its
+              price history from your vault.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={deleting}
+              onClick={() => setPendingDeleteCard(null)}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              disabled={deleting}
+              onClick={() => void confirmSingleDelete()}
+            >
+              {deleting ? "Deleting..." : "Delete card"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={showBulkDeleteConfirm} onOpenChange={setShowBulkDeleteConfirm}>
+        <DialogContent showCloseButton={false} className="max-h-[90vh] overflow-y-auto sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Delete {selectedIds.size} selected card(s)?</DialogTitle>
+            <DialogDescription>
+              This will permanently remove the selected cards and their price history from your
+              vault.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={bulkBusy}
+              onClick={() => setShowBulkDeleteConfirm(false)}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              disabled={bulkBusy}
+              onClick={() => void confirmBulkDelete()}
+            >
+              {bulkBusy ? "Deleting..." : "Delete cards"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </AppShell>
   );
 }

@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { CollectionView } from "../CollectionView";
 
@@ -194,6 +194,47 @@ describe("CollectionView", () => {
     expect(
       await screen.findByRole("dialog", { name: "Card details for Black Lotus" })
     ).toBeInTheDocument();
+
+    vi.unstubAllGlobals();
+  });
+
+  it("opens a confirmation dialog before deleting a card and updates state on confirm", async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url === "/api/cards/1" && init?.method === "DELETE") {
+        return new Response(JSON.stringify({ ok: true }), { status: 200 });
+      }
+      if (url.startsWith("/api/cards?")) {
+        return new Response(JSON.stringify({ cards: [sampleCards[1]], total: 1 }), { status: 200 });
+      }
+      return new Response(JSON.stringify({ unreadCardIds: [] }), { status: 200 });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(
+      <CollectionView
+        initialCards={sampleCards}
+        initialTotal={2}
+        collections={sampleCollections}
+      />
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Delete Black Lotus" }));
+    expect(screen.getByText("Delete card?")).toBeInTheDocument();
+
+    // Cancel closes without deleting
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByText("Delete card?")).not.toBeInTheDocument();
+    expect(screen.getByText("Black Lotus")).toBeInTheDocument();
+
+    // Confirm deletes and refreshes
+    fireEvent.click(screen.getByRole("button", { name: "Delete Black Lotus" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete card" }));
+
+    await waitFor(() => {
+      expect(screen.queryByText("Black Lotus")).not.toBeInTheDocument();
+    });
+    expect(fetchMock).toHaveBeenCalledWith("/api/cards/1", { method: "DELETE" });
 
     vi.unstubAllGlobals();
   });
