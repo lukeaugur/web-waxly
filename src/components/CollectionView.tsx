@@ -45,7 +45,6 @@ export function CollectionView({
   const [cards, setCards] = useState<CardRow[]>(initialCards);
   const [serverTotal, setServerTotal] = useState<number>(initialTotal ?? initialCards.length);
   const [isFetching, setIsFetching] = useState(false);
-  const firstFetchRef = useRef(true);
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState(initialCategory);
   const [conditionFilter, setConditionFilter] = useState("all");
@@ -87,6 +86,7 @@ export function CollectionView({
   }, [collections]);
 
   const filteredCards = useMemo(() => {
+    if (serverPaginated) return cards;
     const q = search.trim().toLowerCase();
     const list = cards.filter((c) => {
       if (categoryFilter !== "all" && c.category !== categoryFilter) return false;
@@ -121,7 +121,7 @@ export function CollectionView({
       if (sortBy === "name") return a.name.localeCompare(b.name);
       return b.updatedAt - a.updatedAt;
     });
-  }, [cards, search, categoryFilter, conditionFilter, statusFilter, collectionFilter, sortBy]);
+  }, [serverPaginated, cards, search, categoryFilter, conditionFilter, statusFilter, collectionFilter, sortBy]);
 
   async function runBulkRequest(payload: Record<string, unknown>, isSync = false) {
     setBulkBusy(true);
@@ -249,21 +249,34 @@ export function CollectionView({
     ]
   );
 
+  const lastFetchedUrlRef = useRef<string | null>(null);
+  const prevSearchRef = useRef<string>(search);
+
   useEffect(() => {
     if (!serverPaginated) return;
-    if (firstFetchRef.current) {
-      firstFetchRef.current = false;
+    const nextUrl = buildCardsQueryUrl();
+    if (lastFetchedUrlRef.current === null) {
+      lastFetchedUrlRef.current = nextUrl;
       return;
     }
+    if (nextUrl === lastFetchedUrlRef.current) {
+      return;
+    }
+
+    const searchChanged = prevSearchRef.current !== search;
+    prevSearchRef.current = search;
+    const delayMs = searchChanged ? 150 : 0;
+
     let ignore = false;
     const controller = new AbortController();
-    const timer = setTimeout(async () => {
+    const runFetch = async () => {
       setIsFetching(true);
       try {
-        const res = await fetch(buildCardsQueryUrl(), { signal: controller.signal });
+        const res = await fetch(nextUrl, { signal: controller.signal });
         if (!res.ok || ignore) return;
         const data = (await res.json()) as { cards: CardRow[]; total?: number };
         if (ignore) return;
+        lastFetchedUrlRef.current = nextUrl;
         setCards(data.cards);
         if (typeof data.total === "number") setServerTotal(data.total);
       } catch (err) {
@@ -272,13 +285,18 @@ export function CollectionView({
       } finally {
         if (!ignore) setIsFetching(false);
       }
-    }, 120);
+    };
+
+    const timer = delayMs > 0 ? setTimeout(runFetch, delayMs) : null;
+    if (delayMs === 0) {
+      void runFetch();
+    }
     return () => {
       ignore = true;
-      clearTimeout(timer);
+      if (timer) clearTimeout(timer);
       controller.abort();
     };
-  }, [serverPaginated, buildCardsQueryUrl]);
+  }, [serverPaginated, buildCardsQueryUrl, search]);
 
   async function refreshCards() {
     const res = await fetch(serverPaginated ? buildCardsQueryUrl() : "/api/cards");
