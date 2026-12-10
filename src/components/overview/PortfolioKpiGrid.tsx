@@ -61,16 +61,18 @@ export function PortfolioKpiGrid({
             )}
           </p>
           <p
-            className={`mt-2 text-[length:var(--text-kpi)] font-bold tabular-nums ${
+            className={`mt-2 flex flex-wrap items-baseline gap-x-1.5 text-[length:var(--text-kpi)] font-bold tabular-nums ${
               gainPositive
                 ? "text-emerald-600 dark:text-emerald-400"
                 : "text-rose-600 dark:text-rose-400"
             }`}
           >
-            {gainPositive ? "+" : ""}
-            {formatCents(displayGainLossCents)}
+            <span>
+              {gainPositive ? "+" : ""}
+              {formatCents(displayGainLossCents)}
+            </span>
             {displayRoiPercent !== null ? (
-              <span className="ms-1.5 text-sm font-medium opacity-80">
+              <span className="text-sm font-medium opacity-80">
                 ({Number(displayRoiPercent.toFixed(2))}%)
               </span>
             ) : (

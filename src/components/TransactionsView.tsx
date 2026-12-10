@@ -189,12 +189,14 @@ export function TransactionsView({
             </p>
             <p
               className={`mt-2 text-[length:var(--text-kpi)] font-bold tabular-nums ${
-                realizedPositive
-                  ? "text-emerald-600 dark:text-emerald-400"
-                  : "text-rose-600 dark:text-rose-400"
+                salesSummary.totalSalesCount === 0
+                  ? "text-muted-foreground"
+                  : realizedPositive
+                    ? "text-emerald-600 dark:text-emerald-400"
+                    : "text-rose-600 dark:text-rose-400"
               }`}
             >
-              {realizedPositive ? "+" : ""}
+              {salesSummary.totalSalesCount > 0 && realizedPositive ? "+" : ""}
               {formatCents(salesSummary.realizedGainLossCents)}
             </p>
           </CardContent>
@@ -309,7 +311,7 @@ export function TransactionsView({
                 <TableRow>
                   <TableHead className="px-3">Type</TableHead>
                   <TableHead className="px-3">Card</TableHead>
-                  <TableHead className="px-3">Details</TableHead>
+                  <TableHead className="hidden px-3 xl:table-cell">Details</TableHead>
                   <TableHead className="px-3 text-end">Qty</TableHead>
                   <TableHead className="px-3 text-end">Amount</TableHead>
                   <TableHead className="px-3 text-end">Realized P&amp;L</TableHead>
@@ -319,7 +321,7 @@ export function TransactionsView({
               <TableBody>
                 {unifiedActivity.map((item) => (
                   <TableRow key={item.key}>
-                    <TableCell className="px-4">
+                    <TableCell className="px-3">
                       {item.type === "sale" ? (
                         <Badge
                           variant="outline"
@@ -338,21 +340,21 @@ export function TransactionsView({
                         </Badge>
                       )}
                     </TableCell>
-                    <TableCell className="px-4">
-                      <p className="font-medium text-foreground">{item.cardName}</p>
+                    <TableCell className="max-w-[200px] px-3">
+                      <p className="truncate font-medium text-foreground">{item.cardName}</p>
                       {item.setName && (
-                        <p className="text-xs text-muted-foreground">{item.setName}</p>
+                        <p className="truncate text-xs text-muted-foreground">{item.setName}</p>
                       )}
                     </TableCell>
-                    <TableCell className="px-4 text-xs text-muted-foreground">
+                    <TableCell className="hidden px-3 text-xs text-muted-foreground xl:table-cell">
                       {item.detail}
                     </TableCell>
-                    <TableCell className="px-4 text-end tabular-nums">{item.quantity}</TableCell>
-                    <TableCell className="px-4 text-end font-medium tabular-nums">
+                    <TableCell className="px-3 text-end tabular-nums">{item.quantity}</TableCell>
+                    <TableCell className="px-3 text-end font-medium tabular-nums">
                       {formatCents(item.amountCents)}
                     </TableCell>
                     <TableCell
-                      className={`px-4 text-end font-semibold tabular-nums ${
+                      className={`px-3 text-end font-semibold tabular-nums ${
                         item.pnlCents === null
                           ? "text-muted-foreground"
                           : item.pnlCents >= 0

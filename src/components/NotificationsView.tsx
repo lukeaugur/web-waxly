@@ -89,6 +89,21 @@ export function NotificationsView({
     };
   }, []);
 
+  useEffect(() => {
+    const latestUnread = initialNotifications.find(
+      (n) => n.dismissedAt === null && n.readAt === null
+    );
+    window.dispatchEvent(
+      new CustomEvent("waxly:notifications-updated", {
+        detail: {
+          unreadCount: initialUnreadCount,
+          latestUnreadId: latestUnread?.id ?? null,
+          latestUnreadTitle: latestUnread?.title ?? null,
+        },
+      })
+    );
+  }, [initialNotifications, initialUnreadCount]);
+
   const counts = useMemo(() => {
     const active = items.filter((i) => i.dismissedAt === null);
     return {

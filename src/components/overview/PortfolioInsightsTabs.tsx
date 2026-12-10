@@ -197,6 +197,13 @@ export function PortfolioInsightsTabs({
   onSelectCard,
   onSelectCardById,
 }: PortfolioInsightsTabsProps) {
+  const hasHygieneAlerts = Boolean(
+    initialHygiene &&
+      (initialHygiene.zeroCostCount > 0 ||
+        initialHygiene.zeroMarketCount > 0 ||
+        initialHygiene.staleSyncCount > 0)
+  );
+  const showAlertsTab = initialSellSignals.length > 0 || hasHygieneAlerts;
   const hasMovers =
     Boolean(initialTopMovers) &&
     ((initialTopMovers?.gainers.length ?? 0) > 0 || (initialTopMovers?.losers.length ?? 0) > 0);
@@ -211,7 +218,7 @@ export function PortfolioInsightsTabs({
         <TabsTrigger value="recent">Recently Updated</TabsTrigger>
         <TabsTrigger value="movers">Top Movers (30D)</TabsTrigger>
         <TabsTrigger value="binders">Binder &amp; Vault ROI</TabsTrigger>
-        {(initialSellSignals.length > 0 || initialHygiene) && (
+        {showAlertsTab && (
           <TabsTrigger value="alerts" className="gap-1.5">
             Alerts
             {initialSellSignals.length > 0 && (
@@ -278,7 +285,7 @@ export function PortfolioInsightsTabs({
         <BinderRoiTab binderRoi={binderRoi} />
       </TabsContent>
 
-      {(initialSellSignals.length > 0 || initialHygiene) && (
+      {showAlertsTab && (
         <TabsContent value="alerts" className="space-y-4">
           <SellSignalsPanel signals={initialSellSignals} onSelectCard={onSelectCardById} />
           {initialHygiene && (

@@ -71,6 +71,18 @@ export function CardDetailDrawer({
   const [actionMessage, setActionMessage] = useState<string | null>(null);
 
   useEffect(() => {
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        onClose();
+      }
+    }
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [onClose]);
+
+  useEffect(() => {
     let ignore = false;
     const controller = new AbortController();
     fetch(`/api/cards/${encodeURIComponent(card.id)}`, { signal: controller.signal })

@@ -25,16 +25,19 @@ export function calculateCardMomentum(
 
   if (in30d.length < 2 || in7d.length === 0) return null;
 
-  const avg30 = in30d.reduce((sum, s) => sum + s.marketValueCents, 0) / in30d.length;
+  const older = in30d.filter((s) => s.recordedAt < sevenDaysAgo);
+  const baselinePool = older.length > 0 ? older : in30d;
+  const baselineAvg =
+    baselinePool.reduce((sum, s) => sum + s.marketValueCents, 0) / baselinePool.length;
   const avg7 = in7d.reduce((sum, s) => sum + s.marketValueCents, 0) / in7d.length;
 
-  if (avg30 <= 0) return null;
+  if (baselineAvg <= 0) return null;
 
-  const pct = Number((((avg7 - avg30) / avg30) * 100).toFixed(1));
-  if (pct >= 5) {
+  const pct = Number((((avg7 - baselineAvg) / baselineAvg) * 100).toFixed(1));
+  if (pct >= 3) {
     return { direction: "rising", label: "Rising", deltaPercent: pct };
   }
-  if (pct <= -5) {
+  if (pct <= -3) {
     return { direction: "cooling", label: "Cooling", deltaPercent: pct };
   }
   return { direction: "flat", label: "Flat", deltaPercent: pct };

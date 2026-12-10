@@ -96,7 +96,7 @@ function CollectionCardRow({
 
   return (
     <TableRow>
-      <TableCell className="px-4 py-3">
+      <TableCell className="px-2.5 py-3">
         <input
           type="checkbox"
           aria-label={`Select ${card.name}`}
@@ -105,12 +105,12 @@ function CollectionCardRow({
           className="h-4 w-4 rounded border-input bg-background accent-amber-500"
         />
       </TableCell>
-      <TableCell className="px-4 py-3">
+      <TableCell className="max-w-[240px] px-2.5 py-3">
         <div className="flex flex-wrap items-center gap-1.5">
           <button
             type="button"
             onClick={() => onSelectCard(card)}
-            className="text-start font-medium text-foreground transition-colors hover:text-amber-600 hover:underline dark:text-amber-300 dark:hover:text-amber-200"
+            className="truncate text-start font-medium text-foreground transition-colors hover:text-amber-600 hover:underline dark:text-amber-300 dark:hover:text-amber-200"
           >
             {card.name}
           </button>
@@ -133,21 +133,31 @@ function CollectionCardRow({
             </Link>
           )}
         </div>
-        {(subtitle || collectionName) && (
-          <div className="mt-0.5 text-xs text-muted-foreground">
-            {[subtitle, collectionName].filter(Boolean).join(" • ")}
+        {(subtitle || collectionName || card.setName) && (
+          <div className="mt-0.5 truncate text-xs text-muted-foreground">
+            <span className="xl:hidden">
+              {[CATEGORY_LABELS[card.category] ?? card.category, card.setName, subtitle, collectionName]
+                .filter(Boolean)
+                .join(" • ")}
+            </span>
+            <span className="hidden xl:inline 2xl:hidden">
+              {[card.setName, subtitle, collectionName].filter(Boolean).join(" • ")}
+            </span>
+            <span className="hidden 2xl:inline">
+              {[subtitle, collectionName].filter(Boolean).join(" • ")}
+            </span>
           </div>
         )}
       </TableCell>
-      <TableCell className="px-4 py-3">
+      <TableCell className="hidden px-2.5 py-3 xl:table-cell">
         <Badge variant="secondary" className="text-xs font-medium">
           {CATEGORY_LABELS[card.category]}
         </Badge>
       </TableCell>
-      <TableCell className="px-4 py-3 text-muted-foreground">
+      <TableCell className="hidden max-w-[160px] truncate px-2.5 py-3 text-muted-foreground 2xl:table-cell">
         {card.setName} {card.year ? `(${card.year})` : ""}
       </TableCell>
-      <TableCell className="px-4 py-3">
+      <TableCell className="px-2.5 py-3">
         <Badge variant="outline" className={`text-xs font-medium ${condStyle}`}>
           {card.condition}
         </Badge>
@@ -280,8 +290,8 @@ export function CollectionTable({
             />
           </TableHead>
           <TableHead className="px-2.5">Card</TableHead>
-          <TableHead className="px-2.5">Category</TableHead>
-          <TableHead className="px-2.5">Set</TableHead>
+          <TableHead className="hidden px-2.5 xl:table-cell">Category</TableHead>
+          <TableHead className="hidden px-2.5 2xl:table-cell">Set</TableHead>
           <TableHead className="px-2.5">Cond.</TableHead>
           <TableHead className="px-2.5 text-right">Qty</TableHead>
           <TableHead className="px-2.5 text-right">Cost</TableHead>

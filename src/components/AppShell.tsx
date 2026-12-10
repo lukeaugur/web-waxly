@@ -386,7 +386,7 @@ export function AppShell({
       {/* Main Content Column */}
       <div className="flex min-w-0 flex-1 flex-col md:overflow-hidden md:rounded-2xl md:border md:border-border md:bg-card/25">
         <div className="sticky top-0 z-20">
-          {!effectiveNeedsSetup && notificationsLoaded && (
+          {!effectiveNeedsSetup && notificationsLoaded && pathname !== "/notifications" && (
             <TopNotificationBanner
               unreadCount={unreadNotifications}
               latestUnreadId={latestUnreadId}

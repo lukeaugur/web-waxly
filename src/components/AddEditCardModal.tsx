@@ -825,7 +825,7 @@ export function AddEditCardModal({
       </div>
 
       <Dialog open={showDiscardConfirm} onOpenChange={setShowDiscardConfirm}>
-        <DialogContent showCloseButton={false} className="sm:max-w-md">
+        <DialogContent showCloseButton={false} className="max-h-[90vh] overflow-y-auto sm:max-w-md">
           <DialogHeader>
             <DialogTitle>Discard unsaved changes?</DialogTitle>
             <DialogDescription>
@@ -855,7 +855,7 @@ export function AddEditCardModal({
       </Dialog>
 
       <Dialog open={showSaleDialog} onOpenChange={setShowSaleDialog}>
-        <DialogContent showCloseButton={false} className="sm:max-w-md">
+        <DialogContent showCloseButton={false} className="max-h-[90vh] overflow-y-auto sm:max-w-md">
           <form onSubmit={handleConfirmSale}>
             <DialogHeader>
               <DialogTitle>Record Card Sale</DialogTitle>
