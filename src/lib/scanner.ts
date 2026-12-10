@@ -83,14 +83,20 @@ export function parseOcrTextToCardDraft(
 
   const isRookie = /\b(RC|ROOKIE)\b/i.test(joined);
 
-  // Pick the best candidate line for card name (skip pure grade/year/number lines)
+  // Pick the best candidate line for card name (skip pure grade/year/number/RC lines)
   const nameLine =
     lines.find((line) => {
       if (GRADE_REGEX.test(line) && line.replace(GRADE_REGEX, "").trim().length < 3) {
         return false;
       }
+      const withoutNumOrRc = line
+        .replace(cardNumber ? new RegExp(`\\b${cardNumber.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i") : /$^/, "")
+        .replace(/\b(RC|ROOKIE)\b/gi, "")
+        .replace(YEAR_REGEX, "")
+        .trim();
+      if (withoutNumOrRc.length < 3) return false;
       if (/^\d+$/.test(line)) return false;
-      return /[a-zA-Z]{2,}/.test(line);
+      return /[a-zA-Z]{2,}/.test(withoutNumOrRc);
     }) ?? "";
 
   const cleanedName = nameLine
