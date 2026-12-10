@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { CardRow, CollectionRow } from "@/db/schema";
-import { calculateBinderRoi, type TopMoversResult } from "@/lib/analytics";
+import { calculateBinderRoi, type BinderRoiItem, type TopMoversResult } from "@/lib/analytics";
 import type { VaultHygieneReport } from "@/lib/hygiene";
 import {
   calculatePortfolioSummary,
@@ -34,6 +34,9 @@ import { VaultTreemapCard } from "./overview/VaultTreemapCard";
 interface OverviewViewProps {
   initialCards: CardRow[];
   initialSummary?: PortfolioSummary;
+  initialTopCards?: CardRow[];
+  initialRecentCards?: CardRow[];
+  initialBinderRoi?: BinderRoiItem[];
   collections: CollectionRow[];
   initialHistory?: PortfolioHistoryPoint[];
   initialSalesSummary?: SalesSummary | null;
@@ -48,6 +51,9 @@ interface OverviewViewProps {
 export function OverviewView({
   initialCards,
   initialSummary,
+  initialTopCards,
+  initialRecentCards,
+  initialBinderRoi,
   collections,
   initialHistory = [],
   initialSalesSummary = null,
@@ -60,6 +66,7 @@ export function OverviewView({
 }: OverviewViewProps) {
   const router = useRouter();
   const [cards, setCards] = useState<CardRow[]>(initialCards);
+  const [hasRefreshed, setHasRefreshed] = useState(false);
   const [summaryState, setSummaryState] = useState<PortfolioSummary | null>(initialSummary ?? null);
   const [history, setHistory] = useState<PortfolioHistoryPoint[]>(initialHistory);
   const [salesSummary, setSalesSummary] = useState<SalesSummary | null>(initialSalesSummary);
@@ -86,26 +93,22 @@ export function OverviewView({
     );
   }, [cards, summaryState]);
 
-  const topCards = useMemo(
-    () =>
-      [...cards]
-        .sort(
-          (a, b) =>
-            b.marketValueCents * b.quantity - a.marketValueCents * a.quantity
-        )
-        .slice(0, 5),
-    [cards]
-  );
+  const topCards = useMemo(() => {
+    if (!hasRefreshed && initialTopCards) return initialTopCards;
+    return [...cards]
+      .sort((a, b) => b.marketValueCents * b.quantity - a.marketValueCents * a.quantity)
+      .slice(0, 5);
+  }, [cards, hasRefreshed, initialTopCards]);
 
-  const recentCards = useMemo(
-    () => [...cards].sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 5),
-    [cards]
-  );
+  const recentCards = useMemo(() => {
+    if (!hasRefreshed && initialRecentCards) return initialRecentCards;
+    return [...cards].sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 5);
+  }, [cards, hasRefreshed, initialRecentCards]);
 
-  const binderRoi = useMemo(
-    () => calculateBinderRoi(cards, collections),
-    [cards, collections]
-  );
+  const binderRoi = useMemo(() => {
+    if (!hasRefreshed && initialBinderRoi) return initialBinderRoi;
+    return calculateBinderRoi(cards, collections);
+  }, [cards, collections, hasRefreshed, initialBinderRoi]);
 
   async function refreshCards() {
     const [cardsRes, historyRes, salesRes] = await Promise.all([
@@ -120,6 +123,7 @@ export function OverviewView({
       };
       setCards(data.cards);
       setSummaryState(data.summary ?? null);
+      setHasRefreshed(true);
     }
     if (historyRes.ok) {
       const historyData = (await historyRes.json()) as {

@@ -393,7 +393,7 @@
 - [x] **Step 1 — Documentation & Spec Sync:** Remove stale `/api/sets` from `docs/ARCHITECTURE.md`, add `mcp_tokens` to SQLite Data Models, and update `docs/wiki/Home.md` for `Binders & Boxes` and `/transactions`
 - [x] **Step 2 — Shared `cardMutations` Domain Helpers:** Extract `upsertOwnedCard` and `recordCardSale` into `src/lib/cardMutations.ts` (with `cardMutations.test.ts`) so `POST /api/cards`, `POST /api/cards/[id]/sell`, and `src/mcp/tools.ts` share one tested path
 - [x] **Step 3 — Split `src/lib/setCatalog.ts`:** Extract SQLite queries (`src/lib/catalog/queries.ts`) and upstream provider syncers (`src/lib/catalog/syncProviders.ts`) while keeping `src/lib/setCatalog.ts` as a thin barrel
-- [ ] **Step 4 — Slim Dashboard (`/`) RSC Payload:** Compute `topCards`, `recentCards`, `binderRoi`, and treemap inputs server-side in `src/app/page.tsx` so `/` stays constant-memory for 5,000+ unique cards
+- [x] **Step 4 — Slim Dashboard (`/`) RSC Payload:** Compute `topCards`, `recentCards`, `binderRoi`, and treemap inputs server-side in `src/app/page.tsx` so `/` stays constant-memory for 5,000+ unique cards
 - [ ] **Step 5 — Modal Sticky Footer & Narrow Table Fit:** Pin `AddEditCardModal` header/footer with scrollable body (`max-h-[90vh]`) and compact `CollectionTable` below `lg` to eliminate horizontal clipping on `< 1024px` panes
 
 

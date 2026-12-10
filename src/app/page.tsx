@@ -3,7 +3,7 @@ import { LoginView } from "@/components/LoginView";
 import { OverviewView } from "@/components/OverviewView";
 import { getDb } from "@/db";
 import { cards, collections, sales } from "@/db/schema";
-import { calculateTopMovers } from "@/lib/analytics";
+import { calculateBinderRoi, calculateTopMovers } from "@/lib/analytics";
 import { getServerSession, isGoogleAuthConfigured } from "@/lib/betterAuth";
 import { auditVaultHygiene } from "@/lib/hygiene";
 import { calculateSalesSummary } from "@/lib/portfolio";
@@ -74,10 +74,21 @@ export default async function HomePage() {
   const initialTopMovers = calculateTopMovers(allCards, recentSnapshots, 30);
   const initialSellSignals = detectSellSignals(allCards, recentSnapshots);
   const initialHygiene = auditVaultHygiene(allCards);
+
+  const slimCards = allCards.map((c) => ({ ...c, attributes: "{}", notes: "" }));
+  const initialTopCards = [...slimCards]
+    .sort((a, b) => b.marketValueCents * b.quantity - a.marketValueCents * a.quantity)
+    .slice(0, 5);
+  const initialRecentCards = slimCards.slice(0, 5);
+  const initialBinderRoi = calculateBinderRoi(slimCards, allCollections);
+
   return (
     <OverviewView
-      initialCards={allCards}
+      initialCards={slimCards}
       initialSummary={initialSummary}
+      initialTopCards={initialTopCards}
+      initialRecentCards={initialRecentCards}
+      initialBinderRoi={initialBinderRoi}
       collections={allCollections}
       initialHistory={initialHistory}
       initialSalesSummary={initialSalesSummary}
