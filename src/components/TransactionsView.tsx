@@ -19,6 +19,7 @@ import { getCategoryLabel } from "@/lib/categories";
 import { formatCents, type SalesSummary } from "@/lib/portfolio";
 import { CARD_STATUS_LABELS, type CardStatus } from "@/lib/validation";
 import { AppShell } from "./AppShell";
+import { CollectionPaginationBar } from "./CollectionPaginationBar";
 import { SalesLedgerPanel } from "./SalesLedgerPanel";
 
 export interface PurchaseRecord {
@@ -68,6 +69,8 @@ export function TransactionsView({
   const [loadingSales, setLoadingSales] = useState(false);
   const [tab, setTab] = useState<TransactionTab>("all");
   const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(25);
 
   async function refreshSales() {
     setLoadingSales(true);
@@ -140,6 +143,33 @@ export function TransactionsView({
 
     return [...purchaseItems, ...saleItems].sort((a, b) => b.timestamp - a.timestamp);
   }, [filteredPurchases, filteredSales]);
+
+  const activeTotalCount =
+    tab === "sales"
+      ? filteredSales.length
+      : tab === "purchases"
+        ? filteredPurchases.length
+        : unifiedActivity.length;
+  const totalPages = pageSize === 0 ? 1 : Math.max(1, Math.ceil(activeTotalCount / pageSize));
+  const safePage = Math.min(page, totalPages);
+
+  const pagedSales = useMemo(() => {
+    if (pageSize === 0) return filteredSales;
+    const start = (safePage - 1) * pageSize;
+    return filteredSales.slice(start, start + pageSize);
+  }, [filteredSales, pageSize, safePage]);
+
+  const pagedPurchases = useMemo(() => {
+    if (pageSize === 0) return filteredPurchases;
+    const start = (safePage - 1) * pageSize;
+    return filteredPurchases.slice(start, start + pageSize);
+  }, [filteredPurchases, pageSize, safePage]);
+
+  const pagedActivity = useMemo(() => {
+    if (pageSize === 0) return unifiedActivity;
+    const start = (safePage - 1) * pageSize;
+    return unifiedActivity.slice(start, start + pageSize);
+  }, [unifiedActivity, pageSize, safePage]);
 
   const realizedPositive = salesSummary.realizedGainLossCents >= 0;
 
@@ -226,7 +256,10 @@ export function TransactionsView({
                 type="button"
                 role="tab"
                 aria-selected={tab === item.id}
-                onClick={() => setTab(item.id)}
+                onClick={() => {
+                  setTab(item.id);
+                  setPage(1);
+                }}
                 className={`h-7 rounded-md px-3 text-xs font-medium transition-colors ${
                   tab === item.id
                     ? "bg-primary text-primary-foreground"
@@ -243,7 +276,10 @@ export function TransactionsView({
             <Input
               type="search"
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setPage(1);
+              }}
               placeholder="Search card, set, platform..."
               aria-label="Search transactions"
               className="ps-8 text-xs"
@@ -253,13 +289,13 @@ export function TransactionsView({
 
         {tab === "sales" ? (
           <SalesLedgerPanel
-            sales={filteredSales}
+            sales={pagedSales}
             summary={salesSummary}
             loading={loadingSales}
             onDeleteSale={(saleId) => void handleDeleteSale(saleId)}
           />
         ) : tab === "purchases" ? (
-          filteredPurchases.length === 0 ? (
+          pagedPurchases.length === 0 ? (
             <p className="py-10 text-center text-sm text-muted-foreground">
               No purchased cards found.
             </p>
@@ -277,7 +313,7 @@ export function TransactionsView({
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {filteredPurchases.map((p) => (
+                  {pagedPurchases.map((p) => (
                     <TableRow key={p.id}>
                       <TableCell className="px-4">
                         <Link
@@ -309,7 +345,7 @@ export function TransactionsView({
               </Table>
             </div>
           )
-        ) : unifiedActivity.length === 0 ? (
+        ) : pagedActivity.length === 0 ? (
           <p className="py-10 text-center text-sm text-muted-foreground">
             No transactions recorded yet. Add cards or mark a card as Sold to track activity.
           </p>
@@ -328,7 +364,7 @@ export function TransactionsView({
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {unifiedActivity.map((item) => (
+                {pagedActivity.map((item) => (
                   <TableRow key={item.key}>
                     <TableCell className="px-3">
                       {item.type === "sale" ? (
@@ -393,6 +429,19 @@ export function TransactionsView({
             </Table>
           </div>
         )}
+
+        <CollectionPaginationBar
+          totalCount={activeTotalCount}
+          pageSize={pageSize}
+          safePage={safePage}
+          totalPages={totalPages}
+          itemLabel="transactions"
+          onPageSizeChange={(nextSize) => {
+            setPageSize(nextSize);
+            setPage(1);
+          }}
+          onPageChange={setPage}
+        />
       </Card>
     </AppShell>
   );

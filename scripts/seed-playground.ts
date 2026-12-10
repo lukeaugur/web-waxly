@@ -128,6 +128,7 @@ async function main() {
   let uniqueInserted = 0;
   let mergedCount = 0;
   let totalPortfolioUnits = 0;
+  let seededSalesCount = 0;
 
   db.transaction((tx) => {
     const existingCollections = tx
@@ -298,6 +299,39 @@ async function main() {
 
     totalPortfolioUnits = existingCandidates.reduce((sum, c) => sum + c.quantity, 0);
 
+    // Seed sample sales so /transactions (Sales & All Activity) and Realized P&L have realistic test data
+    const platforms = ["eBay", "TCGplayer", "Card Show", "Local Card Shop"] as const;
+    const sampleSaleCandidates = existingCandidates.slice(0, 15);
+    for (let sIdx = 0; sIdx < sampleSaleCandidates.length; sIdx++) {
+      const target = sampleSaleCandidates[sIdx];
+      const salePriceCents = Math.max(
+        100,
+        Math.round(target.costBasisCents * (0.85 + Math.random() * 0.6))
+      );
+      const platform = platforms[sIdx % platforms.length];
+      const feesCents = platform === "eBay" || platform === "TCGplayer" ? Math.round(salePriceCents * 0.13) : 0;
+      const shippingCents = platform === "eBay" || platform === "TCGplayer" ? 450 : 0;
+      tx.insert(sales)
+        .values({
+          id: randomUUID(),
+          userId: TEST_USER_ID,
+          cardId: target.id,
+          cardName: target.name,
+          category: target.category,
+          setName: target.setName,
+          quantity: 1,
+          costBasisCents: target.costBasisCents,
+          salePriceCents,
+          feesCents,
+          shippingCents,
+          platform,
+          notes: "Seeded playground sale",
+          soldAt: now - randomInt(1, 28) * dayMs,
+        })
+        .run();
+      seededSalesCount += 1;
+    }
+
     // Seed 30 days of portfolio history
     for (let d = 30; d >= 0; d--) {
       const ts = now - d * dayMs;
@@ -327,7 +361,7 @@ async function main() {
   });
 
   console.log(
-    `Seeded ${cardCount} card entries (${uniqueInserted} new rows, ${mergedCount} quantity increments; ${totalPortfolioUnits} total units) into playground DB: ${dbPath}`
+    `Seeded ${cardCount} card entries (${uniqueInserted} new rows, ${mergedCount} quantity increments; ${totalPortfolioUnits} total units) and ${seededSalesCount} sales into playground DB: ${dbPath}`
   );
   console.log(`Login: ${TEST_USER_EMAIL} / ${TEST_USER_PASSWORD}`);
 }

@@ -7,6 +7,7 @@ interface CollectionPaginationBarProps {
   pageSize: number;
   safePage: number;
   totalPages: number;
+  itemLabel?: string;
   onPageSizeChange: (nextSize: number) => void;
   onPageChange: (nextPage: number) => void;
 }
@@ -16,6 +17,7 @@ export function CollectionPaginationBar({
   pageSize,
   safePage,
   totalPages,
+  itemLabel = "cards",
   onPageSizeChange,
   onPageChange,
 }: CollectionPaginationBarProps) {
@@ -26,7 +28,7 @@ export function CollectionPaginationBar({
       <span className="tabular-nums">
         Showing {pageSize === 0 ? 1 : (safePage - 1) * pageSize + 1}–
         {pageSize === 0 ? totalCount : Math.min(safePage * pageSize, totalCount)} of{" "}
-        {totalCount} cards
+        {totalCount} {itemLabel}
       </span>
       <div className="flex items-center gap-2">
         <select
