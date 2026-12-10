@@ -128,7 +128,13 @@ export function CollectionModal({ collection, onClose, onCreated }: CollectionMo
               Cancel
             </Button>
             <Button type="submit" size="lg" disabled={saving}>
-              {saving ? "Creating..." : "Create"}
+              {saving
+                ? isEditing
+                  ? "Saving..."
+                  : "Creating..."
+                : isEditing
+                  ? "Save Changes"
+                  : "Create"}
             </Button>
           </div>
         </form>

@@ -18,3 +18,4 @@ Waxly is a local-first, self-hosted trading card collection and portfolio tracke
 - [[CSV Import & Backup|CSV-Import-and-Backup]]
 - [[Vault MCP Server|MCP-Server]]
 - [[Architecture & Development|Architecture-and-Development]]
+- [UI/UX & Process Flows](../UI_UX_FLOWS.md)

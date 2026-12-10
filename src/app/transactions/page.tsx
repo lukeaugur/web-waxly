@@ -62,6 +62,8 @@ export default async function TransactionsPage() {
       quantity: r.quantity,
       costBasisCents: r.costBasisCents,
       salePriceCents: r.salePriceCents,
+      feesCents: r.feesCents,
+      shippingCents: r.shippingCents,
     }))
   );
 
