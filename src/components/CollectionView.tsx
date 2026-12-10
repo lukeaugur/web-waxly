@@ -348,7 +348,7 @@ export function CollectionView({
     <AppShell
       title="Collection"
       needsSetup={false}
-      subtitle={`${totalCount} cards`}
+      subtitle={`Search, filter, and manage your ${totalCount} owned cards`}
       collections={collections}
       existingCards={cards}
       enableRemoteDuplicateCheck

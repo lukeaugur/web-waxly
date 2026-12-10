@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { ArrowRight, Trophy } from "lucide-react";
+import { ArrowRight, ChevronRight, Trophy } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -86,8 +86,9 @@ function OverviewCardListTab({
                     {renderSubtitle(card)}
                   </span>
                 </div>
-                <span className="shrink-0 font-semibold tabular-nums text-foreground">
+                <span className="flex shrink-0 items-center gap-1 font-semibold tabular-nums text-foreground">
                   {formatCents(card.marketValueCents * card.quantity)}
+                  <ChevronRight className="h-3.5 w-3.5 text-muted-foreground" />
                 </span>
               </li>
             ))}

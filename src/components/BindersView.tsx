@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight, FolderPlus, LayoutGrid, List, Search, Trash2 } from "lucide-react";
+import { ArrowRight, FolderPlus, LayoutGrid, List, Pencil, Search, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -56,6 +56,7 @@ export function BindersView({
   const router = useRouter();
   const [collections, setCollections] = useState<CollectionRow[]>(initialCollections);
   const [showModal, setShowModal] = useState(false);
+  const [editingCollection, setEditingCollection] = useState<CollectionRow | null>(null);
   const [search, setSearch] = useState("");
   const [typeFilter, setTypeFilter] = useState<TypeFilter>("all");
   const [sortBy, setSortBy] = useState<SortOption>("value");
@@ -137,18 +138,9 @@ export function BindersView({
 
   return (
     <AppShell
+      title="Binders & Boxes"
+      subtitle="Organize binders, storage boxes, and graded vaults"
       needsSetup={false}
-      actions={
-        <Button
-          type="button"
-          size="sm"
-          onClick={() => setShowModal(true)}
-          className="h-9 gap-1.5 font-semibold"
-        >
-          <FolderPlus className="h-4 w-4" />
-          New Binder / Box
-        </Button>
-      }
     >
       <section
         aria-label="Storage summary"
@@ -258,7 +250,7 @@ export function BindersView({
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as SortOption)}
@@ -305,6 +297,19 @@ export function BindersView({
                 Grid
               </button>
             </div>
+
+            <Button
+              type="button"
+              size="sm"
+              onClick={() => {
+                setEditingCollection(null);
+                setShowModal(true);
+              }}
+              className="h-8 gap-1.5 font-semibold"
+            >
+              <FolderPlus className="h-3.5 w-3.5" />
+              New Binder / Box
+            </Button>
           </div>
         </div>
 
@@ -386,6 +391,19 @@ export function BindersView({
                             type="button"
                             variant="ghost"
                             size="icon"
+                            onClick={() => {
+                              setEditingCollection(col);
+                              setShowModal(true);
+                            }}
+                            aria-label={`Edit ${col.name}`}
+                            className="h-7 w-7 text-muted-foreground hover:text-foreground"
+                          >
+                            <Pencil className="h-3.5 w-3.5" />
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
                             onClick={() => handleDelete(col.id)}
                             aria-label={`Delete ${col.name}`}
                             className="h-7 w-7 text-muted-foreground hover:bg-rose-500/10 hover:text-rose-600 dark:hover:text-rose-400"
@@ -421,16 +439,31 @@ export function BindersView({
                             {col.name}
                           </h2>
                         </div>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => handleDelete(col.id)}
-                          aria-label={`Delete ${col.name}`}
-                          className="h-7 w-7 text-muted-foreground hover:bg-rose-500/10 hover:text-rose-600 dark:hover:text-rose-400"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </Button>
+                        <div className="flex items-center gap-1">
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => {
+                              setEditingCollection(col);
+                              setShowModal(true);
+                            }}
+                            aria-label={`Edit ${col.name}`}
+                            className="h-7 w-7 text-muted-foreground hover:text-foreground"
+                          >
+                            <Pencil className="h-3.5 w-3.5" />
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => handleDelete(col.id)}
+                            aria-label={`Delete ${col.name}`}
+                            className="h-7 w-7 text-muted-foreground hover:bg-rose-500/10 hover:text-rose-600 dark:hover:text-rose-400"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </Button>
+                        </div>
                       </div>
                       {col.description && (
                         <p className="mt-1 text-xs text-muted-foreground">{col.description}</p>
@@ -473,9 +506,14 @@ export function BindersView({
 
       {showModal && (
         <CollectionModal
-          onClose={() => setShowModal(false)}
+          collection={editingCollection}
+          onClose={() => {
+            setShowModal(false);
+            setEditingCollection(null);
+          }}
           onCreated={async () => {
             setShowModal(false);
+            setEditingCollection(null);
             await refreshCollections();
           }}
         />

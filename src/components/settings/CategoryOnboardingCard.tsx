@@ -105,7 +105,7 @@ export function CategoryOnboardingCard({
               <CardDescription>
                 {mode === "onboarding"
                   ? "Select what you collect so Waxly only shows relevant charts, filters, and set catalogs. You can change this or add custom games anytime."
-                  : "Enable or disable card games, sports, and custom categories shown across Overview, Collection, and Set Catalogs."}
+                  : "Enable or disable card games, sports, and custom categories shown across Dashboard, Collection, and Set Catalogs."}
               </CardDescription>
             </div>
           </div>

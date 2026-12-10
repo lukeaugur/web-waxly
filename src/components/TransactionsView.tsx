@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Link from "next/link";
 import { ArrowDownLeft, ArrowUpRight, Search } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
@@ -44,6 +45,7 @@ type TransactionTab = "all" | "sales" | "purchases";
 
 interface UnifiedActivityRow {
   key: string;
+  cardId: string | null;
   type: "purchase" | "sale";
   cardName: string;
   setName: string;
@@ -107,6 +109,7 @@ export function TransactionsView({
   const unifiedActivity = useMemo<UnifiedActivityRow[]>(() => {
     const purchaseItems: UnifiedActivityRow[] = filteredPurchases.map((p) => ({
       key: `purchase-${p.id}`,
+      cardId: p.id,
       type: "purchase",
       cardName: p.name,
       setName: p.setName,
@@ -123,6 +126,7 @@ export function TransactionsView({
       const cost = s.costBasisCents * s.quantity;
       return {
         key: `sale-${s.id}`,
+        cardId: s.cardId ?? null,
         type: "sale",
         cardName: s.cardName,
         setName: s.setName,
@@ -276,7 +280,12 @@ export function TransactionsView({
                   {filteredPurchases.map((p) => (
                     <TableRow key={p.id}>
                       <TableCell className="px-4">
-                        <p className="font-medium text-foreground">{p.name}</p>
+                        <Link
+                          href={`/collection?cardId=${encodeURIComponent(p.id)}`}
+                          className="font-medium text-foreground hover:text-amber-600 hover:underline dark:hover:text-amber-300"
+                        >
+                          {p.name}
+                        </Link>
                         {p.setName && <p className="text-xs text-muted-foreground">{p.setName}</p>}
                       </TableCell>
                       <TableCell className="px-4 text-muted-foreground">
@@ -341,7 +350,16 @@ export function TransactionsView({
                       )}
                     </TableCell>
                     <TableCell className="max-w-[200px] px-3">
-                      <p className="truncate font-medium text-foreground">{item.cardName}</p>
+                      {item.cardId ? (
+                        <Link
+                          href={`/collection?cardId=${encodeURIComponent(item.cardId)}`}
+                          className="block truncate font-medium text-foreground hover:text-amber-600 hover:underline dark:hover:text-amber-300"
+                        >
+                          {item.cardName}
+                        </Link>
+                      ) : (
+                        <p className="truncate font-medium text-foreground">{item.cardName}</p>
+                      )}
                       {item.setName && (
                         <p className="truncate text-xs text-muted-foreground">{item.setName}</p>
                       )}

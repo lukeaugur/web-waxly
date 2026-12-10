@@ -1,6 +1,7 @@
 "use client";
 
-import { Trash2 } from "lucide-react";
+import Link from "next/link";
+import { ArrowRight, Trash2 } from "lucide-react";
 import type { SaleRow } from "@/db/schema";
 import { calculateThesisRoi } from "@/lib/digest";
 import { formatCents, type SalesSummary } from "@/lib/portfolio";
@@ -83,9 +84,17 @@ export function SalesLedgerPanel({
       {loading ? (
         <p className="py-10 text-center text-sm text-muted-foreground">Loading sales ledger...</p>
       ) : sales.length === 0 ? (
-        <p className="py-10 text-center text-sm text-muted-foreground">
-          No sales logged yet. Open any card and click <strong>Log Sale</strong> to record a sale.
-        </p>
+        <div className="space-y-3 py-10 text-center text-sm text-muted-foreground">
+          <p>
+            No sales logged yet. Open any card and click <strong>Log Sale</strong> to record a sale.
+          </p>
+          <Link
+            href="/collection"
+            className="inline-flex items-center gap-1 text-xs font-medium text-amber-700 hover:text-amber-600 dark:text-amber-300 dark:hover:text-amber-200"
+          >
+            Go to Collection <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+        </div>
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">

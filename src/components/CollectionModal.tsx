@@ -2,18 +2,21 @@
 
 import { useState } from "react";
 import { X } from "lucide-react";
+import type { CollectionRow } from "@/db/schema";
 import { COLLECTION_TYPES, type CollectionType } from "@/lib/validation";
 import { Button } from "@/components/ui/button";
 
 interface CollectionModalProps {
+  collection?: CollectionRow | null;
   onClose: () => void;
   onCreated: () => void;
 }
 
-export function CollectionModal({ onClose, onCreated }: CollectionModalProps) {
-  const [name, setName] = useState("");
-  const [type, setType] = useState<CollectionType>("binder");
-  const [description, setDescription] = useState("");
+export function CollectionModal({ collection, onClose, onCreated }: CollectionModalProps) {
+  const isEditing = Boolean(collection);
+  const [name, setName] = useState(collection?.name ?? "");
+  const [type, setType] = useState<CollectionType>(collection?.type ?? "binder");
+  const [description, setDescription] = useState(collection?.description ?? "");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -22,22 +25,33 @@ export function CollectionModal({ onClose, onCreated }: CollectionModalProps) {
     setSaving(true);
     setError(null);
     try {
-      const res = await fetch("/api/collections", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name: name.trim(),
-          type,
-          description: description.trim(),
-        }),
-      });
+      const res = await fetch(
+        isEditing ? `/api/collections/${collection!.id}` : "/api/collections",
+        {
+          method: isEditing ? "PATCH" : "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name: name.trim(),
+            type,
+            description: description.trim(),
+          }),
+        }
+      );
       if (!res.ok) {
         const data = (await res.json().catch(() => ({}))) as { error?: string };
-        throw new Error(data.error || "Failed to create collection");
+        throw new Error(
+          data.error || (isEditing ? "Failed to update collection" : "Failed to create collection")
+        );
       }
       onCreated();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to create collection");
+      setError(
+        err instanceof Error
+          ? err.message
+          : isEditing
+            ? "Failed to update collection"
+            : "Failed to create collection"
+      );
     } finally {
       setSaving(false);
     }
@@ -47,12 +61,14 @@ export function CollectionModal({ onClose, onCreated }: CollectionModalProps) {
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="New Collection"
+      aria-label={isEditing ? "Edit Collection" : "New Collection"}
       className="fixed inset-0 z-50 flex items-center justify-center overscroll-contain bg-black/75 p-4 backdrop-blur-sm"
     >
       <div className="w-full max-w-md rounded-2xl border border-border bg-card p-6 shadow-2xl">
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-lg font-semibold text-foreground">New Binder / Box</h2>
+          <h2 className="text-lg font-semibold text-foreground">
+            {isEditing ? "Edit Binder / Box" : "New Binder / Box"}
+          </h2>
           <Button
             type="button"
             variant="ghost"

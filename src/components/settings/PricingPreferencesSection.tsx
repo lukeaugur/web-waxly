@@ -1,6 +1,7 @@
 "use client";
 
-import { Loader2, RefreshCw, Save, SlidersHorizontal } from "lucide-react";
+import Link from "next/link";
+import { ArrowRight, Save, SlidersHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import type { PublicSettingsSnapshot } from "@/lib/settings";
@@ -10,12 +11,10 @@ interface PricingPreferencesSectionProps {
   platform: "all" | "ebay" | "tcgplayer";
   autoSnapshot: "true" | "false";
   dailySyncEnabled: "true" | "false";
-  syncingPrices: boolean;
   savingKey: string | null;
   onPlatformChange: (value: "all" | "ebay" | "tcgplayer") => void;
   onAutoSnapshotChange: (value: "true" | "false") => void;
   onDailySyncChange: (value: "true" | "false") => void;
-  onSyncNow: () => void;
   onSavePreferences: () => void;
 }
 
@@ -25,12 +24,10 @@ export function PricingPreferencesSection({
   platform,
   autoSnapshot,
   dailySyncEnabled,
-  syncingPrices,
   savingKey,
   onPlatformChange,
   onAutoSnapshotChange,
   onDailySyncChange,
-  onSyncNow,
   onSavePreferences,
 }: PricingPreferencesSectionProps) {
   return (
@@ -49,7 +46,7 @@ export function PricingPreferencesSection({
 
       <CardContent className="px-6 py-5">
 
-      <div className="grid gap-5 md:grid-cols-3">
+      <div className="grid items-end gap-5 md:grid-cols-3">
         <div>
           <label
             htmlFor="thecardapi-platform"
@@ -126,21 +123,12 @@ export function PricingPreferencesSection({
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          <Button
-            type="button"
-            variant="outline"
-            size="lg"
-            disabled={syncingPrices}
-            onClick={onSyncNow}
-            className="border-emerald-500/35 bg-emerald-500/10 text-emerald-700 hover:bg-emerald-500/20 dark:text-emerald-300"
+          <Link
+            href="/data"
+            className="inline-flex items-center gap-1 text-xs font-medium text-amber-700 hover:text-amber-600 dark:text-amber-300 dark:hover:text-amber-200"
           >
-            {syncingPrices ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <RefreshCw className="h-4 w-4" />
-            )}
-            {syncingPrices ? "Syncing..." : "Sync All Cards Now"}
-          </Button>
+            Run manual sync in Data &amp; Sync <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
 
           <Button
             type="button"

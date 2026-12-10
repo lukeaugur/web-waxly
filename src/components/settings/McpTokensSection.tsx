@@ -26,13 +26,23 @@ export function McpTokensSection() {
   useEffect(() => {
     let ignore = false;
     fetch("/api/mcp/tokens")
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: { tokens?: PublicMcpToken[] } | null) => {
+      .then(async (res) => {
+        if (!res.ok) {
+          const body = (await res.json().catch(() => null)) as { error?: string } | null;
+          throw new Error(body?.error || `Failed to load MCP tokens (HTTP ${res.status})`);
+        }
+        return (await res.json()) as { tokens?: PublicMcpToken[] };
+      })
+      .then((data) => {
         if (!ignore && Array.isArray(data?.tokens)) {
           setTokens(data.tokens);
         }
       })
-      .catch(() => {})
+      .catch((err: unknown) => {
+        if (!ignore) {
+          setError(err instanceof Error ? err.message : "Failed to load MCP tokens.");
+        }
+      })
       .finally(() => {
         if (!ignore) setLoading(false);
       });
@@ -255,13 +265,13 @@ export function McpTokensSection() {
       <Card className="py-5">
         <CardContent className="space-y-3 px-5">
           <h3 className="text-sm font-semibold text-foreground">
-            Client Configuration (Streamable HTTP)
+            Quick Setup (Streamable HTTP)
           </h3>
-          <p className="text-xs text-muted-foreground">
-            Add this to your MCP client configuration (Claude, Cursor, Antigravity, or OpenAI/Gemini
-            MCP connectors). See <code className="rounded bg-muted px-1">docs/wiki/MCP-Server.md</code>{" "}
-            for stdio and Docker/HTTPS examples.
-          </p>
+          <ol className="list-inside list-decimal space-y-1 text-xs text-muted-foreground">
+            <li>Create a token above (use <strong>Read-Only</strong> for safe analysis, or <strong>Read &amp; Write</strong> to log cards &amp; sales).</li>
+            <li>Paste the JSON block below into your AI client&apos;s MCP settings (Claude, Cursor, Antigravity, or ChatGPT/Gemini connectors).</li>
+            <li>Restart or reload your AI client and ask about your Waxly vault.</li>
+          </ol>
           <pre className="overflow-x-auto rounded-xl border border-border bg-muted/40 p-3 text-xs text-foreground">
             {clientConfigSnippet}
           </pre>

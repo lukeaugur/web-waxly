@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { runBackgroundJob } from "@/lib/pollJob";
 import type { PublicSettingsSnapshot } from "@/lib/settings";
 import type { FeatureUsageCounts } from "@/lib/usageStats";
 import type { SettingKey } from "@/lib/validation";
@@ -54,7 +53,6 @@ export function SettingsView({
   const [notifyStaleDays, setNotifyStaleDays] = useState(initialSettings.notify_stale_days ?? "30");
 
   const [savingKey, setSavingKey] = useState<string | null>(null);
-  const [syncingPrices, setSyncingPrices] = useState(false);
   const [statusMessage, setStatusMessage] = useState<{
     type: "success" | "error";
     text: string;
@@ -88,39 +86,10 @@ export function SettingsView({
     }
   }
 
-  async function handleSyncNow() {
-    setSyncingPrices(true);
-    setStatusMessage(null);
-    try {
-      const summary = await runBackgroundJob<{
-        updated: number;
-        skipped: number;
-        failed: number;
-      }>("price_sync", { force: true });
-
-      const settingsRes = await fetch("/api/settings").catch(() => null);
-      if (settingsRes?.ok) {
-        const sData = (await settingsRes.json()) as { settings?: PublicSettingsSnapshot };
-        if (sData.settings) setSettings(sData.settings);
-      }
-      setStatusMessage({
-        type: "success",
-        text: `Price sync complete: ${summary.updated} updated, ${summary.skipped} skipped.`,
-      });
-    } catch (err) {
-      setStatusMessage({
-        type: "error",
-        text: err instanceof Error ? err.message : "Network error during price sync.",
-      });
-    } finally {
-      setSyncingPrices(false);
-    }
-  }
-
   return (
     <AppShell
       title="Configuration"
-      subtitle="Manage pricing sources, AI scanner providers, and alert preferences"
+      subtitle="Manage games, pricing sources, AI scanner, alerts, and MCP access"
       needsSetup={needsSetup}
       actions={
         <div
@@ -164,12 +133,10 @@ export function SettingsView({
             platform={platform}
             autoSnapshot={autoSnapshot}
             dailySyncEnabled={dailySyncEnabled}
-            syncingPrices={syncingPrices}
             savingKey={savingKey}
             onPlatformChange={setPlatform}
             onAutoSnapshotChange={setAutoSnapshot}
             onDailySyncChange={setDailySyncEnabled}
-            onSyncNow={handleSyncNow}
             onSavePreferences={() =>
               savePatch(
                 {
