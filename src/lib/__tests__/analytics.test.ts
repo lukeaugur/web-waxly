@@ -51,4 +51,43 @@ describe("Portfolio analytics & movers", () => {
     expect(roi[1].name).toBe("Unassigned");
     expect(roi[1].gainLossCents).toBe(-100);
   });
+
+  it("skips $0 baseline snapshots in top movers and excludes unknown cost basis in binder ROI", () => {
+    const now = Date.parse("2026-11-19T12:00:00Z");
+    const dayAgo = now - 5 * 86_400_000;
+
+    const movers = calculateTopMovers(
+      [{ id: "c-new", name: "Newly Priced", setName: "Set", marketValueCents: 5000 }],
+      [
+        { cardId: "c-new", marketValueCents: 0, recordedAt: dayAgo },
+        { cardId: "c-new", marketValueCents: 5000, recordedAt: now },
+      ],
+      30,
+      now
+    );
+    expect(movers.gainers).toHaveLength(0);
+
+    const roi = calculateBinderRoi(
+      [
+        {
+          collectionId: "b1",
+          quantity: 1,
+          costBasisCents: 1000,
+          costBasisSource: "manual",
+          marketValueCents: 1500,
+        },
+        {
+          collectionId: "b1",
+          quantity: 1,
+          costBasisCents: 0,
+          costBasisSource: "unknown",
+          marketValueCents: 5000,
+        },
+      ],
+      [{ id: "b1", name: "Vault" }]
+    );
+    expect(roi[0].marketValueCents).toBe(6500);
+    expect(roi[0].gainLossCents).toBe(500);
+    expect(roi[0].roiPercent).toBe(50);
+  });
 });

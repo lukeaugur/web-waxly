@@ -54,13 +54,11 @@ export function calculateTopMovers(
         : sorted[0];
 
     const previousCents = baselineSnap.marketValueCents;
+    if (previousCents <= 0) continue;
     const deltaCents = currentCents - previousCents;
     if (deltaCents === 0) continue;
 
-    const deltaPercent =
-      previousCents > 0
-        ? Number(((deltaCents / previousCents) * 100).toFixed(2))
-        : null;
+    const deltaPercent = Number(((deltaCents / previousCents) * 100).toFixed(2));
 
     movers.push({
       cardId: card.id,
@@ -90,6 +88,7 @@ export interface BinderRoiCardInput {
   collectionId: string | null;
   quantity: number;
   costBasisCents: number;
+  costBasisSource?: string;
   marketValueCents: number;
 }
 
@@ -127,6 +126,8 @@ export function calculateBinderRoi(
       totalQuantity: number;
       costBasisCents: number;
       marketValueCents: number;
+      trackedCostBasisCents: number;
+      trackedMarketValueCents: number;
     }
   >();
 
@@ -141,24 +142,42 @@ export function calculateBinderRoi(
       totalQuantity: 0,
       costBasisCents: 0,
       marketValueCents: 0,
+      trackedCostBasisCents: 0,
+      trackedMarketValueCents: 0,
     };
 
     const qty = Math.max(0, card.quantity);
+    const cost = card.costBasisCents * qty;
+    const market = card.marketValueCents * qty;
+    const isTrackedCost = card.costBasisSource !== "unknown" || card.costBasisCents > 0;
     existing.cardCount += 1;
     existing.totalQuantity += qty;
-    existing.costBasisCents += card.costBasisCents * qty;
-    existing.marketValueCents += card.marketValueCents * qty;
+    existing.costBasisCents += cost;
+    existing.marketValueCents += market;
+    if (isTrackedCost) {
+      existing.trackedCostBasisCents += cost;
+      existing.trackedMarketValueCents += market;
+    }
     buckets.set(key, existing);
   }
 
   return Array.from(buckets.values())
     .map((b) => {
-      const gainLossCents = b.marketValueCents - b.costBasisCents;
+      const gainLossCents = b.trackedMarketValueCents - b.trackedCostBasisCents;
       const roiPercent =
-        b.costBasisCents > 0
-          ? Number(((gainLossCents / b.costBasisCents) * 100).toFixed(2))
+        b.trackedCostBasisCents > 0
+          ? Number(((gainLossCents / b.trackedCostBasisCents) * 100).toFixed(2))
           : null;
-      return { ...b, gainLossCents, roiPercent };
+      return {
+        collectionId: b.collectionId,
+        name: b.name,
+        cardCount: b.cardCount,
+        totalQuantity: b.totalQuantity,
+        costBasisCents: b.costBasisCents,
+        marketValueCents: b.marketValueCents,
+        gainLossCents,
+        roiPercent,
+      };
     })
     .sort((a, b) => b.marketValueCents - a.marketValueCents);
 }
