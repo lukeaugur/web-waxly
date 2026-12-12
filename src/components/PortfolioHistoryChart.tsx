@@ -227,8 +227,8 @@ export function PortfolioHistoryChart({ history }: PortfolioHistoryChartProps) {
           >
             <defs>
               <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#fbbf24" stopOpacity="0.28" />
-                <stop offset="100%" stopColor="#fbbf24" stopOpacity="0.0" />
+                <stop offset="0%" stopColor="var(--primary)" stopOpacity="0.28" />
+                <stop offset="100%" stopColor="var(--primary)" stopOpacity="0.0" />
               </linearGradient>
             </defs>
 
@@ -240,14 +240,14 @@ export function PortfolioHistoryChart({ history }: PortfolioHistoryChartProps) {
                   y1={tick.y}
                   x2={SVG_WIDTH - PAD.right}
                   y2={tick.y}
-                  stroke="#27272a"
+                  stroke="var(--border)"
                   strokeWidth="1"
                 />
                 <text
                   x={PAD.left - 8}
                   y={tick.y + 4}
                   textAnchor="end"
-                  className="fill-zinc-500 text-[11px] tabular-nums"
+                  className="fill-muted-foreground text-[11px] tabular-nums"
                 >
                   {formatAxisDollars(tick.val)}
                 </text>
@@ -259,7 +259,7 @@ export function PortfolioHistoryChart({ history }: PortfolioHistoryChartProps) {
               <path
                 d={chartGeometry.costPath}
                 fill="none"
-                stroke="#71717a"
+                stroke="var(--muted-foreground)"
                 strokeWidth="1.5"
                 strokeDasharray="4 4"
               />
@@ -270,7 +270,7 @@ export function PortfolioHistoryChart({ history }: PortfolioHistoryChartProps) {
             <path
               d={chartGeometry.linePath}
               fill="none"
-              stroke="#fbbf24"
+              stroke="var(--primary)"
               strokeWidth="2.5"
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -292,7 +292,7 @@ export function PortfolioHistoryChart({ history }: PortfolioHistoryChartProps) {
                   x={coord.x}
                   y={SVG_HEIGHT - 6}
                   textAnchor={anchor}
-                  className="fill-zinc-500 text-[11px]"
+                  className="fill-muted-foreground text-[11px]"
                 >
                   {formatShortDate(coord.point.date)}
                 </text>
@@ -307,7 +307,7 @@ export function PortfolioHistoryChart({ history }: PortfolioHistoryChartProps) {
                   y1={PAD.top}
                   x2={chartGeometry.coords[hoveredIdx].x}
                   y2={PAD.top + PLOT_H}
-                  stroke="#fbbf24"
+                  stroke="var(--primary)"
                   strokeOpacity="0.35"
                   strokeWidth="1"
                 />
@@ -315,8 +315,8 @@ export function PortfolioHistoryChart({ history }: PortfolioHistoryChartProps) {
                   cx={chartGeometry.coords[hoveredIdx].x}
                   cy={chartGeometry.coords[hoveredIdx].y}
                   r="4.5"
-                  fill="#fbbf24"
-                  stroke="#09090b"
+                  fill="var(--primary)"
+                  stroke="var(--card)"
                   strokeWidth="2"
                 />
               </g>

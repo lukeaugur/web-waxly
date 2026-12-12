@@ -424,7 +424,7 @@ export function BindersView({
               const stats = statsByCollection[col.id] ?? { qty: 0, marketCents: 0, costCents: 0 };
               const gain = stats.marketCents - stats.costCents;
               return (
-                <Card key={col.id} className="flex flex-col justify-between py-4">
+                <Card key={col.id} className="flex flex-col justify-between rounded-lg py-4">
                   <CardContent className="flex h-full flex-col justify-between px-4">
                     <div>
                       <div className="flex items-start justify-between gap-2">

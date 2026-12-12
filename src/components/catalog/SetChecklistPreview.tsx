@@ -100,7 +100,7 @@ export function SetChecklistPreview({ setId, setName, onLoaded }: SetChecklistPr
                   height={44}
                   loading="lazy"
                   decoding="async"
-                  className="aspect-[5/7] w-8 shrink-0 rounded border border-border object-cover"
+                  className="aspect-[5/7] w-8 shrink-0 rounded object-cover outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10"
                 />
               )}
               <div className="min-w-0 flex-1">

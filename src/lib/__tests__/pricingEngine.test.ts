@@ -272,7 +272,7 @@ describe("pricingEngine (Phase 73)", () => {
           marketValueCents: 900,
           granularity: "weekly",
           source: "api",
-          recordedAt: now - 900 * DAY + 7 * DAY,
+          recordedAt: now - 900 * DAY + 3600 * 1000,
         },
       ])
       .run();

@@ -17,7 +17,7 @@ export function SetAutocompleteDropdown({
   if (sets.length === 0) return null;
 
   return (
-    <div className="mt-1 max-h-44 overflow-y-auto rounded-lg border border-input bg-background p-1 shadow-xl">
+    <div className="mt-1 max-h-44 overflow-y-auto overscroll-contain rounded-lg border border-input bg-background p-1 shadow-xl">
       <div className="flex items-center justify-between px-2 py-1 text-[10px] uppercase tracking-wider text-muted-foreground">
         <span>Catalog Sets</span>
         <button

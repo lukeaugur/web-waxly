@@ -352,8 +352,8 @@ export function CardDetailDrawer({
         </div>
 
         {/* Artwork & Local Photo */}
-        <div className="mb-5 flex items-center gap-4 rounded-2xl border border-border bg-card p-4">
-          <div className="flex aspect-[5/7] w-26 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border bg-background">
+        <div className="mb-5 flex items-center gap-4 rounded-2xl border border-border bg-card p-3">
+          <div className="flex aspect-[5/7] w-26 shrink-0 items-center justify-center overflow-hidden rounded-md bg-background outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10">
             {imageUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
@@ -363,7 +363,7 @@ export function CardDetailDrawer({
                 height={336}
                 loading="lazy"
                 decoding="async"
-                className="h-full w-full object-cover"
+                className="h-full w-full object-cover outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10"
               />
             ) : (
               <div className="flex flex-col items-center gap-1 text-muted-foreground">

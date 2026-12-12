@@ -493,7 +493,7 @@ export function WebcamScannerModal({
                 Use Draft As-Is
               </button>
             </div>
-            <div className="grid max-h-48 gap-1.5 overflow-y-auto pr-1">
+            <div className="grid max-h-48 gap-1.5 overflow-y-auto overscroll-contain pr-1">
               {matchPicker.matches.map((m) => (
                 <button
                   key={m.id}

@@ -115,15 +115,15 @@ export function CardPriceSparkline({
           >
             <defs>
               <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#fbbf24" stopOpacity="0.28" />
-                <stop offset="100%" stopColor="#fbbf24" stopOpacity="0" />
+                <stop offset="0%" stopColor="var(--primary)" stopOpacity="0.28" />
+                <stop offset="100%" stopColor="var(--primary)" stopOpacity="0" />
               </linearGradient>
             </defs>
             <path d={sparkline.areaPath} fill={`url(#${gradId})`} />
             <path
               d={sparkline.linePath}
               fill="none"
-              stroke="#fbbf24"
+              stroke="var(--primary)"
               strokeWidth="2"
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -134,8 +134,8 @@ export function CardPriceSparkline({
                 cx={c.x}
                 cy={c.y}
                 r="2.5"
-                fill="#fbbf24"
-                stroke="#09090b"
+                fill="var(--primary)"
+                stroke="var(--card)"
                 strokeWidth="1"
               />
             ))}

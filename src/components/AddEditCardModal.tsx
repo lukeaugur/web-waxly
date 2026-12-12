@@ -539,7 +539,7 @@ export function AddEditCardModal({
         </div>
 
         <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
-          <div className="flex-1 space-y-4 overflow-y-auto px-6 py-4">
+          <div className="flex-1 space-y-4 overflow-y-auto overscroll-contain px-6 py-4">
           {duplicateMatch && (
             <div className="rounded-xl border border-amber-400/40 bg-amber-400/10 p-3 text-xs text-amber-800 dark:text-amber-200">
               <p className="font-medium">
