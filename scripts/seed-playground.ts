@@ -19,7 +19,7 @@ import {
   TEST_USER_PASSWORD,
 } from "../src/db/seed";
 import { findMatchingCard } from "../src/lib/duplicates";
-import type { CardCondition, CardStatus } from "../src/lib/validation";
+import type { CardCondition, CardStatus, CostBasisSource } from "../src/lib/validation";
 
 const SAMPLE_POOL = [
   { category: "mtg", name: "Sheoldred, the Apocalypse", setName: "Dominaria United", num: "107", year: 2022, baseCents: 7800 },
@@ -49,13 +49,13 @@ const STATUSES: CardStatus[] = ["vaulted", "vaulted", "for_trade", "listed"];
 
 function parseArgs() {
   const args = process.argv.slice(2);
-  let cardCount = 500;
+  let cardCount = 5000;
   let reset = false;
   let empty = false;
   for (let i = 0; i < args.length; i++) {
     if (args[i] === "--cards" && args[i + 1]) {
       const n = Number.parseInt(args[i + 1], 10);
-      if (Number.isFinite(n) && n >= 0 && n <= 5000) cardCount = n;
+      if (Number.isFinite(n) && n >= 0 && n <= 25000) cardCount = n;
     }
     if (args[i] === "--reset") reset = true;
     if (args[i] === "--empty") empty = true;
@@ -176,9 +176,16 @@ async function main() {
 
     let totalMarket = existingCandidates.reduce((sum, c) => sum + c.marketValueCents * c.quantity, 0);
     let totalCost = existingCandidates.reduce((sum, c) => sum + c.costBasisCents * c.quantity, 0);
+    const candidateMap = new Map<string, (typeof existingCandidates)[number]>();
+    for (const c of existingCandidates) {
+      const key = `${c.collectionId ?? ""}|${c.category}|${c.name.toLowerCase()}|${c.setName.toLowerCase()}|${c.cardNumber.toLowerCase()}|${c.condition}`;
+      candidateMap.set(key, c);
+    }
 
     for (let i = 0; i < cardCount; i++) {
       const template = SAMPLE_POOL[i % SAMPLE_POOL.length];
+      const variantIndex = Math.floor(i / SAMPLE_POOL.length);
+      const cardNumber = variantIndex === 0 ? template.num : `${template.num}-${variantIndex}`;
       const condition = CONDITIONS[randomInt(0, CONDITIONS.length - 1)];
       const status = STATUSES[randomInt(0, STATUSES.length - 1)];
       const quantity = status === "for_trade" ? randomInt(1, 3) : randomInt(1, 2);
@@ -189,16 +196,17 @@ async function main() {
           ? binderIds[2].id
           : binderIds[0].id;
 
-      const duplicate = findMatchingCard(
+      const lookupKey = `${collectionId}|${template.category}|${template.name.toLowerCase()}|${template.setName.toLowerCase()}|${cardNumber.toLowerCase()}|${condition}`;
+      const duplicate = candidateMap.get(lookupKey) ?? findMatchingCard(
         {
           collectionId,
           category: template.category,
           name: template.name,
           setName: template.setName,
-          cardNumber: template.num,
+          cardNumber,
           condition,
         },
-        existingCandidates
+        []
       );
 
       if (duplicate) {
@@ -217,9 +225,19 @@ async function main() {
       }
 
       const multiplier = isGraded ? 2.4 : 1;
-      const costBasisCents = Math.round(template.baseCents * multiplier * (0.65 + Math.random() * 0.45));
+      const roll = Math.random();
+      const costBasisSource: CostBasisSource =
+        roll < 0.1 ? "unknown" : roll < 0.25 ? "pulled" : "manual";
+      const rawCostBasis = Math.round(
+        template.baseCents * multiplier * (0.65 + Math.random() * 0.45)
+      );
+      const costBasisCents = costBasisSource === "manual" ? rawCostBasis : 0;
       const deltaPct = -0.22 + Math.random() * 0.55; // -22% to +33%
-      const marketValueCents = Math.max(100, Math.round(costBasisCents * (1 + deltaPct)));
+      const marketValueCents = Math.max(100, Math.round(rawCostBasis * (1 + deltaPct)));
+      const listedPriceCents =
+        Math.random() < 0.6
+          ? Math.round(marketValueCents * (1.05 + Math.random() * 0.35))
+          : 0;
       const prev30dCents = Math.max(100, Math.round(marketValueCents * (0.82 + Math.random() * 0.36)));
       const athCents = Math.max(marketValueCents, prev30dCents);
       const cardId = randomUUID();
@@ -235,13 +253,15 @@ async function main() {
           category: template.category,
           name: template.name,
           setName: template.setName,
-          cardNumber: template.num,
+          cardNumber,
           year: template.year,
           condition,
           status,
           quantity,
           costBasisCents,
+          costBasisSource,
           marketValueCents,
+          listedPriceCents,
           priceLocked: false,
           priceConfidence: isGraded ? "high" : Math.random() > 0.3 ? "high" : "medium",
           priceSampleCount: isGraded ? 5 : randomInt(2, 5),
@@ -260,18 +280,20 @@ async function main() {
         })
         .run();
 
-      existingCandidates.push({
+      const created = {
         id: cardId,
         collectionId,
         category: template.category,
         name: template.name,
         setName: template.setName,
-        cardNumber: template.num,
+        cardNumber,
         condition,
         quantity,
         costBasisCents,
         marketValueCents,
-      });
+      };
+      existingCandidates.push(created);
+      candidateMap.set(lookupKey, created);
       uniqueInserted += 1;
 
       // Seed 4 historical snapshots per card for sparklines
