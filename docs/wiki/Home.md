@@ -8,13 +8,12 @@ Waxly is a local-first, self-hosted trading card collection and portfolio tracke
 - **Binders & Boxes (`/binders`):** Organize binders, storage boxes, and graded vaults with Table/Grid views, search/type filters, inline editing, and per-location ROI.
 - **Transactions (`/transactions`):** Track card purchases, sales, and realized P&L across `All Activity`, `Sales`, and `Purchases`.
 - **Hybrid Card Scanner:** Webcam and multi-photo batch queue (`BatchScanStagingTray`) supporting `sharp` zone preprocessing + Tesseract.js OCR, ZXing slab barcode cert lookup, local CPU **CLIP Visual Matching** (`@huggingface/transformers`), and optional Vision AI (Gemini / OpenAI) with **Pre-Grade Condition Hints**.
-- **Pricing & Catalogs (`/settings`):** Built-in Scryfall & Pokémon TCG lookups, JustTCG, TradingCardAPI, TheCardAPI, full-vault JSON Backup/Restore, and the companion `waxly-pricer` sidecar (eBay Browse API, TCGCSV, Scryfall, SportsCardsPro).
+- **Pricing, Catalogs & Artwork (`/settings`):** Built-in Scryfall, Pokémon TCG, TCGCSV, 130point, and COMC pricing, optional JustTCG / TradingCardAPI / TheCardAPI / Serper Image Search keys, tiered Card Image Resolver (`Find Image`), and full-vault JSON Backup/Restore.
 
 ## Quick Links
 - [[Installation & Docker|Installation-and-Docker]]
 - [[Configuration & API Keys|Configuration-and-API-Keys]]
 - [[Card Scanner & CLIP|Card-Scanner-and-CLIP]]
-- [[Pricing Sidecar (waxly-pricer)|Pricing-Sidecar-waxly-pricer]]
 - [[CSV Import & Backup|CSV-Import-and-Backup]]
 - [[Vault MCP Server|MCP-Server]]
 - [[Architecture & Development|Architecture-and-Development]]

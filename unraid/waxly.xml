@@ -30,5 +30,4 @@
   <Config Name="Auth Secret (Optional)" Target="BETTER_AUTH_SECRET" Default="" Mode="" Description="Session signing secret. Leave blank to auto-generate and persist in /app/data/.auth-secret." Type="Variable" Display="advanced" Required="false" Mask="true"/>
   <Config Name="Google OAuth Client ID (Optional)" Target="GOOGLE_CLIENT_ID" Default="" Mode="" Description="Google OAuth 2.0 Client ID for Sign in with Google." Type="Variable" Display="advanced" Required="false" Mask="false"/>
   <Config Name="Google OAuth Client Secret (Optional)" Target="GOOGLE_CLIENT_SECRET" Default="" Mode="" Description="Google OAuth 2.0 Client Secret." Type="Variable" Display="advanced" Required="false" Mask="true"/>
-  <Config Name="Waxly Pricer URL (Optional)" Target="CUSTOM_PRICING_API_URL" Default="" Mode="" Description="Optional URL for the waxly-pricer sidecar (e.g. http://[UNRAID_IP]:4000/v1/market/sales)." Type="Variable" Display="advanced" Required="false" Mask="false"/>
 </Container>

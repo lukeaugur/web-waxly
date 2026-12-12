@@ -13,9 +13,8 @@ Waxly includes an Unraid Community Applications XML template at `unraid/waxly.xm
 
 ## 2. Docker Compose
 
-Waxly ships with two containers in `compose.yaml`:
+Waxly runs as a single container in `compose.yaml`:
 - **`waxly`** (`port 3000` by default, customizable via `WAXLY_PORT`): Next.js 16 standalone app (`node:26-bookworm-slim` for native `better-sqlite3`, `sharp`, and `onnxruntime-node` support).
-- **`waxly-pricer`** (`port 4000`): Companion pricing & scraper sidecar (`node:26-alpine`).
 
 ```bash
 git clone https://github.com/lukeaugur/web-waxly.git
@@ -29,8 +28,7 @@ docker compose up -d --build
   - `.auth-secret` (auto-generated Better Auth signing key if `BETTER_AUTH_SECRET` is unset)
   - `uploads/` (local card photos)
   - `hf-cache/` (`HF_HOME=/app/data/hf-cache` so the local CLIP ONNX model persists across container recreates)
-- `./data/pricer:/app/data` stores `pricer.db` and auto-imported CSV price files (`imports/`).
-- By default, `compose.yaml` binds `127.0.0.1:${WAXLY_PORT:-3000}:3000` and `127.0.0.1:4000:4000` so external traffic cannot bypass your reverse proxy.
+- By default, `compose.yaml` binds `127.0.0.1:${WAXLY_PORT:-3000}:3000` so external traffic cannot bypass your reverse proxy.
 
 ### Authentication & OAuth
 Waxly uses **Better Auth** (`email/password` + optional **Google OAuth**). Set `BETTER_AUTH_URL` to your public HTTPS URL and optionally configure `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` and `BETTER_AUTH_TRUSTED_ORIGINS` (comma-separated).
@@ -77,12 +75,6 @@ Requirements: **Node.js 24+** and **pnpm 10+**.
 
 ```bash
 pnpm install
-pnpm --dir services/waxly-pricer install
 pnpm db:seed   # optional sample vault
 pnpm dev       # starts Next.js Turbopack on http://localhost:3000
-```
-
-In a second terminal (optional, for the pricing sidecar):
-```bash
-pnpm --dir services/waxly-pricer dev
 ```

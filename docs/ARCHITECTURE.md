@@ -1,6 +1,6 @@
 # Waxly Architecture (`web-waxly`)
 
-Waxly is a local-first trading card collection & portfolio tracker built on **Next.js 16 (App Router)**, **SQLite (`better-sqlite3` + Drizzle ORM)**, **Better Auth**, and an optional **companion pricing sidecar (`services/waxly-pricer`)**.
+Waxly is a local-first trading card collection & portfolio tracker built on **Next.js 16 (App Router)**, **SQLite (`better-sqlite3` + Drizzle ORM)**, and **Better Auth**.
 
 ---
 

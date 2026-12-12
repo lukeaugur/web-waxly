@@ -7,9 +7,9 @@ A local-first trading card collection & portfolio tracker for Magic: The Gatheri
 - **Collection & Sales Ledger (`/collection`):** Server-paginated inventory, bulk binder/condition/status/price-sync actions, Card Detail Drawer with local photo uploads & ATH/momentum badges, Want List (`wanted`) status tracking, and Realized P&L sales ledger.
 - **Binders & Master Sets (`/binders`):** Per-binder valuation and Master Set Completion checklists with 1-click **Vault**, **Want**, and **eBay Comps** actions on missing cards.
 - **Hybrid Card Scanner:** Webcam + multi-photo batch queue (`BatchScanStagingTray`) supporting `sharp` zone preprocessing + Tesseract.js OCR, ZXing slab barcode cert lookup, local CPU **CLIP Visual Matching** (`@huggingface/transformers`), and optional Vision AI (Gemini/OpenAI) with **Pre-Grade Condition Hints**.
-- **Catalogs & Pricing Sidecar (`/settings`):** Scryfall, Pokémon TCG, JustTCG, TradingCardAPI, TheCardAPI, full-vault JSON Backup/Restore, and the companion `services/waxly-pricer` sidecar (eBay Browse API, TCGCSV, Scryfall, SportsCardsPro).
+- **Catalogs, Pricing & Artwork (`/settings`):** Built-in Scryfall, Pokémon TCG, TCGCSV, 130point, and COMC pricing, optional JustTCG / TradingCardAPI / TheCardAPI / Serper Image Search keys, tiered Card Image Resolver (`Find Image`), and full-vault JSON Backup/Restore.
 
-See the **[Waxly Wiki](https://github.com/lukeaugur/web-waxly/wiki)** ([docs/wiki/](docs/wiki/)), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), and [docs/PRICING_SIDECAR.md](docs/PRICING_SIDECAR.md) for full setup, scanner, and sidecar guides.
+See the **[Waxly Wiki](https://github.com/lukeaugur/web-waxly/wiki)** ([docs/wiki/](docs/wiki/)) and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for full setup, scanner, and architecture guides.
 
 ## Stack
 - **Framework:** Next.js 16 (App Router, `output: "standalone"`) + TypeScript 6 + Tailwind CSS v4

@@ -14,7 +14,7 @@
 
 ## Commands
 ```bash
-pnpm check        # eslint + tsc --noEmit + root vitest + waxly-pricer check
+pnpm check        # eslint + tsc --noEmit + vitest run
 pnpm build        # Next.js production standalone build
 pnpm db:generate  # Generate Drizzle SQLite migration after editing src/db/schema.ts
 pnpm db:seed      # Seed sample vault data
