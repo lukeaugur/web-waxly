@@ -1,15 +1,37 @@
 # AGENTS.md — Waxly (`web-waxly`)
 
-> Read this file and `docs/STATE.json` first. Keep context reads minimal.
+Read this file and `docs/STATE.json` first (plus `docs/HANDOFF.md` if it exists). Keep initial context reads minimal—only read files directly relevant to the current feature.
+
+---
+
+## Session Workflow (One Feature Per Chat)
+
+1. **Boot & Triage:**
+   - Read `docs/STATE.json` (and `docs/HANDOFF.md` if resuming an in-progress feature).
+   - Once per day (when `last_security_check` in `docs/STATE.json` is missing or older than today) or when starting a new milestone, check GitHub Dependabot alerts/PRs (`gh api repos/lukeaugur/web-waxly/dependabot/alerts?state=open` & `gh pr list`) and `pnpm audit`; update `last_security_check` (`YYYY-MM-DD`) in `docs/STATE.json` and ask whether to patch any open alerts before starting feature work.
+2. **Plan Before Non-Trivial Edits:**
+   - For non-trivial features, schema/migration changes, or architectural/route changes, output a concise step-by-step plan and wait for confirmation before writing code. Small, unambiguous multi-file fixes and their tests can proceed directly.
+3. **Verify & Sync Before Finishing:**
+   - Run `pnpm check` and confirm zero errors without suppressions.
+   - Update `docs/BACKLOG.md`, `docs/STATE.json`, and any affected docs (`docs/ARCHITECTURE.md`, `docs/wiki/*`, `README.md`), then commit changes at the end of the task.
+4. **Session Handoff Protocol:**
+   - Whenever asked to *"prepare a handoff"* or *"wrap up this session"* (or if context is getting full before a feature is complete), write/update `docs/HANDOFF.md` with: **Goal**, **Completed vs. Remaining Checklist**, **Modified Files**, **Key Decisions/Constraints**, and **Next Immediate Action** so a fresh chat can resume without prior history. Delete `docs/HANDOFF.md` once the feature is complete and committed.
+
+---
 
 ## Stack & Commands
+
 - **Stack:** Next.js 16 (App Router), TypeScript 6, Tailwind CSS v4, SQLite (`better-sqlite3` + Drizzle ORM), Zod, Vitest, Playwright, Docker (`output: "standalone"`).
 - **Verify everything in one command:** `pnpm check` (`lint` + `typecheck` + `vitest run`)
 - **Build / Seed / E2E:** `pnpm build` | `pnpm db:seed` | `pnpm test:e2e`
 - **Migrations:** Edit `src/db/schema.ts`, then run `pnpm db:generate`. Never drop `bootstrapLegacyDbIfNeeded` in `src/db/index.ts`.
 
+---
+
 ## Repo Map
-- `docs/STATE.json` — Current phase, stack, active tasks (read first)
+
+- `docs/STATE.json` — Current phase, stack, active tasks, `last_security_check` (read first)
+- `docs/HANDOFF.md` — Ephemeral mid-feature state for cross-chat resumption (present only while a feature spans sessions)
 - `docs/ARCHITECTURE.md` — Full map of UI/API routes, SQLite data models, backend rules, and environment notes
 - `docs/BACKLOG.md` | `docs/DECISIONS.md` | `docs/IDEAS.md` — Plan, ADRs, parking lot
 - `src/db/schema.ts` — Drizzle SQLite tables (`user`, `session`, `account`, `verification`, `collections`, `cards`, `price_snapshots`, `sales`, `portfolio_daily_snapshots`, `app_settings`, `catalog_sets`, `catalog_cards`, `catalog_card_embeddings`, `jobs`) & indexes
@@ -19,23 +41,33 @@
 - `src/lib/portfolio.ts` — Integer-cent math (`parseDollarsToCents`, `formatCents`, `calculatePortfolioSummary`)
 - `src/lib/csv.ts` — RFC-4180 `parseCardsCsv` & `cardsToCsv`
 - `src/lib/scryfall.ts` — Scryfall API client & `mapScryfallCardToMatch`
-- `src/app/api/` — `auth/`, `backup/`, `cards/`, `catalog/`, `collections/`, `health/`, `import/csv/`, `jobs/`, `portfolio/`, `pricing/`, `sales/`, `scan/`, `sets/`, `settings/`
-- `src/components/` — `AppShell.tsx`, `OverviewView.tsx`, `CollectionView.tsx`, `BindersView.tsx`, `DataSyncView.tsx`, `SettingsView.tsx`, `LoginView.tsx`, `AddEditCardModal.tsx`, `CsvImportModal.tsx`, `CollectionModal.tsx`, `WebcamScannerModal.tsx`
+- `src/app/api/` — `auth/`, `backup/`, `cards/`, `catalog/`, `collections/`, `health/`, `import/csv/`, `jobs/`, `mcp/`, `notifications/`, `portfolio/`, `pricing/`, `sales/`, `scan/`, `sets/`, `settings/`, `transactions/`
+- `src/components/` — `AppShell.tsx`, `OverviewView.tsx`, `CollectionView.tsx`, `BindersView.tsx`, `TransactionsView.tsx`, `DataSyncView.tsx`, `NotificationsView.tsx`, `SettingsView.tsx`, `LoginView.tsx`, `AddEditCardModal.tsx`, `CsvImportModal.tsx`, `CollectionModal.tsx`, `WebcamScannerModal.tsx`
+
+---
 
 ## Non-Negotiable Invariants
-1. **Money is integer cents** (`costBasisCents`, `marketValueCents`). Never store floats in SQLite.
-2. **Validate all API inputs with Zod** (`src/lib/validation.ts`) and wrap multi-row writes in `db.transaction(...)`.
-3. **Theme & Global UI Polish:** `oklch()` + `light-dark()` semantic tokens (Obsidian & Amber dark default + Light Mode, `amber-400`/`amber-500` primary, emerald/rose gain/loss — **no `slate-*` or blue accents**); use CSS token variables (`var(--primary)`, `var(--border)`, `var(--card)`, `var(--muted-foreground)`) in SVG charts; enforce `overscroll-contain` on all scrollable overlays/dialogs/dropdowns; use `outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10` on card `<img>` artwork; and keep nested padded radii concentric (`outer = inner + padding`).
-4. **Tests:** Every new lib helper, API route, or component must include a **feature-scoped** Vitest test (`*.test.ts(x)` — never phase-wide test files) and pass `pnpm check`.
-5. **Docs & Best Practices:** Always use the Context7 MCP (when available) to validate up-to-date library APIs and modern coding best practices.
-6. **Tracking & Git Commits:** EVERYTHING we do (new features, fixes, refactors, and identified follow-up/to-do items) MUST be tracked in `docs/BACKLOG.md` and `docs/STATE.json` so app scope, completed work, and remaining tasks stay accurate across sessions. Commit changes at the end of every phase or task.
-7. **Dependabot & Dependency Hygiene:** At the start of every new session or feature, check GitHub Dependabot alerts/PRs (`gh api repos/lukeaugur/web-waxly/dependabot/alerts?state=open` & `gh pr list`) and `pnpm audit`, and ask the user whether to align and patch any outdated or vulnerable dependencies right away.
-8. **Wiki Documentation Sync:** ALWAYS update the relevant pages in `docs/wiki/` (the single source of truth synced to the GitHub Wiki via `.github/workflows/sync-wiki.yml`) whenever a feature is added, removed, or changed.
-9. **Clean Naming & Shallow Nesting:** Use clear, descriptive names (including units where helpful, like `delaySeconds` or `cacheTtlMs`) and avoid deep nesting by using early returns and small helper functions so code stays easy to follow.
-10. **Periodic Project-Wide Health Checks:** Periodically step outside the immediate feature to spot duplication, outdated patterns, or dead code across the wider codebase and clean them up.
-11. **Architecture & Setup Documentation Sync:** Keep `docs/ARCHITECTURE.md` (routes, data models, and backend rules) as well as setup instructions and environment notes (`README.md`, `docs/wiki/Installation-and-Docker.md`, `docs/wiki/Architecture-and-Development.md`) up to date whenever routes, schema, backend rules, or env vars change.
-12. **Enforce Static Analysis & Ban Lazy Suppressions:** Always run automated lint and type/test checks (`pnpm check`) and fix root causes from concrete failures rather than piling on patches. Never silence lint or type errors with `eslint-disable`, `@ts-ignore`, `@ts-expect-error`, `@ts-nocheck`, or `as any` just to pass a check.
-13. **Plan for Failures Beyond the Happy Path:** Always implement proper error handling, bounded timeouts (`AbortSignal.timeout`), retries/backoff for transient upstream failures where safe, idempotency for imports/syncs/jobs, and strict security boundaries for auth (`withAuth`), data access (`userId` scoping + Zod + `db.transaction`), and external dependencies (SSRF/redirect guards).
+
+### Data, Security & Resilience
+- **Integer Money:** Store all currency as integer cents (`costBasisCents`, `marketValueCents`). Never store floats in SQLite.
+- **Validation & Transactions:** Validate all API inputs with Zod (`src/lib/validation.ts`) and wrap multi-row writes in `db.transaction(...)`.
+- **Failure & Security Boundaries:** Enforce `withAuth` and strict `userId` scoping on data access. Implement bounded timeouts (`AbortSignal.timeout`), retries/backoff for transient upstream failures where safe, idempotency for imports/syncs/jobs, and SSRF/redirect guards for external dependencies.
+
+### UI & Styling
+- **Theme & Tokens:** Use `oklch()` + `light-dark()` semantic tokens (Obsidian & Amber dark default + Light Mode, `amber-400`/`amber-500` primary, `emerald`/`rose` gain/loss — no `slate-*` or `blue` accents). Use CSS token variables (`var(--primary)`, `var(--border)`, `var(--card)`, `var(--muted-foreground)`) in SVG charts.
+- **Layout & Polish:** Enforce `overscroll-contain` on all scrollable overlays/dialogs/dropdowns; use `outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10` on card `<img>` artwork; keep nested padded radii concentric (`outer = inner + padding`).
+
+### Code Quality & Testing
+- **Static Analysis & No Lazy Suppressions:** Run `pnpm check` and fix root causes from concrete failures. Never silence lint or type errors with `eslint-disable`, `@ts-ignore`, `@ts-expect-error`, `@ts-nocheck`, or `as any`.
+- **Feature-Scoped Tests:** Every new `lib` helper, API route, or component must include a feature-scoped Vitest test (`*.test.ts(x)` — never phase-wide test files) and pass `pnpm check`.
+- **Clean Naming & Shallow Nesting:** Use descriptive names (including units where helpful, e.g., `delaySeconds`, `cacheTtlMs`) and avoid deep nesting via early returns and small helper functions.
+- **Library Docs & Health Checks:** Use Context7 MCP (when available) to validate up-to-date library APIs. Periodically step outside the immediate feature to spot duplication, outdated patterns, or dead code across the codebase.
+
+### State, Docs & Git Sync
+- **State & Backlog:** Track all work (features, fixes, refactors, and identified follow-up/to-do items) in `docs/BACKLOG.md` and `docs/STATE.json`, and commit changes at the end of every phase or task.
+- **Docs & Wiki Sync:** Keep `docs/ARCHITECTURE.md`, `README.md`, `docs/wiki/Installation-and-Docker.md`, `docs/wiki/Architecture-and-Development.md`, and relevant `docs/wiki/` pages (synced via `.github/workflows/sync-wiki.yml`) updated whenever features, routes, schema, backend rules, or env vars change.
+
+---
 
 <!-- BEGIN:nextjs-agent-rules -->
 
