@@ -17,7 +17,7 @@
   "v1_scope": {
     "deployment": "Local-first SQLite + Docker",
     "categories": ["mtg", "pokemon", "baseball", "basketball", "football"],
-    "views": ["Dashboard (/)", "Collection (/collection)", "Binders & Boxes (/binders)", "Transactions (/transactions)", "Configuration (/settings)"],
+    "views": ["Dashboard (/)", "Collection (/collection)", "Binders & Boxes (/binders)", "Transactions (/transactions)", "Data & Sync (/data)", "Notifications (/notifications)", "Configuration (/settings)"],
     "ingestion": "Manual entry, Scryfall MTG lookup, TheCardAPI pricing lookup, CSV import/export, Hybrid Webcam Scanner, eBay Sold Comps"
   },
   "active_tasks": []
