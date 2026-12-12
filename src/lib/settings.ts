@@ -15,6 +15,7 @@ export interface PublicSettingsSnapshot {
   justtcg_api_key: SecretSettingStatus;
   compsniper_api_key: SecretSettingStatus;
   gemrate_api_key: SecretSettingStatus;
+  serper_api_key: SecretSettingStatus;
   gemini_api_key: SecretSettingStatus;
   openai_api_key: SecretSettingStatus;
   vision_ai_provider: string;
@@ -53,6 +54,7 @@ const SETTING_META: Record<SettingKey, SettingMeta> = {
   justtcg_api_key: { secret: true, envVar: "JUSTTCG_API_KEY", defaultValue: "" },
   compsniper_api_key: { secret: true, envVar: "COMPSNIPER_API_KEY", defaultValue: "" },
   gemrate_api_key: { secret: true, envVar: "GEMRATE_API_KEY", defaultValue: "" },
+  serper_api_key: { secret: true, envVar: "SERPER_API_KEY", defaultValue: "" },
   gemini_api_key: { secret: true, envVar: "GEMINI_API_KEY", defaultValue: "" },
   openai_api_key: { secret: true, envVar: "OPENAI_API_KEY", defaultValue: "" },
   vision_ai_provider: { secret: false, defaultValue: "none" },
@@ -130,6 +132,7 @@ export function getPublicSettingsSnapshot(
       | "justtcg_api_key"
       | "compsniper_api_key"
       | "gemrate_api_key"
+      | "serper_api_key"
       | "gemini_api_key"
       | "openai_api_key"
       | "vision_ai_api_key"
@@ -167,6 +170,7 @@ export function getPublicSettingsSnapshot(
     justtcg_api_key: secretStatus("justtcg_api_key"),
     compsniper_api_key: secretStatus("compsniper_api_key"),
     gemrate_api_key: secretStatus("gemrate_api_key"),
+    serper_api_key: secretStatus("serper_api_key"),
     gemini_api_key: secretStatus("gemini_api_key"),
     openai_api_key: secretStatus("openai_api_key"),
     vision_ai_provider: byKey.get("vision_ai_provider") ?? "none",

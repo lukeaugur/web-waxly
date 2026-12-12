@@ -1,0 +1,125 @@
+"use client";
+
+import { Loader2, Search, X } from "lucide-react";
+import type { ImageCandidate } from "@/lib/images/resolver";
+
+interface CardImagePickerPanelProps {
+  loading: boolean;
+  saving: boolean;
+  candidates: ImageCandidate[];
+  tier2Configured: boolean;
+  error: string | null;
+  onSelect: (url: string) => void;
+  onRetryWithTier2: () => void;
+  onClose: () => void;
+}
+
+export function CardImagePickerPanel({
+  loading,
+  saving,
+  candidates,
+  tier2Configured,
+  error,
+  onSelect,
+  onRetryWithTier2,
+  onClose,
+}: CardImagePickerPanelProps) {
+  return (
+    <div className="mb-5 rounded-2xl border border-border bg-card p-3">
+      <div className="mb-2.5 flex items-center justify-between gap-2">
+        <div>
+          <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+            Find Card Artwork
+          </p>
+          <p className="text-[11px] text-muted-foreground">
+            Select an external image URL (zero local disk storage).
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Close image picker"
+          className="rounded-lg border border-border bg-background p-1 text-muted-foreground transition hover:text-foreground"
+        >
+          <X className="h-3.5 w-3.5" />
+        </button>
+      </div>
+
+      {loading ? (
+        <div className="flex items-center justify-center gap-2 py-8 text-xs text-muted-foreground">
+          <Loader2 className="h-4 w-4 animate-spin text-amber-500" />
+          Searching Tier 1 catalogs...
+        </div>
+      ) : error ? (
+        <p className="py-4 text-center text-xs text-rose-500">{error}</p>
+      ) : candidates.length === 0 ? (
+        <div className="flex flex-col items-center gap-2 py-6 text-center">
+          <p className="text-xs text-muted-foreground">
+            No matching artwork found in Tier 1 catalogs.
+          </p>
+          {tier2Configured && (
+            <button
+              type="button"
+              disabled={saving}
+              onClick={onRetryWithTier2}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-amber-400/40 bg-amber-500/10 px-3 py-1.5 text-xs font-medium text-amber-700 transition hover:bg-amber-500/20 dark:text-amber-300 disabled:opacity-50"
+            >
+              <Search className="h-3.5 w-3.5" />
+              Search Web Images (Tier 2)
+            </button>
+          )}
+        </div>
+      ) : (
+        <div className="space-y-2.5">
+          <div className="grid max-h-72 grid-cols-3 gap-2 overflow-y-auto overscroll-contain pr-1">
+            {candidates.map((candidate) => (
+              <button
+                key={candidate.url}
+                type="button"
+                disabled={saving}
+                onClick={() => onSelect(candidate.url)}
+                className="group flex flex-col overflow-hidden rounded-xl border border-border bg-background p-1.5 text-left transition hover:border-amber-400/60 disabled:opacity-50"
+              >
+                <div className="aspect-[5/7] w-full overflow-hidden rounded-md bg-card">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={candidate.url}
+                    alt={candidate.title}
+                    loading="lazy"
+                    decoding="async"
+                    className="h-full w-full object-cover outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10"
+                  />
+                </div>
+                <span className="mt-1.5 inline-flex w-fit rounded bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-medium text-amber-700 dark:text-amber-300">
+                  {candidate.sourceLabel}
+                </span>
+                <span className="mt-0.5 line-clamp-1 text-[11px] font-medium text-foreground">
+                  {candidate.title}
+                </span>
+                {candidate.subtitle && (
+                  <span className="line-clamp-1 text-[10px] text-muted-foreground">
+                    {candidate.subtitle}
+                  </span>
+                )}
+              </button>
+            ))}
+          </div>
+
+          {tier2Configured && (
+            <div className="flex justify-end">
+              <button
+                type="button"
+                disabled={saving}
+                onClick={onRetryWithTier2}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-background px-2.5 py-1 text-[11px] font-medium text-muted-foreground transition hover:border-amber-400/50 hover:text-foreground disabled:opacity-50"
+              >
+                <Search className="h-3 w-3" />
+                Include Web Search (Tier 2)
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

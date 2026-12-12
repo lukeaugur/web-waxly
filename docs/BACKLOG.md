@@ -414,7 +414,7 @@
 - [x] **Fetch Deduplication & Scryfall Caching (`notificationsClient.ts`, `useWebcamStream.ts`, `McpTokensSection.tsx`, `scryfall.ts`):** Deduplicated StrictMode/mount fetches for `/api/notifications`, `/api/scan/analyze`, and `/api/mcp/tokens` (eliminating `net::ERR_ABORTED` on `/api/notifications`), and added a 5-minute in-memory LRU cache (max 100 queries) in `searchScryfallCards` (repeat lookup 5,920 ms -> 635 ms)
 - [x] **Agent Workflow & `AGENTS.md` Refinement (`AGENTS.md`, `docs/STATE.json`):** Formalized the 4-step one-feature-per-chat lifecycle (`docs/HANDOFF.md` boot/wrap-up protocol, `last_security_check` daily Dependabot/audit gate in `docs/STATE.json`, non-trivial plan gate), grouped invariants by domain, updated the Repo Map, and preserved Next.js auto-generated comment markers
 
-### Phase 81: Card Image Resolver — *Up Next*
-- [ ] **Tiered External Card Image Lookup & "Find Image" Picker (`CardDetailDrawer.tsx`, `src/lib/images/`):** Resolve external card artwork URLs (`cards.image_url`, zero local disk bloat) across Tier 1 (Scryfall, TCGdex/Pokémon TCG, COMC/PSA APR, local `catalog_cards`) and Tier 2 (optional search API fallback with Settings key), add a **"Find Image"** picker in `CardDetailDrawer`, and keep `sharp`-compressed (`400×560` WebP) scanned photo fallback strictly opt-in.
+### Phase 81: Card Image Resolver — *Completed*
+- [x] **Tiered External Card Image Lookup & "Find Image" Picker (`CardDetailDrawer.tsx`, `CardImagePickerPanel.tsx`, `src/lib/images/resolver.ts`, `/api/cards/[id]/image`):** Added Tier 1 lookup across local `catalog_cards`, Scryfall, Pokémon TCG, TCGdex, and TheCardAPI plus optional Tier 2 Serper (`serper_api_key`) fallback with SSRF-safe `https://` validation, wired `GET/PATCH /api/cards/[id]/image` (`withAuth` + `userId`-scoped), added the **"Find Image"** picker in `CardDetailDrawer`, and kept `sharp`-compressed (`400×560` WebP) local photo uploads strictly opt-in.
 
 

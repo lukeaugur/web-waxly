@@ -18,6 +18,7 @@ type OptionalPricingProvider =
   | "thecardapi"
   | "compsniper"
   | "gemrate"
+  | "serper"
   | "tradingcardapi";
 
 interface ProviderMeta {
@@ -68,6 +69,15 @@ const OPTIONAL_PROVIDERS: ProviderMeta[] = [
     description:
       "Optional partner API key for PSA/BGS/SGC/CGC cert verification & population context.",
     placeholder: "Paste GemRate API key...",
+  },
+  {
+    id: "serper",
+    label: "Serper (Tier 2 Card Image Search)",
+    shortLabel: "Serper",
+    settingKey: "serper_api_key",
+    description:
+      "Optional Google Images fallback key (serper.dev) used when Tier 1 card catalogs have no artwork.",
+    placeholder: "Paste Serper API key...",
   },
   {
     id: "tradingcardapi",

@@ -263,6 +263,7 @@ export const SETTING_KEYS = [
   "justtcg_api_key",
   "compsniper_api_key",
   "gemrate_api_key",
+  "serper_api_key",
   "gemini_api_key",
   "openai_api_key",
   "vision_ai_provider",

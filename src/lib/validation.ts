@@ -125,6 +125,7 @@ export const updateSettingsSchema = z
     justtcg_api_key: z.string().trim().max(300).optional(),
     compsniper_api_key: z.string().trim().max(300).optional(),
     gemrate_api_key: z.string().trim().max(300).optional(),
+    serper_api_key: z.string().trim().max(300).optional(),
     gemini_api_key: z.string().trim().max(300).optional(),
     openai_api_key: z.string().trim().max(300).optional(),
     vision_ai_provider: z

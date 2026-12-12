@@ -9,6 +9,7 @@ import {
   ImageOff,
   Pencil,
   RefreshCw,
+  Search,
   ShieldCheck,
   Trash2,
   TrendingDown,
@@ -20,6 +21,7 @@ import { Sheet, SheetContent } from "@/components/ui/sheet";
 import type { CardRow, PriceSnapshotRow } from "@/db/schema";
 import { buildCertVerifyUrl } from "@/lib/certLookup";
 import { buildCardCompQuery, getEbaySoldUrl } from "@/lib/comps";
+import type { ImageCandidate } from "@/lib/images/resolver";
 import { evaluateCardRisk } from "@/lib/intelligence";
 import { formatCents, parseDollarsToCents } from "@/lib/portfolio";
 import { computeAskSpreadPercent } from "@/lib/pricing/normalize";
@@ -30,6 +32,7 @@ import {
   parseCardAttributes,
   type BuyThesis,
 } from "@/lib/cardConstants";
+import { CardImagePickerPanel } from "./cards/CardImagePickerPanel";
 import { CardPriceSparkline } from "./cards/CardPriceSparkline";
 import { CardSaleForm } from "./cards/CardSaleForm";
 import { GradingEvCalculator } from "./cards/GradingEvCalculator";
@@ -60,6 +63,12 @@ export function CardDetailDrawer({
   const loadingSnapshots = loadedCardId !== card.id;
   const [syncing, setSyncing] = useState(false);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const [showImagePicker, setShowImagePicker] = useState(false);
+  const [loadingImages, setLoadingImages] = useState(false);
+  const [savingExternalImage, setSavingExternalImage] = useState(false);
+  const [imageCandidates, setImageCandidates] = useState<ImageCandidate[]>([]);
+  const [tier2Configured, setTier2Configured] = useState(false);
+  const [imagePickerError, setImagePickerError] = useState<string | null>(null);
   const [showSellForm, setShowSellForm] = useState(false);
   const [showGradingEv, setShowGradingEv] = useState(false);
   const [sellQty, setSellQty] = useState("1");
@@ -216,17 +225,71 @@ export function CardDetailDrawer({
     setUploadingPhoto(true);
     setActionMessage(null);
     try {
-      const res = await fetch(`/api/cards/${encodeURIComponent(currentCard.id)}/photo`, {
-        method: "DELETE",
-      });
+      const res = isLocalPhoto
+        ? await fetch(`/api/cards/${encodeURIComponent(currentCard.id)}/photo`, {
+            method: "DELETE",
+          })
+        : await fetch(`/api/cards/${encodeURIComponent(currentCard.id)}/image`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ imageUrl: null }),
+          });
       const data = (await res.json()) as { card?: CardRow };
       if (res.ok && data.card) {
         setFetchedCard(data.card);
         onCardUpdated(data.card);
-        setActionMessage("Local photo removed.");
+        setActionMessage(isLocalPhoto ? "Local photo removed." : "Card artwork cleared.");
       }
     } finally {
       setUploadingPhoto(false);
+    }
+  }
+
+  async function handleFindImages(includeTier2 = false) {
+    setShowImagePicker(true);
+    setLoadingImages(true);
+    setImagePickerError(null);
+    try {
+      const qs = includeTier2 ? "?tier2=1" : "";
+      const res = await fetch(`/api/cards/${encodeURIComponent(currentCard.id)}/image${qs}`);
+      const data = (await res.json()) as {
+        candidates?: ImageCandidate[];
+        tier2Configured?: boolean;
+        error?: string;
+      };
+      if (!res.ok) {
+        throw new Error(data.error || "Failed to search card artwork.");
+      }
+      setImageCandidates(Array.isArray(data.candidates) ? data.candidates : []);
+      setTier2Configured(Boolean(data.tier2Configured));
+    } catch (err) {
+      setImagePickerError(err instanceof Error ? err.message : "Failed to search card artwork.");
+    } finally {
+      setLoadingImages(false);
+    }
+  }
+
+  async function handleSelectExternalImage(selectedUrl: string) {
+    setSavingExternalImage(true);
+    setActionMessage(null);
+    try {
+      const res = await fetch(`/api/cards/${encodeURIComponent(currentCard.id)}/image`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ imageUrl: selectedUrl }),
+      });
+      const data = (await res.json()) as { card?: CardRow; error?: string };
+      if (!res.ok || !data.card) {
+        throw new Error(data.error || "Failed to save card artwork.");
+      }
+      setFetchedCard(data.card);
+      onCardUpdated(data.card);
+      setShowImagePicker(false);
+      setActionMessage("Card artwork updated.");
+    } catch (err) {
+      setImagePickerError(err instanceof Error ? err.message : "Failed to save card artwork.");
+    } finally {
+      setSavingExternalImage(false);
     }
   }
 
@@ -379,9 +442,18 @@ export function CardDetailDrawer({
               Card Visual
             </p>
             <p className="text-xs text-muted-foreground">
-              Upload a local photo or auto-fill MTG art via Scryfall.
+              Find external card art across catalogs or upload an opt-in local photo.
             </p>
             <div className="mt-1 flex flex-wrap gap-2">
+              <button
+                type="button"
+                disabled={loadingImages || savingExternalImage}
+                onClick={() => void handleFindImages(false)}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-amber-400/40 bg-amber-500/10 px-3 py-1.5 text-xs font-medium text-amber-700 transition hover:bg-amber-500/20 dark:text-amber-300 disabled:opacity-50"
+              >
+                <Search className="h-3.5 w-3.5" />
+                Find Image
+              </button>
               <input
                 ref={fileInputRef}
                 type="file"
@@ -399,10 +471,10 @@ export function CardDetailDrawer({
                 <Camera className="h-3.5 w-3.5" />
                 {uploadingPhoto ? "Uploading..." : imageUrl ? "Replace Photo" : "Upload Photo"}
               </button>
-              {isLocalPhoto && (
+              {imageUrl && (
                 <button
                   type="button"
-                  disabled={uploadingPhoto}
+                  disabled={uploadingPhoto || savingExternalImage}
                   onClick={handleRemovePhoto}
                   className="inline-flex items-center gap-1 rounded-lg border border-border bg-background px-2.5 py-1.5 text-xs text-rose-400 transition hover:border-rose-500/40"
                 >
@@ -413,6 +485,19 @@ export function CardDetailDrawer({
             </div>
           </div>
         </div>
+
+        {showImagePicker && (
+          <CardImagePickerPanel
+            loading={loadingImages}
+            saving={savingExternalImage}
+            candidates={imageCandidates}
+            tier2Configured={tier2Configured}
+            error={imagePickerError}
+            onSelect={(url) => void handleSelectExternalImage(url)}
+            onRetryWithTier2={() => void handleFindImages(true)}
+            onClose={() => setShowImagePicker(false)}
+          />
+        )}
 
         {/* Valuation & Sync Status */}
         <div className="mb-5 grid grid-cols-2 gap-3">

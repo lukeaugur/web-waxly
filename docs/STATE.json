@@ -1,6 +1,6 @@
 {
   "project": "web-waxly",
-  "phase": "80-perf-complete",
+  "phase": "81-image-resolver-complete",
   "last_security_check": "2026-12-12",
   "target_os": "macOS 27.2",
   "stack": {
