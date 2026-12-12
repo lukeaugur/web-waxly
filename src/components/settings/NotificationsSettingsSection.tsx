@@ -10,11 +10,17 @@ import type { SettingKey } from "@/lib/validation";
 interface NotificationsSettingsSectionProps {
   settings?: PublicSettingsSnapshot;
   notifyWeeklyDigest: "true" | "false";
+  notifyHygieneAlerts: "true" | "false";
+  notifyAthAlerts: "true" | "false";
+  notifyMinCardValueDollars: string;
   notifyPopPercent: string;
   notifyDropPercent: string;
   notifyStaleDays: string;
   savingKey: string | null;
   onNotifyWeeklyDigestChange: (value: "true" | "false") => void;
+  onNotifyHygieneAlertsChange: (value: "true" | "false") => void;
+  onNotifyAthAlertsChange: (value: "true" | "false") => void;
+  onNotifyMinCardValueDollarsChange: (value: string) => void;
   onNotifyPopPercentChange: (value: string) => void;
   onNotifyDropPercentChange: (value: string) => void;
   onNotifyStaleDaysChange: (value: string) => void;
@@ -25,11 +31,17 @@ interface NotificationsSettingsSectionProps {
 export function NotificationsSettingsSection({
   settings,
   notifyWeeklyDigest,
+  notifyHygieneAlerts,
+  notifyAthAlerts,
+  notifyMinCardValueDollars,
   notifyPopPercent,
   notifyDropPercent,
   notifyStaleDays,
   savingKey,
   onNotifyWeeklyDigestChange,
+  onNotifyHygieneAlertsChange,
+  onNotifyAthAlertsChange,
+  onNotifyMinCardValueDollarsChange,
   onNotifyPopPercentChange,
   onNotifyDropPercentChange,
   onNotifyStaleDaysChange,
@@ -165,6 +177,70 @@ export function NotificationsSettingsSection({
           />
           <p className="mt-1 text-xs text-muted-foreground">
             Flag cards not synced within this many days (1–365).
+          </p>
+        </div>
+
+        <div>
+          <label
+            htmlFor="notify-hygiene-alerts"
+            className="mb-1.5 block text-xs font-medium text-foreground/90"
+          >
+            Vault Hygiene Summaries
+          </label>
+          <select
+            id="notify-hygiene-alerts"
+            aria-label="Vault Hygiene Summaries"
+            value={notifyHygieneAlerts}
+            onChange={(e) => onNotifyHygieneAlertsChange(e.target.value as "true" | "false")}
+            className="w-full rounded-xl border border-border bg-background px-3.5 py-2 text-base text-foreground focus-visible:border-amber-400/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
+          >
+            <option value="true">Enabled (1 summary/week)</option>
+            <option value="false">Muted</option>
+          </select>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Consolidated weekly missing-value &amp; stale-sync summaries.
+          </p>
+        </div>
+
+        <div>
+          <label
+            htmlFor="notify-ath-alerts"
+            className="mb-1.5 block text-xs font-medium text-foreground/90"
+          >
+            All-Time High Alerts
+          </label>
+          <select
+            id="notify-ath-alerts"
+            aria-label="All-Time High Alerts"
+            value={notifyAthAlerts}
+            onChange={(e) => onNotifyAthAlertsChange(e.target.value as "true" | "false")}
+            className="w-full rounded-xl border border-border bg-background px-3.5 py-2 text-base text-foreground focus-visible:border-amber-400/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
+          >
+            <option value="true">Enabled</option>
+            <option value="false">Muted</option>
+          </select>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Notify when high-confidence sold comps hit a new ATH.
+          </p>
+        </div>
+
+        <div>
+          <label
+            htmlFor="notify-min-card-value"
+            className="mb-1.5 block text-xs font-medium text-foreground/90"
+          >
+            Min Card Value ($)
+          </label>
+          <input
+            id="notify-min-card-value"
+            value={notifyMinCardValueDollars}
+            onChange={(e) => onNotifyMinCardValueDollarsChange(e.target.value)}
+            aria-label="Minimum Card Value Dollars"
+            placeholder="5"
+            className="w-full rounded-xl border border-border bg-background px-3.5 py-2 text-base text-foreground focus-visible:border-amber-400/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
+          />
+          <p className="mt-1 text-xs text-muted-foreground">
+            Ignore price/ATH alerts for cards under this dollar value ($0–$1000).
           </p>
         </div>
       </div>

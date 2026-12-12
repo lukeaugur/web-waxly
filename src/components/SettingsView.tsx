@@ -44,6 +44,15 @@ export function SettingsView({
   const [notifyWeeklyDigest, setNotifyWeeklyDigest] = useState<"true" | "false">(
     initialSettings.notify_weekly_digest_enabled ?? "true"
   );
+  const [notifyHygieneAlerts, setNotifyHygieneAlerts] = useState<"true" | "false">(
+    initialSettings.notify_hygiene_alerts_enabled ?? "true"
+  );
+  const [notifyAthAlerts, setNotifyAthAlerts] = useState<"true" | "false">(
+    initialSettings.notify_ath_alerts_enabled ?? "true"
+  );
+  const [notifyMinCardValueDollars, setNotifyMinCardValueDollars] = useState(
+    initialSettings.notify_min_card_value_dollars ?? "5"
+  );
   const [notifyPopPercent, setNotifyPopPercent] = useState(
     initialSettings.notify_price_pop_percent ?? "25"
   );
@@ -176,11 +185,17 @@ export function SettingsView({
           <NotificationsSettingsSection
             settings={settings}
             notifyWeeklyDigest={notifyWeeklyDigest}
+            notifyHygieneAlerts={notifyHygieneAlerts}
+            notifyAthAlerts={notifyAthAlerts}
+            notifyMinCardValueDollars={notifyMinCardValueDollars}
             notifyPopPercent={notifyPopPercent}
             notifyDropPercent={notifyDropPercent}
             notifyStaleDays={notifyStaleDays}
             savingKey={savingKey}
             onNotifyWeeklyDigestChange={setNotifyWeeklyDigest}
+            onNotifyHygieneAlertsChange={setNotifyHygieneAlerts}
+            onNotifyAthAlertsChange={setNotifyAthAlerts}
+            onNotifyMinCardValueDollarsChange={setNotifyMinCardValueDollars}
             onNotifyPopPercentChange={setNotifyPopPercent}
             onNotifyDropPercentChange={setNotifyDropPercent}
             onNotifyStaleDaysChange={setNotifyStaleDays}
@@ -188,6 +203,9 @@ export function SettingsView({
               savePatch(
                 {
                   notify_weekly_digest_enabled: notifyWeeklyDigest,
+                  notify_hygiene_alerts_enabled: notifyHygieneAlerts,
+                  notify_ath_alerts_enabled: notifyAthAlerts,
+                  notify_min_card_value_dollars: notifyMinCardValueDollars.trim() || "5",
                   notify_price_pop_percent: notifyPopPercent.trim() || "25",
                   notify_price_drop_percent: notifyDropPercent.trim() || "15",
                   notify_stale_days: notifyStaleDays.trim() || "30",

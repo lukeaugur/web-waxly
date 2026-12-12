@@ -25,6 +25,9 @@ export interface PublicSettingsSnapshot {
   auto_price_snapshot: "true" | "false";
   daily_price_sync_enabled: "true" | "false";
   notify_weekly_digest_enabled: "true" | "false";
+  notify_hygiene_alerts_enabled?: "true" | "false";
+  notify_ath_alerts_enabled?: "true" | "false";
+  notify_min_card_value_dollars?: string;
   notify_price_pop_percent: string;
   notify_price_drop_percent: string;
   notify_stale_days: string;
@@ -60,6 +63,9 @@ const SETTING_META: Record<SettingKey, SettingMeta> = {
   auto_price_snapshot: { secret: false, defaultValue: "true" },
   daily_price_sync_enabled: { secret: false, defaultValue: "true" },
   notify_weekly_digest_enabled: { secret: false, defaultValue: "true" },
+  notify_hygiene_alerts_enabled: { secret: false, defaultValue: "true" },
+  notify_ath_alerts_enabled: { secret: false, defaultValue: "true" },
+  notify_min_card_value_dollars: { secret: false, defaultValue: "5" },
   notify_price_pop_percent: { secret: false, defaultValue: "25" },
   notify_price_drop_percent: { secret: false, defaultValue: "15" },
   notify_stale_days: { secret: false, defaultValue: "30" },
@@ -171,6 +177,11 @@ export function getPublicSettingsSnapshot(
     auto_price_snapshot: validAutoSnapshot,
     daily_price_sync_enabled: validDailySync,
     notify_weekly_digest_enabled: validWeeklyDigest,
+    notify_hygiene_alerts_enabled:
+      byKey.get("notify_hygiene_alerts_enabled") === "false" ? "false" : "true",
+    notify_ath_alerts_enabled:
+      byKey.get("notify_ath_alerts_enabled") === "false" ? "false" : "true",
+    notify_min_card_value_dollars: byKey.get("notify_min_card_value_dollars") ?? "5",
     notify_price_pop_percent: byKey.get("notify_price_pop_percent") ?? "25",
     notify_price_drop_percent: byKey.get("notify_price_drop_percent") ?? "15",
     notify_stale_days: byKey.get("notify_stale_days") ?? "30",
@@ -217,6 +228,9 @@ export function upsertSettings(
 
 export interface NotificationPreferences {
   weeklyDigestEnabled: boolean;
+  hygieneAlertsEnabled: boolean;
+  athAlertsEnabled: boolean;
+  minCardValueCents: number;
   pricePopPercent: number;
   priceDropPercent: number;
   staleDays: number;
@@ -228,6 +242,12 @@ export function getNotificationPreferences(
   userId: string = ""
 ): NotificationPreferences {
   const weeklyEnabled = getEffectiveSetting(db, "notify_weekly_digest_enabled", userId).value;
+  const hygieneEnabled = getEffectiveSetting(db, "notify_hygiene_alerts_enabled", userId).value;
+  const athEnabled = getEffectiveSetting(db, "notify_ath_alerts_enabled", userId).value;
+  const minValRaw = Number.parseInt(
+    getEffectiveSetting(db, "notify_min_card_value_dollars", userId).value,
+    10
+  );
   const popRaw = Number.parseInt(
     getEffectiveSetting(db, "notify_price_pop_percent", userId).value,
     10
@@ -240,6 +260,10 @@ export function getNotificationPreferences(
 
   return {
     weeklyDigestEnabled: weeklyEnabled !== "false",
+    hygieneAlertsEnabled: hygieneEnabled !== "false",
+    athAlertsEnabled: athEnabled !== "false",
+    minCardValueCents:
+      Number.isFinite(minValRaw) && minValRaw >= 0 ? minValRaw * 100 : 500,
     pricePopPercent: Number.isFinite(popRaw) && popRaw >= 1 ? popRaw : 25,
     priceDropPercent: Number.isFinite(dropRaw) && dropRaw >= 1 ? dropRaw : 15,
     staleDays: Number.isFinite(staleRaw) && staleRaw >= 1 ? staleRaw : 30,

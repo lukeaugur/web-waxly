@@ -31,6 +31,7 @@ interface NotificationsViewProps {
 }
 
 type LifecycleTab = "unread" | "read" | "saved" | "deleted";
+type CategoryFilter = "all" | "prices" | "reports" | "hygiene";
 
 const TYPE_LABELS: Record<NotificationRow["type"], string> = {
   weekly_digest: "Weekly Report",
@@ -71,6 +72,7 @@ export function NotificationsView({
     initialUnreadCount > 0 || initialCardId ? "unread" : "read"
   );
   const [cardFilter, setCardFilter] = useState(initialCardId);
+  const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>("all");
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
   const [busy, setBusy] = useState(false);
 
@@ -117,6 +119,20 @@ export function NotificationsView({
   const filteredItems = useMemo(() => {
     return items.filter((item) => {
       if (cardFilter && item.cardId !== cardFilter) return false;
+      if (categoryFilter === "prices") {
+        if (
+          item.type !== "price_pop" &&
+          item.type !== "price_drop" &&
+          item.type !== "ath_reached" &&
+          item.type !== "want_target_hit"
+        ) {
+          return false;
+        }
+      } else if (categoryFilter === "reports") {
+        if (item.type !== "weekly_digest") return false;
+      } else if (categoryFilter === "hygiene") {
+        if (item.type !== "stale_sync" && item.type !== "missing_valuation") return false;
+      }
       if (activeTab === "deleted") return item.dismissedAt !== null;
       if (item.dismissedAt !== null) return false;
       if (activeTab === "unread") return item.readAt === null;
@@ -124,7 +140,7 @@ export function NotificationsView({
       if (activeTab === "saved") return item.savedAt !== null;
       return true;
     });
-  }, [items, activeTab, cardFilter]);
+  }, [items, activeTab, cardFilter, categoryFilter]);
 
   const visibleSelectedIds = useMemo(() => {
     return filteredItems.filter((i) => selectedIds.has(i.id)).map((i) => i.id);
@@ -191,18 +207,26 @@ export function NotificationsView({
       needsSetup={false}
       subtitle={`${unreadCount} unread alert${unreadCount === 1 ? "" : "s"} across your vault`}
       actions={
-        unreadCount > 0 ? (
-          <Button
-            type="button"
-            size="sm"
-            disabled={busy}
-            onClick={() => void runAction("read_all")}
-            className="h-8 gap-1.5"
+        <div className="flex items-center gap-2">
+          <Link
+            href="/settings"
+            className="inline-flex h-8 items-center rounded-lg border border-border bg-card px-3 text-xs font-medium text-foreground/85 transition hover:border-amber-400/50 hover:text-foreground"
           >
-            <CheckCheck className="h-3.5 w-3.5" />
-            Mark All Read
-          </Button>
-        ) : undefined
+            Alert Settings
+          </Link>
+          {unreadCount > 0 && (
+            <Button
+              type="button"
+              size="sm"
+              disabled={busy}
+              onClick={() => void runAction("read_all")}
+              className="h-8 gap-1.5"
+            >
+              <CheckCheck className="h-3.5 w-3.5" />
+              Mark All Read
+            </Button>
+          )}
+        </div>
       }
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -222,6 +246,32 @@ export function NotificationsView({
         </Tabs>
 
         <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-1 rounded-xl border border-border bg-card p-1">
+            {(
+              [
+                { id: "all", label: "All Types" },
+                { id: "prices", label: "Price Moves" },
+                { id: "reports", label: "Weekly Report" },
+                { id: "hygiene", label: "Vault Hygiene" },
+              ] as const
+            ).map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => {
+                  setCategoryFilter(opt.id);
+                  setSelectedIds(new Set());
+                }}
+                className={`rounded-lg px-2.5 py-1 text-xs font-medium transition ${
+                  categoryFilter === opt.id
+                    ? "bg-amber-400/15 text-amber-700 dark:text-amber-300"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
           {activeTab === "deleted" && counts.deleted > 0 && (
             <Button
               type="button"

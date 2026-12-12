@@ -147,6 +147,9 @@ export const SETTING_KEYS = [
   "auto_price_snapshot",
   "daily_price_sync_enabled",
   "notify_weekly_digest_enabled",
+  "notify_hygiene_alerts_enabled",
+  "notify_ath_alerts_enabled",
+  "notify_min_card_value_dollars",
   "notify_price_pop_percent",
   "notify_price_drop_percent",
   "notify_stale_days",
@@ -196,6 +199,17 @@ export const updateSettingsSchema = z
     auto_price_snapshot: z.enum(["true", "false"]).optional(),
     daily_price_sync_enabled: z.enum(["true", "false"]).optional(),
     notify_weekly_digest_enabled: z.enum(["true", "false"]).optional(),
+    notify_hygiene_alerts_enabled: z.enum(["true", "false"]).optional(),
+    notify_ath_alerts_enabled: z.enum(["true", "false"]).optional(),
+    notify_min_card_value_dollars: z
+      .string()
+      .trim()
+      .regex(/^\d{1,4}$/, "Enter a whole dollar minimum (0-1000)")
+      .refine((v) => {
+        const n = Number.parseInt(v, 10);
+        return n >= 0 && n <= 1000;
+      }, "Minimum card value must be between $0 and $1000")
+      .optional(),
     notify_price_pop_percent: z
       .string()
       .trim()

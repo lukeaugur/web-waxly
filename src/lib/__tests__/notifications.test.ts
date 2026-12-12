@@ -297,5 +297,19 @@ describe("notifications engine", () => {
     // Multiple missing valuations and stale cards each consolidate into 1 summary notification
     expect(types.filter((t) => t === "missing_valuation")).toHaveLength(1);
     expect(types.filter((t) => t === "stale_sync")).toHaveLength(1);
+
+    // Muting hygiene & ATH alerts suppresses them on subsequent runs
+    upsertSettings(
+      db,
+      { notify_hygiene_alerts_enabled: "false", notify_ath_alerts_enabled: "false" },
+      TEST_USER_ID
+    );
+    const nextWeek = now + 8 * day;
+    generateAndSyncUserNotifications(db, TEST_USER_ID, nextWeek);
+    const nextFeed = listUserNotifications(db, TEST_USER_ID);
+    const recentWeekAlerts = nextFeed.notifications.filter((n) => n.createdAt === nextWeek);
+    expect(recentWeekAlerts.some((n) => n.type === "missing_valuation")).toBe(false);
+    expect(recentWeekAlerts.some((n) => n.type === "stale_sync")).toBe(false);
+    expect(recentWeekAlerts.some((n) => n.type === "ath_reached")).toBe(false);
   });
 });

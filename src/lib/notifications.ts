@@ -15,7 +15,6 @@ import { dispatchExternalNotifications } from "./externalNotifications";
 const DAY_MS = 86_400_000;
 export const DELETED_RETENTION_DAYS = 30;
 export const DELETED_RETENTION_MS = DELETED_RETENTION_DAYS * DAY_MS;
-const MIN_ALERT_VALUE_CENTS = 500; // Ignore sub-$5 bulk cards for price/ATH alerts
 const MAX_ALERTS_PER_TYPE = 10; // Cap per-type price alerts per week to prevent feed flooding
 
 /** Permanently deletes notifications that have been in the Deleted state for 30+ days. */
@@ -70,13 +69,14 @@ function buildCardSignalNotifications(params: {
   const rows: NewNotificationRow[] = [];
   const snapsByCard = groupSnapshotsByCard(snapshots);
 
+  const minValueCents = prefs.minCardValueCents;
   const isAlertEligible = (card: {
     marketValueCents: number;
     priceConfidence?: string | null;
     priceSampleCount?: number;
   }) => {
     if (card.priceConfidence === "low" && (card.priceSampleCount ?? 0) < 2) return false;
-    return card.marketValueCents >= MIN_ALERT_VALUE_CENTS;
+    return card.marketValueCents >= minValueCents;
   };
 
   const sellSignals = detectSellSignals(
@@ -116,13 +116,18 @@ function buildCardSignalNotifications(params: {
     if (
       momentum &&
       momentum.deltaPercent <= -prefs.priceDropPercent &&
-      maxRecentValue >= MIN_ALERT_VALUE_CENTS
+      maxRecentValue >= minValueCents
     ) {
       dropCandidates.push({ card, deltaPercent: momentum.deltaPercent });
     }
 
     const ath = athMap[card.id];
-    if (ath?.atAth && cardSnaps.length >= 2 && card.marketValueCents >= MIN_ALERT_VALUE_CENTS) {
+    if (
+      prefs.athAlertsEnabled &&
+      ath?.atAth &&
+      cardSnaps.length >= 2 &&
+      card.marketValueCents >= minValueCents
+    ) {
       athCandidates.push(card);
     }
   }
@@ -157,6 +162,10 @@ function buildCardSignalNotifications(params: {
       dedupeKey: `ath:${card.id}:${weekKey}`,
       createdAt: nowMs,
     });
+  }
+
+  if (!prefs.hygieneAlertsEnabled) {
+    return rows;
   }
 
   // Hygiene alerts: consolidated into 1 summary notification per category per week (instead of 1 per card)
