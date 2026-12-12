@@ -20,5 +20,7 @@
     "views": ["Dashboard (/)", "Collection (/collection)", "Binders & Boxes (/binders)", "Transactions (/transactions)", "Data & Sync (/data)", "Notifications (/notifications)", "Configuration (/settings)"],
     "ingestion": "Manual entry, Scryfall MTG lookup, TheCardAPI pricing lookup, CSV import/export, Hybrid Webcam Scanner, eBay Sold Comps"
   },
-  "active_tasks": []
+  "active_tasks": [
+    "Phase 80 (Next): Pricing Engine (Sold Value vs. Listed Price) & Notification Rework"
+  ]
 }

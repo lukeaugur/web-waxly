@@ -402,4 +402,8 @@
 - [x] **Global `/better-ui` Polish & Updated Theme Principles (`AGENTS.md`, `CsvImportModal.tsx`, `CsvExportModal.tsx`, `AddEditCardModal.tsx`, `SetAutocompleteDropdown.tsx`, `CardSetAndNameFields.tsx`, `WebcamScannerModal.tsx`, `SetChecklistPreview.tsx`, `CardDetailDrawer.tsx`, `BindersView.tsx`, `PortfolioHistoryChart.tsx`, `CardPriceSparkline.tsx`):** Updated `AGENTS.md` Invariant #3 to codify `oklch()`/`light-dark()` Light & Dark Mode tokens, `overscroll-contain` on scrollable overlays/dropdowns, `outline-black/10 dark:outline-white/10` on card `<img>` artwork, concentric nested radii, and CSS variable SVG tokens across charts
 - [x] **Codebase Deduplication & Best-Practice Pass (`authContext.ts`, `select.tsx`, `pollJob.ts`, API routes):** Added `parseValidatedBody` in `src/lib/authContext.ts` (with `authContext.test.ts` coverage) and adopted it across `cards`, `cards/[id]/sell`, `notifications`, and `mcp/tokens`; added shared `<Select>` UI primitive (`src/components/ui/select.tsx`) in `BindersView` & `CollectionModal`; and added `AbortSignal.timeout(10_000)` to `src/lib/pollJob.ts`
 
+### Phase 80: Pricing Engine & Notification Rework — *Up Next*
+- [ ] **Rework Notification System:** Rework the notification system — there are too many alerts (reduce noise, consolidate thresholds/digests, and improve signal-to-noise).
+- [ ] **Split Sold Market Value vs. Listed Price & Stabilize Valuation:** Separate **Sold Market Value** (completed/sold comps only, driving portfolio value & unrealized P&L) from **Asking / Listed Price** (current active listings, e.g. eBay Buy-It-Now / TCGplayer Market), plus outlier trimming / minimum-sample gating so low-sample or greedy/best-offer listings never cause wild portfolio swings.
+
 
