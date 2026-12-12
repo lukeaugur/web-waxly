@@ -26,10 +26,8 @@ jobs:
           node-version: "24"
           cache: "pnpm"
 
-      - name: Install root & pricer dependencies
-        run: |
-          pnpm install --frozen-lockfile
-          pnpm --dir services/waxly-pricer install --frozen-lockfile
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
 
       - name: Run lint, typecheck, and unit/integration tests
         run: pnpm check

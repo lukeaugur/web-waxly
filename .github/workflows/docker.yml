@@ -20,9 +20,6 @@ jobs:
           - image: ghcr.io/lukeaugur/web-waxly
             context: .
             dockerfile: Dockerfile
-          - image: ghcr.io/lukeaugur/waxly-pricer
-            context: ./services/waxly-pricer
-            dockerfile: ./services/waxly-pricer/Dockerfile
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
