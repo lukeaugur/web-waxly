@@ -3,7 +3,7 @@
 import { Layers, Trash2 } from "lucide-react";
 import type { CollectionRow } from "@/db/schema";
 import type { ScannedCardDraft } from "@/lib/scanner";
-import { CONDITIONS, type CardCategory, type CardCondition } from "@/lib/validation";
+import { CONDITIONS, type CardCategory, type CardCondition } from "@/lib/cardConstants";
 
 export interface StagedScanItem extends ScannedCardDraft {
   id: string;

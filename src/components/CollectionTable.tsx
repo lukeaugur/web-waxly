@@ -1,5 +1,6 @@
 "use client";
 
+import { memo } from "react";
 import Link from "next/link";
 import { Bell, ExternalLink, Pencil, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -21,7 +22,7 @@ import {
   CARD_STATUS_LABELS,
   CATEGORY_LABELS,
   parseCardAttributes,
-} from "@/lib/validation";
+} from "@/lib/cardConstants";
 
 const CONDITION_BADGE_STYLES: Record<string, string> = {
   GRADED: "border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300",
@@ -77,7 +78,7 @@ const SYNC_TONE_CLASSES: Record<string, string> = {
   rose: "text-rose-600 dark:text-rose-400",
 };
 
-function CollectionCardRow({
+const CollectionCardRow = memo(function CollectionCardRow({
   card,
   isSelected,
   hasAlert,
@@ -96,8 +97,8 @@ function CollectionCardRow({
   const displayMarketCents = card.marketValueCents * card.quantity;
 
   return (
-    <TableRow>
-      <TableCell className="px-2.5 py-3">
+    <TableRow className="[content-visibility:auto] [contain-intrinsic-size:auto_56px]">
+      <TableCell className="px-2 py-3">
         <input
           type="checkbox"
           aria-label={`Select ${card.name}`}
@@ -106,7 +107,7 @@ function CollectionCardRow({
           className="h-4 w-4 rounded border-input bg-background accent-amber-500"
         />
       </TableCell>
-      <TableCell className="max-w-[190px] px-2.5 py-3 xl:max-w-[240px]">
+      <TableCell className="max-w-[130px] px-2 py-3 lg:max-w-[180px] xl:max-w-[240px]">
         <div className="flex flex-wrap items-center gap-1.5">
           <button
             type="button"
@@ -137,7 +138,13 @@ function CollectionCardRow({
         {(subtitle || collectionName || card.setName) && (
           <div className="mt-0.5 truncate text-xs text-muted-foreground">
             <span className="xl:hidden">
-              {[CATEGORY_LABELS[card.category] ?? card.category, card.setName, subtitle, collectionName]
+              {[
+                CATEGORY_LABELS[card.category] ?? card.category,
+                card.condition,
+                card.setName,
+                subtitle,
+                collectionName,
+              ]
                 .filter(Boolean)
                 .join(" • ")}
             </span>
@@ -158,13 +165,13 @@ function CollectionCardRow({
       <TableCell className="hidden max-w-[160px] truncate px-2.5 py-3 text-muted-foreground 2xl:table-cell">
         {card.setName} {card.year ? `(${card.year})` : ""}
       </TableCell>
-      <TableCell className="px-2.5 py-3">
+      <TableCell className="hidden px-2.5 py-3 lg:table-cell">
         <Badge variant="outline" className={`text-xs font-medium ${condStyle}`}>
           {card.condition}
         </Badge>
       </TableCell>
-      <TableCell className="px-2.5 py-3 text-right tabular-nums">
-        <div className="inline-flex items-center gap-1 rounded-md border border-border bg-background px-1 py-0.5">
+      <TableCell className="px-2 py-3 text-right tabular-nums">
+        <div className="inline-flex items-center gap-0.5 rounded-md border border-border bg-background px-1 py-0.5">
           <button
             type="button"
             disabled={card.quantity <= 1}
@@ -195,7 +202,7 @@ function CollectionCardRow({
           </div>
         )}
       </TableCell>
-      <TableCell className="px-2.5 py-3 text-right tabular-nums">
+      <TableCell className="px-2 py-3 text-right tabular-nums">
         <div className="font-semibold text-foreground">{formatCents(displayMarketCents)}</div>
         <div className="text-[11px] text-muted-foreground xl:hidden">
           Cost {formatCents(card.costBasisCents * card.quantity)}
@@ -241,8 +248,8 @@ function CollectionCardRow({
           ) : null}
         </div>
       </TableCell>
-      <TableCell className="px-2.5 py-3 text-right">
-        <div className="inline-flex items-center gap-1">
+      <TableCell className="px-2 py-3 text-right">
+        <div className="inline-flex items-center gap-0.5">
           <a
             href={getEbaySoldUrl(buildCardCompQuery(card))}
             target="_blank"
@@ -277,7 +284,7 @@ function CollectionCardRow({
       </TableCell>
     </TableRow>
   );
-}
+});
 
 /** Inventory data table for cards with selection, risk/liquidity badges, pricing, and row actions. */
 export function CollectionTable({
@@ -296,7 +303,7 @@ export function CollectionTable({
     <Table>
       <TableHeader>
         <TableRow className="hover:bg-transparent">
-          <TableHead className="w-9 px-2.5">
+          <TableHead className="w-8 px-2">
             <input
               type="checkbox"
               aria-label="Select all visible cards"
@@ -305,14 +312,14 @@ export function CollectionTable({
               className="h-4 w-4 rounded border-input bg-background accent-amber-500"
             />
           </TableHead>
-          <TableHead className="px-2.5">Card</TableHead>
+          <TableHead className="px-2">Card</TableHead>
           <TableHead className="hidden px-2.5 xl:table-cell">Category</TableHead>
           <TableHead className="hidden px-2.5 2xl:table-cell">Set</TableHead>
-          <TableHead className="px-2.5">Cond.</TableHead>
-          <TableHead className="px-2.5 text-right">Qty</TableHead>
+          <TableHead className="hidden px-2.5 lg:table-cell">Cond.</TableHead>
+          <TableHead className="px-2 text-right">Qty</TableHead>
           <TableHead className="hidden px-2.5 text-right xl:table-cell">Cost</TableHead>
-          <TableHead className="px-2.5 text-right">Market</TableHead>
-          <TableHead className="px-2.5 text-right">Actions</TableHead>
+          <TableHead className="px-2 text-right">Market</TableHead>
+          <TableHead className="px-2 text-right">Actions</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>

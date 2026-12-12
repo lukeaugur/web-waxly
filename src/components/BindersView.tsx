@@ -20,7 +20,7 @@ import {
 import type { CardRow, CollectionRow } from "@/db/schema";
 import type { BinderCollectionStats } from "@/lib/bindersQuery";
 import { formatCents } from "@/lib/portfolio";
-import { isOwnedCardStatus, type CollectionType } from "@/lib/validation";
+import { isOwnedCardStatus, type CollectionType } from "@/lib/cardConstants";
 import { AppShell } from "./AppShell";
 import { CollectionModal } from "./CollectionModal";
 

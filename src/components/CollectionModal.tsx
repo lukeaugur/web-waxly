@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { X } from "lucide-react";
 import type { CollectionRow } from "@/db/schema";
-import { COLLECTION_TYPES, type CollectionType } from "@/lib/validation";
+import { COLLECTION_TYPES, type CollectionType } from "@/lib/cardConstants";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 

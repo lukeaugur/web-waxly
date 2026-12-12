@@ -3,7 +3,7 @@
 import type { CatalogSetRow } from "@/db/schema";
 import { formatCents } from "@/lib/portfolio";
 import type { CatalogCardWithSet } from "@/lib/setCatalog";
-import type { CardCategory } from "@/lib/validation";
+import type { CardCategory } from "@/lib/cardConstants";
 import { SetAutocompleteDropdown } from "../catalog/SetAutocompleteDropdown";
 
 interface CardSetAndNameFieldsProps {

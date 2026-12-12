@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowDownLeft, ArrowUpRight, Search } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -15,23 +15,26 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import type { SaleRow } from "@/db/schema";
-import { getCategoryLabel } from "@/lib/categories";
+import {
+  CARD_STATUS_LABELS,
+  getCategoryLabel,
+} from "@/lib/cardConstants";
 import { formatCents, type SalesSummary } from "@/lib/portfolio";
-import { CARD_STATUS_LABELS, type CardStatus } from "@/lib/validation";
+import type {
+  PurchaseRecord,
+  TransactionTab,
+  UnifiedActivityRow,
+} from "@/lib/transactionsQuery";
 import { AppShell } from "./AppShell";
 import { CollectionPaginationBar } from "./CollectionPaginationBar";
 import { SalesLedgerPanel } from "./SalesLedgerPanel";
 
-export interface PurchaseRecord {
-  id: string;
-  name: string;
-  setName: string;
-  category: string;
-  status: CardStatus;
-  quantity: number;
-  costBasisCents: number;
-  marketValueCents: number;
-  createdAt: number;
+export type { PurchaseRecord };
+
+interface TransactionsCounts {
+  all: number;
+  sales: number;
+  purchases: number;
 }
 
 interface TransactionsViewProps {
@@ -40,46 +43,141 @@ interface TransactionsViewProps {
   purchases: PurchaseRecord[];
   totalPurchasedCostCents: number;
   totalPurchasedQty: number;
-}
-
-type TransactionTab = "all" | "sales" | "purchases";
-
-interface UnifiedActivityRow {
-  key: string;
-  cardId: string | null;
-  type: "purchase" | "sale";
-  cardName: string;
-  setName: string;
-  detail: string;
-  quantity: number;
-  amountCents: number;
-  pnlCents: number | null;
-  timestamp: number;
+  initialActivity?: UnifiedActivityRow[];
+  initialCounts?: TransactionsCounts;
 }
 
 export function TransactionsView({
   initialSales,
   initialSalesSummary,
-  purchases,
-  totalPurchasedCostCents,
-  totalPurchasedQty,
+  purchases: initialPurchases,
+  totalPurchasedCostCents: initialPurchasedCostCents,
+  totalPurchasedQty: initialPurchasedQty,
+  initialActivity = [],
+  initialCounts,
 }: TransactionsViewProps) {
+  const serverPaginated = initialCounts !== undefined;
   const [sales, setSales] = useState<SaleRow[]>(initialSales);
+  const [purchases, setPurchases] = useState<PurchaseRecord[]>(initialPurchases);
+  const [serverActivity, setServerActivity] = useState<UnifiedActivityRow[]>(initialActivity);
+  const [serverCounts, setServerCounts] = useState<TransactionsCounts>(
+    initialCounts ?? {
+      all: initialPurchases.length + initialSales.length,
+      sales: initialSales.length,
+      purchases: initialPurchases.length,
+    }
+  );
   const [salesSummary, setSalesSummary] = useState<SalesSummary>(initialSalesSummary);
+  const [totalPurchasedCostCents, setTotalPurchasedCostCents] = useState(initialPurchasedCostCents);
+  const [totalPurchasedQty, setTotalPurchasedQty] = useState(initialPurchasedQty);
   const [loadingSales, setLoadingSales] = useState(false);
   const [tab, setTab] = useState<TransactionTab>("all");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(25);
 
+  const buildQueryUrl = useCallback(
+    (includeSummary = false) => {
+      const params = new URLSearchParams();
+      params.set("tab", tab);
+      if (search.trim()) params.set("q", search.trim());
+      const lim = pageSize > 0 ? pageSize : 250;
+      const off = (Math.max(1, page) - 1) * lim;
+      params.set("limit", String(lim));
+      params.set("offset", String(off));
+      if (includeSummary) params.set("includeSummary", "1");
+      return `/api/transactions?${params.toString()}`;
+    },
+    [tab, search, pageSize, page]
+  );
+
+  const lastFetchedUrlRef = useRef<string | null>(null);
+  const prevSearchRef = useRef<string>(search);
+
+  useEffect(() => {
+    if (!serverPaginated) return;
+    const nextUrl = buildQueryUrl();
+    if (lastFetchedUrlRef.current === null) {
+      lastFetchedUrlRef.current = nextUrl;
+      return;
+    }
+    if (nextUrl === lastFetchedUrlRef.current) return;
+
+    const searchChanged = prevSearchRef.current !== search;
+    prevSearchRef.current = search;
+    const delayMs = searchChanged ? 150 : 0;
+
+    let ignore = false;
+    const controller = new AbortController();
+    const runFetch = async () => {
+      setLoadingSales(true);
+      try {
+        const res = await fetch(nextUrl, { signal: controller.signal });
+        if (!res.ok || ignore) return;
+        const data = (await res.json()) as {
+          sales: SaleRow[];
+          purchases: PurchaseRecord[];
+          activity: UnifiedActivityRow[];
+          counts: TransactionsCounts;
+        };
+        if (ignore) return;
+        lastFetchedUrlRef.current = nextUrl;
+        setSales(data.sales);
+        setPurchases(data.purchases);
+        setServerActivity(data.activity);
+        setServerCounts(data.counts);
+      } catch (err) {
+        if (err instanceof DOMException && err.name === "AbortError") return;
+      } finally {
+        if (!ignore) setLoadingSales(false);
+      }
+    };
+
+    const timer = delayMs > 0 ? setTimeout(runFetch, delayMs) : null;
+    if (delayMs === 0) {
+      void runFetch();
+    }
+    return () => {
+      ignore = true;
+      if (timer) clearTimeout(timer);
+      controller.abort();
+    };
+  }, [serverPaginated, buildQueryUrl, search]);
+
   async function refreshSales() {
     setLoadingSales(true);
     try {
-      const res = await fetch("/api/sales");
-      if (res.ok) {
-        const data = (await res.json()) as { sales: SaleRow[]; summary: SalesSummary };
-        setSales(data.sales);
-        setSalesSummary(data.summary);
+      if (serverPaginated) {
+        const res = await fetch(buildQueryUrl(true));
+        if (res.ok) {
+          const data = (await res.json()) as {
+            sales: SaleRow[];
+            purchases: PurchaseRecord[];
+            activity: UnifiedActivityRow[];
+            counts: TransactionsCounts;
+            salesSummary?: SalesSummary;
+            totalPurchasedCostCents?: number;
+            totalPurchasedQty?: number;
+          };
+          setSales(data.sales);
+          setPurchases(data.purchases);
+          setServerActivity(data.activity);
+          setServerCounts(data.counts);
+          if (data.salesSummary) setSalesSummary(data.salesSummary);
+          if (typeof data.totalPurchasedCostCents === "number") {
+            setTotalPurchasedCostCents(data.totalPurchasedCostCents);
+          }
+          if (typeof data.totalPurchasedQty === "number") {
+            setTotalPurchasedQty(data.totalPurchasedQty);
+          }
+        }
+      } else {
+        const res = await fetch("/api/sales");
+        if (res.ok) {
+          const data = (await res.json()) as { sales: SaleRow[]; summary: SalesSummary };
+          setSales(data.sales);
+          setSalesSummary(data.summary);
+        }
       }
     } finally {
       setLoadingSales(false);
@@ -96,20 +194,23 @@ export function TransactionsView({
   const query = search.trim().toLowerCase();
 
   const filteredSales = useMemo(() => {
+    if (serverPaginated) return sales;
     if (!query) return sales;
     return sales.filter((s) =>
       `${s.cardName} ${s.setName} ${s.platform}`.toLowerCase().includes(query)
     );
-  }, [query, sales]);
+  }, [query, sales, serverPaginated]);
 
   const filteredPurchases = useMemo(() => {
+    if (serverPaginated) return purchases;
     if (!query) return purchases;
     return purchases.filter((p) =>
       `${p.name} ${p.setName} ${p.category}`.toLowerCase().includes(query)
     );
-  }, [purchases, query]);
+  }, [purchases, query, serverPaginated]);
 
   const unifiedActivity = useMemo<UnifiedActivityRow[]>(() => {
+    if (serverPaginated) return serverActivity;
     const purchaseItems: UnifiedActivityRow[] = filteredPurchases.map((p) => ({
       key: `purchase-${p.id}`,
       cardId: p.id,
@@ -142,34 +243,41 @@ export function TransactionsView({
     });
 
     return [...purchaseItems, ...saleItems].sort((a, b) => b.timestamp - a.timestamp);
-  }, [filteredPurchases, filteredSales]);
+  }, [filteredPurchases, filteredSales, serverActivity, serverPaginated]);
+
+  const counts = serverPaginated
+    ? serverCounts
+    : {
+        all: unifiedActivity.length,
+        sales: filteredSales.length,
+        purchases: filteredPurchases.length,
+      };
 
   const activeTotalCount =
-    tab === "sales"
-      ? filteredSales.length
-      : tab === "purchases"
-        ? filteredPurchases.length
-        : unifiedActivity.length;
+    tab === "sales" ? counts.sales : tab === "purchases" ? counts.purchases : counts.all;
   const totalPages = pageSize === 0 ? 1 : Math.max(1, Math.ceil(activeTotalCount / pageSize));
   const safePage = Math.min(page, totalPages);
 
   const pagedSales = useMemo(() => {
+    if (serverPaginated) return sales;
     if (pageSize === 0) return filteredSales;
     const start = (safePage - 1) * pageSize;
     return filteredSales.slice(start, start + pageSize);
-  }, [filteredSales, pageSize, safePage]);
+  }, [filteredSales, pageSize, safePage, sales, serverPaginated]);
 
   const pagedPurchases = useMemo(() => {
+    if (serverPaginated) return purchases;
     if (pageSize === 0) return filteredPurchases;
     const start = (safePage - 1) * pageSize;
     return filteredPurchases.slice(start, start + pageSize);
-  }, [filteredPurchases, pageSize, safePage]);
+  }, [filteredPurchases, pageSize, safePage, purchases, serverPaginated]);
 
   const pagedActivity = useMemo(() => {
+    if (serverPaginated) return serverActivity;
     if (pageSize === 0) return unifiedActivity;
     const start = (safePage - 1) * pageSize;
     return unifiedActivity.slice(start, start + pageSize);
-  }, [unifiedActivity, pageSize, safePage]);
+  }, [unifiedActivity, pageSize, safePage, serverActivity, serverPaginated]);
 
   const realizedPositive = salesSummary.realizedGainLossCents >= 0;
 
@@ -246,9 +354,9 @@ export function TransactionsView({
           >
             {(
               [
-                { id: "all", label: `All Activity (${unifiedActivity.length})` },
-                { id: "sales", label: `Sales (${filteredSales.length})` },
-                { id: "purchases", label: `Purchases (${filteredPurchases.length})` },
+                { id: "all", label: `All Activity (${counts.all})` },
+                { id: "sales", label: `Sales (${counts.sales})` },
+                { id: "purchases", label: `Purchases (${counts.purchases})` },
               ] as const
             ).map((item) => (
               <button

@@ -5,12 +5,12 @@ import { Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { CollectionRow } from "@/db/schema";
-import { getCategoryLabel, type CustomCategoryDef } from "@/lib/categories";
+import { getCategoryLabel, type CustomCategoryDef } from "@/lib/cardConstants";
 import {
   CARD_STATUS_LABELS,
   CARD_STATUSES,
   CONDITIONS,
-} from "@/lib/validation";
+} from "@/lib/cardConstants";
 
 interface CollectionToolbarProps {
   categoryFilter: string;

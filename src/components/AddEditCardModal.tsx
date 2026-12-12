@@ -33,8 +33,8 @@ import {
   type CardCondition,
   type CardStatus,
   type CostBasisSource,
-} from "@/lib/validation";
-import { getCategoryLabel } from "@/lib/categories";
+} from "@/lib/cardConstants";
+import { getCategoryLabel } from "@/lib/cardConstants";
 import { CatalogSearchBox, type CatalogMatch } from "./CatalogSearchBox";
 import { CardAttributesSection } from "./cards/CardAttributesSection";
 import { CardPriceSyncBadge } from "./cards/CardPriceSyncBadge";

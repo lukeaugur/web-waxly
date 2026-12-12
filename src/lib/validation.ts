@@ -1,21 +1,55 @@
 import { z } from "zod";
 import {
+  BUY_THESES,
+  BUY_THESIS_LABELS,
+  buildCardAttributes,
+  CARD_STATUSES,
+  CARD_STATUS_LABELS,
+  CATEGORIES,
+  CATEGORY_LABELS,
+  COLLECTION_TYPES,
+  CONDITIONS,
+  COST_BASIS_SOURCES,
+  isOwnedCardStatus,
+  NON_OWNED_STATUSES,
+  parseCardAttributes,
+  SETTING_KEYS,
+  type BuyThesis,
+  type CardAttributeFields,
+  type CardCategory,
+  type CardCondition,
+  type CardStatus,
+  type CollectionType,
+  type CostBasisSource,
+  type SettingKey,
+} from "./cardConstants";
+import { categorySlugSchema } from "./categories";
+
+export {
+  BUY_THESES,
+  BUY_THESIS_LABELS,
+  buildCardAttributes,
+  CARD_STATUSES,
+  CARD_STATUS_LABELS,
   CATEGORIES,
   CATEGORY_LABELS,
   categorySlugSchema,
+  COLLECTION_TYPES,
+  CONDITIONS,
+  COST_BASIS_SOURCES,
+  isOwnedCardStatus,
+  NON_OWNED_STATUSES,
+  parseCardAttributes,
+  SETTING_KEYS,
+  type BuyThesis,
+  type CardAttributeFields,
   type CardCategory,
-} from "./categories";
-
-export { CATEGORIES, CATEGORY_LABELS, categorySlugSchema, type CardCategory };
-
-export const CONDITIONS = ["NM", "LP", "MP", "HP", "DMG", "GRADED"] as const;
-export type CardCondition = (typeof CONDITIONS)[number];
-
-export const CARD_STATUSES = ["vaulted", "for_trade", "listed", "sold", "wanted"] as const;
-export type CardStatus = (typeof CARD_STATUSES)[number];
-
-export const COST_BASIS_SOURCES = ["manual", "estimated", "pulled", "unknown"] as const;
-export type CostBasisSource = (typeof COST_BASIS_SOURCES)[number];
+  type CardCondition,
+  type CardStatus,
+  type CollectionType,
+  type CostBasisSource,
+  type SettingKey,
+};
 
 /** Resolves effective costBasisSource when creating or updating a card. */
 export function resolveCostBasisSource(
@@ -25,42 +59,6 @@ export function resolveCostBasisSource(
   if (explicit) return explicit;
   return costBasisCents > 0 ? "manual" : "unknown";
 }
-
-/** Statuses excluded from owned portfolio totals, cost basis, and set completion. */
-export const NON_OWNED_STATUSES: readonly CardStatus[] = ["sold", "wanted"];
-
-/** Returns true when a card status represents owned/active inventory (excludes sold & wanted). */
-export function isOwnedCardStatus(status: string): boolean {
-  return status !== "sold" && status !== "wanted";
-}
-
-export const CARD_STATUS_LABELS: Record<CardStatus, string> = {
-  vaulted: "Vaulted",
-  for_trade: "For Trade",
-  listed: "Listed",
-  sold: "Sold",
-  wanted: "Want List",
-};
-
-export const BUY_THESES = [
-  "long_term_pc",
-  "playoff_hold",
-  "reserve_list",
-  "flip",
-  "deck_play",
-] as const;
-export type BuyThesis = (typeof BUY_THESES)[number];
-
-export const BUY_THESIS_LABELS: Record<BuyThesis, string> = {
-  long_term_pc: "Long-Term PC",
-  playoff_hold: "Playoff Hold",
-  reserve_list: "Reserve List",
-  flip: "Quick Flip",
-  deck_play: "Deck / Play",
-};
-
-export const COLLECTION_TYPES = ["binder", "box", "vault"] as const;
-export type CollectionType = (typeof COLLECTION_TYPES)[number];
 
 export const mtgAttributesSchema = z
   .object({
@@ -119,51 +117,6 @@ export const createCardSchema = z.object({
 
 export type CreateCollectionInput = z.infer<typeof createCollectionSchema>;
 export type CreateCardInput = z.infer<typeof createCardSchema>;
-
-export function parseCardAttributes(raw: string): Record<string, unknown> {
-  try {
-    const parsed = JSON.parse(raw) as unknown;
-    return parsed && typeof parsed === "object" && !Array.isArray(parsed)
-      ? (parsed as Record<string, unknown>)
-      : {};
-  } catch {
-    return {};
-  }
-}
-
-export const SETTING_KEYS = [
-  "thecardapi_api_key",
-  "tradingcardapi_api_key",
-  "justtcg_api_key",
-  "compsniper_api_key",
-  "gemrate_api_key",
-  "gemini_api_key",
-  "openai_api_key",
-  "vision_ai_provider",
-  "vision_ai_api_key",
-  "vision_ai_model",
-  "vision_ai_base_url",
-  "thecardapi_platform",
-  "auto_price_snapshot",
-  "daily_price_sync_enabled",
-  "notify_weekly_digest_enabled",
-  "notify_hygiene_alerts_enabled",
-  "notify_ath_alerts_enabled",
-  "notify_min_card_value_dollars",
-  "notify_price_pop_percent",
-  "notify_price_drop_percent",
-  "notify_stale_days",
-  "notify_discord_webhook_url",
-  "notify_ntfy_topic_url",
-  "notify_pushover_user_key",
-  "notify_pushover_api_token",
-  "last_price_sync_at",
-  "last_price_sync_summary",
-  "enabled_categories",
-  "custom_categories",
-] as const;
-
-export type SettingKey = (typeof SETTING_KEYS)[number];
 
 export const updateSettingsSchema = z
   .object({
@@ -305,48 +258,6 @@ export const sellCardSchema = z.object({
   notes: z.string().trim().max(500).default(""),
   soldAt: z.number().int().positive().optional(),
 });
-
-export interface CardAttributeFields {
-  finish?: string;
-  player?: string;
-  team?: string;
-  parallel?: string;
-  isRookie?: boolean;
-  gradeCompany?: string;
-  gradeValue?: string;
-  certNumber?: string;
-  imageUrl?: string;
-  buyThesis?: BuyThesis | "";
-}
-
-/** Builds normalized `attributes` JSON payload by card category, omitting empty fields. */
-export function buildCardAttributes(
-  category: CardCategory,
-  fields: CardAttributeFields
-): Record<string, unknown> {
-  const shared: Record<string, unknown> = {
-    ...(fields.imageUrl?.trim() ? { imageUrl: fields.imageUrl.trim() } : {}),
-    ...(fields.buyThesis ? { buyThesis: fields.buyThesis } : {}),
-  };
-
-  if (category === "mtg" || category === "pokemon") {
-    return {
-      ...(fields.finish ? { finish: fields.finish } : {}),
-      ...shared,
-    };
-  }
-
-  return {
-    ...(fields.player?.trim() ? { player: fields.player.trim() } : {}),
-    ...(fields.team?.trim() ? { team: fields.team.trim() } : {}),
-    ...(fields.parallel?.trim() ? { parallel: fields.parallel.trim() } : {}),
-    ...(fields.isRookie ? { isRookie: true } : {}),
-    ...(fields.gradeCompany?.trim() ? { gradeCompany: fields.gradeCompany.trim() } : {}),
-    ...(fields.gradeValue?.trim() ? { gradeValue: fields.gradeValue.trim() } : {}),
-    ...(fields.certNumber?.trim() ? { certNumber: fields.certNumber.trim() } : {}),
-    ...shared,
-  };
-}
 
 /** Extracts promoted indexed SQL columns from an attributes object or JSON string. */
 export function extractPromotedCardColumns(

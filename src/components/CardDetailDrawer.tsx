@@ -29,7 +29,7 @@ import {
   CARD_STATUS_LABELS,
   parseCardAttributes,
   type BuyThesis,
-} from "@/lib/validation";
+} from "@/lib/cardConstants";
 import { CardPriceSparkline } from "./cards/CardPriceSparkline";
 import { CardSaleForm } from "./cards/CardSaleForm";
 import { GradingEvCalculator } from "./cards/GradingEvCalculator";

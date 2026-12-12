@@ -5,7 +5,7 @@ import { Save, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import type { PublicSettingsSnapshot } from "@/lib/settings";
-import type { SettingKey } from "@/lib/validation";
+import type { SettingKey } from "@/lib/cardConstants";
 import { VISION_PROVIDER_MAP, VISION_PROVIDERS, type VisionProviderId } from "@/lib/visionProviders";
 import { SecretKeyInput } from "./SecretKeyInput";
 

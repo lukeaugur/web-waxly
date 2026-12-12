@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Search } from "lucide-react";
 import { formatCents } from "@/lib/portfolio";
 import type { TheCardApiLookupResult } from "@/lib/thecardapi";
-import type { CardCategory } from "@/lib/validation";
+import type { CardCategory } from "@/lib/cardConstants";
 import { Button } from "@/components/ui/button";
 
 export interface CatalogMatch {

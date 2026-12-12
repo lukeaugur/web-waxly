@@ -10,8 +10,8 @@ import {
   slugifyCategoryLabel,
   type CategoryGroup,
   type CustomCategoryDef,
-} from "@/lib/categories";
-import type { SettingKey } from "@/lib/validation";
+} from "@/lib/cardConstants";
+import type { SettingKey } from "@/lib/cardConstants";
 
 interface CategoryOnboardingCardProps {
   mode?: "onboarding" | "settings";

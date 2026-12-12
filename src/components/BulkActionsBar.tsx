@@ -18,7 +18,7 @@ import {
   CONDITIONS,
   type CardCondition,
   type CardStatus,
-} from "@/lib/validation";
+} from "@/lib/cardConstants";
 
 export interface BatchEditPatch {
   collectionId?: string | null;

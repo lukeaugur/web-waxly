@@ -18,7 +18,7 @@ import type { SellSignal } from "@/lib/sellSignals";
 import {
   getCategoryLabel,
   type CustomCategoryDef,
-} from "@/lib/categories";
+} from "@/lib/cardConstants";
 import { AppShell } from "./AppShell";
 import { CategoryOnboardingCard } from "./settings/CategoryOnboardingCard";
 const CardDetailDrawer = dynamic(

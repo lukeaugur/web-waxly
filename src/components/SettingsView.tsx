@@ -4,12 +4,12 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { PublicSettingsSnapshot } from "@/lib/settings";
-import type { FeatureUsageCounts } from "@/lib/usageStats";
-import type { SettingKey } from "@/lib/validation";
+import type { FeatureUsageCounts } from "@/lib/usageConstants";
+import type { SettingKey } from "@/lib/cardConstants";
 import {
   parseCustomCategoriesSetting,
   parseEnabledCategoriesSetting,
-} from "@/lib/categories";
+} from "@/lib/cardConstants";
 import { AppShell } from "./AppShell";
 import { ApiKeysSection } from "./settings/ApiKeysSection";
 import { CategoryOnboardingCard } from "./settings/CategoryOnboardingCard";

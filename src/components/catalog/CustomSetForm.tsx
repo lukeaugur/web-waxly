@@ -2,7 +2,7 @@
 
 import type { FormEvent } from "react";
 import { Textarea } from "@/components/ui/textarea";
-import { CATEGORIES, CATEGORY_LABELS, type CardCategory } from "@/lib/validation";
+import { CATEGORIES, CATEGORY_LABELS, type CardCategory } from "@/lib/cardConstants";
 
 interface CustomSetFormProps {
   customCategory: CardCategory;

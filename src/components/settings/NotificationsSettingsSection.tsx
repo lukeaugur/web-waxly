@@ -5,7 +5,7 @@ import { Bell, Save, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import type { PublicSettingsSnapshot } from "@/lib/settings";
-import type { SettingKey } from "@/lib/validation";
+import type { SettingKey } from "@/lib/cardConstants";
 
 interface NotificationsSettingsSectionProps {
   settings?: PublicSettingsSnapshot;

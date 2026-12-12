@@ -47,7 +47,7 @@ export function PricingPreferencesSection({
       <CardContent className="px-6 py-5">
 
       <div className="grid items-end gap-5 md:grid-cols-3">
-        <div>
+        <div className="min-w-0">
           <label
             htmlFor="thecardapi-platform"
             className="mb-1.5 block text-xs font-medium text-foreground/90"

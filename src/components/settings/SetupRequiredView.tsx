@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import type { CustomCategoryDef } from "@/lib/categories";
+import type { CustomCategoryDef } from "@/lib/cardConstants";
 import { CategoryOnboardingCard } from "./CategoryOnboardingCard";
 
 interface SetupRequiredViewProps {

@@ -26,6 +26,11 @@ import { TopNotificationBanner } from "@/components/TopNotificationBanner";
 import { WaxlyLogo } from "@/components/WaxlyLogo";
 import type { CardRow, CollectionRow } from "@/db/schema";
 import { authClient } from "@/lib/authClient";
+import {
+  fetchNotificationsOnce,
+  setCachedNotifications,
+  type NotificationSummaryPayload,
+} from "@/lib/notificationsClient";
 import type { ScannedCardDraft } from "@/lib/scanner";
 const AddEditCardModal = dynamic(
   () => import("./AddEditCardModal").then((m) => m.AddEditCardModal),
@@ -65,16 +70,6 @@ let cachedLatestUnreadId: string | null = null;
 let cachedLatestUnreadTitle: string | null = null;
 let cachedNotificationsLoaded = false;
 let cachedNeedsSetup = false;
-
-interface NotificationSummaryPayload {
-  unreadCount?: number;
-  notifications?: Array<{
-    id: string;
-    title: string;
-    readAt: number | null;
-    dismissedAt: number | null;
-  }>;
-}
 
 function applyNotificationPayload(data: NotificationSummaryPayload) {
   const count = typeof data.unreadCount === "number" ? data.unreadCount : 0;
@@ -120,21 +115,16 @@ export function AppShell({
     }
     if (effectiveNeedsSetup || cachedNotificationsLoaded) return;
     let ignore = false;
-    const controller = new AbortController();
-    fetch("/api/notifications", { signal: controller.signal })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: NotificationSummaryPayload | null) => {
-        if (ignore || !data || typeof data.unreadCount !== "number") return;
-        const summary = applyNotificationPayload(data);
-        setUnreadNotifications(summary.count);
-        setLatestUnreadId(summary.latestId);
-        setLatestUnreadTitle(summary.latestTitle);
-        setNotificationsLoaded(true);
-      })
-      .catch(() => {});
+    void fetchNotificationsOnce().then((data) => {
+      if (ignore || !data || typeof data.unreadCount !== "number") return;
+      const summary = applyNotificationPayload(data);
+      setUnreadNotifications(summary.count);
+      setLatestUnreadId(summary.latestId);
+      setLatestUnreadTitle(summary.latestTitle);
+      setNotificationsLoaded(true);
+    });
     return () => {
       ignore = true;
-      controller.abort();
     };
   }, [pathname, needsSetup, effectiveNeedsSetup]);
 
@@ -142,6 +132,7 @@ export function AppShell({
     function handleNotificationsUpdated(event: Event) {
       const detail = (event as CustomEvent<NotificationSummaryPayload>).detail;
       if (!detail || typeof detail.unreadCount !== "number") return;
+      setCachedNotifications(detail);
       const summary = applyNotificationPayload(detail);
       setUnreadNotifications(summary.count);
       setLatestUnreadId(summary.latestId);

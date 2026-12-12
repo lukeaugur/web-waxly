@@ -17,9 +17,9 @@ import type { CatalogSetRow } from "@/db/schema";
 import {
   getCategoryLabel,
   type CustomCategoryDef,
-} from "@/lib/categories";
+} from "@/lib/cardConstants";
 import { formatSetTypeBadge, groupCatalogSets } from "@/lib/setBrowser";
-import { CATEGORIES, type CardCategory } from "@/lib/validation";
+import { CATEGORIES, type CardCategory } from "@/lib/cardConstants";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { CustomSetForm } from "./catalog/CustomSetForm";

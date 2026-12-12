@@ -4,7 +4,7 @@ import {
   BUY_THESES,
   BUY_THESIS_LABELS,
   type CardCategory,
-} from "@/lib/validation";
+} from "@/lib/cardConstants";
 
 interface CardAttributesSectionProps {
   category: CardCategory;

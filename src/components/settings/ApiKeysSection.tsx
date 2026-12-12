@@ -5,7 +5,7 @@ import { CheckCircle2, KeyRound, Loader2, PlugZap, Save, Trash2 } from "lucide-r
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import type { PublicSettingsSnapshot, SecretSettingStatus } from "@/lib/settings";
-import type { SettingKey } from "@/lib/validation";
+import type { SettingKey } from "@/lib/cardConstants";
 import { SecretKeyInput } from "./SecretKeyInput";
 
 interface TestResult {

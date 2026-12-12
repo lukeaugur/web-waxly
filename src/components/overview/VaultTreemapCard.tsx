@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { LayoutGrid } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import type { CardRow, CollectionRow } from "@/db/schema";
-import { getCategoryLabel, type CustomCategoryDef } from "@/lib/categories";
+import { getCategoryLabel, type CustomCategoryDef } from "@/lib/cardConstants";
 import { formatCents } from "@/lib/portfolio";
 import {
   computeTreemapLayout,

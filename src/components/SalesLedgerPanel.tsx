@@ -5,7 +5,7 @@ import { ArrowRight, Trash2 } from "lucide-react";
 import type { SaleRow } from "@/db/schema";
 import { calculateThesisRoi } from "@/lib/digest";
 import { formatCents, type SalesSummary } from "@/lib/portfolio";
-import { BUY_THESIS_LABELS, type BuyThesis } from "@/lib/validation";
+import { BUY_THESIS_LABELS, type BuyThesis } from "@/lib/cardConstants";
 
 interface SalesLedgerPanelProps {
   sales: SaleRow[];

@@ -14,8 +14,9 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import type { CardRow, CollectionRow } from "@/db/schema";
-import type { CustomCategoryDef } from "@/lib/categories";
-import { isOwnedCardStatus } from "@/lib/validation";
+import type { CustomCategoryDef } from "@/lib/cardConstants";
+import { isOwnedCardStatus } from "@/lib/cardConstants";
+import { fetchNotificationsOnce } from "@/lib/notificationsClient";
 import { AppShell } from "./AppShell";
 import { BulkActionsBar, type BatchEditPatch } from "./BulkActionsBar";
 const CardDetailDrawer = dynamic(
@@ -76,18 +77,13 @@ export function CollectionView({
 
   useEffect(() => {
     let ignore = false;
-    const controller = new AbortController();
-    fetch("/api/notifications", { signal: controller.signal })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: { unreadCardIds?: string[] } | null) => {
-        if (!ignore && Array.isArray(data?.unreadCardIds)) {
-          setAlertCardIds(new Set(data.unreadCardIds));
-        }
-      })
-      .catch(() => {});
+    void fetchNotificationsOnce().then((data) => {
+      if (!ignore && Array.isArray(data?.unreadCardIds)) {
+        setAlertCardIds(new Set(data.unreadCardIds));
+      }
+    });
     return () => {
       ignore = true;
-      controller.abort();
     };
   }, []);
 
@@ -248,8 +244,9 @@ export function CollectionView({
       if (statusFilter !== "all") params.set("status", statusFilter);
       if (collectionFilter !== "all") params.set("collectionId", collectionFilter);
       if (sortBy !== "recent") params.set("sort", sortBy);
-      const lim = limitOverride ?? pageSize;
-      const off = offsetOverride ?? (lim === 0 ? 0 : (safePage - 1) * lim);
+      const rawLim = limitOverride ?? pageSize;
+      const lim = rawLim === 0 ? 250 : rawLim;
+      const off = offsetOverride ?? (safePage - 1) * lim;
       params.set("limit", String(lim));
       params.set("offset", String(off));
       return `/api/cards?${params.toString()}`;

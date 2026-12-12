@@ -7,6 +7,21 @@ interface UseWebcamStreamOptions {
   onError: (msg: string) => void;
 }
 
+let inflightAiCheck: Promise<boolean> | null = null;
+
+function checkScanAiEnabled(): Promise<boolean> {
+  if (!inflightAiCheck) {
+    inflightAiCheck = fetch("/api/scan/analyze")
+      .then((res) => (res.ok ? (res.json() as Promise<{ aiEnabled?: boolean }>) : null))
+      .then((data) => Boolean(data?.aiEnabled))
+      .catch(() => false)
+      .finally(() => {
+        inflightAiCheck = null;
+      });
+  }
+  return inflightAiCheck;
+}
+
 export function useWebcamStream({ onStatus, onError }: UseWebcamStreamOptions) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -24,11 +39,8 @@ export function useWebcamStream({ onStatus, onError }: UseWebcamStreamOptions) {
 
     async function init() {
       try {
-        const aiRes = await fetch("/api/scan/analyze").catch(() => null);
-        if (aiRes?.ok) {
-          const data = (await aiRes.json()) as { aiEnabled?: boolean };
-          if (!cancelled) setAiEnabled(Boolean(data.aiEnabled));
-        }
+        const enabled = await checkScanAiEnabled();
+        if (!cancelled) setAiEnabled(enabled);
 
         if (!navigator.mediaDevices?.getUserMedia) {
           throw new Error("Webcam access requires localhost or HTTPS in your browser.");

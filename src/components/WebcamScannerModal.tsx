@@ -15,7 +15,7 @@ import {
   CATEGORIES,
   CATEGORY_LABELS,
   type CardCategory,
-} from "@/lib/validation";
+} from "@/lib/cardConstants";
 import type { ScanMatchCandidate } from "@/app/api/scan/matches/route";
 import { formatCents } from "@/lib/portfolio";
 import { BatchScanStagingTray, type StagedScanItem } from "./BatchScanStagingTray";

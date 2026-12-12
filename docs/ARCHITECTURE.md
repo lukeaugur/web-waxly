@@ -28,7 +28,7 @@ All protected routes wrap handlers with `withAuth(handler, routeLabel)` (`src/li
 |---|---|---|
 | **Auth & Health** | `GET/POST /api/auth/[...all]`, `GET /api/health` | Public (`betterAuth` catch-all; `/api/health` runs lightweight SQLite `SELECT 1` for Docker/Unraid healthcheck) |
 | **Cards & Photos** | `GET/POST /api/cards`, `GET/PATCH/DELETE /api/cards/[id]`, `POST /api/cards/bulk`, `POST/GET/DELETE /api/cards/[id]/photo` | `withAuth` + `userId`-scoped; Zod-validated; `bulk` runs in `db.transaction`; photos stored under `data/uploads/` (5 MB cap) |
-| **Sales & Sync** | `POST /api/cards/[id]/sell`, `POST /api/cards/[id]/sync`, `GET /api/sales`, `DELETE /api/sales/[id]` | `withAuth` + `userId`-scoped; `sell` atomically inserts `sales` row and archives/decrements owned card |
+| **Sales & Sync** | `POST /api/cards/[id]/sell`, `POST /api/cards/[id]/sync`, `GET /api/sales`, `DELETE /api/sales/[id]`, `GET /api/transactions` | `withAuth` + `userId`-scoped; `sell` atomically inserts `sales` row and archives/decrements owned card; `transactions` serves paginated/filtered sales + purchases |
 | **Collections** | `GET/POST /api/collections`, `PATCH/DELETE /api/collections/[id]` | `withAuth` + `userId`-scoped binders, vaults, and decks |
 | **Portfolio** | `GET /api/portfolio/history`, `GET /api/portfolio/ticker` | `withAuth` + `userId`-scoped historical snapshots & ticker movers |
 | **Import & Backup** | `POST /api/import/csv`, `GET/POST /api/import/csv/presets`, `GET/POST /api/backup` | `withAuth` + `userId`-scoped; `import/csv` & `backup` restore (`replace`/`merge`) run inside `db.transaction` |

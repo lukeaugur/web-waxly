@@ -8,6 +8,25 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import type { McpTokenScope, PublicMcpToken } from "@/lib/mcpAuth";
 
+let inflightTokensFetch: Promise<{ tokens?: PublicMcpToken[] }> | null = null;
+
+function fetchMcpTokensOnce(): Promise<{ tokens?: PublicMcpToken[] }> {
+  if (!inflightTokensFetch) {
+    inflightTokensFetch = fetch("/api/mcp/tokens")
+      .then(async (res) => {
+        if (!res.ok) {
+          const body = (await res.json().catch(() => null)) as { error?: string } | null;
+          throw new Error(body?.error || `Failed to load MCP tokens (HTTP ${res.status})`);
+        }
+        return (await res.json()) as { tokens?: PublicMcpToken[] };
+      })
+      .finally(() => {
+        inflightTokensFetch = null;
+      });
+  }
+  return inflightTokensFetch;
+}
+
 export function McpTokensSection() {
   const [tokens, setTokens] = useState<PublicMcpToken[]>([]);
   const [loading, setLoading] = useState(true);
@@ -25,14 +44,7 @@ export function McpTokensSection() {
 
   useEffect(() => {
     let ignore = false;
-    fetch("/api/mcp/tokens")
-      .then(async (res) => {
-        if (!res.ok) {
-          const body = (await res.json().catch(() => null)) as { error?: string } | null;
-          throw new Error(body?.error || `Failed to load MCP tokens (HTTP ${res.status})`);
-        }
-        return (await res.json()) as { tokens?: PublicMcpToken[] };
-      })
+    fetchMcpTokensOnce()
       .then((data) => {
         if (!ignore && Array.isArray(data?.tokens)) {
           setTokens(data.tokens);

@@ -4,7 +4,7 @@ import {
   TRACKED_FEATURE_LABELS,
   TRACKED_FEATURES,
   type FeatureUsageCounts,
-} from "@/lib/usageStats";
+} from "@/lib/usageConstants";
 
 interface FeatureUsageSectionProps {
   usageStats: FeatureUsageCounts;
