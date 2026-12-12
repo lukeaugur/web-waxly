@@ -17,7 +17,7 @@ describe("TopNotificationBanner", () => {
       />
     );
 
-    expect(screen.getByText("3 unread notifications")).toBeInTheDocument();
+    expect(screen.getByText("3 unread alerts")).toBeInTheDocument();
     expect(screen.getByText(/Black Lotus popped \+25%/)).toBeInTheDocument();
     const cta = screen.getByRole("link", { name: "View alerts" });
     expect(cta).toHaveAttribute("href", "/notifications");
@@ -27,7 +27,7 @@ describe("TopNotificationBanner", () => {
   it("renders caught-up empty state when there are zero unread notifications", () => {
     render(<TopNotificationBanner unreadCount={0} pathname="/collection" />);
 
-    expect(screen.getByText("All caught up — no new notifications.")).toBeInTheDocument();
+    expect(screen.getByText("All caught up — no new alerts.")).toBeInTheDocument();
     const cta = screen.getByRole("link", { name: "View history" });
     expect(cta).toHaveAttribute("href", "/notifications");
     expect(screen.getByRole("status")).toHaveAttribute("data-state", "empty");
@@ -43,7 +43,7 @@ describe("TopNotificationBanner", () => {
       />
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "Dismiss notification banner" }));
+    fireEvent.click(screen.getByRole("button", { name: "Dismiss alert banner" }));
     expect(screen.getByRole("status", { hidden: true })).toHaveAttribute("data-state", "dismissed");
     expect(window.localStorage.getItem("waxly.topNotificationBanner.dismissedSignature")).toBe(
       getBannerSignature(1, "n-1")
@@ -70,7 +70,7 @@ describe("TopNotificationBanner", () => {
       />
     );
     expect(screen.getByRole("status")).toHaveAttribute("data-state", "unread");
-    expect(screen.getByText("2 unread notifications")).toBeInTheDocument();
+    expect(screen.getByText("2 unread alerts")).toBeInTheDocument();
   });
 
   it("shows Mark all read button on /notifications when unread notifications exist", async () => {

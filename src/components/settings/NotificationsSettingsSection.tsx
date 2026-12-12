@@ -88,9 +88,9 @@ export function NotificationsSettingsSection({
             <Bell className="h-4 w-4 text-amber-500" />
           </div>
           <div>
-            <CardTitle>Alerts &amp; Notification Thresholds</CardTitle>
+            <CardTitle>Alert Thresholds</CardTitle>
             <CardDescription>
-              Control which price movement, hygiene, and weekly report alerts appear in Notifications.
+              Control which price movement, hygiene, and weekly report alerts appear in Alerts.
             </CardDescription>
           </div>
         </div>
@@ -247,7 +247,7 @@ export function NotificationsSettingsSection({
 
       <div className="mt-6 border-t border-border pt-5">
         <h4 className="text-sm font-semibold text-foreground">
-          External Notification Channels (Optional)
+          External Alert Channels (Optional)
         </h4>
         <p className="mt-0.5 text-xs text-muted-foreground">
           Forward new price pops, drops, and weekly digests to Discord, ntfy.sh, or Pushover.

@@ -9,5 +9,5 @@ export default function NotificationsError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
-  return <RouteErrorBoundary title="Notifications" error={error} reset={reset} />;
+  return <RouteErrorBoundary title="Alerts" error={error} reset={reset} />;
 }

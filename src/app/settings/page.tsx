@@ -8,7 +8,11 @@ import { getFeatureUsageStats } from "@/lib/usageStats";
 
 export const dynamic = "force-dynamic";
 
-export default async function SettingsPage() {
+export default async function SettingsPage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ tab?: string }>;
+}) {
   const session = await getServerSession();
   if (!session?.user) {
     redirect("/");
@@ -19,12 +23,14 @@ export default async function SettingsPage() {
   const initialSettings = getPublicSettingsSnapshot(db, userId);
   const usageStats = getFeatureUsageStats(db, userId);
   const onboarding = getUserOnboardingState(db, userId);
+  const resolvedParams = searchParams ? await searchParams : undefined;
 
   return (
     <SettingsView
       initialSettings={initialSettings}
       usageStats={usageStats}
       needsSetup={onboarding.needsSetup}
+      initialTab={resolvedParams?.tab}
     />
   );
 }

@@ -23,12 +23,16 @@ interface SettingsViewProps {
   initialSettings: PublicSettingsSnapshot;
   usageStats?: FeatureUsageCounts;
   needsSetup?: boolean;
+  initialTab?: string;
 }
+
+const VALID_SETTINGS_TABS = new Set(["pricing", "games", "scanner", "alerts", "mcp", "usage"]);
 
 export function SettingsView({
   initialSettings,
   usageStats,
   needsSetup = false,
+  initialTab,
 }: SettingsViewProps) {
   const router = useRouter();
   const [settings, setSettings] = useState<PublicSettingsSnapshot>(initialSettings);
@@ -118,7 +122,18 @@ export function SettingsView({
         </div>
       }
     >
-      <Tabs defaultValue={needsSetup ? "games" : "pricing"} className="space-y-4">
+      <Tabs
+        defaultValue={
+          initialTab &&
+          VALID_SETTINGS_TABS.has(initialTab) &&
+          (initialTab !== "usage" || Boolean(usageStats))
+            ? initialTab
+            : needsSetup
+              ? "games"
+              : "pricing"
+        }
+        className="space-y-4"
+      >
         <TabsList className="flex-wrap">
           <TabsTrigger value="pricing">Pricing</TabsTrigger>
           <TabsTrigger value="games">Games</TabsTrigger>

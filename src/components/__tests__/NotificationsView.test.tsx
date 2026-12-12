@@ -129,7 +129,7 @@ describe("NotificationsView", () => {
     );
 
     // Select all unread notifications (n1 and n3) and bulk delete
-    fireEvent.click(screen.getByRole("checkbox", { name: "Select all notifications" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Select all alerts" }));
     expect(screen.getByText("2 of 2 selected")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /^Delete$/i }));
@@ -146,7 +146,7 @@ describe("NotificationsView", () => {
     // Switch to Deleted tab and click Purge All Deleted
     fireEvent.click(screen.getByRole("tab", { name: /Deleted/i }));
     expect(
-      screen.getByText("Deleted notifications are automatically removed after 30 days.")
+      screen.getByText("Deleted alerts are automatically removed after 30 days.")
     ).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /Purge All Deleted/i }));

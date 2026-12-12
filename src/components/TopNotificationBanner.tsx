@@ -89,7 +89,7 @@ export function TopNotificationBanner({
   }
 
   const unreadSummary =
-    unreadCount === 1 ? "1 unread notification" : `${unreadCount} unread notifications`;
+    unreadCount === 1 ? "1 unread alert" : `${unreadCount} unread alerts`;
 
   return (
     <div
@@ -124,7 +124,7 @@ export function TopNotificationBanner({
                 )}
               </>
             ) : (
-              <span>All caught up — no new notifications.</span>
+              <span>All caught up — no new alerts.</span>
             )}
           </p>
         </div>
@@ -164,7 +164,7 @@ export function TopNotificationBanner({
             type="button"
             onClick={handleDismiss}
             tabIndex={isDismissed ? -1 : 0}
-            aria-label="Dismiss notification banner"
+            aria-label="Dismiss alert banner"
             title="Dismiss"
             className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted/80 hover:text-foreground"
           >

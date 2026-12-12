@@ -203,13 +203,13 @@ export function NotificationsView({
 
   return (
     <AppShell
-      title="Notifications"
+      title="Alerts"
       needsSetup={false}
       subtitle={`${unreadCount} unread alert${unreadCount === 1 ? "" : "s"} across your vault`}
       actions={
         <div className="flex items-center gap-2">
           <Link
-            href="/settings"
+            href="/settings?tab=alerts"
             className="inline-flex h-8 items-center rounded-lg border border-border bg-card px-3 text-xs font-medium text-foreground/85 transition hover:border-amber-400/50 hover:text-foreground"
           >
             Alert Settings
@@ -302,7 +302,7 @@ export function NotificationsView({
 
       {activeTab === "deleted" && (
         <p className="text-xs text-muted-foreground">
-          Deleted notifications are automatically removed after 30 days.
+          Deleted alerts are automatically removed after 30 days.
         </p>
       )}
 
@@ -313,7 +313,7 @@ export function NotificationsView({
               type="checkbox"
               checked={allVisibleSelected}
               onChange={toggleSelectAll}
-              aria-label="Select all notifications"
+              aria-label="Select all alerts"
               className="h-4 w-4 rounded border-border accent-amber-500"
             />
             <span>
@@ -418,9 +418,9 @@ export function NotificationsView({
       {filteredItems.length === 0 ? (
         <Card>
           <CardContent className="py-12 text-center text-sm text-muted-foreground">
-            No {activeTab} notifications. Configure your alert thresholds in{" "}
-            <Link href="/settings" className="text-amber-500 underline hover:text-amber-400">
-              Configuration → Alerts &amp; Notifications
+            No {activeTab} alerts. Configure your alert thresholds in{" "}
+            <Link href="/settings?tab=alerts" className="text-amber-500 underline hover:text-amber-400">
+              Configuration → Alerts
             </Link>
             .
           </CardContent>
