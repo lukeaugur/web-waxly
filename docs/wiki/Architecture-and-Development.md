@@ -18,13 +18,16 @@ pnpm check        # eslint + tsc --noEmit + root vitest + waxly-pricer check
 pnpm build        # Next.js production standalone build
 pnpm db:generate  # Generate Drizzle SQLite migration after editing src/db/schema.ts
 pnpm db:seed      # Seed sample vault data
+pnpm db:playground # Seed 500 cards + 15 sales into data/playground.db
+pnpm test:scan    # Run live Tesseract OCR fixtures against synthetic cards
 pnpm test:e2e     # Run Playwright E2E suite (port 3100)
+pnpm mcp          # Run local stdio Vault MCP Server
 ```
 
 For deeper internals, see [docs/ARCHITECTURE.md](https://github.com/lukeaugur/web-waxly/blob/main/docs/ARCHITECTURE.md) and [docs/DECISIONS.md](https://github.com/lukeaugur/web-waxly/blob/main/docs/DECISIONS.md).
 
 
 ## UI & Authentication Architecture
-- **UI System:** Built with `shadcn/ui` primitives (`src/components/ui/`) and Tailwind CSS v4 with dual **Dark** (default `#09090b` Obsidian & Amber) and **Light** themes toggled via `ThemeProvider` / `ThemeToggle`. Primary views are `/` (`OverviewView`), `/collection` (`CollectionView`), `/binders` (`BindersView`), `/notifications` (`NotificationsView`), `/data` (`DataSyncView`), `/settings` (`SettingsView`), and `/login` (`LoginView`).
+- **UI System:** Built with `shadcn/ui` primitives (`src/components/ui/`) and Tailwind CSS v4 with dual **Dark** (`oklch()` + `light-dark()` Obsidian & Amber default) and **Light** themes toggled via `ThemeProvider` / `ThemeToggle`. Primary views are `/` (`OverviewView`), `/collection` (`CollectionView`), `/binders` (`BindersView`), `/transactions` (`TransactionsView`), `/notifications` (`NotificationsView`), `/data` (`DataSyncView`), `/settings` (`SettingsView`), and `/login` (`LoginView`).
 - **Auth & User Context:** Server Components and API routes (`withAuth` in `src/lib/authContext.ts`) verify the Better Auth session and scope all queries/mutations (`collections`, `cards`, `sales`, `jobs`, `app_settings`, `backup`, `priceSync`) by `userId`. Unauthenticated visitors to `/` see the Waxly login page (`LoginView`).
 - **Full Route, Schema & Environment Reference:** See [docs/ARCHITECTURE.md](https://github.com/lukeaugur/web-waxly/blob/main/docs/ARCHITECTURE.md) for the complete API route map, SQLite schema (including `cards` promoted indexed columns and `jobs`), backend rules, and environment variable notes.

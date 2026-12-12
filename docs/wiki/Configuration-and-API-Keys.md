@@ -37,3 +37,4 @@ Waxly uses **Better Auth** backed by SQLite (`user`, `session`, `account`, `veri
 - **`BETTER_AUTH_URL`**: Base URL of your Waxly instance (defaults to `http://localhost:3000`).
 - **`GOOGLE_CLIENT_ID` & `GOOGLE_CLIENT_SECRET`**: Optional Google OAuth credentials. Register `<BETTER_AUTH_URL>/api/auth/callback/google` as an authorized redirect URI in Google Cloud Console to enable **Continue with Google** on the login page.
 - **Seeded Test User:** Running `pnpm db:seed` creates `test@waxly.local` (password `WaxlyTest123!`) and assigns the seeded sample cards and binders to it for local development and E2E testing.
+- **MCP / AI Access (`/settings` → MCP / AI):** Generate and revoke SHA-256 hashed `wx_...` Bearer tokens (`Read-Only` or `Read & Write`) to connect Claude, Gemini, ChatGPT, Cursor, or Antigravity via `/api/mcp`. See [[Vault MCP Server|MCP-Server]].
