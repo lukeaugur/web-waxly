@@ -51,7 +51,9 @@ export const GET = withAuth(
 
       return NextResponse.json(result);
     } catch (error) {
-      logger.error("api/cards/[id]/image", "GET failed", error);
+      logger.error("api/cards/[id]/image", "GET failed", {
+        error: error instanceof Error ? error.message : String(error),
+      });
       return NextResponse.json({ error: "Failed to resolve card images" }, { status: 500 });
     }
   },
@@ -103,7 +105,9 @@ export const PATCH = withAuth(
 
       return NextResponse.json({ imageUrl: parsed.data.imageUrl, card: updated });
     } catch (error) {
-      logger.error("api/cards/[id]/image", "PATCH failed", error);
+      logger.error("api/cards/[id]/image", "PATCH failed", {
+        error: error instanceof Error ? error.message : String(error),
+      });
       return NextResponse.json({ error: "Failed to update card image" }, { status: 500 });
     }
   },

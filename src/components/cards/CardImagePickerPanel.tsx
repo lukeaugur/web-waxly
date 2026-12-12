@@ -32,7 +32,7 @@ export function CardImagePickerPanel({
             Find Card Artwork
           </p>
           <p className="text-[11px] text-muted-foreground">
-            Select an external image URL (zero local disk storage).
+            Saves the selected image URL to your vault database (no image file stored on disk; cached by your browser).
           </p>
         </div>
         <button
@@ -55,7 +55,7 @@ export function CardImagePickerPanel({
       ) : candidates.length === 0 ? (
         <div className="flex flex-col items-center gap-2 py-6 text-center">
           <p className="text-xs text-muted-foreground">
-            No matching artwork found in Tier 1 catalogs.
+            No matching artwork found in Tier 1 catalogs. For sports cards, configure Serper (Tier 2 Web Search) or TheCardAPI in Settings, or upload a local photo.
           </p>
           {tier2Configured && (
             <button

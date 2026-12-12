@@ -90,11 +90,19 @@ interface TcgdexBriefCard {
   image?: string;
 }
 
+function normalizeCardSearchName(rawName: string): string {
+  return rawName
+    .replace(/\s*\([^)]*\)\s*/g, " ")
+    .replace(/\s*\[[^\]]*\]\s*/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 async function searchTcgdexImages(
   card: CardImageLookupTarget,
   fetchFn: typeof fetch
 ): Promise<ImageCandidate[]> {
-  const name = card.name.trim();
+  const name = normalizeCardSearchName(card.name);
   if (!name) return [];
 
   try {
@@ -110,7 +118,7 @@ async function searchTcgdexImages(
     if (!Array.isArray(rows)) return [];
 
     const out: ImageCandidate[] = [];
-    for (const row of rows.slice(0, 8)) {
+    for (const row of rows) {
       const item = row as TcgdexBriefCard;
       if (!item?.image) continue;
       const candidateUrl = `${item.image.replace(/\/+$/, "")}/high.webp`;
@@ -122,7 +130,50 @@ async function searchTcgdexImages(
         title: item.name || name,
         subtitle: item.localId ? `#${item.localId}` : undefined,
       });
+      if (out.length >= 8) break;
     }
+
+    // Brief list entries on TCGdex sometimes omit `image`; fetch full details for top matches
+    if (out.length === 0 && rows.length > 0) {
+      const detailTasks = (rows.slice(0, 4) as TcgdexBriefCard[])
+        .filter((item) => Boolean(item?.id))
+        .map(async (item) => {
+          try {
+            const detailRes = await fetchWithTimeout(
+              `https://api.tcgdex.net/v2/en/cards/${encodeURIComponent(item.id)}`,
+              {
+                timeoutMs: IMAGE_LOOKUP_TIMEOUT_MS,
+                fetchFn,
+                headers: { Accept: "application/json", "User-Agent": "Waxly/0.1" },
+              }
+            );
+            if (!detailRes.ok) return null;
+            const detail = (await detailRes.json()) as TcgdexBriefCard & {
+              set?: { name?: string };
+            };
+            if (!detail?.image) return null;
+            const candidateUrl = `${detail.image.replace(/\/+$/, "")}/high.webp`;
+            if (!isSafeExternalImageUrl(candidateUrl)) return null;
+            return {
+              url: candidateUrl,
+              source: "tcgdex" as const,
+              sourceLabel: "TCGdex",
+              title: detail.name || name,
+              subtitle: [detail.set?.name, detail.localId ? `#${detail.localId}` : ""]
+                .filter(Boolean)
+                .join(" "),
+            } satisfies ImageCandidate;
+          } catch {
+            return null;
+          }
+        });
+
+      const details = await Promise.all(detailTasks);
+      for (const d of details) {
+        if (d) out.push(d);
+      }
+    }
+
     return out;
   } catch {
     return [];
@@ -195,50 +246,58 @@ async function resolveTier1Candidates(
   const candidates: ImageCandidate[] = [];
 
   // 1. Local catalog_cards (zero network latency)
-  const localMatches = searchCatalogCards(db, {
-    category: card.category,
-    query: card.name,
-    setName: card.setName || undefined,
-    limit: 6,
-  });
-  for (const row of localMatches) {
-    if (!isSafeExternalImageUrl(row.imageUrl)) continue;
-    candidates.push({
-      url: row.imageUrl.trim(),
-      source: "catalog",
-      sourceLabel: "Local Catalog",
-      title: row.name,
-      subtitle: [row.setName, row.cardNumber ? `#${row.cardNumber}` : ""].filter(Boolean).join(" "),
+  try {
+    const localMatches = searchCatalogCards(db, {
+      category: card.category,
+      query: card.name,
+      setName: card.setName || undefined,
+      limit: 6,
     });
+    for (const row of localMatches) {
+      if (!isSafeExternalImageUrl(row.imageUrl)) continue;
+      candidates.push({
+        url: row.imageUrl.trim(),
+        source: "catalog",
+        sourceLabel: "Local Catalog",
+        title: row.name,
+        subtitle: [row.setName, row.cardNumber ? `#${row.cardNumber}` : ""].filter(Boolean).join(" "),
+      });
+    }
+  } catch {
+    // Non-fatal: continue to external Tier 1 sources
   }
 
   // 2. Category-specific public Tier 1 APIs
   const tier1Tasks: Promise<ImageCandidate[]>[] = [];
+  const cleanName = normalizeCardSearchName(card.name) || card.name.trim();
+  const normSet = card.setName.trim().toLowerCase();
 
   if (card.category === "mtg") {
-    const query = [card.name.trim(), card.setName.trim()].filter(Boolean).join(" ");
     tier1Tasks.push(
       options
-        .scryfallSearchFn(query || card.name)
-        .then((matches) =>
-          matches
-            .filter((m) => isSafeExternalImageUrl(m.imageUrl))
-            .slice(0, 6)
-            .map((m) => ({
-              url: m.imageUrl as string,
-              source: "scryfall" as const,
-              sourceLabel: "Scryfall",
-              title: m.name,
-              subtitle: [m.setName, m.cardNumber ? `#${m.cardNumber}` : ""]
-                .filter(Boolean)
-                .join(" "),
-            }))
-        )
+        .scryfallSearchFn(cleanName)
+        .then((matches) => {
+          const withImages = matches.filter((m) => isSafeExternalImageUrl(m.imageUrl));
+          withImages.sort((a, b) => {
+            const aMatch = normSet && a.setName.toLowerCase().includes(normSet) ? 0 : 1;
+            const bMatch = normSet && b.setName.toLowerCase().includes(normSet) ? 0 : 1;
+            return aMatch - bMatch;
+          });
+          return withImages.slice(0, 8).map((m) => ({
+            url: m.imageUrl as string,
+            source: "scryfall" as const,
+            sourceLabel: "Scryfall",
+            title: m.name,
+            subtitle: [m.setName, m.cardNumber ? `#${m.cardNumber}` : ""]
+              .filter(Boolean)
+              .join(" "),
+          }));
+        })
         .catch(() => [])
     );
   } else if (card.category === "pokemon") {
     tier1Tasks.push(
-      searchPokemonCards(card.name, options.fetchFn)
+      searchPokemonCards(cleanName, options.fetchFn)
         .then((matches) =>
           matches
             .filter((m) => isSafeExternalImageUrl(m.imageUrl))
@@ -259,7 +318,12 @@ async function resolveTier1Candidates(
   }
 
   // 3. TheCardAPI (when configured in Settings)
-  const theCardApiKey = getEffectiveSetting(db, "thecardapi_api_key", userId).value.trim();
+  let theCardApiKey = "";
+  try {
+    theCardApiKey = getEffectiveSetting(db, "thecardapi_api_key", userId).value.trim();
+  } catch {
+    theCardApiKey = "";
+  }
   if (theCardApiKey) {
     const query = buildTheCardApiQuery({
       name: card.name,
