@@ -1,9 +1,8 @@
 import { NextResponse } from "next/server";
 import { and, eq } from "drizzle-orm";
-import { z } from "zod";
 import { getDb } from "@/db";
 import { cards } from "@/db/schema";
-import { withAuth } from "@/lib/authContext";
+import { parseValidatedBody, withAuth } from "@/lib/authContext";
 import { logger } from "@/lib/logger";
 import { recordCardSale } from "@/lib/sales";
 import { incrementFeatureUsage } from "@/lib/usageStats";
@@ -11,28 +10,22 @@ import { sellCardSchema } from "@/lib/validation";
 
 export const POST = withAuth(
   async (request, userId, context: { params: Promise<{ id: string }> }) => {
-    try {
     const { id } = await context.params;
-    const body = await request.json();
-    const parsed = sellCardSchema.safeParse(body);
-    if (!parsed.success) {
-      return NextResponse.json(
-        { error: "Validation failed", issues: z.flattenError(parsed.error) },
-        { status: 400 }
-      );
-    }
+    const bodyResult = await parseValidatedBody(request, sellCardSchema);
+    if (!bodyResult.ok) return bodyResult.response;
 
-    const db = getDb();
-    const owned = db
-      .select({ id: cards.id })
-      .from(cards)
-      .where(and(eq(cards.id, id), eq(cards.userId, userId)))
-      .get();
-    if (!owned) {
-      return NextResponse.json({ error: "Card not found" }, { status: 404 });
-    }
-    const result = recordCardSale(db, id, parsed.data);
-    incrementFeatureUsage(db, "sale_logged", userId);
+    try {
+      const db = getDb();
+      const owned = db
+        .select({ id: cards.id })
+        .from(cards)
+        .where(and(eq(cards.id, id), eq(cards.userId, userId)))
+        .get();
+      if (!owned) {
+        return NextResponse.json({ error: "Card not found" }, { status: 404 });
+      }
+      const result = recordCardSale(db, id, bodyResult.data);
+      incrementFeatureUsage(db, "sale_logged", userId);
 
     return NextResponse.json(
       {

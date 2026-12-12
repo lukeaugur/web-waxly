@@ -5,6 +5,7 @@ import { X } from "lucide-react";
 import type { CollectionRow } from "@/db/schema";
 import { COLLECTION_TYPES, type CollectionType } from "@/lib/validation";
 import { Button } from "@/components/ui/button";
+import { Select } from "@/components/ui/select";
 
 interface CollectionModalProps {
   collection?: CollectionRow | null;
@@ -100,17 +101,16 @@ export function CollectionModal({ collection, onClose, onCreated }: CollectionMo
 
           <div>
             <label className="mb-1 block text-xs font-medium text-foreground/90">Type</label>
-            <select
+            <Select
               value={type}
               onChange={(e) => setType(e.target.value as CollectionType)}
-              className="w-full rounded-lg border border-input bg-background px-3 py-2 text-base text-foreground focus-visible:border-amber-400/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
             >
               {COLLECTION_TYPES.map((t) => (
                 <option key={t} value={t}>
                   {t.charAt(0).toUpperCase() + t.slice(1)}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
 
           <div>

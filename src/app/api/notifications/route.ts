@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
-import { z } from "zod";
 import { getDb } from "@/db";
-import { withAuth } from "@/lib/authContext";
+import { parseValidatedBody, withAuth } from "@/lib/authContext";
 import {
   applyNotificationAction,
   generateAndSyncUserNotifications,
@@ -44,17 +43,11 @@ export const GET = withAuth(async (request, userId) => {
 }, "api/notifications");
 
 export const PATCH = withAuth(async (request, userId) => {
-  const body = await request.json().catch(() => null);
-  const parsed = patchNotificationsSchema.safeParse(body);
-  if (!parsed.success) {
-    return NextResponse.json(
-      { error: "Validation failed", issues: z.flattenError(parsed.error) },
-      { status: 400 }
-    );
-  }
+  const bodyResult = await parseValidatedBody(request, patchNotificationsSchema);
+  if (!bodyResult.ok) return bodyResult.response;
 
   const db = getDb();
-  const { updated } = applyNotificationAction(db, userId, parsed.data);
+  const { updated } = applyNotificationAction(db, userId, bodyResult.data);
   const feed = listUserNotifications(db, userId);
   return NextResponse.json({ updated, ...feed });
 }, "api/notifications");

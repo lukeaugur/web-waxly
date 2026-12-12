@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
-import { z } from "zod";
 import { getDb } from "@/db";
-import { parseJsonRequest, withAuth } from "@/lib/authContext";
+import { parseValidatedBody, withAuth } from "@/lib/authContext";
 import { createMcpToken, listMcpTokens, revokeMcpToken } from "@/lib/mcpAuth";
 import { createMcpTokenSchema, revokeMcpTokenSchema } from "@/lib/validation";
 
@@ -14,41 +13,25 @@ export const GET = withAuth(async (_request, userId) => {
 }, "api/mcp/tokens");
 
 export const POST = withAuth(async (request, userId) => {
-  const bodyResult = await parseJsonRequest(request);
+  const bodyResult = await parseValidatedBody(request, createMcpTokenSchema);
   if (!bodyResult.ok) return bodyResult.response;
-
-  const parsed = createMcpTokenSchema.safeParse(bodyResult.data);
-  if (!parsed.success) {
-    return NextResponse.json(
-      { error: "Validation failed", issues: z.flattenError(parsed.error) },
-      { status: 400 }
-    );
-  }
 
   const db = getDb();
   const { token, rawToken } = createMcpToken(db, {
     userId,
-    name: parsed.data.name,
-    scope: parsed.data.scope,
+    name: bodyResult.data.name,
+    scope: bodyResult.data.scope,
   });
 
   return NextResponse.json({ token, rawToken }, { status: 201 });
 }, "api/mcp/tokens");
 
 export const DELETE = withAuth(async (request, userId) => {
-  const bodyResult = await parseJsonRequest(request);
+  const bodyResult = await parseValidatedBody(request, revokeMcpTokenSchema);
   if (!bodyResult.ok) return bodyResult.response;
 
-  const parsed = revokeMcpTokenSchema.safeParse(bodyResult.data);
-  if (!parsed.success) {
-    return NextResponse.json(
-      { error: "Validation failed", issues: z.flattenError(parsed.error) },
-      { status: 400 }
-    );
-  }
-
   const db = getDb();
-  const revoked = revokeMcpToken(db, userId, parsed.data.id);
+  const revoked = revokeMcpToken(db, userId, bodyResult.data.id);
   if (!revoked) {
     return NextResponse.json({ error: "Token not found" }, { status: 404 });
   }

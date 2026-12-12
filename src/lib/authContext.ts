@@ -1,5 +1,6 @@
 import { headers } from "next/headers";
 import { NextResponse } from "next/server";
+import { z } from "zod";
 import { getAuth } from "@/lib/betterAuth";
 import { logger } from "@/lib/logger";
 
@@ -32,6 +33,31 @@ export async function parseJsonRequest(
       response: NextResponse.json({ error: "Invalid JSON payload" }, { status: 400 }),
     };
   }
+}
+
+/**
+ * Parses a JSON request body and validates it against a Zod schema, returning a
+ * standardized 400 NextResponse on malformed JSON or validation failure.
+ */
+export async function parseValidatedBody<TSchema extends z.ZodTypeAny>(
+  request: Request,
+  schema: TSchema
+): Promise<{ ok: true; data: z.infer<TSchema> } | { ok: false; response: NextResponse }> {
+  const jsonResult = await parseJsonRequest(request);
+  if (!jsonResult.ok) return jsonResult;
+
+  const parsed = schema.safeParse(jsonResult.data);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        { error: "Validation failed", issues: z.flattenError(parsed.error) },
+        { status: 400 }
+      ),
+    };
+  }
+
+  return { ok: true, data: parsed.data };
 }
 
 export function withAuth<TReq extends Request = Request, TArgs extends unknown[] = []>(

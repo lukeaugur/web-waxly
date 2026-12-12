@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
 import {
   Table,
   TableBody,
@@ -251,17 +252,18 @@ export function BindersView({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <select
+            <Select
+              size="sm"
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as SortOption)}
               aria-label="Sort locations"
-              className="h-8 rounded-lg border border-input bg-background px-2.5 text-xs text-foreground"
+              className="w-auto"
             >
               <option value="value">Market Value (High → Low)</option>
               <option value="qty">Card Count (High → Low)</option>
               <option value="gain">Gain / Loss (High → Low)</option>
               <option value="name">Name (A → Z)</option>
-            </select>
+            </Select>
 
             <div
               role="group"

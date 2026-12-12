@@ -24,6 +24,7 @@ export async function runBackgroundJob<TResult = Record<string, unknown>>(
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ type, ...payload }),
+    signal: AbortSignal.timeout(10_000),
   });
   const startData = (await startRes.json()) as { job?: BackgroundJobRecord; error?: string };
   if (!startRes.ok || !startData.job) {
@@ -35,7 +36,9 @@ export async function runBackgroundJob<TResult = Record<string, unknown>>(
 
   while (Date.now() < deadline) {
     await new Promise((r) => setTimeout(r, pollIntervalMs));
-    const listRes = await fetch("/api/jobs");
+    const listRes = await fetch("/api/jobs", {
+      signal: AbortSignal.timeout(10_000),
+    });
     if (!listRes.ok) continue;
     const listData = (await listRes.json()) as { jobs?: BackgroundJobRecord[] };
     const current = listData.jobs?.find((j) => j.id === jobId);
