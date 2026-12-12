@@ -8,7 +8,11 @@ import { withAuth } from "@/lib/authContext";
 import { logger } from "@/lib/logger";
 import { removeCardPhotoFiles } from "@/lib/photos";
 import { syncSingleCardPrice } from "@/lib/priceSync";
-import { createCardSchema, extractPromotedCardColumns } from "@/lib/validation";
+import {
+  createCardSchema,
+  extractPromotedCardColumns,
+  resolveCostBasisSource,
+} from "@/lib/validation";
 
 const updateCardSchema = createCardSchema.partial();
 
@@ -72,13 +76,21 @@ export const PATCH = withAuth(
       ...(data.condition !== undefined ? { condition: data.condition } : {}),
       ...(data.status !== undefined ? { status: data.status } : {}),
       ...(data.quantity !== undefined ? { quantity: data.quantity } : {}),
-      ...(data.costBasisCents !== undefined ? { costBasisCents: data.costBasisCents } : {}),
+      ...(data.costBasisCents !== undefined
+        ? {
+            costBasisCents: data.costBasisCents,
+            costBasisSource: resolveCostBasisSource(data.costBasisCents, data.costBasisSource),
+          }
+        : data.costBasisSource !== undefined
+          ? { costBasisSource: data.costBasisSource }
+          : {}),
       ...(data.marketValueCents !== undefined
         ? {
             marketValueCents: data.marketValueCents,
             athCents: Math.max(existing.athCents ?? 0, data.marketValueCents),
           }
         : {}),
+      ...(data.listedPriceCents !== undefined ? { listedPriceCents: data.listedPriceCents } : {}),
       ...(data.priceLocked !== undefined ? { priceLocked: data.priceLocked } : {}),
       ...(data.attributes !== undefined
         ? {

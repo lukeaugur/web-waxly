@@ -14,6 +14,18 @@ export type CardCondition = (typeof CONDITIONS)[number];
 export const CARD_STATUSES = ["vaulted", "for_trade", "listed", "sold", "wanted"] as const;
 export type CardStatus = (typeof CARD_STATUSES)[number];
 
+export const COST_BASIS_SOURCES = ["manual", "estimated", "pulled", "unknown"] as const;
+export type CostBasisSource = (typeof COST_BASIS_SOURCES)[number];
+
+/** Resolves effective costBasisSource when creating or updating a card. */
+export function resolveCostBasisSource(
+  costBasisCents: number,
+  explicit?: CostBasisSource
+): CostBasisSource {
+  if (explicit) return explicit;
+  return costBasisCents > 0 ? "manual" : "unknown";
+}
+
 /** Statuses excluded from owned portfolio totals, cost basis, and set completion. */
 export const NON_OWNED_STATUSES: readonly CardStatus[] = ["sold", "wanted"];
 
@@ -97,7 +109,9 @@ export const createCardSchema = z.object({
   status: z.enum(CARD_STATUSES).default("vaulted"),
   quantity: z.number().int().min(1).max(100000).default(1),
   costBasisCents: z.number().int().min(0).default(0),
+  costBasisSource: z.enum(COST_BASIS_SOURCES).optional(),
   marketValueCents: z.number().int().min(0).default(0),
+  listedPriceCents: z.number().int().min(0).default(0),
   priceLocked: z.boolean().default(false),
   attributes: z.union([mtgAttributesSchema, sportsAttributesSchema]).default({}),
   notes: z.string().trim().max(1000).default(""),

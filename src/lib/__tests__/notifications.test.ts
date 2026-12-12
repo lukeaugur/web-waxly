@@ -210,4 +210,92 @@ describe("notifications engine", () => {
     expect(afterManual.deletedCount).toBe(0);
     expect(afterManual.notifications.map((n) => n.id)).toEqual(["n-active"]);
   });
+
+  it("consolidates hygiene alerts and suppresses low-confidence or sub-$5 noise", () => {
+    const { db, sqlite } = createDb(":memory:");
+    handles.push(sqlite);
+    ensureTestUser(db);
+
+    const now = Date.parse("2026-12-03T12:00:00Z");
+    const day = 86_400_000;
+
+    upsertSettings(db, { notify_weekly_digest_enabled: "false" }, TEST_USER_ID);
+
+    db.insert(cards)
+      .values([
+        {
+          id: "c-bulk",
+          userId: TEST_USER_ID,
+          category: "mtg",
+          name: "Penny Common",
+          setName: "Alpha",
+          costBasisCents: 10,
+          marketValueCents: 150, // $1.50 -> below $5 floor
+          priceConfidence: "high",
+          priceSampleCount: 6,
+          lastPriceSyncAt: now - 40 * day,
+          createdAt: now - 45 * day,
+          updatedAt: now,
+        },
+        {
+          id: "c-lowconf",
+          userId: TEST_USER_ID,
+          category: "baseball",
+          name: "1-Comp Spike",
+          setName: "Topps",
+          costBasisCents: 1000,
+          marketValueCents: 4500,
+          priceConfidence: "low",
+          priceSampleCount: 1, // 1-comp probe -> should not fire pop/ATH
+          lastPriceSyncAt: now - 40 * day,
+          createdAt: now - 45 * day,
+          updatedAt: now,
+        },
+        {
+          id: "c-zero-1",
+          userId: TEST_USER_ID,
+          category: "pokemon",
+          name: "Unpriced One",
+          setName: "Base",
+          costBasisCents: 0,
+          marketValueCents: 0,
+          lastPriceSyncAt: now - day,
+          createdAt: now - 5 * day,
+          updatedAt: now,
+        },
+        {
+          id: "c-zero-2",
+          userId: TEST_USER_ID,
+          category: "pokemon",
+          name: "Unpriced Two",
+          setName: "Base",
+          costBasisCents: 0,
+          marketValueCents: 0,
+          lastPriceSyncAt: now - day,
+          createdAt: now - 5 * day,
+          updatedAt: now,
+        },
+      ])
+      .run();
+
+    db.insert(priceSnapshots)
+      .values([
+        { id: "sb1", cardId: "c-bulk", marketValueCents: 50, source: "api", recordedAt: now - 10 * day },
+        { id: "sb2", cardId: "c-bulk", marketValueCents: 150, source: "api", recordedAt: now - day },
+        { id: "sl1", cardId: "c-lowconf", marketValueCents: 1500, source: "api", recordedAt: now - 10 * day },
+        { id: "sl2", cardId: "c-lowconf", marketValueCents: 4500, source: "api", recordedAt: now - day },
+      ])
+      .run();
+
+    generateAndSyncUserNotifications(db, TEST_USER_ID, now);
+    const feed = listUserNotifications(db, TEST_USER_ID);
+    const types = feed.notifications.map((n) => n.type);
+
+    // No price_pop or ath_reached from sub-$5 or 1-comp low-confidence cards
+    expect(types).not.toContain("price_pop");
+    expect(types).not.toContain("ath_reached");
+    // Multiple missing valuations and stale cards each consolidate into 1 summary notification
+    expect(types.filter((t) => t === "missing_valuation")).toHaveLength(1);
+    expect(types.filter((t) => t === "stale_sync")).toHaveLength(1);
+  });
 });

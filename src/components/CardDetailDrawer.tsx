@@ -22,6 +22,7 @@ import { buildCertVerifyUrl } from "@/lib/certLookup";
 import { buildCardCompQuery, getEbaySoldUrl } from "@/lib/comps";
 import { evaluateCardRisk } from "@/lib/intelligence";
 import { formatCents, parseDollarsToCents } from "@/lib/portfolio";
+import { computeAskSpreadPercent } from "@/lib/pricing/normalize";
 import { getPriceSyncDisplay } from "@/lib/syncStatus";
 import {
   BUY_THESIS_LABELS,
@@ -416,13 +417,25 @@ export function CardDetailDrawer({
         {/* Valuation & Sync Status */}
         <div className="mb-5 grid grid-cols-2 gap-3">
           <div className="rounded-xl border border-border bg-card p-3.5">
-            <p className="text-xs text-muted-foreground">Market Value (Qty {currentCard.quantity})</p>
+            <p className="text-xs text-muted-foreground">Sold Value (Qty {currentCard.quantity})</p>
             <p className="mt-1 text-lg font-bold tabular-nums text-foreground">
               {formatCents(totalMarket)}
             </p>
             <p className="text-xs tabular-nums text-muted-foreground">
               {formatCents(currentCard.marketValueCents)} ea
             </p>
+            {currentCard.listedPriceCents > 0 && (
+              <p className="mt-1 text-[11px] tabular-nums text-amber-700 dark:text-amber-300">
+                Listed: {formatCents(currentCard.listedPriceCents)}
+                {(() => {
+                  const spread = computeAskSpreadPercent(
+                    currentCard.marketValueCents,
+                    currentCard.listedPriceCents
+                  );
+                  return spread !== null ? ` (${spread >= 0 ? "+" : ""}${spread}%)` : "";
+                })()}
+              </p>
+            )}
           </div>
           <div className="rounded-xl border border-border bg-card p-3.5">
             <p className="flex items-center gap-1 text-xs text-muted-foreground">
@@ -443,6 +456,13 @@ export function CardDetailDrawer({
             </p>
             <p className="text-xs tabular-nums text-muted-foreground">
               Cost: {formatCents(totalCost)}
+              {currentCard.costBasisSource === "pulled"
+                ? " (Pack Pull)"
+                : currentCard.costBasisSource === "estimated"
+                  ? " (Est.)"
+                  : currentCard.costBasisSource === "unknown"
+                    ? " (Unknown)"
+                    : ""}
             </p>
           </div>
         </div>

@@ -229,14 +229,14 @@ async function getTcgCsvGroupsCached(
 }
 
 /**
- * Looks up MTG or Pokémon card market value (in integer cents) from TCGCSV's free daily
- * TCGplayer JSON mirror, using SQLite `catalog_price_cache` for group directories.
+ * Looks up MTG or Pokémon card sold-market (`marketPrice`) and active-listed (`midPrice`)
+ * values in integer cents from TCGCSV's free daily TCGplayer JSON mirror.
  */
-export async function lookupTcgCsvMarketCents(
+export async function lookupTcgCsvBreakdown(
   db: WaxlyDb,
   params: { category: "mtg" | "pokemon"; name: string; setName?: string; finish?: string },
   fetchFn: typeof fetch = fetch
-): Promise<number | null> {
+): Promise<{ marketCents: number | null; listedCents: number | null } | null> {
   if (!params.setName?.trim()) return null;
   const categoryId = params.category === "pokemon" ? 3 : 1;
   const groups = await getTcgCsvGroupsCached(db, categoryId, fetchFn);
@@ -283,11 +283,30 @@ export async function lookupTcgCsvMarketCents(
       const prodLower = prod.name.toLowerCase();
       if (!nameTokens.every((t) => prodLower.includes(t))) continue;
       const priceRow = pricesByProduct.get(prod.productId);
-      const usd = priceRow?.marketPrice ?? priceRow?.midPrice ?? 0;
-      if (usd && usd > 0) return Math.round(usd * 100);
+      const marketUsd = priceRow?.marketPrice ?? 0;
+      const listedUsd = priceRow?.midPrice ?? 0;
+      const marketCents = marketUsd > 0 ? Math.round(marketUsd * 100) : null;
+      const listedCents = listedUsd > 0 ? Math.round(listedUsd * 100) : null;
+      if (marketCents !== null || listedCents !== null) {
+        return { marketCents, listedCents };
+      }
     }
     return null;
   } catch {
     return null;
   }
+}
+
+/**
+ * Looks up MTG or Pokémon card market value (in integer cents) from TCGCSV's free daily
+ * TCGplayer JSON mirror, using SQLite `catalog_price_cache` for group directories.
+ */
+export async function lookupTcgCsvMarketCents(
+  db: WaxlyDb,
+  params: { category: "mtg" | "pokemon"; name: string; setName?: string; finish?: string },
+  fetchFn: typeof fetch = fetch
+): Promise<number | null> {
+  const breakdown = await lookupTcgCsvBreakdown(db, params, fetchFn);
+  if (!breakdown) return null;
+  return breakdown.marketCents ?? breakdown.listedCents;
 }

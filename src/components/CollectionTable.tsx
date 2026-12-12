@@ -15,6 +15,7 @@ import {
 import type { CardRow } from "@/db/schema";
 import { buildCardCompQuery, getEbaySoldUrl } from "@/lib/comps";
 import { formatCents } from "@/lib/portfolio";
+import { computeAskSpreadPercent } from "@/lib/pricing/normalize";
 import { getPriceSyncDisplay } from "@/lib/syncStatus";
 import {
   CARD_STATUS_LABELS,
@@ -202,6 +203,18 @@ function CollectionCardRow({
         {card.quantity > 1 && (
           <div className="text-xs text-muted-foreground">
             {formatCents(card.marketValueCents)} ea
+          </div>
+        )}
+        {card.listedPriceCents > 0 && (
+          <div className="text-[11px] text-amber-700 dark:text-amber-300">
+            Ask {formatCents(card.listedPriceCents)}
+            {(() => {
+              const spread = computeAskSpreadPercent(
+                card.marketValueCents,
+                card.listedPriceCents
+              );
+              return spread !== null ? ` (${spread >= 0 ? "+" : ""}${spread}%)` : "";
+            })()}
           </div>
         )}
         <div

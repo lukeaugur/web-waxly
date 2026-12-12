@@ -16,7 +16,8 @@ import { Textarea } from "@/components/ui/textarea";
 import type { CardRow, CatalogSetRow, CollectionRow } from "@/db/schema";
 import { buildCardCompQuery, getEbaySoldUrl } from "@/lib/comps";
 import { findMatchingCard } from "@/lib/duplicates";
-import { parseDollarsToCents } from "@/lib/portfolio";
+import { formatCents, parseDollarsToCents } from "@/lib/portfolio";
+import { computeAskSpreadPercent } from "@/lib/pricing/normalize";
 import type { ScannedCardDraft } from "@/lib/scanner";
 import type { CatalogCardWithSet } from "@/lib/setCatalog";
 import { buildTheCardApiQuery, type TheCardApiLookupResult } from "@/lib/thecardapi";
@@ -31,6 +32,7 @@ import {
   type CardCategory,
   type CardCondition,
   type CardStatus,
+  type CostBasisSource,
 } from "@/lib/validation";
 import { getCategoryLabel } from "@/lib/categories";
 import { CatalogSearchBox, type CatalogMatch } from "./CatalogSearchBox";
@@ -79,6 +81,9 @@ export function AddEditCardModal({
   const [quantity, setQuantity] = useState(String(card?.quantity ?? 1));
   const [costBasis, setCostBasis] = useState(
     card ? (card.costBasisCents / 100).toFixed(2) : "0.00"
+  );
+  const [costBasisSource, setCostBasisSource] = useState<CostBasisSource>(
+    card?.costBasisSource ?? "unknown"
   );
   const [marketValue, setMarketValue] = useState(
     card
@@ -150,6 +155,7 @@ export function AddEditCardModal({
     status: card?.status ?? initialDraft?.status ?? "vaulted",
     quantity: String(card?.quantity ?? 1),
     costBasis: card ? (card.costBasisCents / 100).toFixed(2) : "0.00",
+    costBasisSource: card?.costBasisSource ?? "unknown",
     marketValue: card
       ? (card.marketValueCents / 100).toFixed(2)
       : initialDraft?.marketValueCents
@@ -183,6 +189,7 @@ export function AddEditCardModal({
     status !== initialSnapshot.status ||
     quantity !== initialSnapshot.quantity ||
     costBasis !== initialSnapshot.costBasis ||
+    costBasisSource !== initialSnapshot.costBasisSource ||
     marketValue !== initialSnapshot.marketValue ||
     priceLocked !== initialSnapshot.priceLocked ||
     collectionId !== initialSnapshot.collectionId ||
@@ -409,6 +416,7 @@ export function AddEditCardModal({
         status,
         quantity: Number(quantity) || 1,
         costBasisCents: parseDollarsToCents(costBasis),
+        costBasisSource,
         marketValueCents: parseDollarsToCents(marketValue),
         priceLocked,
         attributes,
@@ -695,20 +703,57 @@ export function AddEditCardModal({
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-xs font-medium text-foreground/90">
-                Cost Basis ($)
-              </label>
+              <div className="mb-1 flex items-center justify-between gap-2">
+                <label className="block text-xs font-medium text-foreground/90">
+                  Cost Basis ($)
+                </label>
+                <span className="text-[11px] capitalize text-muted-foreground">
+                  {costBasisSource === "pulled"
+                    ? "Pack Pull"
+                    : costBasisSource === "estimated"
+                      ? "Est. Sold"
+                      : costBasisSource}
+                </span>
+              </div>
               <input
                 value={costBasis}
-                onChange={(e) => setCostBasis(e.target.value)}
+                onChange={(e) => {
+                  const next = e.target.value;
+                  setCostBasis(next);
+                  setCostBasisSource(parseDollarsToCents(next) > 0 ? "manual" : "unknown");
+                }}
                 placeholder="0.00"
                 className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground"
               />
+              <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCostBasis(marketValue || "0.00");
+                    setCostBasisSource(
+                      parseDollarsToCents(marketValue) > 0 ? "estimated" : "unknown"
+                    );
+                  }}
+                  className="rounded border border-input bg-card px-2 py-0.5 text-[11px] font-medium text-foreground/85 hover:border-amber-400/50 hover:text-foreground"
+                >
+                  Use Sold Value
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCostBasis("0.00");
+                    setCostBasisSource("pulled");
+                  }}
+                  className="rounded border border-input bg-card px-2 py-0.5 text-[11px] font-medium text-foreground/85 hover:border-amber-400/50 hover:text-foreground"
+                >
+                  Pack Pull ($0)
+                </button>
+              </div>
             </div>
             <div>
               <div className="mb-1 flex items-center justify-between gap-2">
                 <label className="block text-xs font-medium text-foreground/90">
-                  Market Value ($)
+                  Sold Market Value ($)
                 </label>
                 {cardName.trim() && (
                   <div className="flex items-center gap-2.5">
@@ -764,6 +809,19 @@ export function AddEditCardModal({
                 />
                 Lock manual price (skip auto-sync)
               </label>
+              {card && card.listedPriceCents > 0 && (
+                <p className="mt-1 text-[11px] text-muted-foreground tabular-nums">
+                  Active Listed: {formatCents(card.listedPriceCents)}
+                  {(() => {
+                    const spread = computeAskSpreadPercent(
+                      card.marketValueCents,
+                      card.listedPriceCents
+                    );
+                    if (spread === null) return "";
+                    return ` (${spread >= 0 ? "+" : ""}${spread}% vs. Sold)`;
+                  })()}
+                </p>
+              )}
             </div>
           </div>
 

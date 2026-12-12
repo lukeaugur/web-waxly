@@ -6,6 +6,7 @@ import { findMatchingCard } from "@/lib/duplicates";
 import {
   extractPromotedCardColumns,
   NON_OWNED_STATUSES,
+  resolveCostBasisSource,
   type CreateCardInput,
 } from "@/lib/validation";
 
@@ -79,7 +80,9 @@ export function upsertOwnedCard(
     status: data.status,
     quantity: data.quantity,
     costBasisCents: data.costBasisCents,
+    costBasisSource: resolveCostBasisSource(data.costBasisCents, data.costBasisSource),
     marketValueCents: data.marketValueCents,
+    listedPriceCents: data.listedPriceCents,
     athCents: data.marketValueCents,
     priceLocked: data.priceLocked,
     attributes: JSON.stringify(data.attributes ?? {}),

@@ -7,11 +7,12 @@ import {
   estimateCrossGradePrice,
   normalizeCompObservations,
   normalizeDirectFeedPrice,
+  normalizeListedObservations,
   type NormalizedValuation,
 } from "./normalize";
 import {
   fetch130PointSoldCents,
-  fetchComcMarketCents,
+  fetchComcListedCents,
   fetchCompSniperCents,
   fetchPsaAprCents,
   fetchTheCardApiCents,
@@ -21,7 +22,7 @@ import {
 import {
   lookupMtgjsonCachedCents,
   lookupScryfallMarketCents,
-  lookupTcgCsvMarketCents,
+  lookupTcgCsvBreakdown,
   lookupTcgdexMarketCents,
 } from "./tcgSources";
 
@@ -128,8 +129,18 @@ export async function resolveCardValuation(
       .where(eq(catalogPriceCache.cacheKey, cacheKey))
       .get();
     if (cached && nowMs - cached.fetchedAt < CACHE_TTL_MS && cached.marketValueCents > 0) {
+      let cachedListedCents: number | undefined;
+      try {
+        const parsed = JSON.parse(cached.payloadJson) as { listedPriceCents?: unknown };
+        if (typeof parsed.listedPriceCents === "number" && parsed.listedPriceCents > 0) {
+          cachedListedCents = parsed.listedPriceCents;
+        }
+      } catch {
+        // Ignore malformed cache payloadJson
+      }
       return {
         marketValueCents: cached.marketValueCents,
+        ...(cachedListedCents ? { listedPriceCents: cachedListedCents } : {}),
         sampleCount: cached.sampleCount,
         confidence: cached.confidence,
         source: "api",
@@ -159,16 +170,19 @@ export async function resolveCardValuation(
     }
 
     if (!resolved) {
-      const [primaryCents, tcgCsvCents] = await Promise.all([
+      const [primaryCents, tcgCsvBreakdown] = await Promise.all([
         card.category === "mtg"
           ? lookupScryfallMarketCents(card.name, finish, fetchFn)
           : lookupTcgdexMarketCents(card.name, { setName: card.setName, finish, fetchFn }),
-        lookupTcgCsvMarketCents(
+        lookupTcgCsvBreakdown(
           db,
           { category: card.category, name: card.name, setName: card.setName, finish },
           fetchFn
         ),
       ]);
+
+      const tcgCsvCents = tcgCsvBreakdown?.marketCents ?? null;
+      const tcgCsvListedCents = tcgCsvBreakdown?.listedCents ?? null;
 
       const mtgjsonCents =
         card.category === "mtg" ? lookupMtgjsonCachedCents(db, card.name, finish) : null;
@@ -191,6 +205,18 @@ export async function resolveCardValuation(
               ? "tcgdex+tcgcsv"
               : "tcgdex";
         resolved = normalizeDirectFeedPrice(avg, detail, feedPrices.length >= 2 ? 6 : 5);
+        if (resolved && tcgCsvListedCents && tcgCsvListedCents > 0) {
+          resolved.listedPriceCents = tcgCsvListedCents;
+        }
+      } else if (tcgCsvListedCents && tcgCsvListedCents > 0) {
+        resolved = {
+          marketValueCents: 0,
+          listedPriceCents: tcgCsvListedCents,
+          sampleCount: 1,
+          confidence: "low",
+          source: "api",
+          sourceDetail: "tcgcsv-listed",
+        };
       }
     }
   }
@@ -224,12 +250,12 @@ export async function resolveCardValuation(
     }
 
     if (!resolved) {
-      const compPromises: Array<Promise<number[]>> = [];
+      const soldPromises: Array<Promise<number[]>> = [];
       if (config.compSniperApiKey?.trim()) {
-        compPromises.push(fetchCompSniperCents(config.compSniperApiKey, queryParts, fetchFn));
+        soldPromises.push(fetchCompSniperCents(config.compSniperApiKey, queryParts, fetchFn));
       }
       if (config.theCardApiKey?.trim()) {
-        compPromises.push(
+        soldPromises.push(
           fetchTheCardApiCents({
             apiKey: config.theCardApiKey,
             name: card.name,
@@ -244,21 +270,36 @@ export async function resolveCardValuation(
           })
         );
       }
-      // Free public sources
-      compPromises.push(fetch130PointSoldCents(queryParts, fetchFn));
-      compPromises.push(fetchComcMarketCents(queryParts, fetchFn));
+      // Free public sold comps vs. active asking listings (COMC)
+      soldPromises.push(fetch130PointSoldCents(queryParts, fetchFn));
       if (card.condition === "GRADED") {
-        compPromises.push(fetchPsaAprCents(queryParts, fetchFn));
+        soldPromises.push(fetchPsaAprCents(queryParts, fetchFn));
       }
 
-      const batches = await Promise.all(compPromises);
-      const combined = [...localSales, ...batches.flat()];
-      if (combined.length > 0) {
-        resolved = normalizeCompObservations(combined, {
+      const [soldBatches, listedRaw] = await Promise.all([
+        Promise.all(soldPromises),
+        fetchComcListedCents(queryParts, fetchFn),
+      ]);
+      const listedPriceCents = normalizeListedObservations(listedRaw);
+      const soldCombined = [...localSales, ...soldBatches.flat()];
+      if (soldCombined.length > 0) {
+        resolved = normalizeCompObservations(soldCombined, {
           priorBaselineCents: card.marketValueCents,
           source: "api",
           sourceDetail: "multi-source",
         });
+        if (resolved && listedPriceCents > 0) {
+          resolved.listedPriceCents = listedPriceCents;
+        }
+      } else if (listedPriceCents > 0) {
+        resolved = {
+          marketValueCents: 0,
+          listedPriceCents,
+          sampleCount: listedRaw.length,
+          confidence: "low",
+          source: "api",
+          sourceDetail: "comc-listed",
+        };
       }
     }
   }

@@ -152,7 +152,13 @@ export const cards = sqliteTable(
       .default("vaulted"),
     quantity: integer("quantity").notNull().default(1),
     costBasisCents: integer("cost_basis_cents").notNull().default(0),
+    costBasisSource: text("cost_basis_source", {
+      enum: ["manual", "estimated", "pulled", "unknown"],
+    })
+      .notNull()
+      .default("unknown"),
     marketValueCents: integer("market_value_cents").notNull().default(0),
+    listedPriceCents: integer("listed_price_cents").notNull().default(0),
     priceLocked: integer("price_locked", { mode: "boolean" }).notNull().default(false),
     priceConfidence: text("price_confidence", { enum: ["high", "medium", "low"] }),
     priceSampleCount: integer("price_sample_count").notNull().default(0),

@@ -49,6 +49,7 @@ export interface HygieneCardInput {
   id: string;
   name: string;
   costBasisCents: number;
+  costBasisSource?: string;
   marketValueCents: number;
   lastPriceSyncAt: number | null;
 }
@@ -78,7 +79,7 @@ export function auditVaultHygiene(
 
   for (const card of cards) {
     const issues: HygieneIssue[] = [];
-    if (card.costBasisCents <= 0) {
+    if (card.costBasisCents <= 0 && card.costBasisSource !== "pulled") {
       zeroCostCount++;
       issues.push("zero_cost");
     }

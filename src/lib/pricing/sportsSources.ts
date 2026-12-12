@@ -63,18 +63,26 @@ export async function fetch130PointSoldCents(
   });
 }
 
+/** Queries COMC public fixed-price active listings (unadjusted asking prices in cents). */
+export async function fetchComcListedCents(
+  query: string,
+  fetchFn: typeof fetch = fetch
+): Promise<number[]> {
+  return fetchHtmlCompCents(
+    `https://www.comc.com/Cards,=${encodeURIComponent(query)}`,
+    { limit: 10, fetchFn }
+  );
+}
+
 /**
  * Queries COMC public fixed-price listings and applies a 0.85x ask-to-sold haircut
- * so asking prices approximate actual cleared market value.
+ * when a legacy caller needs an ask-derived estimate.
  */
 export async function fetchComcMarketCents(
   query: string,
   fetchFn: typeof fetch = fetch
 ): Promise<number[]> {
-  const cents = await fetchHtmlCompCents(
-    `https://www.comc.com/Cards,=${encodeURIComponent(query)}`,
-    { limit: 10, fetchFn }
-  );
+  const cents = await fetchComcListedCents(query, fetchFn);
   return cents.map((c) => Math.max(1, Math.round(c * 0.85)));
 }
 

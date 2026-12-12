@@ -43,6 +43,9 @@ export function WebcamScannerModal({
   const [scanQueue, setScanQueue] = useState<StagedScanItem[]>([]);
   const [batchBinderId, setBatchBinderId] = useState("");
   const [committingBatch, setCommittingBatch] = useState(false);
+  const [batchCostDefault, setBatchCostDefault] = useState<"unknown" | "pulled" | "estimated">(
+    "unknown"
+  );
   const [batchProgress, setBatchProgress] = useState<{ current: number; total: number } | null>(null);
   const [status, setStatus] = useState<string>("Initializing camera...");
   const [error, setError] = useState<string | null>(null);
@@ -358,7 +361,14 @@ export function WebcamScannerModal({
             condition: draft.condition ?? "NM",
             status: "vaulted",
             quantity: 1,
-            costBasisCents: 0,
+            costBasisCents:
+              batchCostDefault === "estimated" ? (draft.marketValueCents ?? 0) : 0,
+            costBasisSource:
+              batchCostDefault === "pulled"
+                ? "pulled"
+                : batchCostDefault === "estimated" && (draft.marketValueCents ?? 0) > 0
+                  ? "estimated"
+                  : "unknown",
             marketValueCents: draft.marketValueCents ?? 0,
             attributes,
             notes: draft.notes ?? "",
@@ -531,7 +541,33 @@ export function WebcamScannerModal({
         )}
 
         {batchMode && scanQueue.length > 0 && (
-          <BatchScanStagingTray
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-card px-3 py-2 text-xs">
+              <span className="font-medium text-foreground/85">Default Cost Basis:</span>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {(
+                  [
+                    { id: "unknown", label: "Leave Unknown" },
+                    { id: "pulled", label: "$0 (Pack Pull)" },
+                    { id: "estimated", label: "Match Sold Value" },
+                  ] as const
+                ).map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => setBatchCostDefault(opt.id)}
+                    className={`rounded-md border px-2 py-0.5 text-[11px] font-medium transition ${
+                      batchCostDefault === opt.id
+                        ? "border-amber-400/60 bg-amber-400/15 text-amber-700 dark:text-amber-300"
+                        : "border-input bg-background text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <BatchScanStagingTray
             items={scanQueue}
             collections={collections}
             defaultCategory={categoryHint}
@@ -548,6 +584,7 @@ export function WebcamScannerModal({
             }
             onCommit={() => void handleCommitBatch()}
           />
+          </div>
         )}
 
         <ScannerActionBar

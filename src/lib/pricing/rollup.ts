@@ -61,6 +61,28 @@ export function recordCardValuation(
       .limit(1)
       .get();
 
+    const hasSoldValue = valuation.marketValueCents > 0;
+    const isLowSampleProbeOverStableBaseline =
+      existing.marketValueCents > 0 &&
+      valuation.confidence === "low" &&
+      valuation.sampleCount < 2 &&
+      valuation.source !== "sale";
+
+    if (!hasSoldValue || isLowSampleProbeOverStableBaseline) {
+      tx.update(cards)
+        .set({
+          ...(valuation.listedPriceCents && valuation.listedPriceCents > 0
+            ? { listedPriceCents: valuation.listedPriceCents }
+            : {}),
+          lastPriceSyncAt: nowMs,
+          lastPriceSyncStatus: "updated",
+          updatedAt: nowMs,
+        })
+        .where(eq(cards.id, cardId))
+        .run();
+      return;
+    }
+
     const nextAth = Math.max(existing.athCents ?? 0, valuation.marketValueCents);
     const nextPrev30d =
       snap30dAgo?.marketValueCents ??
@@ -73,6 +95,9 @@ export function recordCardValuation(
     tx.update(cards)
       .set({
         marketValueCents: valuation.marketValueCents,
+        ...(valuation.listedPriceCents && valuation.listedPriceCents > 0
+          ? { listedPriceCents: valuation.listedPriceCents }
+          : {}),
         priceConfidence: valuation.confidence,
         priceSampleCount: valuation.sampleCount,
         athCents: nextAth,

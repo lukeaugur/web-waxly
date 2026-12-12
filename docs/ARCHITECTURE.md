@@ -47,7 +47,7 @@ All protected routes wrap handlers with `withAuth(handler, routeLabel)` (`src/li
 |---|---|
 | `user`, `session`, `account`, `verification` | Better Auth identity tables (`emailVerified`, `token`, OAuth `providerId`, `expiresAt`) |
 | `collections` | Per-user binders, vaults, and decks (`userId` `NOT NULL`, `name`, `type`, `description`) |
-| `cards` | Inventory rows (`userId` `NOT NULL`, `collectionId`, `category`, `status`, `condition`, `quantity`, integer `costBasisCents` / `marketValueCents`, `priceLocked`, JSON `attributes`, plus promoted indexed columns: `image_url`, `grade_company`, `grade_value`, `cert_number`, `buy_thesis`, and compound `(user_id, status, updated_at)` / `(user_id, category)` indexes) |
+| `cards` | Inventory rows (`userId` `NOT NULL`, `collectionId`, `category`, `status`, `condition`, `quantity`, integer `costBasisCents`, `costBasisSource` (`manual`/`estimated`/`pulled`/`unknown`), sold `marketValueCents`, active `listedPriceCents`, `priceLocked`, JSON `attributes`, plus promoted indexed columns: `image_url`, `grade_company`, `grade_value`, `cert_number`, `buy_thesis`, and compound `(user_id, status, updated_at)` / `(user_id, category)` indexes) |
 | `cards_fts` | SQLite FTS5 virtual table kept in sync via `INSERT`/`UPDATE`/`DELETE` triggers (`src/db/index.ts`) for fast full-text card search |
 | `price_snapshots` | Append-only per-card market value history (`cardId`, `marketValueCents`, `source`, `recordedAt`) |
 | `sales` | Realized P&L ledger (`userId` `NOT NULL`, `cardId`, `quantity`, `salePriceCents`, `feesCents`, `shippingCents`, `buyThesis`, `platform`) |
@@ -64,7 +64,7 @@ All protected routes wrap handlers with `withAuth(handler, routeLabel)` (`src/li
 
 ## 4. Backend Rules & Invariants
 
-1. **Integer Cents Only:** All money values (`costBasisCents`, `marketValueCents`, `salePriceCents`, `feesCents`, `shippingCents`) are stored and computed in integer cents (`src/lib/portfolio.ts`). Never store floats in SQLite.
+1. **Integer Cents Only & Sold vs. Listed Separation:** All money values (`costBasisCents`, `marketValueCents`, `listedPriceCents`, `salePriceCents`, `feesCents`, `shippingCents`) are stored and computed in integer cents (`src/lib/portfolio.ts`). Completed/sold comps drive `marketValueCents` (with minimum-sample gating against 1-comp spikes), while active asks populate `listedPriceCents` separately. Never store floats in SQLite.
 2. **Multi-User Isolation:** Every protected API route uses `withAuth` (`src/lib/authContext.ts`), and every query/mutation/export/sync scopes reads and writes by `userId`. `collections.userId`, `cards.userId`, `sales.userId`, and `jobs.userId` are `NOT NULL`.
 3. **Owned vs. Non-Owned Statuses:** `NON_OWNED_STATUSES = ["sold", "wanted"]` and `isOwnedCardStatus()` (`src/lib/validation.ts`) exclude `sold` (archived) and `wanted` (Want List) cards from owned portfolio totals, cost basis, binder stats, and set completion while keeping them queryable and price-tracked.
 4. **Zod + Promoted Columns + Transactions:** Every API route validates input with Zod (`src/lib/validation.ts`), syncs promoted columns via `extractPromotedCardColumns()`, and wraps multi-row writes (`bulk`, `sell`, `import/csv`, `backup` restore) in `db.transaction(...)`.

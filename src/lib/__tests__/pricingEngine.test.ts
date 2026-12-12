@@ -4,8 +4,10 @@ import { createDb } from "@/db";
 import { cards, priceSnapshots, sales, user } from "@/db/schema";
 import { resolveCardValuation } from "../pricing/engine";
 import {
+  computeAskSpreadPercent,
   estimateCrossGradePrice,
   normalizeCompObservations,
+  normalizeListedObservations,
 } from "../pricing/normalize";
 import { compactHistoricalSnapshots, recordCardValuation } from "../pricing/rollup";
 import { parseMtgjsonEntryCents } from "../pricing/tcgSources";
@@ -294,5 +296,50 @@ describe("pricingEngine (Phase 73)", () => {
       "nonfoil"
     );
     expect(cents).toBe(1100);
+  });
+
+  it("separates listed prices from sold market value and gates 1-comp probes over stable baselines", () => {
+    const { db, sqlite } = createDb(":memory:");
+    handles.push(sqlite);
+    const cardId = seedUserAndCard(db, {
+      id: "card-gated",
+      marketValueCents: 5000,
+      listedPriceCents: 0,
+      priceConfidence: "high",
+      priceSampleCount: 5,
+    });
+
+    // Normalizes active listings without 0.85x haircut and computes spread
+    const listedMedian = normalizeListedObservations([6000, 7000, 7500, 8000, 9000, 50000]);
+    expect(listedMedian).toBe(7750);
+    expect(computeAskSpreadPercent(5000, listedMedian)).toBe(55);
+
+    // 1-comp low-confidence probe should NOT overwrite an existing $50.00 sold baseline,
+    // but SHOULD record the active listedPriceCents
+    recordCardValuation(db, cardId, {
+      marketValueCents: 14000,
+      listedPriceCents: listedMedian,
+      sampleCount: 1,
+      confidence: "low",
+      source: "api",
+      sourceDetail: "130point",
+    });
+
+    const afterProbe = db.select().from(cards).where(eq(cards.id, cardId)).get()!;
+    expect(afterProbe.marketValueCents).toBe(5000);
+    expect(afterProbe.listedPriceCents).toBe(7750);
+
+    // Listed-only valuation (marketValueCents: 0) updates listedPriceCents without zeroing sold value
+    recordCardValuation(db, cardId, {
+      marketValueCents: 0,
+      listedPriceCents: 8200,
+      sampleCount: 2,
+      confidence: "low",
+      source: "api",
+      sourceDetail: "comc-listed",
+    });
+    const afterListedOnly = db.select().from(cards).where(eq(cards.id, cardId)).get()!;
+    expect(afterListedOnly.marketValueCents).toBe(5000);
+    expect(afterListedOnly.listedPriceCents).toBe(8200);
   });
 });

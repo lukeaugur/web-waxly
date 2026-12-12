@@ -2,6 +2,7 @@ export type PriceConfidence = "high" | "medium" | "low";
 
 export interface NormalizedValuation {
   marketValueCents: number;
+  listedPriceCents?: number;
   sampleCount: number;
   confidence: PriceConfidence;
   source: "api" | "inferred" | "sale";
@@ -127,4 +128,32 @@ export function estimateCrossGradePrice(
     source: "inferred",
     sourceDetail: "cross-grade-estimate",
   };
+}
+
+/**
+ * Normalizes active listing / asking prices into a trimmed median (integer cents).
+ * Asking prices are never used as realized market value; they track current supply & spread.
+ */
+export function normalizeListedObservations(observationsCents: number[]): number {
+  const valid = observationsCents
+    .filter((c) => Number.isFinite(c) && c > 0)
+    .map((c) => Math.round(c))
+    .sort((a, b) => a - b);
+
+  if (valid.length === 0) return 0;
+  const trimCount = valid.length >= 6 ? Math.floor(valid.length * 0.15) : 0;
+  const trimmed = trimCount > 0 ? valid.slice(trimCount, valid.length - trimCount) : valid;
+  return computeMedian(trimmed.length > 0 ? trimmed : valid);
+}
+
+/**
+ * Computes percentage spread between active listed price and sold market value.
+ * Positive values indicate asks sit above recent sold comps (e.g. +45 = Ask 45% above Sold).
+ */
+export function computeAskSpreadPercent(
+  marketValueCents: number,
+  listedPriceCents: number
+): number | null {
+  if (marketValueCents <= 0 || listedPriceCents <= 0) return null;
+  return Math.round(((listedPriceCents - marketValueCents) / marketValueCents) * 100);
 }

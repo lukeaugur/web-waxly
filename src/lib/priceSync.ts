@@ -58,7 +58,7 @@ export async function syncSingleCardPrice(
       fetchFn: options.fetchFn,
     });
 
-    if (valuation && valuation.marketValueCents > 0) {
+    if (valuation && (valuation.marketValueCents > 0 || (valuation.listedPriceCents ?? 0) > 0)) {
       recordCardValuation(db, card.id, valuation, {
         nowMs: now,
         recordSnapshot: keys.recordSnapshot,
@@ -186,7 +186,7 @@ export async function runDailyPriceSync(
     }
 
     const valuation = cached?.valuation ?? null;
-    if (valuation && valuation.marketValueCents > 0) {
+    if (valuation && (valuation.marketValueCents > 0 || (valuation.listedPriceCents ?? 0) > 0)) {
       recordCardValuation(db, card.id, valuation, {
         nowMs: now,
         recordSnapshot: keys.recordSnapshot,

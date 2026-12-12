@@ -76,4 +76,24 @@ describe("Vault hygiene & card momentum", () => {
     expect(report.items).toHaveLength(2);
     expect(report.items[1].issues).toEqual(["zero_cost", "zero_market", "stale_sync"]);
   });
+
+  it("does not flag intentional pack pulls (costBasisSource='pulled') as missing cost basis", () => {
+    const now = Date.now();
+    const report = auditVaultHygiene(
+      [
+        {
+          id: "c-pull",
+          name: "Pack Pull Hit",
+          costBasisCents: 0,
+          costBasisSource: "pulled",
+          marketValueCents: 4500,
+          lastPriceSyncAt: now - 1000,
+        },
+      ],
+      now
+    );
+
+    expect(report.zeroCostCount).toBe(0);
+    expect(report.items).toHaveLength(0);
+  });
 });

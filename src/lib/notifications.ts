@@ -15,6 +15,8 @@ import { dispatchExternalNotifications } from "./externalNotifications";
 const DAY_MS = 86_400_000;
 export const DELETED_RETENTION_DAYS = 30;
 export const DELETED_RETENTION_MS = DELETED_RETENTION_DAYS * DAY_MS;
+const MIN_ALERT_VALUE_CENTS = 500; // Ignore sub-$5 bulk cards for price/ATH alerts
+const MAX_ALERTS_PER_TYPE = 10; // Cap per-type price alerts per week to prevent feed flooding
 
 /** Permanently deletes notifications that have been in the Deleted state for 30+ days. */
 export function purgeExpiredDeletedNotifications(
@@ -57,6 +59,8 @@ function buildCardSignalNotifications(params: {
     quantity: number;
     costBasisCents: number;
     marketValueCents: number;
+    priceConfidence?: string | null;
+    priceSampleCount?: number;
     lastPriceSyncAt: number | null;
   }>;
   snapshots: ReturnType<typeof getRecentSnapshotsDays>;
@@ -66,12 +70,24 @@ function buildCardSignalNotifications(params: {
   const rows: NewNotificationRow[] = [];
   const snapsByCard = groupSnapshotsByCard(snapshots);
 
+  const isAlertEligible = (card: {
+    marketValueCents: number;
+    priceConfidence?: string | null;
+    priceSampleCount?: number;
+  }) => {
+    if (card.priceConfidence === "low" && (card.priceSampleCount ?? 0) < 2) return false;
+    return card.marketValueCents >= MIN_ALERT_VALUE_CENTS;
+  };
+
   const sellSignals = detectSellSignals(
-    ownedCards,
+    ownedCards.filter(isAlertEligible),
     snapshots,
     { min7dSpikePercent: prefs.pricePopPercent },
     nowMs
-  );
+  )
+    .sort((a, b) => b.marketValueCents - a.marketValueCents)
+    .slice(0, MAX_ALERTS_PER_TYPE);
+
   for (const sig of sellSignals) {
     rows.push({
       id: randomUUID(),
@@ -80,79 +96,138 @@ function buildCardSignalNotifications(params: {
       type: "price_pop",
       severity: "positive",
       title: `${sig.name} popped (${sig.reasons.join(" • ")})`,
-      message: `Current value ${formatCents(sig.marketValueCents)} (${sig.reasons.join(", ")}). Consider reviewing take-profit targets.`,
+      message: `Sold value ${formatCents(sig.marketValueCents)} (${sig.reasons.join(", ")}). Consider reviewing take-profit targets.`,
       dedupeKey: `pop:${sig.cardId}:${weekKey}`,
       createdAt: nowMs,
     });
   }
 
+  const dropCandidates: Array<{ card: (typeof ownedCards)[number]; deltaPercent: number }> = [];
+  const athCandidates: Array<(typeof ownedCards)[number]> = [];
+
   for (const card of ownedCards) {
+    if (card.priceConfidence === "low" && (card.priceSampleCount ?? 0) < 2) continue;
     const cardSnaps = snapsByCard.get(card.id) ?? [];
     const momentum = calculateCardMomentum(cardSnaps, nowMs);
-    if (momentum && momentum.deltaPercent <= -prefs.priceDropPercent) {
-      rows.push({
-        id: randomUUID(),
-        userId,
-        cardId: card.id,
-        type: "price_drop",
-        severity: "warning",
-        title: `${card.name} dropped ${momentum.deltaPercent}% (7D vs 30D)`,
-        message: `Market value is ${formatCents(card.marketValueCents)}. Recent 7-day average is ${Math.abs(momentum.deltaPercent)}% below its 30-day average.`,
-        dedupeKey: `drop:${card.id}:${weekKey}`,
-        createdAt: nowMs,
-      });
+    const maxRecentValue = Math.max(
+      card.marketValueCents,
+      ...cardSnaps.map((s) => s.marketValueCents)
+    );
+    if (
+      momentum &&
+      momentum.deltaPercent <= -prefs.priceDropPercent &&
+      maxRecentValue >= MIN_ALERT_VALUE_CENTS
+    ) {
+      dropCandidates.push({ card, deltaPercent: momentum.deltaPercent });
     }
 
     const ath = athMap[card.id];
-    if (ath?.atAth && cardSnaps.length >= 2 && card.marketValueCents > 0) {
-      rows.push({
-        id: randomUUID(),
-        userId,
-        cardId: card.id,
-        type: "ath_reached",
-        severity: "positive",
-        title: `${card.name} hit a new All-Time High`,
-        message: `Reached ${formatCents(card.marketValueCents)}, matching its highest tracked valuation.`,
-        dedupeKey: `ath:${card.id}:${weekKey}`,
-        createdAt: nowMs,
-      });
+    if (ath?.atAth && cardSnaps.length >= 2 && card.marketValueCents >= MIN_ALERT_VALUE_CENTS) {
+      athCandidates.push(card);
     }
   }
 
-  // Hygiene alerts: missing valuation + custom stale_days threshold
+  for (const { card, deltaPercent } of dropCandidates
+    .sort((a, b) => b.card.marketValueCents - a.card.marketValueCents)
+    .slice(0, MAX_ALERTS_PER_TYPE)) {
+    rows.push({
+      id: randomUUID(),
+      userId,
+      cardId: card.id,
+      type: "price_drop",
+      severity: "warning",
+      title: `${card.name} dropped ${deltaPercent}% (7D vs 30D)`,
+      message: `Sold value is ${formatCents(card.marketValueCents)}. Recent 7-day average is ${Math.abs(deltaPercent)}% below its 30-day average.`,
+      dedupeKey: `drop:${card.id}:${weekKey}`,
+      createdAt: nowMs,
+    });
+  }
+
+  for (const card of athCandidates
+    .sort((a, b) => b.marketValueCents - a.marketValueCents)
+    .slice(0, MAX_ALERTS_PER_TYPE)) {
+    rows.push({
+      id: randomUUID(),
+      userId,
+      cardId: card.id,
+      type: "ath_reached",
+      severity: "positive",
+      title: `${card.name} hit a new All-Time High`,
+      message: `Reached ${formatCents(card.marketValueCents)}, matching its highest tracked sold valuation.`,
+      dedupeKey: `ath:${card.id}:${weekKey}`,
+      createdAt: nowMs,
+    });
+  }
+
+  // Hygiene alerts: consolidated into 1 summary notification per category per week (instead of 1 per card)
   const hygiene = auditVaultHygiene(ownedCards, nowMs);
-  const staleCutoffMs = nowMs - prefs.staleDays * DAY_MS;
-
-  for (const item of hygiene.items) {
-    if (item.issues.includes("zero_market")) {
-      rows.push({
-        id: randomUUID(),
-        userId,
-        cardId: item.cardId,
-        type: "missing_valuation",
-        severity: "warning",
-        title: `${item.name} is missing a market valuation`,
-        message: `Market value is $0.00. Run a price sync or enter a manual valuation.`,
-        dedupeKey: `missing_val:${item.cardId}`,
-        createdAt: nowMs,
-      });
-    }
+  const zeroMarketItems = hygiene.items.filter((item) => item.issues.includes("zero_market"));
+  if (zeroMarketItems.length === 1) {
+    const only = zeroMarketItems[0];
+    rows.push({
+      id: randomUUID(),
+      userId,
+      cardId: only.cardId,
+      type: "missing_valuation",
+      severity: "warning",
+      title: `${only.name} is missing a sold valuation`,
+      message: `Sold value is $0.00. Run a price sync or enter a manual valuation.`,
+      dedupeKey: `missing_val:${weekKey}`,
+      createdAt: nowMs,
+    });
+  } else if (zeroMarketItems.length > 1) {
+    const preview = zeroMarketItems
+      .slice(0, 3)
+      .map((i) => i.name)
+      .join(", ");
+    const suffix = zeroMarketItems.length > 3 ? `, +${zeroMarketItems.length - 3} more` : "";
+    rows.push({
+      id: randomUUID(),
+      userId,
+      cardId: null,
+      type: "missing_valuation",
+      severity: "warning",
+      title: `${zeroMarketItems.length} cards are missing a sold valuation`,
+      message: `Cards at $0.00 sold value: ${preview}${suffix}. Run a price sync or enter manual valuations.`,
+      dedupeKey: `missing_val:${weekKey}`,
+      createdAt: nowMs,
+    });
   }
 
-  for (const card of ownedCards) {
-    if (card.lastPriceSyncAt !== null && card.lastPriceSyncAt < staleCutoffMs) {
-      rows.push({
-        id: randomUUID(),
-        userId,
-        cardId: card.id,
-        type: "stale_sync",
-        severity: "info",
-        title: `${card.name} price sync is stale (${prefs.staleDays}+ days)`,
-        message: `Last synced more than ${prefs.staleDays} days ago. Sync pricing to keep valuations current.`,
-        dedupeKey: `stale:${card.id}:${weekKey}`,
-        createdAt: nowMs,
-      });
-    }
+  const staleCutoffMs = nowMs - prefs.staleDays * DAY_MS;
+  const staleCards = ownedCards.filter(
+    (c) => c.lastPriceSyncAt !== null && c.lastPriceSyncAt < staleCutoffMs
+  );
+  if (staleCards.length === 1) {
+    const only = staleCards[0];
+    rows.push({
+      id: randomUUID(),
+      userId,
+      cardId: only.id,
+      type: "stale_sync",
+      severity: "info",
+      title: `${only.name} price sync is stale (${prefs.staleDays}+ days)`,
+      message: `Last synced more than ${prefs.staleDays} days ago. Sync pricing to keep valuations current.`,
+      dedupeKey: `stale:${weekKey}`,
+      createdAt: nowMs,
+    });
+  } else if (staleCards.length > 1) {
+    const preview = staleCards
+      .slice(0, 3)
+      .map((c) => c.name)
+      .join(", ");
+    const suffix = staleCards.length > 3 ? `, +${staleCards.length - 3} more` : "";
+    rows.push({
+      id: randomUUID(),
+      userId,
+      cardId: null,
+      type: "stale_sync",
+      severity: "info",
+      title: `${staleCards.length} cards have stale pricing (${prefs.staleDays}+ days)`,
+      message: `Not synced in ${prefs.staleDays}+ days: ${preview}${suffix}. Run a price sync in Data & Sync.`,
+      dedupeKey: `stale:${weekKey}`,
+      createdAt: nowMs,
+    });
   }
 
   return rows;
@@ -181,6 +256,8 @@ export function generateAndSyncUserNotifications(
       quantity: cards.quantity,
       costBasisCents: cards.costBasisCents,
       marketValueCents: cards.marketValueCents,
+      priceConfidence: cards.priceConfidence,
+      priceSampleCount: cards.priceSampleCount,
       athCents: cards.athCents,
       prev30dCents: cards.prev30dCents,
       lastPriceSyncAt: cards.lastPriceSyncAt,
