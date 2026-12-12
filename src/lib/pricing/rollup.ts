@@ -62,13 +62,17 @@ export function recordCardValuation(
       .get();
 
     const hasSoldValue = valuation.marketValueCents > 0;
-    const isLowSampleProbeOverStableBaseline =
+    const isUnvalidatedSingleApiComp =
+      valuation.source === "api" &&
+      valuation.confidence === "low" &&
+      valuation.sampleCount < 2;
+    const isLowSampleOverBaseline =
       existing.marketValueCents > 0 &&
       valuation.confidence === "low" &&
       valuation.sampleCount < 2 &&
       valuation.source !== "sale";
 
-    if (!hasSoldValue || isLowSampleProbeOverStableBaseline) {
+    if (!hasSoldValue || isUnvalidatedSingleApiComp || isLowSampleOverBaseline) {
       tx.update(cards)
         .set({
           ...(valuation.listedPriceCents && valuation.listedPriceCents > 0

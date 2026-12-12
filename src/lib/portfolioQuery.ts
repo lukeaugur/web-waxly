@@ -22,6 +22,10 @@ export function queryPortfolioSummarySql(
       cardCount: sql<number>`count(*)`,
       costBasisCents: sql<number>`coalesce(sum(${cards.costBasisCents} * ${cards.quantity}), 0)`,
       marketValueCents: sql<number>`coalesce(sum(${cards.marketValueCents} * ${cards.quantity}), 0)`,
+      trackedCostBasisCents: sql<number>`coalesce(sum(case when ${cards.costBasisSource} != 'unknown' or ${cards.costBasisCents} > 0 then ${cards.costBasisCents} * ${cards.quantity} else 0 end), 0)`,
+      trackedMarketValueCents: sql<number>`coalesce(sum(case when ${cards.costBasisSource} != 'unknown' or ${cards.costBasisCents} > 0 then ${cards.marketValueCents} * ${cards.quantity} else 0 end), 0)`,
+      trackedCardCount: sql<number>`coalesce(sum(case when ${cards.costBasisSource} != 'unknown' or ${cards.costBasisCents} > 0 then 1 else 0 end), 0)`,
+      untrackedCostCardCount: sql<number>`coalesce(sum(case when ${cards.costBasisSource} = 'unknown' and ${cards.costBasisCents} <= 0 then 1 else 0 end), 0)`,
     })
     .from(cards)
     .where(whereClause)
@@ -44,6 +48,10 @@ export function queryPortfolioSummarySql(
   let totalQuantity = 0;
   let totalCostBasisCents = 0;
   let totalMarketValueCents = 0;
+  let trackedCostBasisCents = 0;
+  let trackedMarketValueCents = 0;
+  let trackedCardCount = 0;
+  let untrackedCostCardCount = 0;
 
   for (const row of rows) {
     const qty = Number(row.totalQuantity);
@@ -54,6 +62,10 @@ export function queryPortfolioSummarySql(
     uniqueCards += count;
     totalCostBasisCents += cost;
     totalMarketValueCents += market;
+    trackedCostBasisCents += Number(row.trackedCostBasisCents);
+    trackedMarketValueCents += Number(row.trackedMarketValueCents);
+    trackedCardCount += Number(row.trackedCardCount);
+    untrackedCostCardCount += Number(row.untrackedCostCardCount);
 
     byCategory[row.category] = {
       category: row.category,
@@ -65,10 +77,11 @@ export function queryPortfolioSummarySql(
     };
   }
 
-  const unrealizedGainLossCents = totalMarketValueCents - totalCostBasisCents;
+  const trackedGainLossCents = trackedMarketValueCents - trackedCostBasisCents;
+  const unrealizedGainLossCents = trackedGainLossCents;
   const roiPercent =
-    totalCostBasisCents > 0
-      ? Number(((unrealizedGainLossCents / totalCostBasisCents) * 100).toFixed(2))
+    trackedCostBasisCents > 0
+      ? Number(((trackedGainLossCents / trackedCostBasisCents) * 100).toFixed(2))
       : null;
 
   return {
@@ -78,6 +91,11 @@ export function queryPortfolioSummarySql(
     totalMarketValueCents,
     unrealizedGainLossCents,
     roiPercent,
+    trackedCostBasisCents,
+    trackedMarketValueCents,
+    trackedGainLossCents,
+    trackedCardCount,
+    untrackedCostCardCount,
     byCategory,
   };
 }

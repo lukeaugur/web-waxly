@@ -10,7 +10,11 @@ import { findMatchingCard } from "@/lib/duplicates";
 import { logger } from "@/lib/logger";
 import { learnCardIntoCatalog } from "@/lib/setCatalog";
 import { incrementFeatureUsage } from "@/lib/usageStats";
-import { extractPromotedCardColumns, NON_OWNED_STATUSES } from "@/lib/validation";
+import {
+  extractPromotedCardColumns,
+  NON_OWNED_STATUSES,
+  resolveCostBasisSource,
+} from "@/lib/validation";
 
 const csvMappingPairSchema = z.object({
   sourceHeader: z.string(),
@@ -174,7 +178,12 @@ export const POST = withAuth(async (request, userId) => {
             status: row.card.status,
             quantity: row.card.quantity,
             costBasisCents: row.card.costBasisCents,
+            costBasisSource: resolveCostBasisSource(
+              row.card.costBasisCents,
+              row.card.costBasisSource
+            ),
             marketValueCents: row.card.marketValueCents,
+            listedPriceCents: row.card.listedPriceCents,
             athCents: row.card.marketValueCents,
             attributes: JSON.stringify(row.card.attributes ?? {}),
             ...extractPromotedCardColumns(row.card.attributes),

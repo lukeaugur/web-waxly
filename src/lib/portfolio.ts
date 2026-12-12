@@ -4,6 +4,7 @@ export interface PortfolioCardItem {
   category: CardCategory;
   quantity: number;
   costBasisCents: number;
+  costBasisSource?: string;
   marketValueCents: number;
 }
 
@@ -23,6 +24,11 @@ export interface PortfolioSummary {
   totalMarketValueCents: number;
   unrealizedGainLossCents: number;
   roiPercent: number | null;
+  trackedCostBasisCents: number;
+  trackedMarketValueCents: number;
+  trackedGainLossCents: number;
+  trackedCardCount: number;
+  untrackedCostCardCount: number;
   byCategory: Record<CardCategory, CategoryBreakdown>;
 }
 
@@ -122,15 +128,27 @@ export function calculatePortfolioSummary(
   let totalQuantity = 0;
   let totalCostBasisCents = 0;
   let totalMarketValueCents = 0;
+  let trackedCostBasisCents = 0;
+  let trackedMarketValueCents = 0;
+  let trackedCardCount = 0;
+  let untrackedCostCardCount = 0;
 
   for (const item of items) {
     const qty = Math.max(0, item.quantity);
     const cost = item.costBasisCents * qty;
     const market = item.marketValueCents * qty;
+    const isTrackedCost = item.costBasisSource !== "unknown" || item.costBasisCents > 0;
 
     totalQuantity += qty;
     totalCostBasisCents += cost;
     totalMarketValueCents += market;
+    if (isTrackedCost) {
+      trackedCostBasisCents += cost;
+      trackedMarketValueCents += market;
+      trackedCardCount += 1;
+    } else {
+      untrackedCostCardCount += 1;
+    }
 
     if (!byCategory[item.category]) {
       byCategory[item.category] = emptyBreakdown(item.category);
@@ -143,10 +161,11 @@ export function calculatePortfolioSummary(
     bucket.gainLossCents = bucket.marketValueCents - bucket.costBasisCents;
   }
 
-  const unrealizedGainLossCents = totalMarketValueCents - totalCostBasisCents;
+  const trackedGainLossCents = trackedMarketValueCents - trackedCostBasisCents;
+  const unrealizedGainLossCents = trackedGainLossCents;
   const roiPercent =
-    totalCostBasisCents > 0
-      ? Number(((unrealizedGainLossCents / totalCostBasisCents) * 100).toFixed(2))
+    trackedCostBasisCents > 0
+      ? Number(((trackedGainLossCents / trackedCostBasisCents) * 100).toFixed(2))
       : null;
 
   return {
@@ -156,6 +175,11 @@ export function calculatePortfolioSummary(
     totalMarketValueCents,
     unrealizedGainLossCents,
     roiPercent,
+    trackedCostBasisCents,
+    trackedMarketValueCents,
+    trackedGainLossCents,
+    trackedCardCount,
+    untrackedCostCardCount,
     byCategory,
   };
 }

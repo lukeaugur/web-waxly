@@ -9,7 +9,14 @@ import {
   priceSnapshots,
   sales,
 } from "@/db/schema";
-import { CARD_STATUSES, categorySlugSchema, CONDITIONS, COLLECTION_TYPES } from "./validation";
+import {
+  CARD_STATUSES,
+  categorySlugSchema,
+  COLLECTION_TYPES,
+  CONDITIONS,
+  COST_BASIS_SOURCES,
+  resolveCostBasisSource,
+} from "./validation";
 
 export const BACKUP_ALLOWED_SETTING_KEYS = [
   "csv_mapping_presets",
@@ -51,7 +58,9 @@ export const vaultBackupSchema = z.object({
       ),
       quantity: z.number().int().min(0),
       costBasisCents: z.number().int().min(0),
+      costBasisSource: z.enum(COST_BASIS_SOURCES).optional(),
       marketValueCents: z.number().int().min(0),
+      listedPriceCents: z.number().int().min(0).optional(),
       priceLocked: z.boolean().default(false),
       priceConfidence: z.enum(["high", "medium", "low"]).nullable().optional(),
       priceSampleCount: z.number().int().min(0).optional(),
@@ -236,6 +245,8 @@ export function restoreVaultBackup(
           .values({
             ...card,
             userId,
+            costBasisSource: resolveCostBasisSource(card.costBasisCents, card.costBasisSource),
+            listedPriceCents: card.listedPriceCents ?? 0,
             priceConfidence: card.priceConfidence ?? null,
             priceSampleCount: card.priceSampleCount ?? 0,
             athCents: card.athCents ?? card.marketValueCents,

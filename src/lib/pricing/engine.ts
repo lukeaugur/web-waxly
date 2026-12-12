@@ -128,7 +128,7 @@ export async function resolveCardValuation(
       .from(catalogPriceCache)
       .where(eq(catalogPriceCache.cacheKey, cacheKey))
       .get();
-    if (cached && nowMs - cached.fetchedAt < CACHE_TTL_MS && cached.marketValueCents > 0) {
+    if (cached && nowMs - cached.fetchedAt < CACHE_TTL_MS) {
       let cachedListedCents: number | undefined;
       try {
         const parsed = JSON.parse(cached.payloadJson) as { listedPriceCents?: unknown };
@@ -138,14 +138,16 @@ export async function resolveCardValuation(
       } catch {
         // Ignore malformed cache payloadJson
       }
-      return {
-        marketValueCents: cached.marketValueCents,
-        ...(cachedListedCents ? { listedPriceCents: cachedListedCents } : {}),
-        sampleCount: cached.sampleCount,
-        confidence: cached.confidence,
-        source: "api",
-        sourceDetail: cached.source,
-      };
+      if (cached.marketValueCents > 0 || (cachedListedCents ?? 0) > 0) {
+        return {
+          marketValueCents: cached.marketValueCents,
+          ...(cachedListedCents ? { listedPriceCents: cachedListedCents } : {}),
+          sampleCount: cached.sampleCount,
+          confidence: cached.confidence,
+          source: "api",
+          sourceDetail: cached.source,
+        };
+      }
     }
   }
 

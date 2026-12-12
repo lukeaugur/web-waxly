@@ -54,4 +54,38 @@ describe("calculatePortfolioSummary", () => {
     expect(summary.byCategory.marvel.marketValueCents).toBe(2500);
     expect(summary.byCategory.hockey.cardCount).toBe(0);
   });
+
+  it("excludes unknown cost basis cards from tracked P&L and ROI% while keeping total value", () => {
+    const summary = calculatePortfolioSummary([
+      {
+        category: "mtg",
+        quantity: 1,
+        costBasisCents: 10000,
+        costBasisSource: "manual",
+        marketValueCents: 15000,
+      },
+      {
+        category: "pokemon",
+        quantity: 1,
+        costBasisCents: 0,
+        costBasisSource: "unknown",
+        marketValueCents: 20000,
+      },
+      {
+        category: "baseball",
+        quantity: 1,
+        costBasisCents: 0,
+        costBasisSource: "pulled",
+        marketValueCents: 5000,
+      },
+    ]);
+
+    expect(summary.totalMarketValueCents).toBe(40000);
+    expect(summary.trackedCostBasisCents).toBe(10000);
+    expect(summary.trackedMarketValueCents).toBe(20000);
+    expect(summary.unrealizedGainLossCents).toBe(10000);
+    expect(summary.roiPercent).toBe(100);
+    expect(summary.trackedCardCount).toBe(2);
+    expect(summary.untrackedCostCardCount).toBe(1);
+  });
 });

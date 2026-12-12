@@ -287,7 +287,10 @@ export function generateAndSyncUserNotifications(
   if (prefs.weeklyDigestEnabled) {
     const history = getOrBackfillPortfolioHistory(db, nowMs, userId);
     const sellSignalsCount = candidates.filter((c) => c.type === "price_pop").length;
-    const staleSyncCount = candidates.filter((c) => c.type === "stale_sync").length;
+    const staleCutoffMs = nowMs - prefs.staleDays * DAY_MS;
+    const staleSyncCount = ownedCards.filter(
+      (c) => c.lastPriceSyncAt !== null && c.lastPriceSyncAt < staleCutoffMs
+    ).length;
     const digest = buildWeeklyDigest({
       history,
       cards: ownedCards,
