@@ -208,4 +208,74 @@ describe("runDailyPriceSync", () => {
       sqlite.close();
     }
   });
+
+  it("reports skipReasons breakdown for locked, fresh, and noData cards", async () => {
+    const { db, sqlite } = createDb(":memory:");
+    try {
+      ensureTestUser(db);
+      const now = Date.now();
+      db.insert(cards)
+        .values([
+          {
+            id: "p1",
+            userId: TEST_USER_ID,
+            category: "baseball",
+            name: "Locked Card",
+            status: "vaulted",
+            quantity: 1,
+            priceLocked: true,
+            costBasisCents: 1000,
+            marketValueCents: 2000,
+            createdAt: now,
+            updatedAt: now,
+          },
+          {
+            id: "p2",
+            userId: TEST_USER_ID,
+            category: "baseball",
+            name: "Fresh Card",
+            status: "vaulted",
+            quantity: 1,
+            priceLocked: false,
+            lastPriceSyncAt: now - 1000,
+            costBasisCents: 1000,
+            marketValueCents: 2000,
+            createdAt: now,
+            updatedAt: now,
+          },
+          {
+            id: "p3",
+            userId: TEST_USER_ID,
+            category: "baseball",
+            name: "No Data Card",
+            status: "vaulted",
+            quantity: 1,
+            priceLocked: false,
+            lastPriceSyncAt: null,
+            costBasisCents: 1000,
+            marketValueCents: 0,
+            createdAt: now,
+            updatedAt: now,
+          },
+        ])
+        .run();
+
+      const fetchMock = vi.fn(async () => new Response("{}", { status: 404 }));
+      const summary = await runDailyPriceSync(db, {
+        userId: TEST_USER_ID,
+        force: false,
+        fetchFn: fetchMock as unknown as typeof fetch,
+      });
+
+      expect(summary.skipReasons).toEqual({
+        locked: 1,
+        fresh: 1,
+        noData: 1,
+        lowConfidencePreserved: 0,
+      });
+      expect(summary.skipped).toBe(3);
+    } finally {
+      sqlite.close();
+    }
+  });
 });

@@ -36,6 +36,15 @@ export function DataSyncView({ cards, collectionNamesById }: DataSyncViewProps) 
   const [showCsvExport, setShowCsvExport] = useState(false);
   const [syncingPrices, setSyncingPrices] = useState(false);
   const [syncMessage, setSyncMessage] = useState<string | null>(null);
+  const [syncDetails, setSyncDetails] = useState<{
+    skipReasons?: {
+      locked: number;
+      fresh: number;
+      noData: number;
+      lowConfidencePreserved: number;
+    };
+    errors?: string[];
+  } | null>(null);
   const [backfillingImages, setBackfillingImages] = useState(false);
   const [imageProgress, setImageProgress] = useState<string | null>(null);
   const [imageMessage, setImageMessage] = useState<string | null>(null);
@@ -81,15 +90,27 @@ export function DataSyncView({ cards, collectionNamesById }: DataSyncViewProps) 
   async function handlePriceSync() {
     setSyncingPrices(true);
     setSyncMessage(null);
+    setSyncDetails(null);
     try {
       const summary = await runBackgroundJob<{
         updated: number;
         skipped: number;
         failed: number;
+        skipReasons?: {
+          locked: number;
+          fresh: number;
+          noData: number;
+          lowConfidencePreserved: number;
+        };
+        errors?: string[];
       }>("price_sync", { force: true });
       setSyncMessage(
         `Price sync complete: ${summary.updated} updated, ${summary.skipped} skipped, ${summary.failed} failed.`
       );
+      setSyncDetails({
+        skipReasons: summary.skipReasons,
+        errors: summary.errors?.slice(0, 5),
+      });
       router.refresh();
     } catch (err) {
       setSyncMessage(err instanceof Error ? err.message : "Failed to run price sync.");
@@ -230,6 +251,20 @@ export function DataSyncView({ cards, collectionNamesById }: DataSyncViewProps) 
                 <p className="text-xs text-muted-foreground" role="status">
                   {syncMessage}
                 </p>
+              )}
+              {syncDetails?.skipReasons && (
+                <p className="text-xs text-muted-foreground">
+                  Diagnostics: {syncDetails.skipReasons.locked} locked ·{" "}
+                  {syncDetails.skipReasons.noData} no new sales ·{" "}
+                  {syncDetails.skipReasons.lowConfidencePreserved} low-confidence preserved
+                </p>
+              )}
+              {syncDetails?.errors && syncDetails.errors.length > 0 && (
+                <ul className="list-disc space-y-0.5 ps-4 text-xs text-rose-500 dark:text-rose-400">
+                  {syncDetails.errors.map((errMsg, idx) => (
+                    <li key={idx}>{errMsg}</li>
+                  ))}
+                </ul>
               )}
             </CardContent>
           </Card>

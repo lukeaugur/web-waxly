@@ -5,37 +5,8 @@ import { cards } from "@/db/schema";
 import { withAuth } from "@/lib/authContext";
 import { buildCardCompQuery, getEbaySoldUrl } from "@/lib/comps";
 import { estimateGradeValuesFromRaw } from "@/lib/gradingEv";
-import { fetch130PointSoldCents, fetchPsaAprCents } from "@/lib/pricing/sportsSources";
+import { fetchGradeCompCents } from "@/lib/pricing/gradeComps";
 import { parseCardAttributes } from "@/lib/validation";
-
-function medianCents(samples: number[]): number | null {
-  const valid = samples.filter((n) => Number.isFinite(n) && n > 0).sort((a, b) => a - b);
-  if (valid.length === 0) return null;
-  const mid = Math.floor(valid.length / 2);
-  return valid.length % 2 === 1
-    ? valid[mid]
-    : Math.round((valid[mid - 1] + valid[mid]) / 2);
-}
-
-async function fetchGradeCompCents(query: string): Promise<{
-  cents: number | null;
-  sampleCount: number;
-  source: string | null;
-}> {
-  const soldSamples = await fetch130PointSoldCents(query).catch(() => []);
-  const soldMedian = medianCents(soldSamples);
-  if (soldMedian !== null) {
-    return { cents: soldMedian, sampleCount: soldSamples.length, source: "130point" };
-  }
-
-  const aprSamples = await fetchPsaAprCents(query).catch(() => []);
-  const aprMedian = medianCents(aprSamples);
-  if (aprMedian !== null) {
-    return { cents: aprMedian, sampleCount: aprSamples.length, source: "PSA APR" };
-  }
-
-  return { cents: null, sampleCount: 0, source: null };
-}
 
 export const GET = withAuth(async (_request, userId, context: { params: Promise<{ id: string }> }) => {
   const { id } = await context.params;
@@ -69,6 +40,7 @@ export const GET = withAuth(async (_request, userId, context: { params: Promise<
 
   return NextResponse.json({
     rawCents: card.marketValueCents,
+    cached: psa9Res.cached && psa10Res.cached,
     psa9Cents: psa9Res.cents ?? fallback.psa9ValueCents,
     psa9Estimated: psa9Res.cents === null,
     psa9Source: psa9Res.source,

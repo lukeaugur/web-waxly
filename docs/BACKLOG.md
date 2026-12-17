@@ -426,8 +426,8 @@
 ### Phase 84: Collection Triage Quick-Filters — *Completed*
 - [x] **1-Click Triage Filter Chips (`/collection`, `cardConstants.ts`, `cardsQuery.ts`, `GET /api/cards`):** Added `TRIAGE_FILTERS` & `matchesTriageFilter` (`missing_image`, `unknown_cost`, `stale_sync`, `low_confidence`), SQL query support in `queryCardsPage` & `GET /api/cards`, and toggleable triage chips in `CollectionToolbar` / `CollectionView` (`cardsQuery.test.ts`, `CollectionView.test.tsx`).
 
-### Phase 85: Sync Diagnostics & Grading EV Caching
-- [ ] **Sync Skip/Failure Breakdown & Grading EV Cache (`/data`, `priceSync.ts`, `/api/cards/[id]/grading-ev`):** Surface per-reason sync skip/failure counts on `/data` and add short-TTL caching for `/api/cards/[id]/grading-ev` comp lookups.
+### Phase 85: Sync Diagnostics & Grading EV Caching — *Completed*
+- [x] **Sync Skip/Failure Breakdown & Grading EV Cache (`/data`, `priceSync.ts`, `/api/cards/[id]/grading-ev`):** Added `skipReasons` (`locked`, `fresh`, `noData`, `lowConfidencePreserved`) to `DailySyncSummary`, surfaced diagnostics & error samples in `DataSyncView` (`/data`), and added a bounded 10-minute TTL comp cache (`clearGradeCompCache`) to `GET /api/cards/[id]/grading-ev` (`priceSync.test.ts`, `grading-ev/__tests__/route.test.ts`).
 
 ### Phase 86: Scanner Batch Commit Preview
 - [ ] **Duplicate-Merge & Auto-Image Preview (`WebcamScannerModal.tsx`):** Preview when a scanned batch item will increment an existing card's `quantity` before commit and auto-attach resolved Tier 1 artwork on commit.

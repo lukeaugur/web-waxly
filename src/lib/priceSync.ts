@@ -11,11 +11,19 @@ import { parseCardAttributes } from "./validation";
 
 const ONE_DAY_MS = 24 * 60 * 60 * 1000;
 
+export interface SyncSkipReasons {
+  locked: number;
+  fresh: number;
+  noData: number;
+  lowConfidencePreserved: number;
+}
+
 export interface DailySyncSummary {
   totalCards: number;
   checked: number;
   updated: number;
   skipped: number;
+  skipReasons: SyncSkipReasons;
   failed: number;
   remainingStale: number;
   errors: string[];
@@ -107,17 +115,25 @@ export async function runDailyPriceSync(
   let updated = 0;
   let skipped = 0;
   let failed = 0;
+  const skipReasons: SyncSkipReasons = {
+    locked: 0,
+    fresh: 0,
+    noData: 0,
+    lowConfidencePreserved: 0,
+  };
   const errors: string[] = [];
 
   const staleQueue: typeof allCards = [];
   for (const card of allCards) {
     if (card.priceLocked || card.status === "sold") {
       skipped++;
+      if (card.priceLocked) skipReasons.locked++;
       continue;
     }
     const lastPriced = card.lastPriceSyncAt;
     if (!force && lastPriced && now - lastPriced < staleAfterMs) {
       skipped++;
+      skipReasons.fresh++;
     } else {
       staleQueue.push(card);
     }
@@ -187,6 +203,13 @@ export async function runDailyPriceSync(
 
     const valuation = cached?.valuation ?? null;
     if (valuation && (valuation.marketValueCents > 0 || (valuation.listedPriceCents ?? 0) > 0)) {
+      if (
+        valuation.confidence === "low" &&
+        (valuation.sampleCount ?? 0) <= 1 &&
+        card.marketValueCents > 0
+      ) {
+        skipReasons.lowConfidencePreserved++;
+      }
       recordCardValuation(db, card.id, valuation, {
         nowMs: now,
         recordSnapshot: keys.recordSnapshot,
@@ -198,6 +221,7 @@ export async function runDailyPriceSync(
         .where(eq(cards.id, card.id))
         .run();
       skipped++;
+      skipReasons.noData++;
     }
   }
 
@@ -231,6 +255,7 @@ export async function runDailyPriceSync(
     checked,
     updated,
     skipped,
+    skipReasons,
     failed,
     remainingStale,
     errors: errors.slice(0, 10),
