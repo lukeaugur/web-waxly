@@ -15,7 +15,7 @@ import {
 } from "@/components/ui/dialog";
 import type { CardRow, CollectionRow } from "@/db/schema";
 import type { CustomCategoryDef } from "@/lib/cardConstants";
-import { isOwnedCardStatus } from "@/lib/cardConstants";
+import { isOwnedCardStatus, matchesTriageFilter } from "@/lib/cardConstants";
 import { fetchNotificationsOnce } from "@/lib/notificationsClient";
 import { AppShell } from "./AppShell";
 import { BulkActionsBar, type BatchEditPatch } from "./BulkActionsBar";
@@ -60,6 +60,7 @@ export function CollectionView({
   const [conditionFilter, setConditionFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
   const [collectionFilter, setCollectionFilter] = useState(initialBinder);
+  const [triageFilter, setTriageFilter] = useState("all");
   const [sortBy, setSortBy] = useState(initialSort);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState<number>(50);
@@ -109,6 +110,7 @@ export function CollectionView({
       ) {
         return false;
       }
+      if (!matchesTriageFilter(c, triageFilter)) return false;
       if (q) {
         const hay = `${c.name} ${c.setName} ${c.attributes} ${c.notes}`.toLowerCase();
         if (!hay.includes(q)) return false;
@@ -129,7 +131,7 @@ export function CollectionView({
       if (sortBy === "name") return a.name.localeCompare(b.name);
       return b.updatedAt - a.updatedAt;
     });
-  }, [serverPaginated, cards, search, categoryFilter, conditionFilter, statusFilter, collectionFilter, sortBy]);
+  }, [serverPaginated, cards, search, categoryFilter, conditionFilter, statusFilter, collectionFilter, triageFilter, sortBy]);
 
   async function runBulkRequest(payload: Record<string, unknown>, isSync = false) {
     setBulkBusy(true);
@@ -258,6 +260,11 @@ export function CollectionView({
     setPage(1);
   }, []);
 
+  const handleTriageFilterChange = useCallback((next: string) => {
+    setTriageFilter(next);
+    setPage(1);
+  }, []);
+
   const handleSortByChange = useCallback((next: string) => {
     setSortBy(next);
     setPage(1);
@@ -271,6 +278,7 @@ export function CollectionView({
       if (conditionFilter !== "all") params.set("condition", conditionFilter);
       if (statusFilter !== "all") params.set("status", statusFilter);
       if (collectionFilter !== "all") params.set("collectionId", collectionFilter);
+      if (triageFilter !== "all") params.set("triage", triageFilter);
       if (sortBy !== "recent") params.set("sort", sortBy);
       const rawLim = limitOverride ?? pageSize;
       const lim = rawLim === 0 ? 250 : rawLim;
@@ -285,6 +293,7 @@ export function CollectionView({
       conditionFilter,
       statusFilter,
       collectionFilter,
+      triageFilter,
       sortBy,
       pageSize,
       safePage,
@@ -450,6 +459,8 @@ export function CollectionView({
           onConditionFilterChange={handleConditionFilterChange}
           statusFilter={statusFilter}
           onStatusFilterChange={handleStatusFilterChange}
+          triageFilter={triageFilter}
+          onTriageFilterChange={handleTriageFilterChange}
           sortBy={sortBy}
           onSortByChange={handleSortByChange}
         />

@@ -242,4 +242,18 @@ describe("CollectionView", () => {
 
     vi.unstubAllGlobals();
   });
+
+  it("toggles triage quick-filter chips", () => {
+    render(<CollectionView initialCards={sampleCards} collections={sampleCollections} />);
+
+    const missingImgBtn = screen.getByRole("button", { name: "Missing Image" });
+    expect(missingImgBtn).toHaveAttribute("aria-pressed", "false");
+
+    fireEvent.click(missingImgBtn);
+    expect(missingImgBtn).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "Clear" })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Clear" }));
+    expect(missingImgBtn).toHaveAttribute("aria-pressed", "false");
+  });
 });

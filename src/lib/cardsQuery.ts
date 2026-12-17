@@ -1,7 +1,8 @@
-import { and, asc, desc, eq, isNull, like, notInArray, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, isNull, like, lt, ne, notInArray, or, sql, type SQL } from "drizzle-orm";
 import type { WaxlyDb } from "@/db";
 import { buildFts5MatchQuery } from "@/db/fts";
 import { cards, type CardRow } from "@/db/schema";
+import { STALE_SYNC_THRESHOLD_MS } from "./cardConstants";
 import {
   CARD_STATUSES,
   categorySlugSchema,
@@ -19,6 +20,7 @@ export interface CardsPageQuery {
   condition?: string;
   status?: string;
   collectionId?: string;
+  triage?: string;
   sort?: string;
   limit?: number;
   offset?: number;
@@ -42,6 +44,7 @@ export function queryCardsPage(
   const condition = params.condition?.trim() || "";
   const status = params.status?.trim() || "";
   const collectionId = params.collectionId?.trim() || "";
+  const triage = params.triage?.trim() || "";
   const sort = params.sort?.trim() || "recent";
 
   const filters: SQL[] = [];
@@ -66,6 +69,23 @@ export function queryCardsPage(
     filters.push(isNull(cards.collectionId));
   } else if (collectionId && collectionId !== "all") {
     filters.push(eq(cards.collectionId, collectionId));
+  }
+
+  if (triage === "missing_image") {
+    const cond = or(isNull(cards.imageUrl), eq(cards.imageUrl, ""));
+    if (cond) filters.push(cond);
+  } else if (triage === "unknown_cost") {
+    const cond = or(
+      eq(cards.costBasisSource, "unknown"),
+      and(eq(cards.costBasisCents, 0), ne(cards.costBasisSource, "pulled"))
+    );
+    if (cond) filters.push(cond);
+  } else if (triage === "stale_sync") {
+    const cutoffMs = Date.now() - STALE_SYNC_THRESHOLD_MS;
+    const cond = or(isNull(cards.lastPriceSyncAt), lt(cards.lastPriceSyncAt, cutoffMs));
+    if (cond) filters.push(cond);
+  } else if (triage === "low_confidence") {
+    filters.push(eq(cards.priceConfidence, "low"));
   }
 
   if (q) {

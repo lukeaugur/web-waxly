@@ -102,4 +102,74 @@ describe("Server-side cards pagination & filtering", () => {
       sqlite.close();
     }
   });
+
+  it("supports triage quick-filters (missing_image, unknown_cost, stale_sync, low_confidence)", () => {
+    const { db, sqlite } = createDb(":memory:");
+    try {
+      ensureTestUser(db);
+      const now = Date.now();
+      const staleTs = now - 45 * 24 * 60 * 60 * 1000;
+      db.insert(cards)
+        .values([
+          {
+            id: "t1",
+            userId: TEST_USER_ID,
+            category: "mtg",
+            name: "No Image Card",
+            status: "vaulted",
+            quantity: 1,
+            imageUrl: null,
+            costBasisCents: 1000,
+            costBasisSource: "manual",
+            lastPriceSyncAt: now,
+            priceConfidence: "high",
+            marketValueCents: 1500,
+            createdAt: now,
+            updatedAt: now,
+          },
+          {
+            id: "t2",
+            userId: TEST_USER_ID,
+            category: "mtg",
+            name: "Unknown Cost Card",
+            status: "vaulted",
+            quantity: 1,
+            imageUrl: "https://example.com/a.jpg",
+            costBasisCents: 0,
+            costBasisSource: "unknown",
+            lastPriceSyncAt: now,
+            priceConfidence: "high",
+            marketValueCents: 1500,
+            createdAt: now,
+            updatedAt: now,
+          },
+          {
+            id: "t3",
+            userId: TEST_USER_ID,
+            category: "mtg",
+            name: "Pulled Zero Cost Card",
+            status: "vaulted",
+            quantity: 1,
+            imageUrl: "https://example.com/b.jpg",
+            costBasisCents: 0,
+            costBasisSource: "pulled",
+            lastPriceSyncAt: staleTs,
+            priceConfidence: "low",
+            marketValueCents: 1500,
+            createdAt: now,
+            updatedAt: now,
+          },
+        ])
+        .run();
+
+      expect(queryCardsPage(db, { triage: "missing_image" }).cards.map((c) => c.id)).toEqual(["t1"]);
+      expect(queryCardsPage(db, { triage: "unknown_cost" }).cards.map((c) => c.id)).toEqual(["t2"]);
+      expect(queryCardsPage(db, { triage: "stale_sync" }).cards.map((c) => c.id)).toEqual(["t3"]);
+      expect(queryCardsPage(db, { triage: "low_confidence" }).cards.map((c) => c.id)).toEqual([
+        "t3",
+      ]);
+    } finally {
+      sqlite.close();
+    }
+  });
 });

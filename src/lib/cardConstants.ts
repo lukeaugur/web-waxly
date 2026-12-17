@@ -333,3 +333,51 @@ export function buildCardAttributes(
     ...shared,
   };
 }
+
+export const TRIAGE_FILTERS = [
+  "missing_image",
+  "unknown_cost",
+  "stale_sync",
+  "low_confidence",
+] as const;
+
+export type TriageFilter = (typeof TRIAGE_FILTERS)[number];
+
+export const TRIAGE_FILTER_LABELS: Record<TriageFilter, string> = {
+  missing_image: "Missing Image",
+  unknown_cost: "Unknown Cost",
+  stale_sync: "Stale Sync (>30d)",
+  low_confidence: "Low Confidence",
+};
+
+export const STALE_SYNC_THRESHOLD_MS = 30 * 24 * 60 * 60 * 1000;
+
+export function matchesTriageFilter(
+  card: {
+    imageUrl?: string | null;
+    costBasisSource?: string | null;
+    costBasisCents: number;
+    lastPriceSyncAt?: number | null;
+    priceConfidence?: string | null;
+  },
+  triage: string,
+  nowMs = Date.now()
+): boolean {
+  if (!triage || triage === "all") return true;
+  if (triage === "missing_image") {
+    return !card.imageUrl || card.imageUrl.trim() === "";
+  }
+  if (triage === "unknown_cost") {
+    return (
+      card.costBasisSource === "unknown" ||
+      (card.costBasisCents === 0 && card.costBasisSource !== "pulled")
+    );
+  }
+  if (triage === "stale_sync") {
+    return !card.lastPriceSyncAt || card.lastPriceSyncAt < nowMs - STALE_SYNC_THRESHOLD_MS;
+  }
+  if (triage === "low_confidence") {
+    return card.priceConfidence === "low";
+  }
+  return true;
+}

@@ -423,8 +423,8 @@
 ### Phase 83: Bulk "Auto-Fill Missing Images" — *Completed*
 - [x] **Bulk Missing-Image Backfill (`/data`, `/collection`, `src/lib/images/backfill.ts`, `/api/images/backfill`, `/api/jobs`):** Added `runMissingImagesBackfill` & `countCardsMissingImages` (Tier 1 only, concurrency-bounded, SSRF-checked, never overwriting existing photos/URLs), wired `POST /api/images/backfill` + `images_backfill` background job with live progress polling, added **Auto-Fill Missing Images** in `DataSyncView` (`/data`) and **Fill Images** in `BulkActionsBar` (`/collection`), and added Vitest coverage (`imagesBackfill.test.ts`, `api/images/backfill/__tests__/route.test.ts`, `BulkActionsBar.test.tsx`).
 
-### Phase 84: Collection Triage Quick-Filters
-- [ ] **1-Click Triage Filter Chips (`/collection`, `cardsQuery.ts`):** Add quick-filter chips on `/collection` for `Missing Image`, `Unknown Cost Basis`, `Stale Sync (>30d)`, and `Low-Confidence Price`.
+### Phase 84: Collection Triage Quick-Filters — *Completed*
+- [x] **1-Click Triage Filter Chips (`/collection`, `cardConstants.ts`, `cardsQuery.ts`, `GET /api/cards`):** Added `TRIAGE_FILTERS` & `matchesTriageFilter` (`missing_image`, `unknown_cost`, `stale_sync`, `low_confidence`), SQL query support in `queryCardsPage` & `GET /api/cards`, and toggleable triage chips in `CollectionToolbar` / `CollectionView` (`cardsQuery.test.ts`, `CollectionView.test.tsx`).
 
 ### Phase 85: Sync Diagnostics & Grading EV Caching
 - [ ] **Sync Skip/Failure Breakdown & Grading EV Cache (`/data`, `priceSync.ts`, `/api/cards/[id]/grading-ev`):** Surface per-reason sync skip/failure counts on `/data` and add short-TTL caching for `/api/cards/[id]/grading-ev` comp lookups.

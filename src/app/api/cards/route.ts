@@ -20,6 +20,7 @@ export const GET = withAuth(async (request, userId) => {
     condition: searchParams.get("condition") ?? "",
     status: searchParams.get("status") ?? "",
     collectionId: searchParams.get("collectionId") ?? "",
+    triage: searchParams.get("triage") ?? "",
     sort: searchParams.get("sort") ?? "recent",
     limit: Number(searchParams.get("limit") || 0),
     offset: Number(searchParams.get("offset") || 0),

@@ -10,6 +10,8 @@ import {
   CARD_STATUS_LABELS,
   CARD_STATUSES,
   CONDITIONS,
+  TRIAGE_FILTER_LABELS,
+  TRIAGE_FILTERS,
 } from "@/lib/cardConstants";
 
 interface CollectionToolbarProps {
@@ -26,6 +28,8 @@ interface CollectionToolbarProps {
   onConditionFilterChange: (value: string) => void;
   statusFilter: string;
   onStatusFilterChange: (value: string) => void;
+  triageFilter: string;
+  onTriageFilterChange: (value: string) => void;
   sortBy: string;
   onSortByChange: (value: string) => void;
 }
@@ -48,11 +52,14 @@ export function CollectionToolbar({
   onConditionFilterChange,
   statusFilter,
   onStatusFilterChange,
+  triageFilter,
+  onTriageFilterChange,
   sortBy,
   onSortByChange,
 }: CollectionToolbarProps) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-muted/30 px-5 py-4">
+    <div className="border-b border-border bg-muted/30">
+      <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
       <div className="flex flex-wrap items-center gap-1.5">
         {activeCategories.length === 0 ? (
           <Link
@@ -164,6 +171,40 @@ export function CollectionToolbar({
           <option value="gain">Gain / Loss (High → Low)</option>
           <option value="name">Name (A → Z)</option>
         </select>
+      </div>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-1.5 border-t border-border/60 px-5 py-2.5">
+        <span className="me-1 text-xs font-medium text-muted-foreground">Triage:</span>
+        {TRIAGE_FILTERS.map((triageKey) => {
+          const active = triageFilter === triageKey;
+          return (
+            <Button
+              key={triageKey}
+              type="button"
+              size="sm"
+              variant={active ? "secondary" : "ghost"}
+              aria-pressed={active}
+              onClick={() => onTriageFilterChange(active ? "all" : triageKey)}
+              className={
+                active
+                  ? "h-7 bg-amber-500/15 px-2.5 text-xs text-amber-700 ring-1 ring-amber-500/30 hover:bg-amber-500/20 dark:text-amber-300"
+                  : "h-7 px-2.5 text-xs text-muted-foreground"
+              }
+            >
+              {TRIAGE_FILTER_LABELS[triageKey]}
+            </Button>
+          );
+        })}
+        {triageFilter !== "all" && (
+          <button
+            type="button"
+            onClick={() => onTriageFilterChange("all")}
+            className="ms-1 text-xs text-muted-foreground hover:text-foreground"
+          >
+            Clear
+          </button>
+        )}
       </div>
     </div>
   );
