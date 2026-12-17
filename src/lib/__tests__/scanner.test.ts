@@ -52,4 +52,14 @@ describe("scanner helpers", () => {
     expect(draft.cardNumber).toBe("062");
     expect(draft.player).toBeUndefined();
   });
+
+  it("extracts sports player name cleanly and strips position codes", () => {
+    const griffey = parseOcrTextToCardDraft("FI\nOF KEN GRIFFEY, JR. 30", "baseball");
+    expect(griffey.name).toBe("KEN GRIFFEY, JR.");
+    expect(griffey.player).toBe("KEN GRIFFEY, JR.");
+
+    const irving = parseOcrTextToCardDraft("ROOKIE TICKET\ni BUCKY IRVING |", "football");
+    expect(irving.name).toBe("BUCKY IRVING");
+    expect(irving.isRookie).toBe(true);
+  });
 });

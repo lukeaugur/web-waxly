@@ -34,9 +34,11 @@ const YEAR_REGEX = /\b(19[5-9]\d|20[0-3]\d)\b/;
 const TCG_NUM_REGEX = /\b(\d{1,4})\s*\/\s*\d{1,4}\b/;
 const CARD_NUM_REGEX = /(?:#|\bNO\.?\s+)([A-Z0-9-]{1,10})\b/i;
 const FOOTER_OR_RULES_REGEX =
-  /\b(nintendo|creatures|game\s*freak|weakness|resistance|retreat|illus\.?|during your|opponent|damage|pouches|cheeks|mouse pok|wizards of the coast|ht\s*:|wt\s*:|lbs\.?|legendary creature|phyrexian|sorcery|instant|enchantment|planeswalker)\b|\bNO\.?\s*\d{3,4}\b/i;
+  /\b(nintendo|creatures|game\s*freak|weakness|resistance|retreat|illus\.?|during your|opponent|damage|pouches|cheeks|mouse pok|wizards of the coast|ht\s*:|wt\s*:|lbs\.?|legendary creature|phyrexian|sorcery|instant|enchantment|planeswalker|rookie ticket)\b|\bNO\.?\s*\d{3,4}\b/i;
 const HEADER_PREFIX_NOISE_REGEX = /^(?:BASIC|STAGE\s*[12]|MEGA|TRAINER|SUPPORTER|ITEM|STADIUM)\b[\s,.;:-]*/i;
-const HP_OR_TRAILING_NOISE_REGEX = /\s+(?:HP\s*\d+|w\/\d+|[A-Za-z]{1,2}(?:\s+\d{1,3})+|\d{1,3})(?:\s+\d{1,3})*$/i;
+const SPORTS_POS_PREFIX_REGEX = /^(?:OF|RB|QB|WR|TE|FB|LB|DB|CB|DE|DT|OL|DL|PG|SG|SF|PF|1B|2B|3B|SS|LF|CF|RF|DH|SP|RP|P|C)\b[\s,.;:-]+/;
+const SPORTS_POS_SUFFIX_REGEX = /[\s,.;:-]+(?:OF|RB|QB|WR|TE|FB|LB|DB|CB|DE|DT|OL|DL|PG|SG|SF|PF|1B|2B|3B|SS|LF|CF|RF|DH|SP|RP|P|C)$/;
+const HP_OR_TRAILING_NOISE_REGEX = /\s+(?:HP\s*\d+|w\/\d+|[A-Za-z]{1,2}(?:\s+\d{1,3})+|\d{1,3})(?:\s+[A-Za-z]{1,3})*$/i;
 
 export function parseSlabBarcode(
   raw: string
@@ -89,6 +91,8 @@ export function parseOcrTextToCardDraft(
 
   const isRookie = /\b(RC|ROOKIE)\b/i.test(joined);
 
+  const isSports = categoryHint !== "mtg" && categoryHint !== "pokemon";
+
   // Score candidate lines for card name rather than blindly picking line 0
   let bestLine = "";
   let bestScore = -Infinity;
@@ -101,7 +105,7 @@ export function parseOcrTextToCardDraft(
     if (FOOTER_OR_RULES_REGEX.test(rawLine)) continue;
     if (/^\d+$/.test(rawLine)) continue;
 
-    const candidate = rawLine
+    let candidate = rawLine
       .replace(HEADER_PREFIX_NOISE_REGEX, "")
       .replace(HP_OR_TRAILING_NOISE_REGEX, "")
       .replace(GRADE_REGEX, "")
@@ -114,21 +118,35 @@ export function parseOcrTextToCardDraft(
       .replace(/\s+/g, " ")
       .trim();
 
+    if (isSports) {
+      candidate = candidate
+        .replace(SPORTS_POS_PREFIX_REGEX, "")
+        .replace(SPORTS_POS_SUFFIX_REGEX, "")
+        .replace(/^[ilI|]\s+/, "")
+        .replace(/\s+(?:[A-Z]{1,2}|[0-9]{1,2})$/, "")
+        .trim();
+    }
+
     if (candidate.length < 3 || !/[a-zA-Z]{3,}/.test(candidate)) continue;
+    // Skip obvious OCR vowel-spam like "AIEEE" or "EEEEE"
+    if (/([a-zA-Z])\1{2,}/.test(candidate)) continue;
 
     const words = candidate.split(/\s+/);
-    const longWords = words.filter((w) => /^[a-zA-Z'-]{3,}$/.test(w)).length;
-    const shortNoiseTokens = words.filter((w) => w.length <= 2 && !/^(ex|gx|v|of|in|to|on|the|and)$/i.test(w)).length;
+    const longWords = words.filter((w) => /^[a-zA-Z',.-]{3,}$/.test(w)).length;
+    const shortNoiseTokens = words.filter(
+      (w) => w.length <= 2 && !/^(ex|gx|v|of|in|to|on|the|and|jr\.?|sr\.?|ii|iii)$/i.test(w)
+    ).length;
     if (longWords === 0) continue;
 
-    // Prefer clean 1-4 word titles near the top of the OCR output
-    const topBonus = i < 3 ? 6 : 0;
+    const topBonus = !isSports && i < 3 ? 6 : 0;
+    const sportsPairBonus = isSports && longWords >= 2 && words.length <= 4 ? 12 : 0;
     const score =
       topBonus +
+      sportsPairBonus +
       Math.min(longWords, 2) * 10 -
       shortNoiseTokens * 6 -
       (words.length > 5 ? (words.length - 5) * 4 : 0) -
-      i * 0.5;
+      i * 0.05;
 
     if (score > bestScore) {
       bestScore = score;
@@ -144,9 +162,7 @@ export function parseOcrTextToCardDraft(
     cardNumber,
     year,
     condition,
-    ...(categoryHint !== "mtg" && categoryHint !== "pokemon" && cleanedName
-      ? { player: cleanedName }
-      : {}),
+    ...(isSports && cleanedName ? { player: cleanedName } : {}),
     ...(isRookie ? { isRookie: true } : {}),
     ...(gradeCompany ? { gradeCompany } : {}),
     ...(gradeValue ? { gradeValue } : {}),
