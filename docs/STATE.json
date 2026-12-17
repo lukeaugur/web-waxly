@@ -1,6 +1,6 @@
 {
   "project": "web-waxly",
-  "phase": "87-searxng-and-zero-key-stack-complete",
+  "phase": "88-mass-price-resync-and-sync-log-complete",
   "last_security_check": "2026-12-17",
   "target_os": "macOS 27.2",
   "stack": {

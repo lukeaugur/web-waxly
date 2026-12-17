@@ -260,4 +260,71 @@ describe("runDailyPriceSync", () => {
       sqlite.close();
     }
   });
+
+  it("scopes sync to cardIds and reports incremental progress", async () => {
+    const { db, sqlite } = createDb(":memory:");
+    try {
+      ensureTestUser(db);
+      const now = Date.now();
+      db.insert(cards)
+        .values([
+          {
+            id: "target-1",
+            userId: TEST_USER_ID,
+            category: "mtg",
+            name: "Sol Ring",
+            setName: "Commander",
+            cardNumber: "1",
+            condition: "NM",
+            quantity: 1,
+            costBasisCents: 100,
+            marketValueCents: 100,
+            attributes: "{}",
+            notes: "",
+            createdAt: now,
+            updatedAt: now,
+          },
+          {
+            id: "other-2",
+            userId: TEST_USER_ID,
+            category: "mtg",
+            name: "Arcane Signet",
+            setName: "Commander",
+            cardNumber: "2",
+            condition: "NM",
+            quantity: 1,
+            costBasisCents: 100,
+            marketValueCents: 100,
+            attributes: "{}",
+            notes: "",
+            createdAt: now,
+            updatedAt: now,
+          },
+        ])
+        .run();
+
+      const progressEvents: Array<[number, number]> = [];
+      const mockFetch = vi.fn(async () =>
+        new Response(JSON.stringify({ prices: { usd: "2.50" } }), { status: 200 })
+      ) as unknown as typeof fetch;
+
+      const summary = await runDailyPriceSync(db, {
+        userId: TEST_USER_ID,
+        cardIds: ["target-1"],
+        force: true,
+        fetchFn: mockFetch,
+        onProgress: (checked, total) => {
+          progressEvents.push([checked, total]);
+        },
+      });
+
+      expect(summary.totalCards).toBe(1);
+      expect(summary.checked).toBe(1);
+      expect(summary.updated).toBe(1);
+      expect(progressEvents[0]).toEqual([0, 1]);
+      expect(progressEvents[progressEvents.length - 1]).toEqual([1, 1]);
+    } finally {
+      sqlite.close();
+    }
+  });
 });

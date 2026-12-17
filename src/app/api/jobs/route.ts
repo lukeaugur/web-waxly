@@ -11,6 +11,8 @@ import {
   updateJobProgress,
 } from "@/lib/jobQueue";
 import { runDailyPriceSync } from "@/lib/priceSync";
+import { upsertTodayPortfolioSnapshot } from "@/lib/portfolioHistory";
+import { incrementFeatureUsage } from "@/lib/usageStats";
 
 const enqueueJobSchema = z.object({
   type: z.enum(["price_sync", "images_backfill"]),
@@ -49,7 +51,19 @@ export const POST = withAuth(async (request, userId) => {
                   updateJobProgress(db, job.id, processed, total);
                 },
               })
-            : await runDailyPriceSync(db, { force: parsed.data.force, userId });
+            : await runDailyPriceSync(db, {
+                force: parsed.data.force,
+                batchSize: parsed.data.batchSize,
+                cardIds: parsed.data.cardIds,
+                userId,
+                onProgress: (checked, total) => {
+                  updateJobProgress(db, job.id, checked, total);
+                },
+              });
+        if (parsed.data.type === "price_sync") {
+          upsertTodayPortfolioSnapshot(db, undefined, userId);
+          incrementFeatureUsage(db, "price_sync", userId);
+        }
         completeJob(db, job.id, result);
       } catch (err) {
         failJob(db, job.id, err);

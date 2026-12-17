@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import type { WaxlyDb } from "@/db";
 import { cards } from "@/db/schema";
 import { logger } from "./logger";
@@ -89,6 +89,8 @@ export async function runDailyPriceSync(
     force?: boolean;
     staleAfterMs?: number;
     batchSize?: number;
+    cardIds?: string[];
+    onProgress?: (checked: number, total: number) => void;
     fetchFn?: typeof fetch;
     userId?: string;
   }
@@ -97,13 +99,25 @@ export async function runDailyPriceSync(
   const staleAfterMs = options?.staleAfterMs ?? ONE_DAY_MS;
   const force = options?.force ?? false;
   const batchSize = options?.batchSize ?? 250;
+  const cardIds = options?.cardIds?.filter((id) => id.trim().length > 0);
   const fetchFn = options?.fetchFn ?? fetch;
   const userId = options?.userId;
   const keys = getPricingKeys(db, userId);
 
-  const allCards = userId
-    ? db.select().from(cards).where(eq(cards.userId, userId)).all()
-    : db.select().from(cards).all();
+  const conditions = [];
+  if (userId) conditions.push(eq(cards.userId, userId));
+  if (cardIds && cardIds.length > 0) conditions.push(inArray(cards.id, cardIds));
+
+  const allCards =
+    conditions.length === 0
+      ? db.select().from(cards).all()
+      : conditions.length === 1
+        ? db.select().from(cards).where(conditions[0]).all()
+        : db
+            .select()
+            .from(cards)
+            .where(and(...conditions))
+            .all();
 
   let checked = 0;
   let updated = 0;
@@ -145,6 +159,7 @@ export async function runDailyPriceSync(
 
   const priceCache = new Map<string, { valuation: NormalizedValuation | null; error?: string }>();
   const uniqueTasks = new Map<string, (typeof targetCards)[number]>();
+  const keyCardCounts = new Map<string, number>();
 
   const cardWithKeys = targetCards.map((card) => {
     const attrs = parseCardAttributes(card.attributes);
@@ -153,8 +168,12 @@ export async function runDailyPriceSync(
     if (!uniqueTasks.has(cacheKey)) {
       uniqueTasks.set(cacheKey, card);
     }
+    keyCardCounts.set(cacheKey, (keyCardCounts.get(cacheKey) ?? 0) + 1);
     return { card, cacheKey };
   });
+
+  options?.onProgress?.(0, targetCards.length);
+  let resolvedCardCount = 0;
 
   const uniqueEntries = Array.from(uniqueTasks.entries());
   const SYNC_CONCURRENCY = 4;
@@ -174,6 +193,9 @@ export async function runDailyPriceSync(
             valuation: null,
             error: err instanceof Error ? err.message : "Lookup failed",
           });
+        } finally {
+          resolvedCardCount += keyCardCounts.get(cacheKey) ?? 1;
+          options?.onProgress?.(resolvedCardCount, targetCards.length);
         }
       })
     );

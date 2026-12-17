@@ -435,4 +435,7 @@
 ### Phase 87: Self-Hosted SearXNG & Zero-API-Key Stack — *Completed*
 - [x] **SearXNG Web/Image Search & Keyed API Removal (`compose.yaml`, `docker/searxng/settings.yml`, `src/lib/webSearch.ts`, `src/lib/pricing/disambiguate.ts`, `POST /api/pricing/identify`):** Added opt-in `searxng` Docker profile with pre-enabled JSON output, built `searchWebWithSearxng` (15-min bounded TTL cache, `general` + `images`), wired Tier 2 image search (`resolver.ts`) and **Smart Identify** (`AddEditCardModal.tsx`) to SearXNG, and removed all 6 keyed pricing/image/catalog/cert APIs (`thecardapi`, `tradingcardapi`, `justtcg`, `compsniper`, `gemrate`, `serper`) while keeping optional Vision AI keys (`gemini_api_key`, `openai_api_key`) (`webSearch.test.ts`, `disambiguate.test.ts`).
 
+### Phase 88: Mass Price Resync & Top-Right Sync Log — *Completed*
+- [x] **Tracked Mass & Batch Resync + Global Sync Log (`priceSync.ts`, `POST /api/jobs`, `instrumentation.ts`, `BulkActionsBar.tsx`, `CollectionView.tsx`, `SyncStatusIndicator.tsx`, `AppShell.tsx`):** Added `cardIds` scoping and incremental `onProgress` reporting to `runDailyPriceSync` and `/api/jobs` (`price_sync`), recorded daily `instrumentation.ts` runs as `price_sync` jobs, added a **Resync market prices after saving** option to the multi-select **Batch Edit** dialog and wired bulk sync to tracked jobs, and added the top-right `SyncStatusIndicator` header pill + **Price Sync & Activity Log** dialog (`priceSync.test.ts`, `BulkActionsBar.test.tsx`, `SyncStatusIndicator.test.tsx`).
+
 

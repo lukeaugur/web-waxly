@@ -1,0 +1,86 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { SyncStatusIndicator } from "../SyncStatusIndicator";
+
+describe("SyncStatusIndicator", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("displays running sync progress and lets the user open the Sync Log and trigger a mass resync", async () => {
+    let started = false;
+    const completedJob = {
+      id: "job-1",
+      type: "price_sync",
+      status: "completed",
+      progress: 10,
+      total: 10,
+      resultJson: JSON.stringify({
+        updated: 8,
+        skipped: 2,
+        failed: 0,
+        errors: [],
+      }),
+      error: null,
+      createdAt: Date.now() - 120_000,
+      updatedAt: Date.now() - 60_000,
+    };
+    const runningJob = {
+      id: "job-2",
+      type: "price_sync",
+      status: "running",
+      progress: 3,
+      total: 12,
+      resultJson: "{}",
+      error: null,
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+    };
+
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url === "/api/jobs" && (!init || init.method === undefined || init.method === "GET")) {
+        return new Response(
+          JSON.stringify({
+            jobs: started ? [runningJob, completedJob] : [completedJob],
+          }),
+          { status: 200 }
+        );
+      }
+      if (url === "/api/jobs" && init?.method === "POST") {
+        started = true;
+        return new Response(JSON.stringify({ job: runningJob }), { status: 202 });
+      }
+      return new Response("{}", { status: 404 });
+    });
+
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(<SyncStatusIndicator />);
+
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Open sync log" })).toHaveTextContent("Synced 1m ago");
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Open sync log" }));
+
+    expect(screen.getByText("Price Sync & Activity Log")).toBeInTheDocument();
+    expect(screen.getByText("8 updated, 2 skipped")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Resync All Prices" }));
+
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith(
+        "/api/jobs",
+        expect.objectContaining({
+          method: "POST",
+          body: JSON.stringify({ type: "price_sync", force: true }),
+        })
+      );
+    });
+
+    await waitFor(() => {
+      expect(screen.getByText("3 / 12")).toBeInTheDocument();
+    });
+  });
+});

@@ -17,8 +17,10 @@ import type { CardRow, CollectionRow } from "@/db/schema";
 import type { CustomCategoryDef } from "@/lib/cardConstants";
 import { isOwnedCardStatus, matchesTriageFilter } from "@/lib/cardConstants";
 import { fetchNotificationsOnce } from "@/lib/notificationsClient";
+import { runBackgroundJob } from "@/lib/pollJob";
+import type { DailySyncSummary } from "@/lib/priceSync";
 import { AppShell } from "./AppShell";
-import { BulkActionsBar, type BatchEditPatch } from "./BulkActionsBar";
+import { BulkActionsBar, type BatchEditOptions, type BatchEditPatch } from "./BulkActionsBar";
 const CardDetailDrawer = dynamic(
   () => import("./CardDetailDrawer").then((m) => m.CardDetailDrawer),
   { ssr: false }
@@ -179,13 +181,61 @@ export function CollectionView({
     );
   }
 
-  async function handleBatchEdit(patch: BatchEditPatch) {
+  async function runTrackedPriceSync(cardIds: string[], prefixMessage?: string) {
+    setBulkBusy(true);
+    setBulkMessage(prefixMessage ? `${prefixMessage} Syncing prices…` : "Syncing selected card prices…");
+    try {
+      const summary = await runBackgroundJob<DailySyncSummary>("price_sync", {
+        cardIds,
+        force: true,
+      });
+      const syncText = `Synced: ${summary.updated ?? 0} updated, ${summary.skipped ?? 0} skipped${summary.failed ? `, ${summary.failed} failed` : ""}.`;
+      setBulkMessage(prefixMessage ? `${prefixMessage} ${syncText}` : syncText);
+      setSelectedIds(new Set());
+      await refreshCards();
+    } catch (err) {
+      setBulkMessage(err instanceof Error ? err.message : "Price sync failed");
+    } finally {
+      setBulkBusy(false);
+    }
+  }
+
+  async function handleBatchEdit(patch: BatchEditPatch, options?: BatchEditOptions) {
     if (selectedIds.size === 0) return;
-    await runBulkRequest({
-      cardIds: Array.from(selectedIds),
-      action: "edit",
-      ...patch,
-    });
+    const cardIds = Array.from(selectedIds);
+    const hasFieldChanges = Object.keys(patch).length > 0;
+
+    if (!hasFieldChanges && options?.resyncPrices) {
+      await runTrackedPriceSync(cardIds);
+      return;
+    }
+
+    if (!options?.resyncPrices) {
+      await runBulkRequest({
+        cardIds,
+        action: "edit",
+        ...patch,
+      });
+      return;
+    }
+
+    setBulkBusy(true);
+    setBulkMessage(null);
+    try {
+      const res = await fetch("/api/cards/bulk", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ cardIds, action: "edit", ...patch }),
+      });
+      const data = (await res.json()) as { affected?: number; error?: string };
+      if (!res.ok) {
+        throw new Error(data.error || "Bulk edit failed");
+      }
+      await runTrackedPriceSync(cardIds, `Updated ${data.affected ?? cardIds.length} card(s).`);
+    } catch (err) {
+      setBulkMessage(err instanceof Error ? err.message : "Bulk edit failed");
+      setBulkBusy(false);
+    }
   }
 
   async function handleBulkAction(action: "sync" | "fill_images" | "delete") {
@@ -209,10 +259,7 @@ export function CollectionView({
       );
       return;
     }
-    await runBulkRequest({
-      cardIds: Array.from(selectedIds),
-      action,
-    }, true);
+    await runTrackedPriceSync(Array.from(selectedIds));
   }
 
   async function confirmBulkDelete() {
@@ -467,7 +514,7 @@ export function CollectionView({
           selectedCount={selectedIds.size}
           collections={collections}
           bulkBusy={bulkBusy}
-          onBatchEdit={(patch) => handleBatchEdit(patch)}
+          onBatchEdit={(patch, options) => handleBatchEdit(patch, options)}
           onAction={(action) => void handleBulkAction(action)}
           onClear={() => setSelectedIds(new Set())}
         />

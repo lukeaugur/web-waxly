@@ -35,6 +35,10 @@ export async function runBackgroundJob<TResult = Record<string, unknown>>(
     throw new Error(startData.error || `Failed to enqueue ${type} job`);
   }
 
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new Event("waxly:jobs-updated"));
+  }
+
   const jobId = startData.job.id;
   const deadline = Date.now() + timeoutMs;
 

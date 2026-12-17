@@ -1,0 +1,341 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import { AlertCircle, CheckCircle2, History, Loader2, RefreshCw } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+
+export interface SyncJobItem {
+  id: string;
+  type: "price_sync" | "clip_preindex" | "images_backfill";
+  status: "pending" | "running" | "completed" | "failed";
+  progress: number;
+  total: number;
+  resultJson: string;
+  error: string | null;
+  createdAt?: number;
+  updatedAt?: number;
+}
+
+interface ParsedSyncResult {
+  totalCards?: number;
+  checked?: number;
+  updated?: number;
+  skipped?: number;
+  failed?: number;
+  remainingStale?: number;
+  processed?: number;
+  errors?: string[];
+}
+
+interface SyncStatusIndicatorProps {
+  onSyncCompleted?: () => void | Promise<void>;
+}
+
+function parseJobResult(raw: string): ParsedSyncResult | null {
+  if (!raw || raw === "{}") return null;
+  try {
+    return JSON.parse(raw) as ParsedSyncResult;
+  } catch {
+    return null;
+  }
+}
+
+function formatRelativeAge(tsMs?: number): string {
+  if (!tsMs || !Number.isFinite(tsMs)) return "";
+  const diffSec = Math.max(0, Math.floor((Date.now() - tsMs) / 1000));
+  if (diffSec < 60) return "just now";
+  const diffMin = Math.floor(diffSec / 60);
+  if (diffMin < 60) return `${diffMin}m ago`;
+  const diffHr = Math.floor(diffMin / 60);
+  if (diffHr < 24) return `${diffHr}h ago`;
+  return `${Math.floor(diffHr / 24)}d ago`;
+}
+
+function formatJobTitle(type: SyncJobItem["type"]): string {
+  if (type === "images_backfill") return "Image Backfill";
+  if (type === "clip_preindex") return "CLIP Index";
+  return "Price Sync";
+}
+
+function formatJobSummary(job: SyncJobItem, parsed: ParsedSyncResult | null): string {
+  if (job.status === "pending") return "Queued…";
+  if (job.status === "running") {
+    return job.total > 0 ? `${job.progress}/${job.total} checked` : "Running…";
+  }
+  if (job.status === "failed") {
+    return job.error || "Sync failed";
+  }
+  if (!parsed) return "Completed";
+  if (job.type === "images_backfill") {
+    return `${parsed.updated ?? 0} updated, ${parsed.skipped ?? 0} skipped`;
+  }
+  const parts = [`${parsed.updated ?? 0} updated`, `${parsed.skipped ?? 0} skipped`];
+  if ((parsed.failed ?? 0) > 0) parts.push(`${parsed.failed} failed`);
+  if ((parsed.remainingStale ?? 0) > 0) parts.push(`${parsed.remainingStale} queued`);
+  return parts.join(", ");
+}
+
+export function SyncStatusIndicator({ onSyncCompleted }: SyncStatusIndicatorProps) {
+  const [jobs, setJobs] = useState<SyncJobItem[]>([]);
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [startingSync, setStartingSync] = useState(false);
+  const [forceResync, setForceResync] = useState(true);
+  const [actionError, setActionError] = useState<string | null>(null);
+
+  const wasActiveRef = useRef(false);
+
+  const fetchJobs = useCallback(async () => {
+    try {
+      const res = await fetch("/api/jobs", { signal: AbortSignal.timeout(8_000) });
+      if (!res.ok) return;
+      const data = (await res.json()) as { jobs?: SyncJobItem[] };
+      if (Array.isArray(data.jobs)) {
+        setJobs(data.jobs);
+      }
+    } catch {
+      // Ignore transient polling errors
+    }
+  }, []);
+
+  useEffect(() => {
+    let ignore = false;
+    fetch("/api/jobs", { signal: AbortSignal.timeout(8_000) })
+      .then((res) => (res.ok ? (res.json() as Promise<{ jobs?: SyncJobItem[] }>) : null))
+      .then((data) => {
+        if (!ignore && data && Array.isArray(data.jobs)) {
+          setJobs(data.jobs);
+        }
+      })
+      .catch(() => {
+        // Ignore transient fetch errors on mount
+      });
+    return () => {
+      ignore = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    function handleJobsUpdated() {
+      void fetchJobs();
+    }
+    window.addEventListener("waxly:jobs-updated", handleJobsUpdated);
+    return () => window.removeEventListener("waxly:jobs-updated", handleJobsUpdated);
+  }, [fetchJobs]);
+
+  const activeJob =
+    jobs.find((j) => j.status === "running" || j.status === "pending") ?? null;
+  const latestPriceJob = jobs.find((j) => j.type === "price_sync") ?? jobs[0] ?? null;
+  const isActive = activeJob !== null;
+
+  useEffect(() => {
+    if (!isActive) return;
+    const timer = setInterval(() => {
+      void fetchJobs();
+    }, 1500);
+    return () => clearInterval(timer);
+  }, [isActive, fetchJobs]);
+
+  // Notify parent when a running job finishes
+  useEffect(() => {
+    if (isActive) {
+      wasActiveRef.current = true;
+      return;
+    }
+    if (wasActiveRef.current) {
+      wasActiveRef.current = false;
+      void onSyncCompleted?.();
+    }
+  }, [isActive, onSyncCompleted]);
+
+  async function handleStartMassResync() {
+    setStartingSync(true);
+    setActionError(null);
+    try {
+      const res = await fetch("/api/jobs", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ type: "price_sync", force: forceResync }),
+      });
+      const data = (await res.json()) as { job?: SyncJobItem; error?: string };
+      if (!res.ok || !data.job) {
+        throw new Error(data.error || "Failed to start price resync");
+      }
+      setJobs((prev) => [data.job!, ...prev.filter((j) => j.id !== data.job!.id)]);
+      window.dispatchEvent(new Event("waxly:jobs-updated"));
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : "Failed to start price resync");
+    } finally {
+      setStartingSync(false);
+    }
+  }
+
+  let pillLabel = "Sync Log";
+  let pillIcon = <History className="h-3.5 w-3.5" />;
+  let pillTone = "border-border text-muted-foreground hover:text-foreground";
+
+  if (activeJob) {
+    pillLabel =
+      activeJob.total > 0
+        ? `Syncing ${activeJob.progress}/${activeJob.total}`
+        : "Syncing…";
+    pillIcon = <Loader2 className="h-3.5 w-3.5 animate-spin text-amber-500" />;
+    pillTone = "border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300";
+  } else if (latestPriceJob?.status === "failed") {
+    pillLabel = "Sync Failed";
+    pillIcon = <AlertCircle className="h-3.5 w-3.5 text-rose-500" />;
+    pillTone = "border-rose-500/40 bg-rose-500/10 text-rose-700 dark:text-rose-300";
+  } else if (latestPriceJob?.status === "completed") {
+    const age = formatRelativeAge(latestPriceJob.updatedAt ?? latestPriceJob.createdAt);
+    pillLabel = age ? `Synced ${age}` : "Synced";
+    pillIcon = <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />;
+    pillTone = "border-border text-foreground/80 hover:border-amber-500/40";
+  }
+
+  return (
+    <>
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        onClick={() => {
+          setDialogOpen(true);
+          void fetchJobs();
+        }}
+        aria-label="Open sync log"
+        className={`h-8 gap-1.5 text-xs font-medium ${pillTone}`}
+      >
+        {pillIcon}
+        <span className="tabular-nums">{pillLabel}</span>
+      </Button>
+
+      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <RefreshCw className="h-4 w-4 text-amber-500" />
+              Price Sync &amp; Activity Log
+            </DialogTitle>
+            <DialogDescription>
+              Daily price sync runs automatically every 24h. Trigger a full resync anytime or
+              review recent sync runs below.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-muted/30 p-3">
+              <label className="flex cursor-pointer items-center gap-2 text-xs text-foreground">
+                <input
+                  type="checkbox"
+                  checked={forceResync}
+                  onChange={(e) => setForceResync(e.target.checked)}
+                  className="h-4 w-4 rounded border-input accent-amber-500"
+                />
+                <span>Force refresh already-fresh cards</span>
+              </label>
+
+              <Button
+                type="button"
+                size="sm"
+                disabled={startingSync || isActive}
+                onClick={() => void handleStartMassResync()}
+                className="h-8 gap-1.5 text-xs font-semibold"
+              >
+                {startingSync || isActive ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <RefreshCw className="h-3.5 w-3.5" />
+                )}
+                {isActive ? "Sync Running…" : "Resync All Prices"}
+              </Button>
+            </div>
+
+            {activeJob && activeJob.total > 0 && (
+              <div className="space-y-1">
+                <div className="flex justify-between text-xs text-muted-foreground">
+                  <span>{formatJobTitle(activeJob.type)} in progress</span>
+                  <span className="tabular-nums">
+                    {activeJob.progress} / {activeJob.total}
+                  </span>
+                </div>
+                <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
+                  <div
+                    className="h-full bg-amber-500 transition-all duration-300"
+                    style={{
+                      width: `${Math.min(100, Math.round((activeJob.progress / activeJob.total) * 100))}%`,
+                    }}
+                  />
+                </div>
+              </div>
+            )}
+
+            {actionError && (
+              <p className="text-xs text-rose-600 dark:text-rose-400" role="alert">
+                {actionError}
+              </p>
+            )}
+
+            <div className="max-h-72 space-y-2 overflow-y-auto overscroll-contain pr-1">
+              {jobs.length === 0 ? (
+                <p className="py-6 text-center text-xs text-muted-foreground">
+                  No sync runs recorded yet. Click &ldquo;Resync All Prices&rdquo; to start one.
+                </p>
+              ) : (
+                jobs.map((job) => {
+                  const parsed = parseJobResult(job.resultJson);
+                  const ts = job.updatedAt ?? job.createdAt;
+                  const statusTone =
+                    job.status === "completed"
+                      ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                      : job.status === "failed"
+                        ? "border-rose-500/40 bg-rose-500/10 text-rose-700 dark:text-rose-300"
+                        : "border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300";
+
+                  return (
+                    <div
+                      key={job.id}
+                      className="rounded-xl border border-border bg-card/60 px-3 py-2.5 text-xs"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                          <span className="font-semibold text-foreground">
+                            {formatJobTitle(job.type)}
+                          </span>
+                          <Badge variant="outline" className={`text-[10px] ${statusTone}`}>
+                            {job.status}
+                          </Badge>
+                        </div>
+                        {ts && (
+                          <span className="text-[11px] text-muted-foreground">
+                            {new Date(ts).toLocaleString()}
+                          </span>
+                        )}
+                      </div>
+                      <p className="mt-1 text-muted-foreground">{formatJobSummary(job, parsed)}</p>
+                      {parsed?.errors && parsed.errors.length > 0 && (
+                        <ul className="mt-1.5 list-disc space-y-0.5 pl-4 text-[11px] text-rose-600 dark:text-rose-400">
+                          {parsed.errors.slice(0, 3).map((errLine, idx) => (
+                            <li key={idx} className="truncate">
+                              {errLine}
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}

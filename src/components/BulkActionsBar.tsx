@@ -26,11 +26,15 @@ export interface BatchEditPatch {
   status?: CardStatus;
 }
 
+export interface BatchEditOptions {
+  resyncPrices?: boolean;
+}
+
 interface BulkActionsBarProps {
   selectedCount: number;
   collections: CollectionRow[];
   bulkBusy: boolean;
-  onBatchEdit: (patch: BatchEditPatch) => void | Promise<void>;
+  onBatchEdit: (patch: BatchEditPatch, options?: BatchEditOptions) => void | Promise<void>;
   onAction: (action: "sync" | "fill_images" | "delete") => void;
   onClear: () => void;
 }
@@ -51,6 +55,7 @@ export function BulkActionsBar({
   const [targetBinder, setTargetBinder] = useState(KEEP_CURRENT);
   const [targetCondition, setTargetCondition] = useState(KEEP_CURRENT);
   const [targetStatus, setTargetStatus] = useState(KEEP_CURRENT);
+  const [resyncAfterSave, setResyncAfterSave] = useState(false);
 
   if (selectedCount === 0) return null;
 
@@ -58,17 +63,19 @@ export function BulkActionsBar({
     targetBinder !== KEEP_CURRENT ||
     targetCondition !== KEEP_CURRENT ||
     targetStatus !== KEEP_CURRENT;
+  const canSubmit = hasChanges || resyncAfterSave;
 
   function openDialog() {
     setTargetBinder(KEEP_CURRENT);
     setTargetCondition(KEEP_CURRENT);
     setTargetStatus(KEEP_CURRENT);
+    setResyncAfterSave(false);
     setDialogOpen(true);
   }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!hasChanges) return;
+    if (!canSubmit) return;
     const patch: BatchEditPatch = {};
     if (targetBinder !== KEEP_CURRENT) {
       patch.collectionId = targetBinder === UNASSIGNED ? null : targetBinder;
@@ -79,8 +86,13 @@ export function BulkActionsBar({
     if (targetStatus !== KEEP_CURRENT) {
       patch.status = targetStatus as CardStatus;
     }
+    const shouldResync = resyncAfterSave;
     setDialogOpen(false);
-    await onBatchEdit(patch);
+    if (shouldResync) {
+      await onBatchEdit(patch, { resyncPrices: true });
+    } else {
+      await onBatchEdit(patch);
+    }
   }
 
   return (
@@ -224,6 +236,16 @@ export function BulkActionsBar({
                   ))}
                 </select>
               </div>
+
+              <label className="flex cursor-pointer items-center gap-2.5 rounded-lg border border-border bg-muted/30 px-3 py-2 text-xs text-foreground">
+                <input
+                  type="checkbox"
+                  checked={resyncAfterSave}
+                  onChange={(e) => setResyncAfterSave(e.target.checked)}
+                  className="h-4 w-4 rounded border-input accent-amber-500"
+                />
+                <span>Resync market prices for selected cards after saving</span>
+              </label>
             </div>
 
             <DialogFooter>
@@ -235,8 +257,8 @@ export function BulkActionsBar({
               >
                 Cancel
               </Button>
-              <Button type="submit" disabled={bulkBusy || !hasChanges}>
-                {bulkBusy ? "Applying..." : "Apply Changes"}
+              <Button type="submit" disabled={bulkBusy || !canSubmit}>
+                {bulkBusy ? "Applying..." : resyncAfterSave && !hasChanges ? "Resync Prices" : "Apply Changes"}
               </Button>
             </DialogFooter>
           </form>

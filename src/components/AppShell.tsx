@@ -22,6 +22,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { SyncStatusIndicator } from "@/components/SyncStatusIndicator";
 import { TopNotificationBanner } from "@/components/TopNotificationBanner";
 import { WaxlyLogo } from "@/components/WaxlyLogo";
 import type { CardRow, CollectionRow } from "@/db/schema";
@@ -406,7 +407,10 @@ export function AppShell({
             </div>
           </div>
 
-          {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+          <div className="flex flex-wrap items-center gap-2">
+            {actions}
+            {!effectiveNeedsSetup && <SyncStatusIndicator onSyncCompleted={onCardsChanged} />}
+          </div>
           </header>
         </div>
 

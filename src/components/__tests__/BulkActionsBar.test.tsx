@@ -63,4 +63,27 @@ describe("BulkActionsBar", () => {
     fireEvent.click(screen.getByRole("button", { name: "Clear" }));
     expect(onClear).toHaveBeenCalledTimes(1);
   });
+
+  it("allows triggering price resync from the Batch Edit dialog", () => {
+    const onBatchEdit = vi.fn();
+
+    render(
+      <BulkActionsBar
+        selectedCount={2}
+        collections={[]}
+        bulkBusy={false}
+        onBatchEdit={onBatchEdit}
+        onAction={vi.fn()}
+        onClear={vi.fn()}
+      />
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Batch Edit" }));
+    fireEvent.click(
+      screen.getByLabelText("Resync market prices for selected cards after saving")
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Resync Prices" }));
+
+    expect(onBatchEdit).toHaveBeenCalledWith({}, { resyncPrices: true });
+  });
 });
