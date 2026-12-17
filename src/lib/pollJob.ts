@@ -1,6 +1,6 @@
 export interface BackgroundJobRecord {
   id: string;
-  type: "price_sync" | "clip_preindex";
+  type: "price_sync" | "clip_preindex" | "images_backfill";
   status: "pending" | "running" | "completed" | "failed";
   progress: number;
   total: number;
@@ -13,9 +13,13 @@ export interface BackgroundJobRecord {
  * until it completes or fails, returning the parsed JSON result.
  */
 export async function runBackgroundJob<TResult = Record<string, unknown>>(
-  type: "price_sync" | "clip_preindex",
+  type: "price_sync" | "clip_preindex" | "images_backfill",
   payload: Record<string, unknown> = {},
-  options: { pollIntervalMs?: number; timeoutMs?: number } = {}
+  options: {
+    pollIntervalMs?: number;
+    timeoutMs?: number;
+    onProgress?: (job: BackgroundJobRecord) => void;
+  } = {}
 ): Promise<TResult> {
   const pollIntervalMs = options.pollIntervalMs ?? 600;
   const timeoutMs = options.timeoutMs ?? 120_000;
@@ -43,6 +47,7 @@ export async function runBackgroundJob<TResult = Record<string, unknown>>(
     const listData = (await listRes.json()) as { jobs?: BackgroundJobRecord[] };
     const current = listData.jobs?.find((j) => j.id === jobId);
     if (!current) continue;
+    options.onProgress?.(current);
 
     if (current.status === "completed") {
       return JSON.parse(current.resultJson || "{}") as TResult;

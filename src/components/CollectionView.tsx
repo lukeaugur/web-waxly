@@ -175,10 +175,38 @@ export function CollectionView({
     });
   }
 
-  async function handleBulkAction(action: "sync" | "delete") {
+  async function handleBulkAction(action: "sync" | "fill_images" | "delete") {
     if (selectedIds.size === 0) return;
     if (action === "delete") {
       setShowBulkDeleteConfirm(true);
+      return;
+    }
+    if (action === "fill_images") {
+      setBulkBusy(true);
+      setBulkMessage(null);
+      try {
+        const res = await fetch("/api/images/backfill", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ cardIds: Array.from(selectedIds) }),
+        });
+        const data = (await res.json()) as {
+          summary?: { updated: number; skipped: number; processed: number };
+          error?: string;
+        };
+        if (!res.ok || !data.summary) {
+          throw new Error(data.error || "Image backfill failed");
+        }
+        setBulkMessage(
+          `Images: ${data.summary.updated} updated, ${data.summary.skipped} skipped.`
+        );
+        setSelectedIds(new Set());
+        await refreshCards();
+      } catch (err) {
+        setBulkMessage(err instanceof Error ? err.message : "Image backfill failed");
+      } finally {
+        setBulkBusy(false);
+      }
       return;
     }
     await runBulkRequest({

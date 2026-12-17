@@ -41,7 +41,7 @@ Read this file and `docs/STATE.json` first (plus `docs/HANDOFF.md` if it exists)
 - `src/lib/portfolio.ts` — Integer-cent math (`parseDollarsToCents`, `formatCents`, `calculatePortfolioSummary`)
 - `src/lib/csv.ts` — RFC-4180 `parseCardsCsv` & `cardsToCsv`
 - `src/lib/scryfall.ts` — Scryfall API client & `mapScryfallCardToMatch`
-- `src/app/api/` — `auth/`, `backup/`, `cards/`, `catalog/`, `collections/`, `health/`, `import/csv/`, `jobs/`, `mcp/`, `notifications/`, `portfolio/`, `pricing/`, `sales/`, `scan/`, `sets/`, `settings/`, `transactions/`
+- `src/app/api/` — `auth/`, `backup/`, `cards/`, `catalog/`, `collections/`, `health/`, `images/`, `import/csv/`, `jobs/`, `mcp/`, `notifications/`, `portfolio/`, `pricing/`, `sales/`, `scan/`, `sets/`, `settings/`, `transactions/`
 - `src/components/` — `AppShell.tsx`, `OverviewView.tsx`, `CollectionView.tsx`, `BindersView.tsx`, `TransactionsView.tsx`, `DataSyncView.tsx`, `NotificationsView.tsx`, `SettingsView.tsx`, `LoginView.tsx`, `AddEditCardModal.tsx`, `CsvImportModal.tsx`, `CollectionModal.tsx`, `WebcamScannerModal.tsx`
 
 ---

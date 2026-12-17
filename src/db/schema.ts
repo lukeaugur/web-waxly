@@ -362,7 +362,7 @@ export const jobs = sqliteTable(
     userId: text("user_id")
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
-    type: text("type", { enum: ["price_sync", "clip_preindex"] }).notNull(),
+    type: text("type", { enum: ["price_sync", "clip_preindex", "images_backfill"] }).notNull(),
     status: text("status", { enum: ["pending", "running", "completed", "failed"] })
       .notNull()
       .default("pending"),

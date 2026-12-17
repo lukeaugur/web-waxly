@@ -420,8 +420,8 @@
 ### Phase 82: Playwright E2E Suite Audit & Refresh — *Completed*
 - [x] **Audit & Fix Existing E2E Specs (`e2e/*.spec.ts`):** Configured `enabled_categories` in `e2e/auth.setup.ts` to satisfy the Phase 76 first-run setup gate, updated `binders-and-bulk.spec.ts` for the Batch Edit dialog, updated `settings-persistence.spec.ts` and `smoke.spec.ts` for current `/settings` tabs and delete confirmation dialogs, removed the stale `"Master Set Completion"` check in `want-list-and-sets.spec.ts`, and added `e2e/transactions-and-image-picker.spec.ts` covering `/transactions` and the **Find Image** picker (`12 passed` in `pnpm test:e2e`).
 
-### Phase 83: Bulk "Auto-Fill Missing Images"
-- [ ] **Bulk Missing-Image Backfill (`/data`, `/collection`, `src/lib/images/resolver.ts`):** Add a bulk action / background job to backfill `imageUrl` for cards missing artwork via Tier 1 sources without overwriting existing photos or custom URLs.
+### Phase 83: Bulk "Auto-Fill Missing Images" — *Completed*
+- [x] **Bulk Missing-Image Backfill (`/data`, `/collection`, `src/lib/images/backfill.ts`, `/api/images/backfill`, `/api/jobs`):** Added `runMissingImagesBackfill` & `countCardsMissingImages` (Tier 1 only, concurrency-bounded, SSRF-checked, never overwriting existing photos/URLs), wired `POST /api/images/backfill` + `images_backfill` background job with live progress polling, added **Auto-Fill Missing Images** in `DataSyncView` (`/data`) and **Fill Images** in `BulkActionsBar` (`/collection`), and added Vitest coverage (`imagesBackfill.test.ts`, `api/images/backfill/__tests__/route.test.ts`, `BulkActionsBar.test.tsx`).
 
 ### Phase 84: Collection Triage Quick-Filters
 - [ ] **1-Click Triage Filter Chips (`/collection`, `cardsQuery.ts`):** Add quick-filter chips on `/collection` for `Missing Image`, `Unknown Cost Basis`, `Stale Sync (>30d)`, and `Low-Confidence Price`.

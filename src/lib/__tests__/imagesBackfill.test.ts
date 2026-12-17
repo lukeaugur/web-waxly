@@ -1,0 +1,141 @@
+import { eq } from "drizzle-orm";
+import { describe, expect, it, vi } from "vitest";
+import { createDb } from "@/db";
+import { cards, user } from "@/db/schema";
+import { countCardsMissingImages, runMissingImagesBackfill } from "@/lib/images/backfill";
+
+function createTestDb() {
+  const { db } = createDb(":memory:");
+  const now = new Date();
+  db.insert(user)
+    .values([
+      {
+        id: "user-1",
+        name: "User 1",
+        email: "u1@test.local",
+        emailVerified: true,
+        createdAt: now,
+        updatedAt: now,
+      },
+      {
+        id: "user-2",
+        name: "User 2",
+        email: "u2@test.local",
+        emailVerified: true,
+        createdAt: now,
+        updatedAt: now,
+      },
+    ])
+    .run();
+  return db;
+}
+
+function insertCard(
+  db: ReturnType<typeof createDb>["db"],
+  overrides: Partial<typeof cards.$inferInsert> & { id: string; name: string }
+) {
+  const now = Date.now();
+  db.insert(cards)
+    .values({
+      userId: "user-1",
+      category: "mtg",
+      setName: "Foundations",
+      cardNumber: "1",
+      condition: "NM",
+      status: "vaulted",
+      quantity: 1,
+      costBasisCents: 100,
+      marketValueCents: 200,
+      createdAt: now,
+      updatedAt: now,
+      ...overrides,
+    })
+    .run();
+}
+
+describe("images/backfill", () => {
+  it("counts and backfills only non-sold cards missing imageUrl for the target user", async () => {
+    const db = createTestDb();
+    insertCard(db, { id: "c1", name: "Sol Ring", imageUrl: null });
+    insertCard(db, { id: "c2", name: "Arcane Signet", imageUrl: "" });
+    insertCard(db, {
+      id: "c3",
+      name: "Existing Art",
+      imageUrl: "https://cards.scryfall.io/normal/front/existing.jpg",
+    });
+    insertCard(db, { id: "c4", name: "Sold Card", status: "sold", imageUrl: null });
+    insertCard(db, { id: "c5", userId: "user-2", name: "Other User Card", imageUrl: null });
+
+    expect(countCardsMissingImages(db, "user-1")).toBe(2);
+
+    const resolveFn = vi.fn(async (_db, _userId, target) => ({
+      candidates:
+        target.name === "Sol Ring"
+          ? [
+              {
+                url: "https://cards.scryfall.io/normal/front/sol-ring.jpg",
+                source: "scryfall" as const,
+                sourceLabel: "Scryfall",
+                title: "Sol Ring",
+              },
+            ]
+          : [],
+      tier2Configured: false,
+    }));
+
+    const progressUpdates: Array<[number, number]> = [];
+    const summary = await runMissingImagesBackfill(db, {
+      userId: "user-1",
+      resolveFn,
+      onProgress: (done, total) => progressUpdates.push([done, total]),
+    });
+
+    expect(summary).toEqual({
+      processed: 2,
+      updated: 1,
+      skipped: 1,
+      remainingMissing: 1,
+    });
+    expect(progressUpdates[0]).toEqual([0, 2]);
+    expect(progressUpdates[progressUpdates.length - 1]).toEqual([2, 2]);
+
+    const c1 = db.select().from(cards).where(eq(cards.id, "c1")).get();
+    const c3 = db.select().from(cards).where(eq(cards.id, "c3")).get();
+    const c5 = db.select().from(cards).where(eq(cards.id, "c5")).get();
+    expect(c1?.imageUrl).toBe("https://cards.scryfall.io/normal/front/sol-ring.jpg");
+    expect(c3?.imageUrl).toBe("https://cards.scryfall.io/normal/front/existing.jpg");
+    expect(c5?.imageUrl).toBeNull();
+  });
+
+  it("respects cardIds scoping and rejects unsafe URLs", async () => {
+    const db = createTestDb();
+    insertCard(db, { id: "c1", name: "Card One", imageUrl: null });
+    insertCard(db, { id: "c2", name: "Card Two", imageUrl: null });
+
+    const resolveFn = vi.fn(async () => ({
+      candidates: [
+        {
+          url: "http://127.0.0.1/evil.png",
+          source: "scryfall" as const,
+          sourceLabel: "Scryfall",
+          title: "Evil",
+        },
+      ],
+      tier2Configured: false,
+    }));
+
+    const summary = await runMissingImagesBackfill(db, {
+      userId: "user-1",
+      cardIds: ["c1"],
+      resolveFn,
+    });
+
+    expect(summary).toEqual({
+      processed: 1,
+      updated: 0,
+      skipped: 1,
+      remainingMissing: 2,
+    });
+    expect(resolveFn).toHaveBeenCalledTimes(1);
+  });
+});

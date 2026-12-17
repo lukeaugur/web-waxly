@@ -7,6 +7,7 @@ import {
   Download,
   FileSpreadsheet,
   HardDrive,
+  ImagePlus,
   Layers,
   Loader2,
   RefreshCw,
@@ -35,6 +36,44 @@ export function DataSyncView({ cards, collectionNamesById }: DataSyncViewProps) 
   const [showCsvExport, setShowCsvExport] = useState(false);
   const [syncingPrices, setSyncingPrices] = useState(false);
   const [syncMessage, setSyncMessage] = useState<string | null>(null);
+  const [backfillingImages, setBackfillingImages] = useState(false);
+  const [imageProgress, setImageProgress] = useState<string | null>(null);
+  const [imageMessage, setImageMessage] = useState<string | null>(null);
+
+  const missingImageCount = cards.filter((c) => c.status !== "sold" && !c.imageUrl).length;
+
+  async function handleImageBackfill() {
+    setBackfillingImages(true);
+    setImageMessage(null);
+    setImageProgress(null);
+    try {
+      const summary = await runBackgroundJob<{
+        processed: number;
+        updated: number;
+        skipped: number;
+        remainingMissing: number;
+      }>(
+        "images_backfill",
+        { batchSize: 100 },
+        {
+          onProgress: (job) => {
+            if (job.total > 0) {
+              setImageProgress(`Checking ${job.progress} / ${job.total}…`);
+            }
+          },
+        }
+      );
+      setImageMessage(
+        `Image backfill complete: ${summary.updated} updated, ${summary.skipped} skipped, ${summary.remainingMissing} still missing.`
+      );
+      router.refresh();
+    } catch (err) {
+      setImageMessage(err instanceof Error ? err.message : "Failed to backfill missing images.");
+    } finally {
+      setBackfillingImages(false);
+      setImageProgress(null);
+    }
+  }
 
   async function handlePriceSync() {
     setSyncingPrices(true);
@@ -154,7 +193,7 @@ export function DataSyncView({ cards, collectionNamesById }: DataSyncViewProps) 
           <SetCatalogManager />
         </TabsContent>
 
-        <TabsContent value="sync">
+        <TabsContent value="sync" className="grid gap-4 md:grid-cols-2">
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-base">
@@ -187,6 +226,45 @@ export function DataSyncView({ cards, collectionNamesById }: DataSyncViewProps) 
               {syncMessage && (
                 <p className="text-xs text-muted-foreground" role="status">
                   {syncMessage}
+                </p>
+              )}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-base">
+                <ImagePlus className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+                Auto-Fill Missing Images
+              </CardTitle>
+              <CardDescription>
+                Resolve Tier 1 artwork from Scryfall, Pokémon TCG, TCGdex, and local catalogs for
+                the {missingImageCount} active card(s) missing artwork. Existing photos and custom
+                URLs are never overwritten.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              <Button
+                type="button"
+                variant="outline"
+                disabled={backfillingImages || missingImageCount === 0}
+                onClick={handleImageBackfill}
+                className="h-9 gap-1.5 font-semibold"
+              >
+                {backfillingImages ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <ImagePlus className="h-4 w-4" />
+                )}
+                {backfillingImages
+                  ? (imageProgress ?? "Filling Images…")
+                  : missingImageCount === 0
+                    ? "All Cards Have Artwork"
+                    : `Auto-Fill Missing (${Math.min(100, missingImageCount)})`}
+              </Button>
+              {imageMessage && (
+                <p className="text-xs text-muted-foreground" role="status">
+                  {imageMessage}
                 </p>
               )}
             </CardContent>

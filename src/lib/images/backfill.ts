@@ -1,0 +1,189 @@
+import { and, count, eq, inArray, isNull, ne, or } from "drizzle-orm";
+import type { WaxlyDb } from "@/db";
+import { cards } from "@/db/schema";
+import type { CardCategory } from "@/lib/validation";
+import {
+  isSafeExternalImageUrl,
+  resolveCardImageCandidates,
+  type CardImageLookupTarget,
+  type ResolveCardImagesOptions,
+  type ResolveCardImagesResult,
+} from "./resolver";
+
+export interface MissingImagesBackfillOptions {
+  userId: string;
+  cardIds?: string[];
+  batchSize?: number;
+  concurrency?: number;
+  onProgress?: (processed: number, total: number) => void;
+  resolveFn?: (
+    db: WaxlyDb,
+    userId: string,
+    target: CardImageLookupTarget,
+    options?: ResolveCardImagesOptions
+  ) => Promise<ResolveCardImagesResult>;
+}
+
+export interface MissingImagesBackfillSummary {
+  processed: number;
+  updated: number;
+  skipped: number;
+  remainingMissing: number;
+}
+
+const DEFAULT_BATCH_SIZE = 50;
+const MAX_BATCH_SIZE = 200;
+const DEFAULT_CONCURRENCY = 4;
+const ID_CHUNK_SIZE = 400;
+
+function missingImageFilter(userId: string) {
+  return and(
+    eq(cards.userId, userId),
+    ne(cards.status, "sold"),
+    or(isNull(cards.imageUrl), eq(cards.imageUrl, ""))
+  );
+}
+
+/** Counts active (non-sold) cards owned by the user that do not yet have an imageUrl. */
+export function countCardsMissingImages(db: WaxlyDb, userId: string): number {
+  const row = db
+    .select({ value: count() })
+    .from(cards)
+    .where(missingImageFilter(userId))
+    .get();
+  return row?.value ?? 0;
+}
+
+/**
+ * Resolves Tier 1 card artwork for user-owned cards missing an `imageUrl`.
+ * Never overwrites existing photos or custom image URLs.
+ */
+export async function runMissingImagesBackfill(
+  db: WaxlyDb,
+  options: MissingImagesBackfillOptions
+): Promise<MissingImagesBackfillSummary> {
+  const {
+    userId,
+    cardIds,
+    batchSize = DEFAULT_BATCH_SIZE,
+    concurrency = DEFAULT_CONCURRENCY,
+    onProgress,
+    resolveFn = resolveCardImageCandidates,
+  } = options;
+
+  const boundedLimit = Math.max(1, Math.min(MAX_BATCH_SIZE, Math.trunc(batchSize)));
+  const boundedConcurrency = Math.max(1, Math.min(8, Math.trunc(concurrency)));
+
+  const baseSelect = () =>
+    db.select({
+      id: cards.id,
+      category: cards.category,
+      name: cards.name,
+      setName: cards.setName,
+      cardNumber: cards.cardNumber,
+      year: cards.year,
+    });
+
+  let candidates: Array<{
+    id: string;
+    category: string;
+    name: string;
+    setName: string;
+    cardNumber: string;
+    year: number | null;
+  }> = [];
+
+  if (cardIds && cardIds.length > 0) {
+    const uniqueIds = Array.from(new Set(cardIds)).slice(0, MAX_BATCH_SIZE);
+    for (let i = 0; i < uniqueIds.length; i += ID_CHUNK_SIZE) {
+      const chunk = uniqueIds.slice(i, i + ID_CHUNK_SIZE);
+      const rows = baseSelect()
+        .from(cards)
+        .where(and(missingImageFilter(userId), inArray(cards.id, chunk)))
+        .all();
+      candidates.push(...rows);
+    }
+    candidates = candidates.slice(0, boundedLimit);
+  } else {
+    candidates = baseSelect()
+      .from(cards)
+      .where(missingImageFilter(userId))
+      .limit(boundedLimit)
+      .all();
+  }
+
+  const total = candidates.length;
+  onProgress?.(0, total);
+
+  if (total === 0) {
+    return {
+      processed: 0,
+      updated: 0,
+      skipped: 0,
+      remainingMissing: countCardsMissingImages(db, userId),
+    };
+  }
+
+  let cursor = 0;
+  let processed = 0;
+  let updated = 0;
+  let skipped = 0;
+
+  async function worker() {
+    while (cursor < candidates.length) {
+      const index = cursor;
+      cursor += 1;
+      const card = candidates[index];
+      if (!card) continue;
+
+      try {
+        const result = await resolveFn(
+          db,
+          userId,
+          {
+            category: card.category as CardCategory,
+            name: card.name,
+            setName: card.setName,
+            cardNumber: card.cardNumber,
+            year: card.year,
+          },
+          { includeTier2: false, limit: 1 }
+        );
+
+        const topUrl = result.candidates[0]?.url;
+        if (topUrl && isSafeExternalImageUrl(topUrl)) {
+          const writeResult = db
+            .update(cards)
+            .set({
+              imageUrl: topUrl,
+              updatedAt: Date.now(),
+            })
+            .where(and(eq(cards.id, card.id), missingImageFilter(userId)))
+            .run();
+          if (writeResult.changes > 0) {
+            updated += 1;
+          } else {
+            skipped += 1;
+          }
+        } else {
+          skipped += 1;
+        }
+      } catch {
+        skipped += 1;
+      } finally {
+        processed += 1;
+        onProgress?.(processed, total);
+      }
+    }
+  }
+
+  const workers = Array.from({ length: Math.min(boundedConcurrency, total) }, () => worker());
+  await Promise.all(workers);
+
+  return {
+    processed,
+    updated,
+    skipped,
+    remainingMissing: countCardsMissingImages(db, userId),
+  };
+}

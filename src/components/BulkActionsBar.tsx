@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Pencil, RefreshCw, Trash2 } from "lucide-react";
+import { ImagePlus, Pencil, RefreshCw, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -31,7 +31,7 @@ interface BulkActionsBarProps {
   collections: CollectionRow[];
   bulkBusy: boolean;
   onBatchEdit: (patch: BatchEditPatch) => void | Promise<void>;
-  onAction: (action: "sync" | "delete") => void;
+  onAction: (action: "sync" | "fill_images" | "delete") => void;
   onClear: () => void;
 }
 
@@ -112,6 +112,18 @@ export function BulkActionsBar({
         >
           <RefreshCw className="h-3 w-3" />
           Sync Prices
+        </Button>
+
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          disabled={bulkBusy}
+          onClick={() => onAction("fill_images")}
+          className="h-7 gap-1.5 text-xs"
+        >
+          <ImagePlus className="h-3 w-3" />
+          Fill Images
         </Button>
 
         <Button

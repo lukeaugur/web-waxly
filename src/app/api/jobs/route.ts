@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getDb } from "@/db";
 import { withAuth } from "@/lib/authContext";
+import { runMissingImagesBackfill } from "@/lib/images/backfill";
 import {
   completeJob,
   createJob,
@@ -12,8 +13,10 @@ import {
 import { runDailyPriceSync } from "@/lib/priceSync";
 
 const enqueueJobSchema = z.object({
-  type: z.enum(["price_sync"]),
+  type: z.enum(["price_sync", "images_backfill"]),
   force: z.boolean().optional(),
+  batchSize: z.number().int().min(1).max(200).optional(),
+  cardIds: z.array(z.string().min(1)).max(200).optional(),
 });
 
 export const GET = withAuth(async (_request, userId) => {
@@ -36,7 +39,17 @@ export const POST = withAuth(async (request, userId) => {
     void (async () => {
       try {
         updateJobProgress(db, job.id, 0);
-        const result = await runDailyPriceSync(db, { force: parsed.data.force, userId });
+        const result =
+          parsed.data.type === "images_backfill"
+            ? await runMissingImagesBackfill(db, {
+                userId,
+                batchSize: parsed.data.batchSize,
+                cardIds: parsed.data.cardIds,
+                onProgress: (processed, total) => {
+                  updateJobProgress(db, job.id, processed, total);
+                },
+              })
+            : await runDailyPriceSync(db, { force: parsed.data.force, userId });
         completeJob(db, job.id, result);
       } catch (err) {
         failJob(db, job.id, err);

@@ -57,6 +57,9 @@ describe("BulkActionsBar", () => {
     fireEvent.click(screen.getByRole("button", { name: "Sync Prices" }));
     expect(onAction).toHaveBeenCalledWith("sync");
 
+    fireEvent.click(screen.getByRole("button", { name: "Fill Images" }));
+    expect(onAction).toHaveBeenCalledWith("fill_images");
+
     fireEvent.click(screen.getByRole("button", { name: "Clear" }));
     expect(onClear).toHaveBeenCalledTimes(1);
   });
