@@ -18,7 +18,6 @@ import {
   TEST_USER_ID,
   TEST_USER_PASSWORD,
 } from "../src/db/seed";
-import { findMatchingCard } from "../src/lib/duplicates";
 import type { CardCondition, CardStatus, CostBasisSource } from "../src/lib/validation";
 
 const SAMPLE_POOL = [
@@ -184,8 +183,7 @@ async function main() {
 
     for (let i = 0; i < cardCount; i++) {
       const template = SAMPLE_POOL[i % SAMPLE_POOL.length];
-      const variantIndex = Math.floor(i / SAMPLE_POOL.length);
-      const cardNumber = variantIndex === 0 ? template.num : `${template.num}-${variantIndex}`;
+      const cardNumber = template.num;
       const condition = CONDITIONS[randomInt(0, CONDITIONS.length - 1)];
       const status = STATUSES[randomInt(0, STATUSES.length - 1)];
       const quantity = status === "for_trade" ? randomInt(1, 3) : randomInt(1, 2);
@@ -197,17 +195,7 @@ async function main() {
           : binderIds[0].id;
 
       const lookupKey = `${collectionId}|${template.category}|${template.name.toLowerCase()}|${template.setName.toLowerCase()}|${cardNumber.toLowerCase()}|${condition}`;
-      const duplicate = candidateMap.get(lookupKey) ?? findMatchingCard(
-        {
-          collectionId,
-          category: template.category,
-          name: template.name,
-          setName: template.setName,
-          cardNumber,
-          condition,
-        },
-        []
-      );
+      const duplicate = candidateMap.get(lookupKey);
 
       if (duplicate) {
         duplicate.quantity += quantity;
