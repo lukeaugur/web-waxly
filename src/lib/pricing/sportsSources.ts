@@ -73,18 +73,6 @@ export async function fetchComcListedCents(
   );
 }
 
-/**
- * Queries COMC public fixed-price listings and applies a 0.85x ask-to-sold haircut
- * when a legacy caller needs an ask-derived estimate.
- */
-export async function fetchComcMarketCents(
-  query: string,
-  fetchFn: typeof fetch = fetch
-): Promise<number[]> {
-  const cents = await fetchComcListedCents(query, fetchFn);
-  return cents.map((c) => Math.max(1, Math.round(c * 0.85)));
-}
-
 /** Queries PSA Auction Prices Realized public search for graded slab hammer prices. */
 export async function fetchPsaAprCents(
   query: string,

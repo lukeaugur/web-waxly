@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import type { WaxlyDb } from "@/db";
 import { catalogPriceCache } from "@/db/schema";
+import { buildCardCompQuery } from "@/lib/comps";
 import { parseCardAttributes, type CardCategory, type CardCondition } from "@/lib/validation";
 import {
   estimateCrossGradePrice,
@@ -93,9 +94,9 @@ function writeCatalogCache(
 /**
  * Multi-source valuation resolver inside Next.js:
  * - Checks SQLite `catalog_price_cache` (24h TTL unless `force: true`)
- * - MTG: JustTCG -> Scryfall + TCGCSV triangulation -> local sales -> base-card anchor
- * - Pokémon: JustTCG -> TCGdex + TCGCSV triangulation -> local sales -> base-card anchor
- * - Sports/Graded: local sales -> CompSniper -> The Card API -> 130point / COMC / PSA APR
+ * - MTG: Scryfall + TCGCSV + MTGJSON triangulation -> local sales -> base-card anchor
+ * - Pokémon: TCGdex + TCGCSV triangulation -> local sales -> base-card anchor
+ * - Sports/Graded: local sales -> 130point / COMC / PSA APR
  *   -> cross-grade multiplier -> base-card anchor
  */
 export async function resolveCardValuation(
@@ -106,7 +107,6 @@ export async function resolveCardValuation(
   const fetchFn = config.fetchFn ?? fetch;
   const attrs = parseCardAttributes(card.attributes);
   const finish = typeof attrs.finish === "string" ? attrs.finish : "nonfoil";
-  const parallel = typeof attrs.parallel === "string" ? attrs.parallel : null;
   const gradeCompany =
     card.gradeCompany ?? (typeof attrs.gradeCompany === "string" ? attrs.gradeCompany : null);
   const gradeValue =
@@ -200,18 +200,18 @@ export async function resolveCardValuation(
 
   // 2. Sports & Graded fallback / primary pipeline
   if (!resolved) {
-    const queryParts = [
-      card.year ? String(card.year) : "",
-      card.setName,
-      card.name,
-      card.cardNumber ? `#${card.cardNumber}` : "",
-      parallel ?? "",
-      card.condition === "GRADED" && gradeCompany && gradeValue
-        ? `${gradeCompany} ${gradeValue}`
-        : "",
-    ]
-      .filter(Boolean)
-      .join(" ");
+    const queryParts = buildCardCompQuery({
+      category: card.category,
+      name: card.name,
+      setName: card.setName,
+      cardNumber: card.cardNumber,
+      year: card.year,
+      attributes: {
+        ...attrs,
+        ...(gradeCompany ? { gradeCompany } : {}),
+        ...(gradeValue ? { gradeValue } : {}),
+      },
+    });
 
     const localSales = lookupLocalSalesCents(db, {
       userId: card.userId,

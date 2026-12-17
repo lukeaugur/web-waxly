@@ -15,7 +15,7 @@ Every primary route ships with `loading.tsx` (`RouteLoadingSkeleton`) and `error
 | `/binders` | `BindersView` | Binder/Vault cards, valuation breakdown, and `SetCompletionPanel` (1-click Vault / Want / eBay Comps on missing master-set cards) |
 | `/notifications` | `NotificationsView` | Per-user **Notifications Center** (Weekly Reports, Price Pops/Drops, New ATH, Stale Sync, Missing Valuation) with `?cardId=` deep-links |
 | `/data` | `DataSyncView` | Full-vault JSON Backup/Restore, `SetCatalogManager` (custom/Pricer set imports), **Price Sync** (`Sync Prices Now`), and CSV Import/Export |
-| `/settings` | `SettingsView` | API keys (`The Card API`, `JustTCG`, `Gemini`, `OpenAI`, `PSA`), Custom Pricing Sidecar URL, liquidation fee prefs, connection tests |
+| `/settings` | `SettingsView` | Optional Vision AI keys (`Gemini`, `OpenAI`, or custom provider), Self-Hosted SearXNG URL, snapshot/daily sync preferences, alert channels, MCP tokens, connection tests |
 | `/login` | `LoginView` | Better Auth email/password sign-in/sign-up + optional Google OAuth |
 
 ---
@@ -101,4 +101,4 @@ When modifying `src/db/schema.ts`, run `pnpm db:generate` to emit a Drizzle migr
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Unset | Enables Google OAuth sign-in when both are set |
 | `GEMINI_API_KEY` / `OPENAI_API_KEY` | Unset | Optional Vision AI fallback for `/api/scan/analyze` |
 | `PSA_API_TOKEN` | Unset | Optional PSA cert lookup token fallback |
-| `COMPSNIPER_API_KEY` / `GEMRATE_API_KEY` | Unset | Optional free-tier Sports/Slab comp & cert keys |
+| `WAXLY_SEARXNG_URL` | Unset | Optional self-hosted SearXNG base URL (e.g. `http://localhost:8080` or `http://searxng:8080` with `compose.yaml --profile search`) |

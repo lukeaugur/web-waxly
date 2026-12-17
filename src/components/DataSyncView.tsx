@@ -225,8 +225,8 @@ export function DataSyncView({ cards, collectionNamesById }: DataSyncViewProps) 
                 Vault Price Sync
               </CardTitle>
               <CardDescription>
-                Refresh market valuations for unlocked cards using Scryfall, JustTCG, The Card API,
-                or your configured pricing sidecar. Configure API keys and daily sync schedule in{" "}
+                Refresh market valuations for unlocked cards using Scryfall, TCGdex, TCGCSV,
+                130point, COMC, and PSA APR. Configure SearXNG and daily sync schedule in{" "}
                 <Link href="/settings" className="text-amber-500 underline hover:text-amber-400">
                   Configuration
                 </Link>

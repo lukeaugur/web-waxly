@@ -9,7 +9,7 @@ export interface NormalizedValuation {
   sourceDetail: string;
 }
 
-function computeMedian(sorted: number[]): number {
+export function computeMedian(sorted: number[]): number {
   const len = sorted.length;
   if (len === 0) return 0;
   const mid = Math.floor(len / 2);
@@ -88,7 +88,7 @@ export function normalizeCompObservations(
   };
 }
 
-/** Wraps direct catalog/market-feed prices (Scryfall, TCGdex, TCGCSV, JustTCG) as High confidence. */
+/** Wraps direct catalog/market-feed prices (Scryfall, TCGdex, TCGCSV) as High confidence. */
 export function normalizeDirectFeedPrice(
   priceCents: number,
   sourceDetail: string,

@@ -55,7 +55,7 @@ export function CardImagePickerPanel({
       ) : candidates.length === 0 ? (
         <div className="flex flex-col items-center gap-2 py-6 text-center">
           <p className="text-xs text-muted-foreground">
-            No matching artwork found in Tier 1 catalogs. For sports cards, configure Serper (Tier 2 Web Search) or TheCardAPI in Settings, or upload a local photo.
+            No matching artwork found in Tier 1 catalogs. For sports cards, configure Self-Hosted SearXNG (Tier 2 Web Search) in Configuration, or upload a local photo.
           </p>
           {tier2Configured && (
             <button

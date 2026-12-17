@@ -73,7 +73,7 @@ All authenticated routes render inside `AppShell`:
 ### Configuration (`/settings`, `src/components/SettingsView.tsx`)
 - **Subtitle:** `Manage games, pricing sources, AI scanner, alerts, and MCP access`
 - **Tabs:**
-  - `Pricing`: Preferred marketplace filter, auto price snapshot, daily sync toggle, `Run manual sync in Data & Sync →` link, and API key inputs (`The Card API`, `JustTCG`).
+  - `Pricing`: Self-hosted SearXNG URL (with `Test` connection button), auto price snapshot, daily sync toggle, and `Run manual sync in Data & Sync →` link.
   - `Games`: Enable/disable built-in categories and add custom categories.
   - `AI Scanner`: Configure `Gemini` / `OpenAI` keys for `/api/scan/analyze`.
   - `Alerts`: Weekly digest, price pop/drop %, stale sync days, and external channels (Discord, `ntfy.sh`, Pushover) with `Send Test Alert`.

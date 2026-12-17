@@ -10,25 +10,22 @@ All user-configurable keys and preferences are managed on **`/settings`** and st
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | `waxly` env | Optional Google OAuth 2.0 credentials for Sign in with Google. |
 | `WAXLY_DB_PATH` | `waxly` env | Overrides SQLite path (default `data/waxly.db`). |
 
-## 2. Pricing & Catalog Keys (`/settings` → Pricing)
+## 2. Zero-Key Pricing, Catalogs & SearXNG (`/settings` → Pricing)
 | Provider | Key / Env Var | Purpose |
 |---|---|---|
 | **Scryfall & TCGCSV** | *(Built-in, no key)* | MTG card search, set checklists, images, and multi-vendor USD/foil pricing. |
 | **TCGdex & TCGCSV** | *(Built-in, no key)* | Pokémon card search, set checklists, and TCGplayer/Cardmarket pricing. |
-| **130point, COMC & PSA APR** | *(Built-in, no key)* | Free Sports & Graded Slab comps (with `0.85×` COMC haircut & local fallbacks). |
-| **JustTCG** | `JUSTTCG_API_KEY` | Optional free-tier condition-split MTG & Pokémon market pricing. |
-| **The Card API** | `THECARDAPI_API_KEY` | Optional live sold comps & median pricing across eBay, TCGplayer, and auctions. |
-| **CompSniper** | `COMPSNIPER_API_KEY` | Optional free-tier eBay sold & accepted Best Offer comps. |
-| **GemRate** | `GEMRATE_API_KEY` | Optional cross-grader cert & population context. |
-| **TradingCardAPI** | `TRADINGCARDAPI_API_KEY` | Optional sports card set directory & checklist imports. |
+| **YGOPRODeck & Lorcast** | *(Built-in, no key)* | Yu-Gi-Oh! and Disney Lorcana set directories and card checklists. |
+| **130point, COMC & PSA APR** | *(Built-in, no key)* | Free Sports & Graded Slab comps with local sales and base-card anchor fallbacks. |
+| **Self-Hosted SearXNG** | `WAXLY_SEARXNG_URL` | Optional local metasearch (`docker compose --profile search up -d`) for **Smart Identify** disambiguation and Tier 2 web image search. |
 
 ## 3. Optional Vision AI Keys (`/settings` → AI Scanner)
 Local scanning (OCR + ZXing slab barcodes + CLIP visual matching) works completely offline with no API keys. Adding a Vision AI key in the **AI Scanner** tab unlocks **AI Vision Scan** across 8 providers (Gemini, OpenAI, Anthropic, xAI, OpenRouter, Groq, Mistral, Ollama).
 
 ## 4. Preferences & Daily Sync (`/settings` → Pricing)
-- **Preferred Marketplace Filter:** `All`, `eBay Only`, or `TCGplayer Only`.
+- **Self-Hosted SearXNG URL:** Optional local metasearch endpoint (with **Test** connection button).
 - **Record Price Snapshot on Update:** Appends change-only snapshots to `price_snapshots` (compacted from daily → weekly → monthly for 10-year scale).
-- **Daily Price Database Sync:** Runs every 24h in the background (or trigger manually via **Sync All Cards Now**), plus automatic lookups on card Add & Edit when unlocked.
+- **Daily Price Database Sync:** Runs every 24h in the background (or trigger manually via **Sync Prices Now** in Data & Sync), plus automatic lookups on card Add & Edit when unlocked.
 
 
 ## Authentication (Better Auth & Google Sign-In)
