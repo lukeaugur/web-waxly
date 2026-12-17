@@ -4,7 +4,7 @@
   "license": "MIT",
   "private": true,
   "scripts": {
-    "dev": "next dev --turbopack",
+    "dev": "(docker compose --profile search up -d searxng 2>/dev/null || echo '[waxly] SearXNG not started (Docker unavailable); continuing without SearXNG') && next dev --turbopack",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
