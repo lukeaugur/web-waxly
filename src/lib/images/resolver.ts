@@ -323,7 +323,7 @@ export async function resolveCardImageCandidates(
   const limit = Math.max(1, Math.min(24, options.limit ?? 12));
 
   const allowTier2 = options.includeTier2 !== false;
-  const searxngUrl = allowTier2 ? getConfiguredSearxngUrl(db, userId) : "";
+  const searxngUrl = getConfiguredSearxngUrl(db, userId);
   const tier2Configured = Boolean(searxngUrl);
 
   const tier1 = await resolveTier1Candidates(db, userId, card, { fetchFn, scryfallSearchFn });

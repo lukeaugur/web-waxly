@@ -202,7 +202,7 @@ describe("resolveCardImageCandidates", () => {
     );
 
     expect(result.candidates).toEqual([]);
-    expect(result.tier2Configured).toBe(false);
+    expect(result.tier2Configured).toBe(true);
     expect(fetchFn).not.toHaveBeenCalled();
   });
 });

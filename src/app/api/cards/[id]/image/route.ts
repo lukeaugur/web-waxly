@@ -34,7 +34,9 @@ export const GET = withAuth(
       }
 
       const url = new URL(request.url);
-      const includeTier2 = url.searchParams.get("tier2") === "1";
+      const tier2Param = url.searchParams.get("tier2");
+      const includeTier2 =
+        tier2Param === "0" ? false : tier2Param === "1" ? true : undefined;
 
       const result = await resolveCardImageCandidates(
         db,
