@@ -1,6 +1,6 @@
 {
   "project": "web-waxly",
-  "phase": "85-sync-diagnostics-and-ev-cache-complete",
+  "phase": "86-scanner-batch-preview-complete",
   "last_security_check": "2026-12-17",
   "target_os": "macOS 27.2",
   "stack": {

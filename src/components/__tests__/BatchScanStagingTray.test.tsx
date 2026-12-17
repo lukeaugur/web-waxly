@@ -60,4 +60,46 @@ describe("BatchScanStagingTray", () => {
     fireEvent.click(screen.getByLabelText("Remove queued card 1"));
     expect(onRemoveItem).toHaveBeenCalledWith("scan-1");
   });
+
+  it("renders merge preview badges and auto-attach artwork toggle", () => {
+    const onAutoAttachArtworkChange = vi.fn();
+
+    render(
+      <BatchScanStagingTray
+        items={[
+          {
+            id: "scan-1",
+            category: "mtg",
+            name: "Sol Ring",
+            setName: "Foundations",
+            cardNumber: "1",
+            condition: "NM",
+          },
+        ]}
+        collections={[]}
+        defaultCategory="mtg"
+        batchBinderId=""
+        committing={false}
+        previewById={{
+          "scan-1": {
+            willMerge: true,
+            existingQuantity: 3,
+            imageUrl: "https://cards.scryfall.io/normal/front/sol-ring.jpg",
+          },
+        }}
+        autoAttachArtwork
+        onAutoAttachArtworkChange={onAutoAttachArtworkChange}
+        onBatchBinderChange={vi.fn()}
+        onUpdateItem={vi.fn()}
+        onRemoveItem={vi.fn()}
+        onCommit={vi.fn()}
+      />
+    );
+
+    expect(screen.getByText("+1 Qty (has 3)")).toBeInTheDocument();
+    const toggle = screen.getByLabelText("Auto-attach artwork");
+    expect(toggle).toBeChecked();
+    fireEvent.click(toggle);
+    expect(onAutoAttachArtworkChange).toHaveBeenCalledWith(false);
+  });
 });

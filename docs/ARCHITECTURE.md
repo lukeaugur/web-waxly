@@ -35,7 +35,7 @@ All protected routes wrap handlers with `withAuth(handler, routeLabel)` (`src/li
 | **Catalogs & Sets** | `GET /api/catalog/scryfall`, `GET /api/catalog/pokemon`, `GET /api/catalog/cert`, `GET/POST/DELETE /api/catalog/sets`, `GET /api/catalog/sets/cards` | `withAuth`; Scryfall, Pokémon TCG, PSA/BGS/CGC cert lookup, and local set catalog |
 | **Pricing & Jobs** | `GET /api/pricing/thecardapi`, `POST /api/pricing/sync`, `GET /api/jobs` | `withAuth` + `userId`-scoped; daily/single-card price sync & async background job queue |
 | **Notifications** | `GET/PATCH /api/notifications` | `withAuth` + `userId`-scoped persistent alerts (`unread`, `read`, `saved`, `deleted` lifecycle) |
-| **Scanner** | `POST /api/scan/preprocess`, `GET /api/scan/matches`, `GET/POST /api/scan/analyze` | `withAuth`; `sharp` zone crop + Tesseract/ZXing prep, Top-5 catalog/Scryfall/Pokémon match picker, and configurable Vision AI (`src/lib/visionProviders.ts`) |
+| **Scanner** | `POST /api/scan/preprocess`, `GET /api/scan/matches`, `GET/POST /api/scan/analyze`, `POST /api/scan/preview` | `withAuth`; `sharp` zone crop + Tesseract/ZXing prep, Top-5 catalog/Scryfall/Pokémon match picker, batch duplicate-merge/artwork preview, and configurable Vision AI (`src/lib/visionProviders.ts`) |
 | **Settings** | `GET/PATCH /api/settings`, `POST /api/settings/test` | `withAuth` + `userId`-scoped `app_settings` & upstream provider test |
 | **Vault MCP** | `POST/GET/DELETE /api/mcp`, `GET/POST/DELETE /api/mcp/tokens` | Bearer-authenticated (`mcp_tokens`, SHA-256 hashed, `read`/`write` scopes) Streamable HTTP MCP server (`src/mcp/tools.ts`); token CRUD via `withAuth` |
 

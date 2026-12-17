@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Camera, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { CollectionRow } from "@/db/schema";
@@ -18,7 +18,11 @@ import {
 } from "@/lib/cardConstants";
 import type { ScanMatchCandidate } from "@/app/api/scan/matches/route";
 import { formatCents } from "@/lib/portfolio";
-import { BatchScanStagingTray, type StagedScanItem } from "./BatchScanStagingTray";
+import {
+  BatchScanStagingTray,
+  type StagedScanItem,
+  type StagedScanPreview,
+} from "./BatchScanStagingTray";
 import { ScannerActionBar } from "./scanner/ScannerActionBar";
 import { useWebcamStream } from "./scanner/useWebcamStream";
 
@@ -46,6 +50,8 @@ export function WebcamScannerModal({
   const [batchCostDefault, setBatchCostDefault] = useState<"unknown" | "pulled" | "estimated">(
     "unknown"
   );
+  const [autoAttachArtwork, setAutoAttachArtwork] = useState(true);
+  const [previewById, setPreviewById] = useState<Record<string, StagedScanPreview>>({});
   const [batchProgress, setBatchProgress] = useState<{ current: number; total: number } | null>(null);
   const [status, setStatus] = useState<string>("Initializing camera...");
   const [error, setError] = useState<string | null>(null);
@@ -58,6 +64,58 @@ export function WebcamScannerModal({
     onStatus: setStatus,
     onError: setError,
   });
+
+  useEffect(() => {
+    if (scanQueue.length === 0) return;
+
+    let ignore = false;
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      try {
+        const res = await fetch("/api/scan/preview", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          signal: controller.signal,
+          body: JSON.stringify({
+            resolveImages: autoAttachArtwork,
+            items: scanQueue.map((item) => ({
+              id: item.id,
+              category: item.category ?? categoryHint,
+              name: item.name,
+              setName: item.setName ?? "",
+              cardNumber: item.cardNumber ?? "",
+              condition: item.condition ?? "NM",
+              collectionId: batchBinderId || null,
+              year: item.year ?? null,
+              imageUrl: item.imageUrl ?? null,
+            })),
+          }),
+        });
+        if (!res.ok || ignore) return;
+        const data = (await res.json()) as {
+          previews?: Array<StagedScanPreview & { id: string }>;
+        };
+        if (ignore || !Array.isArray(data.previews)) return;
+        const next: Record<string, StagedScanPreview> = {};
+        for (const p of data.previews) {
+          next[p.id] = {
+            willMerge: p.willMerge,
+            existingQuantity: p.existingQuantity,
+            imageUrl: p.imageUrl,
+          };
+        }
+        setPreviewById(next);
+      } catch (err) {
+        if (err instanceof DOMException && err.name === "AbortError") return;
+      }
+    }, 250);
+
+    return () => {
+      ignore = true;
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [scanQueue, categoryHint, batchBinderId, autoAttachArtwork]);
 
   function captureFrameDataUrl(): string {
     const video = videoRef.current;
@@ -338,6 +396,9 @@ export function WebcamScannerModal({
     try {
       for (const draft of scanQueue) {
         const cat = draft.category ?? categoryHint;
+        const resolvedImageUrl = autoAttachArtwork
+          ? (previewById[draft.id]?.imageUrl ?? draft.imageUrl ?? undefined)
+          : (draft.imageUrl ?? undefined);
         const attributes = buildCardAttributes(cat, {
           player: draft.player,
           team: draft.team,
@@ -346,6 +407,7 @@ export function WebcamScannerModal({
           gradeCompany: draft.gradeCompany,
           gradeValue: draft.gradeValue,
           certNumber: draft.certNumber,
+          imageUrl: resolvedImageUrl,
         });
 
         const res = await fetch("/api/cards", {
@@ -361,6 +423,7 @@ export function WebcamScannerModal({
             condition: draft.condition ?? "NM",
             status: "vaulted",
             quantity: 1,
+            imageUrl: resolvedImageUrl ?? null,
             costBasisCents:
               batchCostDefault === "estimated" ? (draft.marketValueCents ?? 0) : 0,
             costBasisSource:
@@ -573,6 +636,9 @@ export function WebcamScannerModal({
             defaultCategory={categoryHint}
             batchBinderId={batchBinderId}
             committing={committingBatch}
+            previewById={scanQueue.length === 0 ? {} : previewById}
+            autoAttachArtwork={autoAttachArtwork}
+            onAutoAttachArtworkChange={setAutoAttachArtwork}
             onBatchBinderChange={setBatchBinderId}
             onUpdateItem={(id, patch) =>
               setScanQueue((prev) =>

@@ -8,6 +8,13 @@ import { CONDITIONS, type CardCategory, type CardCondition } from "@/lib/cardCon
 export interface StagedScanItem extends ScannedCardDraft {
   id: string;
   collectionId?: string;
+  imageUrl?: string | null;
+}
+
+export interface StagedScanPreview {
+  willMerge: boolean;
+  existingQuantity: number;
+  imageUrl: string | null;
 }
 
 interface BatchScanStagingTrayProps {
@@ -16,6 +23,9 @@ interface BatchScanStagingTrayProps {
   defaultCategory: CardCategory;
   batchBinderId: string;
   committing: boolean;
+  previewById?: Record<string, StagedScanPreview>;
+  autoAttachArtwork?: boolean;
+  onAutoAttachArtworkChange?: (next: boolean) => void;
   onBatchBinderChange: (binderId: string) => void;
   onUpdateItem: (id: string, patch: Partial<StagedScanItem>) => void;
   onRemoveItem: (id: string) => void;
@@ -29,6 +39,9 @@ export function BatchScanStagingTray({
   defaultCategory,
   batchBinderId,
   committing,
+  previewById = {},
+  autoAttachArtwork = true,
+  onAutoAttachArtworkChange,
   onBatchBinderChange,
   onUpdateItem,
   onRemoveItem,
@@ -43,24 +56,37 @@ export function BatchScanStagingTray({
           <Layers className="h-3.5 w-3.5" />
           Scan Staging Tray ({items.length})
         </span>
-        {collections.length > 0 && (
-          <div className="flex items-center gap-2">
-            <span className="text-xs text-muted-foreground">Default Binder:</span>
-            <select
-              value={batchBinderId}
-              onChange={(e) => onBatchBinderChange(e.target.value)}
-              aria-label="Batch target binder"
-              className="rounded-lg border border-input bg-card px-2.5 py-1 text-xs text-foreground focus-visible:border-amber-400/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              <option value="">Unassigned</option>
-              {collections.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
-          </div>
-        )}
+        <div className="flex flex-wrap items-center gap-3">
+          {onAutoAttachArtworkChange && (
+            <label className="inline-flex cursor-pointer items-center gap-1.5 text-xs text-muted-foreground">
+              <input
+                type="checkbox"
+                checked={autoAttachArtwork}
+                onChange={(e) => onAutoAttachArtworkChange(e.target.checked)}
+                className="h-3.5 w-3.5 accent-amber-500"
+              />
+              Auto-attach artwork
+            </label>
+          )}
+          {collections.length > 0 && (
+            <div className="flex items-center gap-2">
+              <span className="text-xs text-muted-foreground">Default Binder:</span>
+              <select
+                value={batchBinderId}
+                onChange={(e) => onBatchBinderChange(e.target.value)}
+                aria-label="Batch target binder"
+                className="rounded-lg border border-input bg-card px-2.5 py-1 text-xs text-foreground focus-visible:border-amber-400/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <option value="">Unassigned</option>
+                {collections.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+        </div>
       </div>
 
       <div className="max-h-56 space-y-2 overflow-y-auto pr-1">
@@ -108,7 +134,20 @@ export function BatchScanStagingTray({
               ))}
             </select>
             <div className="flex items-center justify-between gap-1 sm:col-span-2 sm:justify-end">
-              {item.preGrade?.estimatedGrade ? (
+              {previewById[item.id] ? (
+                previewById[item.id].willMerge ? (
+                  <span
+                    title={`Matches existing card (current qty: ${previewById[item.id].existingQuantity})`}
+                    className="rounded border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-medium text-emerald-700 dark:text-emerald-300"
+                  >
+                    +1 Qty (has {previewById[item.id].existingQuantity})
+                  </span>
+                ) : (
+                  <span className="rounded border border-border bg-muted/60 px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
+                    New
+                  </span>
+                )
+              ) : item.preGrade?.estimatedGrade ? (
                 <span
                   title={item.preGrade.summary ?? "AI Pre-Grade Hint"}
                   className="rounded border border-amber-400/30 bg-amber-400/10 px-1.5 py-0.5 text-[10px] font-medium text-amber-700 dark:text-amber-300"

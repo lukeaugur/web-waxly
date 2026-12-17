@@ -429,7 +429,7 @@
 ### Phase 85: Sync Diagnostics & Grading EV Caching — *Completed*
 - [x] **Sync Skip/Failure Breakdown & Grading EV Cache (`/data`, `priceSync.ts`, `/api/cards/[id]/grading-ev`):** Added `skipReasons` (`locked`, `fresh`, `noData`, `lowConfidencePreserved`) to `DailySyncSummary`, surfaced diagnostics & error samples in `DataSyncView` (`/data`), and added a bounded 10-minute TTL comp cache (`clearGradeCompCache`) to `GET /api/cards/[id]/grading-ev` (`priceSync.test.ts`, `grading-ev/__tests__/route.test.ts`).
 
-### Phase 86: Scanner Batch Commit Preview
-- [ ] **Duplicate-Merge & Auto-Image Preview (`WebcamScannerModal.tsx`):** Preview when a scanned batch item will increment an existing card's `quantity` before commit and auto-attach resolved Tier 1 artwork on commit.
+### Phase 86: Scanner Batch Commit Preview — *Completed*
+- [x] **Duplicate-Merge & Auto-Image Preview (`POST /api/scan/preview`, `BatchScanStagingTray.tsx`, `WebcamScannerModal.tsx`):** Added `POST /api/scan/preview` (`withAuth` + Zod) checking `findMatchingCard` and Tier 1 artwork (`resolveCardImageCandidates` with `includeTier2: false`), surfaced `+1 Qty (has N)` / `New` badges and an **Auto-attach artwork** toggle in `BatchScanStagingTray`, and included resolved `imageUrl` when committing staged items (`scan/preview/__tests__/route.test.ts`, `BatchScanStagingTray.test.tsx`).
 
 
