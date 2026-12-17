@@ -2,7 +2,7 @@
 
 import { useId, useMemo, useState } from "react";
 import { LineChart, TrendingDown, TrendingUp } from "lucide-react";
-import { formatCents } from "@/lib/portfolio";
+import { calculatePercentChange, formatCents } from "@/lib/portfolio";
 import {
   filterPortfolioHistoryByRange,
   type HistoryRange,
@@ -59,7 +59,7 @@ export function PortfolioHistoryChart({ history }: PortfolioHistoryChartProps) {
     const first = visiblePoints[0].marketValueCents;
     const last = visiblePoints[visiblePoints.length - 1].marketValueCents;
     const diff = last - first;
-    const pct = first > 0 ? Number(((diff / first) * 100).toFixed(2)) : null;
+    const pct = calculatePercentChange(diff, first, 2);
     return { diff, pct };
   }, [visiblePoints]);
 

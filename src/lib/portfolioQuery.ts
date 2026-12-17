@@ -1,7 +1,7 @@
 import { and, eq, notInArray, sql } from "drizzle-orm";
 import type { WaxlyDb } from "@/db";
 import { cards } from "@/db/schema";
-import type { CategoryBreakdown, PortfolioSummary } from "./portfolio";
+import { calculatePercentChange, type CategoryBreakdown, type PortfolioSummary } from "./portfolio";
 import { NON_OWNED_STATUSES, type CardCategory } from "./validation";
 
 /**
@@ -79,10 +79,7 @@ export function queryPortfolioSummarySql(
 
   const trackedGainLossCents = trackedMarketValueCents - trackedCostBasisCents;
   const unrealizedGainLossCents = trackedGainLossCents;
-  const roiPercent =
-    trackedCostBasisCents > 0
-      ? Number(((trackedGainLossCents / trackedCostBasisCents) * 100).toFixed(2))
-      : null;
+  const roiPercent = calculatePercentChange(trackedGainLossCents, trackedCostBasisCents, 2);
 
   return {
     uniqueCards,

@@ -1,3 +1,5 @@
+import { calculatePercentChange } from "./portfolio";
+
 export interface TickerCardInput {
   id: string;
   name: string;
@@ -74,10 +76,7 @@ export function buildPriceTickerItems(
     const deltaCents = currentCents - baseline.marketValueCents;
     if (deltaCents === 0) continue;
 
-    const deltaPercent =
-      baseline.marketValueCents > 0
-        ? Number(((deltaCents / baseline.marketValueCents) * 100).toFixed(1))
-        : null;
+    const deltaPercent = calculatePercentChange(deltaCents, baseline.marketValueCents, 1);
 
     const item: PriceTickerItem = {
       cardId,

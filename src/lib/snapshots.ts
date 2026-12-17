@@ -21,6 +21,26 @@ export function groupSnapshotsByCard<T extends { cardId: string }>(
 }
 
 /**
+ * Returns the latest snapshot at or before `cutoffMs`, falling back to the earliest snapshot.
+ */
+export function findBaselineSnapshot<T extends { recordedAt: number }>(
+  snapshots: readonly T[],
+  cutoffMs: number
+): { sorted: T[]; baseline: T } | null {
+  if (snapshots.length === 0) return null;
+  const sorted = [...snapshots].sort((a, b) => a.recordedAt - b.recordedAt);
+  let baseline = sorted[0];
+  for (const snap of sorted) {
+    if (snap.recordedAt <= cutoffMs) {
+      baseline = snap;
+    } else {
+      break;
+    }
+  }
+  return { sorted, baseline };
+}
+
+/**
  * Fetches only snapshots recorded at or after `sinceMs`, ordered oldest-first.
  */
 export function getSnapshotsSince(

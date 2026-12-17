@@ -193,4 +193,28 @@ describe("Materialized portfolio_daily_snapshots", () => {
       sqlite.close();
     }
   });
+
+  it("clears stale portfolio_daily_snapshots and returns [] when the vault has 0 owned cards", () => {
+    const { db, sqlite } = createDb(":memory:");
+    try {
+      const now = day("2026-12-17", 12);
+      db.insert(portfolioDailySnapshots)
+        .values({
+          userId: "waxly-test-user",
+          date: "2026-12-04",
+          timestamp: day("2026-12-04", 0),
+          marketValueCents: 170,
+          costBasisCents: 100,
+          cardCount: 1,
+          updatedAt: day("2026-12-04", 12),
+        })
+        .run();
+
+      const history = getOrBackfillPortfolioHistory(db, now, "waxly-test-user");
+      expect(history).toEqual([]);
+      expect(db.select().from(portfolioDailySnapshots).all()).toHaveLength(0);
+    } finally {
+      sqlite.close();
+    }
+  });
 });

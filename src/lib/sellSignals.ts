@@ -1,4 +1,5 @@
-import { groupSnapshotsByCard } from "./snapshots";
+import { calculatePercentChange } from "./portfolio";
+import { findBaselineSnapshot, groupSnapshotsByCard } from "./snapshots";
 
 export interface SellSignalCardInput {
   id: string;
@@ -52,17 +53,16 @@ export function detectSellSignals(
 
     const list = snapsByCard.get(card.id);
     if (list && list.length >= 2) {
-      const sorted = [...list].sort((a, b) => a.recordedAt - b.recordedAt);
-      const before7d = sorted.filter((s) => s.recordedAt <= sevenDaysAgo);
-      const baseline =
-        before7d.length > 0 ? before7d[before7d.length - 1] : sorted[0];
-      if (baseline.marketValueCents > 0) {
-        const pct =
-          ((card.marketValueCents - baseline.marketValueCents) /
-            baseline.marketValueCents) *
-          100;
-        if (pct >= minSpikePct) {
-          reasons.push(`+${Math.round(pct)}% 7D spike`);
+      const resolved = findBaselineSnapshot(list, sevenDaysAgo);
+      const baseline = resolved?.baseline;
+      if (baseline && baseline.marketValueCents > 0) {
+        const pct = calculatePercentChange(
+          card.marketValueCents - baseline.marketValueCents,
+          baseline.marketValueCents,
+          0
+        );
+        if (pct !== null && pct >= minSpikePct) {
+          reasons.push(`+${pct}% 7D spike`);
         }
       }
     }
@@ -74,7 +74,7 @@ export function detectSellSignals(
         setName: card.setName,
         marketValueCents: card.marketValueCents,
         totalGainCents:
-          (card.marketValueCents - card.costBasisCents) * Math.max(1, card.quantity),
+          (card.marketValueCents - card.costBasisCents) * Math.max(0, card.quantity),
         reasons,
       });
     }

@@ -1,4 +1,5 @@
-import { groupSnapshotsByCard } from "./snapshots";
+import { calculatePercentChange } from "./portfolio";
+import { findBaselineSnapshot, groupSnapshotsByCard } from "./snapshots";
 
 export interface MoverCardInput {
   id: string;
@@ -43,22 +44,20 @@ export function calculateTopMovers(
     const list = snapsByCard.get(card.id);
     if (!list || list.length < 2) continue;
 
-    const sorted = [...list].sort((a, b) => a.recordedAt - b.recordedAt);
-    const currentCents = card.marketValueCents || sorted[sorted.length - 1].marketValueCents;
-
-    // Baseline is the latest snapshot at or before cutoff, or earliest snapshot in window
-    const beforeOrAtCutoff = sorted.filter((s) => s.recordedAt <= cutoff);
-    const baselineSnap =
-      beforeOrAtCutoff.length > 0
-        ? beforeOrAtCutoff[beforeOrAtCutoff.length - 1]
-        : sorted[0];
+    const resolved = findBaselineSnapshot(list, cutoff);
+    if (!resolved) continue;
+    const { sorted, baseline: baselineSnap } = resolved;
+    const currentCents =
+      Number.isFinite(card.marketValueCents) && card.marketValueCents >= 0
+        ? card.marketValueCents
+        : sorted[sorted.length - 1].marketValueCents;
 
     const previousCents = baselineSnap.marketValueCents;
     if (previousCents <= 0) continue;
     const deltaCents = currentCents - previousCents;
     if (deltaCents === 0) continue;
 
-    const deltaPercent = Number(((deltaCents / previousCents) * 100).toFixed(2));
+    const deltaPercent = calculatePercentChange(deltaCents, previousCents, 2);
 
     movers.push({
       cardId: card.id,

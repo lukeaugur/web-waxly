@@ -48,6 +48,16 @@ export function parseDollarsToCents(raw: string | number): number {
   return Number(dollars) * 100 + Number(cents.padEnd(2, "0"));
 }
 
+export function calculatePercentChange(
+  deltaCents: number,
+  baselineCents: number,
+  decimals = 2
+): number | null {
+  if (!Number.isFinite(baselineCents) || baselineCents <= 0) return null;
+  if (!Number.isFinite(deltaCents)) return null;
+  return Number(((deltaCents / baselineCents) * 100).toFixed(decimals));
+}
+
 export function formatCents(cents: number): string {
   const negative = cents < 0;
   const absDollars = Math.abs(cents) / 100;
@@ -163,10 +173,7 @@ export function calculatePortfolioSummary(
 
   const trackedGainLossCents = trackedMarketValueCents - trackedCostBasisCents;
   const unrealizedGainLossCents = trackedGainLossCents;
-  const roiPercent =
-    trackedCostBasisCents > 0
-      ? Number(((trackedGainLossCents / trackedCostBasisCents) * 100).toFixed(2))
-      : null;
+  const roiPercent = calculatePercentChange(trackedGainLossCents, trackedCostBasisCents, 2);
 
   return {
     uniqueCards: items.length,
