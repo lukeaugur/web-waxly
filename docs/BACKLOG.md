@@ -417,4 +417,19 @@
 ### Phase 81: Card Image Resolver — *Completed*
 - [x] **Tiered External Card Image Lookup & "Find Image" Picker (`CardDetailDrawer.tsx`, `CardImagePickerPanel.tsx`, `src/lib/images/resolver.ts`, `/api/cards/[id]/image`):** Added Tier 1 lookup across local `catalog_cards`, Scryfall, Pokémon TCG, TCGdex, and TheCardAPI plus optional Tier 2 Serper (`serper_api_key`) fallback with SSRF-safe `https://` validation, wired `GET/PATCH /api/cards/[id]/image` (`withAuth` + `userId`-scoped), added the **"Find Image"** picker in `CardDetailDrawer`, and kept `sharp`-compressed (`400×560` WebP) local photo uploads strictly opt-in.
 
+### Phase 82: Playwright E2E Suite Audit & Refresh — *Completed*
+- [x] **Audit & Fix Existing E2E Specs (`e2e/*.spec.ts`):** Configured `enabled_categories` in `e2e/auth.setup.ts` to satisfy the Phase 76 first-run setup gate, updated `binders-and-bulk.spec.ts` for the Batch Edit dialog, updated `settings-persistence.spec.ts` and `smoke.spec.ts` for current `/settings` tabs and delete confirmation dialogs, removed the stale `"Master Set Completion"` check in `want-list-and-sets.spec.ts`, and added `e2e/transactions-and-image-picker.spec.ts` covering `/transactions` and the **Find Image** picker (`12 passed` in `pnpm test:e2e`).
+
+### Phase 83: Bulk "Auto-Fill Missing Images"
+- [ ] **Bulk Missing-Image Backfill (`/data`, `/collection`, `src/lib/images/resolver.ts`):** Add a bulk action / background job to backfill `imageUrl` for cards missing artwork via Tier 1 sources without overwriting existing photos or custom URLs.
+
+### Phase 84: Collection Triage Quick-Filters
+- [ ] **1-Click Triage Filter Chips (`/collection`, `cardsQuery.ts`):** Add quick-filter chips on `/collection` for `Missing Image`, `Unknown Cost Basis`, `Stale Sync (>30d)`, and `Low-Confidence Price`.
+
+### Phase 85: Sync Diagnostics & Grading EV Caching
+- [ ] **Sync Skip/Failure Breakdown & Grading EV Cache (`/data`, `priceSync.ts`, `/api/cards/[id]/grading-ev`):** Surface per-reason sync skip/failure counts on `/data` and add short-TTL caching for `/api/cards/[id]/grading-ev` comp lookups.
+
+### Phase 86: Scanner Batch Commit Preview
+- [ ] **Duplicate-Merge & Auto-Image Preview (`WebcamScannerModal.tsx`):** Preview when a scanned batch item will increment an existing card's `quantity` before commit and auto-attach resolved Tier 1 artwork on commit.
+
 

@@ -3,19 +3,14 @@
 > Unscheduled ideas to evaluate and flesh out before promoting to `docs/BACKLOG.md`.
 
 ## Future Ideas (Queued for Later)
-- **Card Set Organization (Universal Set Catalog):** Support any type of card/TCG/sport, rethink how sets are listed and grouped, how much metadata should be autofilled, and which external services/APIs to rely on.
+*(Parking lot is clear — ready for fine-tuning & polish ideas.)*
 
-## Next-Level Tech & Backend Ideas
-- **Offline-First Card-Show Sync (PWA + IndexedDB / SQLite-WASM):** Package Waxly as an installable PWA with local offline storage for scanning, comp checks, and trade logging at card shows, syncing deltas back to Unraid `waxly.db` once reconnected.
-- **Vault MCP Server (`@modelcontextprotocol/sdk`):** Expose `waxly.db` via a local Model Context Protocol server so AI assistants can query live inventory, build trade bundles from `for_trade` cards, or audit liquidity.
-
-## Next-Level UX & Collector Features
-- **Virtual 9-Pocket Binder View (with Ghost Missing Cards):** Visual 3×3 binder pages on `/binders` showing card artwork in each pocket, with dimmed "ghost" slots for missing Master Set cards featuring 1-click **Want** or **eBay Comps** actions.
-- **Card-Show Trade Evaluator ("My Side vs. Their Side"):** Split-screen trade builder selecting from `for_trade` inventory vs. scanned/searched incoming cards, showing live market + net-liquidation delta and executing atomic swaps in SQLite.
-- **Grading EV ("Should I Grade This?") Calculator:** Compare `Raw` vs. `PSA 9` vs. `PSA 10` comps against grading fees, shipping, and Vision AI pre-grade hints to compute Expected Value (`EV`) and break-even gem rate before submitting.
-- **Vault Treemap Heatmap & External Notification Channels:** Value-sized, 7D/30D-colored treemap for concentration risk, plus Discord / `ntfy.sh` / Pushover / email dispatchers extending the internal Notifications Center (Phase 69/72).
-
-## Earlier Ideas (Implemented in Phases 6–72)
+## Earlier Ideas (Implemented in Phases 6–81)
+- [x] Card Set Organization (Universal Set Catalog — Phase 74)
+- [x] Grading EV ("Should I Grade This?") Calculator (Phase 75)
+- [x] Vault Treemap Heatmap & External Notification Channels (Phase 76)
+- [x] Vault MCP Server (`@modelcontextprotocol/sdk` — Phase 78)
+- [x] Card Image Resolver & "Find Image" Picker (Phase 81)
 - [x] Additional Pricing APIs (Pokémon TCG, JustTCG, TradingCardAPI, `waxly-pricer` eBay/TCGCSV/SportsCardsPro)
 - [x] Cert Lookup (PSA / BGS / CGC slab barcodes)
 - [x] Set Completion & Master Set Missing Card Actions

@@ -1,25 +1,29 @@
 import { expect, test } from "@playwright/test";
 
-test("updates and persists liquidation fee preference in /settings", async ({ page }) => {
+test("updates and persists marketplace preference in /settings", async ({ page }) => {
   await page.goto("/settings");
-  await page.getByRole("tab", { name: /Pricing & Fees/i }).click();
+  await page.getByRole("tab", { name: "Pricing" }).click();
 
-  const feeInput = page.getByLabel("Net Liquidation Fee Percent");
-  await expect(feeInput).toBeVisible();
-  const originalValue = await feeInput.inputValue();
+  const platformSelect = page.getByLabel("Preferred Marketplace Filter (The Card API)");
+  await expect(platformSelect).toBeVisible();
+  const originalValue = await platformSelect.inputValue();
 
-  const testValue = originalValue === "14.50" ? "13.75" : "14.50";
+  const testValue = originalValue === "ebay" ? "tcgplayer" : "ebay";
 
   try {
-    await feeInput.fill(testValue);
+    await platformSelect.selectOption(testValue);
     await page.getByRole("button", { name: "Save Preferences" }).click();
     await expect(page.getByText(/Preferences saved/i)).toBeVisible();
 
     await page.reload();
-    await page.getByRole("tab", { name: /Pricing & Fees/i }).click();
-    await expect(page.getByLabel("Net Liquidation Fee Percent")).toHaveValue(testValue);
+    await page.getByRole("tab", { name: "Pricing" }).click();
+    await expect(
+      page.getByLabel("Preferred Marketplace Filter (The Card API)")
+    ).toHaveValue(testValue);
   } finally {
-    await page.getByLabel("Net Liquidation Fee Percent").fill(originalValue || "13.25");
+    await page
+      .getByLabel("Preferred Marketplace Filter (The Card API)")
+      .selectOption(originalValue || "all");
     await page.getByRole("button", { name: "Save Preferences" }).click();
     await expect(page.getByText(/Preferences saved/i)).toBeVisible();
   }

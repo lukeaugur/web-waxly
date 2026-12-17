@@ -24,6 +24,20 @@ setup("authenticate test user", async ({ page }) => {
     expect(signUpRes.ok()).toBeTruthy();
   }
 
+  // Ensure the test user has categories configured so the first-run setup gate is satisfied.
+  const settingsRes = await page.request.put("/api/settings", {
+    data: {
+      enabled_categories: JSON.stringify([
+        "mtg",
+        "pokemon",
+        "baseball",
+        "basketball",
+        "football",
+      ]),
+    },
+  });
+  expect(settingsRes.ok()).toBeTruthy();
+
   await page.reload();
   await expect(page.getByRole("link", { name: "Waxly" })).toBeVisible();
   await page.context().storageState({ path: authFile });

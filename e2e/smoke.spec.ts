@@ -35,7 +35,9 @@ test("can add, filter, and delete a card through the UI", async ({ page, request
   await expect(page.getByText(cardName).first()).toBeVisible();
 
   await page.getByRole("button", { name: `Delete ${cardName}` }).click();
-  await expect(page.getByText(cardName)).not.toBeVisible();
+  await page.getByRole("dialog").getByRole("button", { name: "Delete card" }).click();
+  await expect(page.getByRole("dialog")).not.toBeVisible();
+  await expect(page.getByRole("button", { name: cardName })).not.toBeVisible();
 });
 
 test("navigates overview chart ranges, binders, and settings backup", async ({
@@ -61,7 +63,8 @@ test("navigates overview chart ranges, binders, and settings backup", async ({
 
   await page.getByRole("link", { name: "Configuration", exact: true }).click();
   await expect(page).toHaveURL(/\/settings/);
-  await expect(page.getByRole("heading", { name: "API Keys" })).toBeVisible();
+  await expect(page.getByRole("tab", { name: "Pricing" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Save Preferences" })).toBeVisible();
 
   const backupRes = await request.get("/api/backup");
   expect(backupRes.ok()).toBeTruthy();

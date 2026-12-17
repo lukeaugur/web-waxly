@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-test("tracks wanted cards separately from owned inventory and manages master set trackers", async ({
+test("tracks wanted cards separately from owned inventory and navigates binders", async ({
   page,
   request,
 }) => {
@@ -27,9 +27,9 @@ test("tracks wanted cards separately from owned inventory and manages master set
     await page.locator("select").nth(2).selectOption("wanted");
     await expect(page.getByText(cardName).first()).toBeVisible();
 
-    // Verify Master Set Tracker on /binders
+    // Verify /binders storage locations page renders
     await page.goto("/binders");
-    await expect(page.getByText("Master Set Completion")).toBeVisible();
+    await expect(page.getByRole("button", { name: /New Binder/i })).toBeVisible();
   } finally {
     await request.delete(`/api/cards/${card.id}`);
   }
