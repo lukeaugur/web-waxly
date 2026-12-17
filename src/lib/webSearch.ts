@@ -9,6 +9,7 @@ export interface WebSearchResult {
   url: string;
   snippet: string;
   imageUrl?: string;
+  thumbnailUrl?: string;
   source?: string;
 }
 
@@ -96,18 +97,18 @@ export async function searchWebWithSearxng(
   for (const item of rawResults) {
     const url = typeof item.url === "string" ? item.url.trim() : "";
     const title = typeof item.title === "string" ? item.title.trim() : "";
+    const thumb = typeof item.thumbnail_src === "string" ? item.thumbnail_src.trim() : "";
     const img =
-      typeof item.img_src === "string"
+      typeof item.img_src === "string" && item.img_src.trim()
         ? item.img_src.trim()
-        : typeof item.thumbnail_src === "string"
-          ? item.thumbnail_src.trim()
-          : "";
+        : thumb;
     if (!url && !img) continue;
     normalized.push({
       title: title || url,
       url,
       snippet: typeof item.content === "string" ? item.content.trim() : "",
       ...(img ? { imageUrl: img } : {}),
+      ...(thumb && thumb !== img ? { thumbnailUrl: thumb } : {}),
       ...(typeof item.engine === "string" ? { source: item.engine } : {}),
     });
   }

@@ -15,6 +15,7 @@ export type ImageCandidateSource =
 
 export interface ImageCandidate {
   url: string;
+  thumbnailUrl?: string;
   source: ImageCandidateSource;
   sourceLabel: string;
   title: string;
@@ -178,6 +179,27 @@ async function searchTcgdexImages(
   }
 }
 
+function scoreImageHost(url: string): number {
+  try {
+    const host = new URL(url).hostname.toLowerCase();
+    if (
+      host === "i.ebayimg.com" ||
+      host === "m.media-amazon.com" ||
+      host.endsWith(".comc.com") ||
+      host.endsWith(".psacard.com") ||
+      host === "images.pristineauction.com"
+    ) {
+      return 0;
+    }
+    if (host.includes("kronozio")) {
+      return 2;
+    }
+    return 1;
+  } catch {
+    return 2;
+  }
+}
+
 async function searchSearxngImages(
   db: WaxlyDb,
   userId: string,
@@ -197,21 +219,26 @@ async function searchSearxngImages(
   try {
     const results = await searchWebWithSearxng(db, userId, query, {
       category: "images",
-      limit: 8,
+      limit: 16,
       fetchFn,
     });
     const out: ImageCandidate[] = [];
     for (const item of results) {
       if (!isSafeExternalImageUrl(item.imageUrl)) continue;
+      const safeThumb = isSafeExternalImageUrl(item.thumbnailUrl)
+        ? item.thumbnailUrl.trim()
+        : undefined;
       out.push({
         url: item.imageUrl.trim(),
+        ...(safeThumb ? { thumbnailUrl: safeThumb } : {}),
         source: "searxng",
         sourceLabel: "SearXNG",
         title: item.title || card.name,
         subtitle: item.source || undefined,
       });
     }
-    return out;
+    out.sort((a, b) => scoreImageHost(a.url) - scoreImageHost(b.url));
+    return out.slice(0, 12);
   } catch {
     return [];
   }

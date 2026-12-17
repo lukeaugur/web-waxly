@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { Loader2, Search, X } from "lucide-react";
 import type { ImageCandidate } from "@/lib/images/resolver";
 
@@ -24,6 +25,11 @@ export function CardImagePickerPanel({
   onRetryWithTier2,
   onClose,
 }: CardImagePickerPanelProps) {
+  const [fallbackUrls, setFallbackUrls] = useState<Record<string, boolean>>({});
+  const [brokenUrls, setBrokenUrls] = useState<Record<string, boolean>>({});
+
+  const visibleCandidates = candidates.filter((c) => !brokenUrls[c.url]);
+
   return (
     <div className="mb-5 rounded-2xl border border-border bg-card p-3">
       <div className="mb-2.5 flex items-center justify-between gap-2">
@@ -52,7 +58,7 @@ export function CardImagePickerPanel({
         </div>
       ) : error ? (
         <p className="py-4 text-center text-xs text-rose-500">{error}</p>
-      ) : candidates.length === 0 ? (
+      ) : visibleCandidates.length === 0 ? (
         <div className="flex flex-col items-center gap-2 py-6 text-center">
           <p className="text-xs text-muted-foreground">
             No matching artwork found in Tier 1 catalogs. For sports cards, configure Self-Hosted SearXNG (Tier 2 Web Search) in Configuration, or upload a local photo.
@@ -72,37 +78,50 @@ export function CardImagePickerPanel({
       ) : (
         <div className="space-y-2.5">
           <div className="grid max-h-72 grid-cols-3 gap-2 overflow-y-auto overscroll-contain pr-1">
-            {candidates.map((candidate) => (
-              <button
-                key={candidate.url}
-                type="button"
-                disabled={saving}
-                onClick={() => onSelect(candidate.url)}
-                className="group flex flex-col overflow-hidden rounded-xl border border-border bg-background p-1.5 text-left transition hover:border-amber-400/60 disabled:opacity-50"
-              >
-                <div className="aspect-[5/7] w-full overflow-hidden rounded-md bg-card">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={candidate.url}
-                    alt={candidate.title}
-                    loading="lazy"
-                    decoding="async"
-                    className="h-full w-full object-cover outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10"
-                  />
-                </div>
-                <span className="mt-1.5 inline-flex w-fit rounded bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-medium text-amber-700 dark:text-amber-300">
-                  {candidate.sourceLabel}
-                </span>
-                <span className="mt-0.5 line-clamp-1 text-[11px] font-medium text-foreground">
-                  {candidate.title}
-                </span>
-                {candidate.subtitle && (
-                  <span className="line-clamp-1 text-[10px] text-muted-foreground">
-                    {candidate.subtitle}
+            {visibleCandidates.map((candidate) => {
+              const useThumb = Boolean(fallbackUrls[candidate.url] && candidate.thumbnailUrl);
+              const activeSrc = useThumb ? (candidate.thumbnailUrl as string) : candidate.url;
+
+              return (
+                <button
+                  key={candidate.url}
+                  type="button"
+                  disabled={saving}
+                  onClick={() => onSelect(activeSrc)}
+                  className="group flex flex-col overflow-hidden rounded-xl border border-border bg-background p-1.5 text-left transition hover:border-amber-400/60 disabled:opacity-50"
+                >
+                  <div className="aspect-[5/7] w-full overflow-hidden rounded-md bg-card">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={activeSrc}
+                      alt={candidate.title}
+                      loading="lazy"
+                      decoding="async"
+                      referrerPolicy="no-referrer"
+                      onError={() => {
+                        if (!useThumb && candidate.thumbnailUrl) {
+                          setFallbackUrls((prev) => ({ ...prev, [candidate.url]: true }));
+                        } else {
+                          setBrokenUrls((prev) => ({ ...prev, [candidate.url]: true }));
+                        }
+                      }}
+                      className="h-full w-full object-cover outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10"
+                    />
+                  </div>
+                  <span className="mt-1.5 inline-flex w-fit rounded bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-medium text-amber-700 dark:text-amber-300">
+                    {candidate.sourceLabel}
                   </span>
-                )}
-              </button>
-            ))}
+                  <span className="mt-0.5 line-clamp-1 text-[11px] font-medium text-foreground">
+                    {candidate.title}
+                  </span>
+                  {candidate.subtitle && (
+                    <span className="line-clamp-1 text-[10px] text-muted-foreground">
+                      {candidate.subtitle}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
           </div>
 
           {tier2Configured && (
