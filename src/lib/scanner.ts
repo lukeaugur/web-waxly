@@ -31,7 +31,12 @@ export interface ScannedCardDraft {
 
 const GRADE_REGEX = /\b(PSA|BGS|CGC|SGC)\s*(?:GEM\s*MT\s*|MINT\s*|NM-MT\s*)?(\d{1,2}(?:\.\d)?)\b/i;
 const YEAR_REGEX = /\b(19[5-9]\d|20[0-3]\d)\b/;
-const CARD_NUM_REGEX = /(?:#|NO\.?\s*)([A-Z0-9-]{1,10})\b/i;
+const TCG_NUM_REGEX = /\b(\d{1,4})\s*\/\s*\d{1,4}\b/;
+const CARD_NUM_REGEX = /(?:#|\bNO\.?\s+)([A-Z0-9-]{1,10})\b/i;
+const FOOTER_OR_RULES_REGEX =
+  /\b(nintendo|creatures|game\s*freak|weakness|resistance|retreat|illus\.?|during your|opponent|damage|pouches|cheeks|mouse pok|wizards of the coast|ht\s*:|wt\s*:|lbs\.?|legendary creature|phyrexian|sorcery|instant|enchantment|planeswalker)\b|\bNO\.?\s*\d{3,4}\b/i;
+const HEADER_PREFIX_NOISE_REGEX = /^(?:BASIC|STAGE\s*[12]|MEGA|TRAINER|SUPPORTER|ITEM|STADIUM)\b[\s,.;:-]*/i;
+const HP_OR_TRAILING_NOISE_REGEX = /\s+(?:HP\s*\d+|w\/\d+|[A-Za-z]{1,2}(?:\s+\d{1,3})+|\d{1,3})(?:\s+\d{1,3})*$/i;
 
 export function parseSlabBarcode(
   raw: string
@@ -78,32 +83,60 @@ export function parseOcrTextToCardDraft(
   const yearMatch = joined.match(YEAR_REGEX);
   const year = yearMatch ? Number(yearMatch[1]) : null;
 
+  const tcgNumMatch = text.match(TCG_NUM_REGEX);
   const numMatch = text.match(CARD_NUM_REGEX);
-  const cardNumber = numMatch ? numMatch[1] : "";
+  const cardNumber = tcgNumMatch ? tcgNumMatch[1] : numMatch ? numMatch[1] : "";
 
   const isRookie = /\b(RC|ROOKIE)\b/i.test(joined);
 
-  // Pick the best candidate line for card name (skip pure grade/year/number/RC lines)
-  const nameLine =
-    lines.find((line) => {
-      if (GRADE_REGEX.test(line) && line.replace(GRADE_REGEX, "").trim().length < 3) {
-        return false;
-      }
-      const withoutNumOrRc = line
-        .replace(cardNumber ? new RegExp(`\\b${cardNumber.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i") : /$^/, "")
-        .replace(/\b(RC|ROOKIE)\b/gi, "")
-        .replace(YEAR_REGEX, "")
-        .trim();
-      if (withoutNumOrRc.length < 3) return false;
-      if (/^\d+$/.test(line)) return false;
-      return /[a-zA-Z]{2,}/.test(withoutNumOrRc);
-    }) ?? "";
+  // Score candidate lines for card name rather than blindly picking line 0
+  let bestLine = "";
+  let bestScore = -Infinity;
 
-  const cleanedName = nameLine
-    .replace(GRADE_REGEX, "")
-    .replace(YEAR_REGEX, "")
-    .replace(/\s+/g, " ")
-    .trim();
+  for (let i = 0; i < lines.length; i++) {
+    const rawLine = lines[i];
+    if (GRADE_REGEX.test(rawLine) && rawLine.replace(GRADE_REGEX, "").trim().length < 3) {
+      continue;
+    }
+    if (FOOTER_OR_RULES_REGEX.test(rawLine)) continue;
+    if (/^\d+$/.test(rawLine)) continue;
+
+    const candidate = rawLine
+      .replace(HEADER_PREFIX_NOISE_REGEX, "")
+      .replace(HP_OR_TRAILING_NOISE_REGEX, "")
+      .replace(GRADE_REGEX, "")
+      .replace(YEAR_REGEX, "")
+      .replace(
+        cardNumber ? new RegExp(`\\b${cardNumber.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i") : /$^/,
+        ""
+      )
+      .replace(/\b(RC|ROOKIE)\b/gi, "")
+      .replace(/\s+/g, " ")
+      .trim();
+
+    if (candidate.length < 3 || !/[a-zA-Z]{3,}/.test(candidate)) continue;
+
+    const words = candidate.split(/\s+/);
+    const longWords = words.filter((w) => /^[a-zA-Z'-]{3,}$/.test(w)).length;
+    const shortNoiseTokens = words.filter((w) => w.length <= 2 && !/^(ex|gx|v|of|in|to|on|the|and)$/i.test(w)).length;
+    if (longWords === 0) continue;
+
+    // Prefer clean 1-4 word titles near the top of the OCR output
+    const topBonus = i < 3 ? 6 : 0;
+    const score =
+      topBonus +
+      Math.min(longWords, 2) * 10 -
+      shortNoiseTokens * 6 -
+      (words.length > 5 ? (words.length - 5) * 4 : 0) -
+      i * 0.5;
+
+    if (score > bestScore) {
+      bestScore = score;
+      bestLine = candidate;
+    }
+  }
+
+  const cleanedName = bestLine;
 
   return {
     category: categoryHint,
@@ -111,7 +144,9 @@ export function parseOcrTextToCardDraft(
     cardNumber,
     year,
     condition,
-    ...(categoryHint !== "mtg" && cleanedName ? { player: cleanedName } : {}),
+    ...(categoryHint !== "mtg" && categoryHint !== "pokemon" && cleanedName
+      ? { player: cleanedName }
+      : {}),
     ...(isRookie ? { isRookie: true } : {}),
     ...(gradeCompany ? { gradeCompany } : {}),
     ...(gradeValue ? { gradeValue } : {}),

@@ -37,4 +37,19 @@ describe("scanner helpers", () => {
     expect(parseSlabBarcode("84920144")).toEqual({ certNumber: "84920144" });
     expect(parseSlabBarcode("not-a-cert")).toBeNull();
   });
+
+  it("extracts Pokemon card name and TCG collector number despite holo border noise", () => {
+    const ocr = `
+      ge ee TE Ee Rees TT BE
+      BASIC Pikachu Fe 0] 4
+      NO. 0025 Mouse Pokemon HT: 1'4" WT: 13.2 lbs.
+      PAL EN 062/193
+      2023 Pokemon / Nintendo / Creatures / GAME FREAK
+    `;
+    const draft = parseOcrTextToCardDraft(ocr, "pokemon");
+    expect(draft.category).toBe("pokemon");
+    expect(draft.name).toBe("Pikachu");
+    expect(draft.cardNumber).toBe("062");
+    expect(draft.player).toBeUndefined();
+  });
 });

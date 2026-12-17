@@ -292,6 +292,19 @@ export function WebcamScannerModal({
             setStatus("Select the exact print below, or use your OCR draft.");
             return;
           }
+          if (matchData.matches && matchData.matches.length === 1) {
+            const m = matchData.matches[0];
+            deliverScannedDraft({
+              ...draft,
+              category: m.category,
+              name: m.name,
+              setName: m.setName,
+              cardNumber: m.cardNumber || draft.cardNumber,
+              year: m.year ?? draft.year,
+              marketValueCents: m.marketValueCents || draft.marketValueCents,
+            });
+            return;
+          }
         }
       }
 

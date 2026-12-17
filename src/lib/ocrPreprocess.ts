@@ -43,14 +43,18 @@ export async function preprocessCardImageForOcr(
     };
   }
 
-  const titleHeight = Math.max(20, Math.round(height * 0.24));
+  // Focus titleZone on the upper title band (inset from holo/outer borders)
+  const titleLeft = Math.round(width * 0.05);
+  const titleWidth = Math.max(20, Math.round(width * 0.9));
+  const titleTop = Math.round(height * 0.03);
+  const titleHeight = Math.max(20, Math.round(height * 0.16));
   const numberHeight = Math.max(20, Math.round(height * 0.22));
   const numberTop = Math.max(0, height - numberHeight);
 
   const [titleBuf, numberBuf] = await Promise.all([
     sharp(rotated)
-      .extract({ left: 0, top: 0, width, height: titleHeight })
-      .resize({ width: Math.min(width * 2, 2000) })
+      .extract({ left: titleLeft, top: titleTop, width: titleWidth, height: titleHeight })
+      .resize({ width: Math.min(titleWidth * 2, 2000) })
       .grayscale()
       .normalize()
       .sharpen()

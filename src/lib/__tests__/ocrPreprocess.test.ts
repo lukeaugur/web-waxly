@@ -25,6 +25,6 @@ describe("ocrPreprocess", () => {
     expect(zones.numberZone.startsWith("data:image/png;base64,")).toBe(true);
 
     const titleMeta = await sharp(decodeImageDataUrl(zones.titleZone)).metadata();
-    expect(titleMeta.width).toBe(400); // 2x upscale of 200px width
+    expect(titleMeta.width).toBe(360); // 2x upscale of 90% inset width (180px)
   });
 });

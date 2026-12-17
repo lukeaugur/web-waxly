@@ -53,9 +53,9 @@ describe("Scanner image preprocessing & catalog matching pipeline", () => {
 
     expect(fullMeta.width).toBe(500);
     expect(fullMeta.height).toBe(700);
-    // Title zone is 2x upscaled (1000px wide) and ~24% height
-    expect(titleMeta.width).toBe(1000);
-    expect(titleMeta.height).toBe(Math.round(700 * 0.24) * 2);
+    // Title zone is 2x upscaled (90% inset = 900px wide) and ~16% height
+    expect(titleMeta.width).toBe(900);
+    expect(titleMeta.height).toBe(Math.round(700 * 0.16) * 2);
     // Number zone is 2x upscaled (1000px wide) and ~22% height
     expect(numberMeta.width).toBe(1000);
     expect(numberMeta.height).toBe(Math.round(700 * 0.22) * 2);
