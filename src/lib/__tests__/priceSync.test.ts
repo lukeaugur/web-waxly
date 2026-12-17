@@ -4,10 +4,9 @@ import { createDb } from "@/db";
 import { cards, priceSnapshots } from "@/db/schema";
 import { ensureTestUser, TEST_USER_ID } from "@/db/seed";
 import { runDailyPriceSync } from "../priceSync";
-import { upsertSettings } from "../settings";
 
 describe("runDailyPriceSync", () => {
-  it("updates MTG (JustTCG) and Sports (TheCardAPI) prices and records price_snapshots", async () => {
+  it("updates MTG (Scryfall) and Sports (130point) prices without API keys and records price_snapshots", async () => {
     const { db, sqlite } = createDb(":memory:");
     try {
       ensureTestUser(db);
@@ -50,36 +49,19 @@ describe("runDailyPriceSync", () => {
         ])
         .run();
 
-      upsertSettings(db, {
-        justtcg_api_key: "jtcg_test",
-        thecardapi_api_key: "tca_test",
-      });
-
       const mockFetch = vi.fn(async (input: RequestInfo | URL) => {
         const url = String(input);
-        if (new URL(url).hostname === "api.justtcg.com") {
+        const host = new URL(url).hostname;
+        if (host === "api.scryfall.com") {
+          return new Response(JSON.stringify({ prices: { usd: "79.99" } }), { status: 200 });
+        }
+        if (host === "back.130point.com") {
           return new Response(
-            JSON.stringify({
-              data: [
-                {
-                  name: "Sheoldred, the Apocalypse",
-                  set_name: "Dominaria United",
-                  variants: [{ condition: "Near Mint", printing: "Normal", price: 79.99 }],
-                },
-              ],
-            }),
+            "<div>Sold for $24.00</div><div>Sold for $26.00</div>",
             { status: 200 }
           );
         }
-        return new Response(
-          JSON.stringify({
-            data: [
-              { id: "s1", price: 24.0, currency: "USD" },
-              { id: "s2", price: 26.0, currency: "USD" },
-            ],
-          }),
-          { status: 200 }
-        );
+        return new Response("{}", { status: 404 });
       }) as unknown as typeof fetch;
 
       const summary = await runDailyPriceSync(db, { force: true, fetchFn: mockFetch });

@@ -432,4 +432,7 @@
 ### Phase 86: Scanner Batch Commit Preview — *Completed*
 - [x] **Duplicate-Merge & Auto-Image Preview (`POST /api/scan/preview`, `BatchScanStagingTray.tsx`, `WebcamScannerModal.tsx`):** Added `POST /api/scan/preview` (`withAuth` + Zod) checking `findMatchingCard` and Tier 1 artwork (`resolveCardImageCandidates` with `includeTier2: false`), surfaced `+1 Qty (has N)` / `New` badges and an **Auto-attach artwork** toggle in `BatchScanStagingTray`, and included resolved `imageUrl` when committing staged items (`scan/preview/__tests__/route.test.ts`, `BatchScanStagingTray.test.tsx`).
 
+### Phase 87: Self-Hosted SearXNG & Zero-API-Key Stack — *Completed*
+- [x] **SearXNG Web/Image Search & Keyed API Removal (`compose.yaml`, `docker/searxng/settings.yml`, `src/lib/webSearch.ts`, `src/lib/pricing/disambiguate.ts`, `POST /api/pricing/identify`):** Added opt-in `searxng` Docker profile with pre-enabled JSON output, built `searchWebWithSearxng` (15-min bounded TTL cache, `general` + `images`), wired Tier 2 image search (`resolver.ts`) and **Smart Identify** (`AddEditCardModal.tsx`) to SearXNG, and removed all 6 keyed pricing/image/catalog/cert APIs (`thecardapi`, `tradingcardapi`, `justtcg`, `compsniper`, `gemrate`, `serper`) while keeping optional Vision AI keys (`gemini_api_key`, `openai_api_key`) (`webSearch.test.ts`, `disambiguate.test.ts`).
+
 

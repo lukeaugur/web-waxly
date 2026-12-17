@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Search } from "lucide-react";
 import { formatCents } from "@/lib/portfolio";
-import type { TheCardApiLookupResult } from "@/lib/thecardapi";
 import type { CardCategory } from "@/lib/cardConstants";
 import { Button } from "@/components/ui/button";
 
@@ -41,37 +40,7 @@ const CATALOG_CONFIG: Record<
     endpoint: "/api/catalog/pokemon",
     errorLabel: "Pokémon search failed",
   },
-  baseball: {
-    label: "Auto-fill from TheCardAPI (Baseball)",
-    placeholder: "Search baseball card (e.g. 2024 Topps Chrome Ohtani)...",
-    endpoint: "/api/pricing/thecardapi",
-    errorLabel: "TheCardAPI search failed",
-  },
-  basketball: {
-    label: "Auto-fill from TheCardAPI (Basketball)",
-    placeholder: "Search basketball card (e.g. 2023 Prizm Wembanyama)...",
-    endpoint: "/api/pricing/thecardapi",
-    errorLabel: "TheCardAPI search failed",
-  },
-  football: {
-    label: "Auto-fill from TheCardAPI (Football)",
-    placeholder: "Search football card (e.g. 2024 Prizm Jayden Daniels)...",
-    endpoint: "/api/pricing/thecardapi",
-    errorLabel: "TheCardAPI search failed",
-  },
 };
-
-function parseSportsSaleTitle(title: string): {
-  year: number | null;
-  cardNumber: string;
-} {
-  const yearMatch = title.match(/\b(19\d{2}|20\d{2})\b/);
-  const numMatch = title.match(/#([A-Za-z0-9-]+)/);
-  return {
-    year: yearMatch ? Number.parseInt(yearMatch[1], 10) : null,
-    cardNumber: numMatch ? numMatch[1] : "",
-  };
-}
 
 export function CatalogSearchBox({
   category,
@@ -89,9 +58,10 @@ export function CatalogSearchBox({
   }, []);
 
   const cfg = CATALOG_CONFIG[category];
+  if (!cfg) return null;
 
   async function handleSearch() {
-    if (query.trim().length < 2) return;
+    if (!cfg || query.trim().length < 2) return;
     abortRef.current?.abort();
     const controller = new AbortController();
     abortRef.current = controller;
@@ -100,26 +70,6 @@ export function CatalogSearchBox({
       const res = await fetch(`${cfg.endpoint}?q=${encodeURIComponent(query.trim())}`, {
         signal: controller.signal,
       });
-      if (cfg.endpoint === "/api/pricing/thecardapi") {
-        const data = (await res.json()) as Partial<TheCardApiLookupResult> & { error?: string };
-        if (!res.ok) throw new Error(data.error || cfg.errorLabel);
-        const sales = data.sales ?? [];
-        const mapped: CatalogMatch[] = sales.slice(0, 10).map((s, idx) => {
-          const parsed = parseSportsSaleTitle(s.title);
-          return {
-            id: s.id || `tca-${idx}`,
-            name: s.title,
-            setName: s.platform ? `${s.platform} comp` : "",
-            cardNumber: parsed.cardNumber,
-            year: parsed.year,
-            imageUrl: s.imageUrl ?? null,
-            usdCents: s.priceCents,
-            usdFoilCents: null,
-          };
-        });
-        setResults(mapped);
-        return;
-      }
 
       const data = (await res.json()) as {
         results?: Array<{

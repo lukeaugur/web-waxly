@@ -5,23 +5,20 @@ import { cards, catalogCards, catalogSets, type CatalogSetRow } from "@/db/schem
 import { fetchWithTimeout } from "../http";
 import { parseDollarsToCents } from "../portfolio";
 import { SCRYFALL_HEADERS } from "../scryfall";
-import { fetchTradingCardApiChecklist, fetchTradingCardApiSets } from "../tradingcardapi";
 import { type UniversalSetType } from "../categories";
 import { type CardCategory } from "../validation";
 import {
   DIRECTORY_STALE_MS,
   FREE_DIRECTORY_CATEGORIES,
-  inferSportsBrand,
   mapScryfallSetType,
   parseReleaseYear,
 } from "./types";
 
-/** Syncs the lightweight set directory from Scryfall, TCGdx, YGOPRODeck, Lorcast, or TradingCardAPI. */
+/** Syncs the lightweight set directory from Scryfall, TCGdex, YGOPRODeck, or Lorcast. */
 export async function syncSetDirectory(
   db: WaxlyDb,
   category: CardCategory,
-  fetchFn: typeof fetch = fetch,
-  options?: { tradingCardApiKey?: string }
+  fetchFn: typeof fetch = fetch
 ): Promise<{ syncedCount: number }> {
   const now = Date.now();
   const rowsToUpsert: Array<{
@@ -182,29 +179,6 @@ export async function syncSetDirectory(
         cardCount: 0,
       });
     }
-  } else if (category === "baseball" || category === "basketball" || category === "football") {
-    const apiKey = options?.tradingCardApiKey?.trim();
-    if (!apiKey) {
-      throw new Error(
-        "Trading Card API key is required to sync Sports set directories. Configure it in Settings."
-      );
-    }
-    const sportsSets = await fetchTradingCardApiSets(apiKey, category, fetchFn);
-    for (const item of sportsSets) {
-      const brand = inferSportsBrand(item.name);
-      rowsToUpsert.push({
-        id: `${category}:${item.setCode}`,
-        category,
-        setCode: item.setCode,
-        name: item.name,
-        brand,
-        eraOrSeries: item.releaseYear && brand ? `${item.releaseYear} ${brand}` : "",
-        setType: "flagship",
-        parentSetCode: "",
-        releaseYear: item.releaseYear,
-        cardCount: item.cardCount,
-      });
-    }
   } else {
     throw new Error(`Set directory sync is not yet configured for category "${category}".`);
   }
@@ -255,11 +229,10 @@ export async function ensureSetDirectoryFresh(
   db: WaxlyDb,
   category: CardCategory,
   fetchFn: typeof fetch = fetch,
-  options?: { tradingCardApiKey?: string; staleMs?: number }
+  options?: { staleMs?: number }
 ): Promise<{ synced: boolean; syncedCount: number }> {
-  const isSports = category === "baseball" || category === "basketball" || category === "football";
   const isFree = (FREE_DIRECTORY_CATEGORIES as readonly string[]).includes(category);
-  if (!isFree && !(isSports && options?.tradingCardApiKey?.trim())) {
+  if (!isFree) {
     return { synced: false, syncedCount: 0 };
   }
 
@@ -281,7 +254,7 @@ export async function ensureSetDirectoryFresh(
   }
 
   try {
-    const res = await syncSetDirectory(db, category, fetchFn, options);
+    const res = await syncSetDirectory(db, category, fetchFn);
     return { synced: true, syncedCount: res.syncedCount };
   } catch {
     return { synced: false, syncedCount: 0 };
@@ -292,8 +265,7 @@ export async function ensureSetDirectoryFresh(
 export async function cacheCatalogSet(
   db: WaxlyDb,
   setId: string,
-  fetchFn: typeof fetch = fetch,
-  options?: { tradingCardApiKey?: string }
+  fetchFn: typeof fetch = fetch
 ): Promise<{ set: CatalogSetRow; cardCount: number }> {
   const targetSet = db.select().from(catalogSets).where(eq(catalogSets.id, setId)).get();
   if (!targetSet) {
@@ -488,33 +460,6 @@ export async function cacheCatalogSet(
         externalId: card.id ?? "",
       });
     }
-  } else if (
-    targetSet.category === "baseball" ||
-    targetSet.category === "basketball" ||
-    targetSet.category === "football"
-  ) {
-    const apiKey = options?.tradingCardApiKey?.trim();
-    if (!apiKey) {
-      throw new Error(
-        "Trading Card API key is required to cache Sports set checklists. Configure it in Configuration."
-      );
-    }
-    const checklist = await fetchTradingCardApiChecklist(apiKey, targetSet.setCode, fetchFn);
-    for (const card of checklist) {
-      mappedCards.push({
-        id: card.externalId ? `${targetSet.category}:${card.externalId}` : randomUUID(),
-        setId: targetSet.id,
-        category: targetSet.category,
-        name: card.name,
-        cardNumber: card.cardNumber,
-        year: targetSet.releaseYear,
-        rarity: card.rarity,
-        finishOptions: "[]",
-        imageUrl: card.imageUrl,
-        marketValueCents: 0,
-        externalId: card.externalId,
-      });
-    }
   } else {
     throw new Error(`Checklist caching is not yet configured for category "${targetSet.category}".`);
   }
@@ -547,7 +492,7 @@ export async function ensureCatalogSetCached(
   db: WaxlyDb,
   setId: string,
   fetchFn: typeof fetch = fetch,
-  options?: { tradingCardApiKey?: string; forceRefresh?: boolean }
+  options?: { forceRefresh?: boolean }
 ): Promise<{ set: CatalogSetRow; cardCount: number; fromCache: boolean }> {
   const targetSet = db.select().from(catalogSets).where(eq(catalogSets.id, setId)).get();
   if (!targetSet) {
@@ -567,14 +512,13 @@ export async function ensureCatalogSetCached(
     return { set: targetSet, cardCount: Number(existingCount), fromCache: true };
   }
 
-  const res = await cacheCatalogSet(db, setId, fetchFn, options);
+  const res = await cacheCatalogSet(db, setId, fetchFn);
   return { ...res, fromCache: false };
 }
 
 export async function cacheOwnedCatalogSets(
   db: WaxlyDb,
-  fetchFn: typeof fetch = fetch,
-  options?: { tradingCardApiKey?: string }
+  fetchFn: typeof fetch = fetch
 ): Promise<{ installedCount: number; failedCount: number }> {
   const ownedSets = db
     .select({ category: cards.category, setName: cards.setName })
@@ -597,7 +541,7 @@ export async function cacheOwnedCatalogSets(
   let failedCount = 0;
   for (const candidate of candidates) {
     try {
-      await cacheCatalogSet(db, candidate.id, fetchFn, options);
+      await cacheCatalogSet(db, candidate.id, fetchFn);
       installedCount += 1;
     } catch {
       failedCount += 1;

@@ -18,30 +18,30 @@ describe("settings helper", () => {
     const { db, sqlite } = createDb(":memory:");
     try {
       const initial = getPublicSettingsSnapshot(db);
-      expect(initial.thecardapi_api_key.configured).toBe(false);
-      expect(initial.thecardapi_platform).toBe("all");
+      expect(initial.gemini_api_key.configured).toBe(false);
+      expect(initial.searxng_url).toBe("");
       expect(initial.auto_price_snapshot).toBe("true");
 
       const updated = upsertSettings(db, {
-        thecardapi_api_key: "tca_super_secret_9876",
-        thecardapi_platform: "ebay",
+        gemini_api_key: "gem_super_secret_9876",
+        searxng_url: "http://localhost:8080",
         auto_price_snapshot: "false",
       });
 
-      expect(updated.thecardapi_api_key.configured).toBe(true);
-      expect(updated.thecardapi_api_key.masked).toBe("tca_••••9876");
-      expect(updated.thecardapi_api_key.source).toBe("db");
-      expect(updated.thecardapi_platform).toBe("ebay");
+      expect(updated.gemini_api_key.configured).toBe(true);
+      expect(updated.gemini_api_key.masked).toBe("gem_••••9876");
+      expect(updated.gemini_api_key.source).toBe("db");
+      expect(updated.searxng_url).toBe("http://localhost:8080");
       expect(updated.auto_price_snapshot).toBe("false");
 
-      expect(getEffectiveSetting(db, "thecardapi_api_key")).toEqual({
-        value: "tca_super_secret_9876",
+      expect(getEffectiveSetting(db, "gemini_api_key")).toEqual({
+        value: "gem_super_secret_9876",
         source: "db",
       });
 
-      const cleared = upsertSettings(db, { thecardapi_api_key: "" });
-      expect(cleared.thecardapi_api_key.configured).toBe(false);
-      expect(cleared.thecardapi_api_key.masked).toBe("");
+      const cleared = upsertSettings(db, { gemini_api_key: "" });
+      expect(cleared.gemini_api_key.configured).toBe(false);
+      expect(cleared.gemini_api_key.masked).toBe("");
     } finally {
       sqlite.close();
     }

@@ -20,7 +20,7 @@ import { formatCents, parseDollarsToCents } from "@/lib/portfolio";
 import { computeAskSpreadPercent } from "@/lib/pricing/normalize";
 import type { ScannedCardDraft } from "@/lib/scanner";
 import type { CatalogCardWithSet } from "@/lib/setCatalog";
-import { buildTheCardApiQuery, type TheCardApiLookupResult } from "@/lib/thecardapi";
+import type { DisambiguatedCardMatch } from "@/lib/pricing/disambiguate";
 import {
   buildCardAttributes,
   CARD_STATUS_LABELS,
@@ -40,7 +40,6 @@ import { CardAttributesSection } from "./cards/CardAttributesSection";
 import { CardPriceSyncBadge } from "./cards/CardPriceSyncBadge";
 import { CardSetAndNameFields } from "./cards/CardSetAndNameFields";
 import { PreGradeHintBanner } from "./cards/PreGradeHintBanner";
-import { TheCardApiLookupPanel } from "./cards/TheCardApiLookupPanel";
 
 interface AddEditCardModalProps {
   card: CardRow | null;
@@ -295,42 +294,47 @@ export function AddEditCardModal({
     setShowCardSuggestions(false);
   }
   const [lookingUpPrice, setLookingUpPrice] = useState(false);
-  const [priceResult, setPriceResult] = useState<TheCardApiLookupResult | null>(null);
-  const [priceLookupError, setPriceLookupError] = useState<{
-    message: string;
-    missingKey?: boolean;
-  } | null>(null);
+  const [identifyMatch, setIdentifyMatch] = useState<DisambiguatedCardMatch | null>(null);
+  const [priceLookupError, setPriceLookupError] = useState<string | null>(null);
 
   async function handlePriceLookup() {
-    const query = buildTheCardApiQuery({
-      name: cardName,
-      year: year.trim() ? Number(year.trim()) : null,
-      setName,
-      cardNumber,
-      parallel,
-      gradeCompany,
-      gradeValue,
-    });
-    if (!query) return;
+    if (!cardName.trim()) return;
     setLookingUpPrice(true);
     setPriceLookupError(null);
-    setPriceResult(null);
+    setIdentifyMatch(null);
     try {
-      const res = await fetch(`/api/pricing/thecardapi?q=${encodeURIComponent(query)}`);
-      const data = (await res.json()) as TheCardApiLookupResult & {
+      const res = await fetch("/api/pricing/identify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          category,
+          name: cardName.trim(),
+          setName: setName.trim() || undefined,
+          cardNumber: cardNumber.trim() || undefined,
+          year: year.trim() ? Number(year.trim()) : null,
+          visualHints: parallel.trim() || undefined,
+        }),
+      });
+      const data = (await res.json()) as {
+        configured?: boolean;
+        match?: DisambiguatedCardMatch | null;
         error?: string;
-        code?: string;
       };
       if (!res.ok) {
-        setPriceLookupError({
-          message: data.error || "Price lookup failed",
-          missingKey: data.code === "MISSING_API_KEY",
-        });
+        setPriceLookupError(data.error || "Web identification failed");
         return;
       }
-      setPriceResult(data);
+      if (!data.configured) {
+        setPriceLookupError("Configure a SearXNG URL in Configuration → Pricing to enable web lookup.");
+        return;
+      }
+      if (!data.match) {
+        setPriceLookupError("No matching card comps found via SearXNG.");
+        return;
+      }
+      setIdentifyMatch(data.match);
     } catch {
-      setPriceLookupError({ message: "Network error while fetching price." });
+      setPriceLookupError("Network error while identifying card.");
     } finally {
       setLookingUpPrice(false);
     }
@@ -825,12 +829,55 @@ export function AddEditCardModal({
             </div>
           </div>
 
-          <TheCardApiLookupPanel
-            priceLookupError={priceLookupError}
-            priceResult={priceResult}
-            onCloseModal={onClose}
-            onApplyMedian={setMarketValue}
-          />
+          {(priceLookupError || identifyMatch) && (
+            <div className="rounded-lg border border-border bg-muted/40 p-3 text-xs">
+              {priceLookupError && (
+                <p className="text-muted-foreground">{priceLookupError}</p>
+              )}
+              {identifyMatch && (
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="truncate font-medium text-foreground">
+                      {identifyMatch.sourceTitle}
+                    </p>
+                    <p className="text-muted-foreground">
+                      {[
+                        identifyMatch.year ? String(identifyMatch.year) : "",
+                        identifyMatch.setName ?? "",
+                        identifyMatch.cardNumber ? `#${identifyMatch.cardNumber}` : "",
+                        identifyMatch.estimatedCents
+                          ? `Est. ${formatCents(identifyMatch.estimatedCents)}`
+                          : "",
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </p>
+                  </div>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      if (identifyMatch.year && !year.trim()) {
+                        setYear(String(identifyMatch.year));
+                      }
+                      if (identifyMatch.setName && !setName.trim()) {
+                        setSetName(identifyMatch.setName);
+                      }
+                      if (identifyMatch.cardNumber && !cardNumber.trim()) {
+                        setCardNumber(identifyMatch.cardNumber);
+                      }
+                      if (identifyMatch.estimatedCents) {
+                        setMarketValue((identifyMatch.estimatedCents / 100).toFixed(2));
+                      }
+                    }}
+                  >
+                    Apply Match
+                  </Button>
+                </div>
+              )}
+            </div>
+          )}
 
           {card && (
             <CardPriceSyncBadge

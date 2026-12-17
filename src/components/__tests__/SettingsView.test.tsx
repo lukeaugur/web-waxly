@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { SettingsView } from "../SettingsView";
 
@@ -12,19 +12,13 @@ describe("SettingsView", () => {
     render(
       <SettingsView
         initialSettings={{
-          thecardapi_api_key: { configured: true, masked: "tca_••••1234", source: "db" },
-          tradingcardapi_api_key: { configured: false, masked: "", source: "none" },
-          justtcg_api_key: { configured: false, masked: "", source: "none" },
-          compsniper_api_key: { configured: false, masked: "", source: "none" },
-          gemrate_api_key: { configured: false, masked: "", source: "none" },
-          serper_api_key: { configured: false, masked: "", source: "none" },
-          gemini_api_key: { configured: false, masked: "", source: "none" },
+          gemini_api_key: { configured: true, masked: "gem_••••1234", source: "db" },
           openai_api_key: { configured: false, masked: "", source: "none" },
           vision_ai_provider: "none",
           vision_ai_api_key: { configured: false, masked: "", source: "none" },
           vision_ai_model: "",
           vision_ai_base_url: "",
-          thecardapi_platform: "all",
+          searxng_url: "",
           auto_price_snapshot: "true",
           daily_price_sync_enabled: "true",
           notify_weekly_digest_enabled: "true",
@@ -48,12 +42,8 @@ describe("SettingsView", () => {
     expect(screen.getByRole("tab", { name: "AI Scanner" })).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "Alerts" })).toBeInTheDocument();
     expect(screen.queryByLabelText("Net Liquidation Fee Percent")).not.toBeInTheDocument();
-    expect(screen.getByText(/Built-In Free Sources Active/i)).toBeInTheDocument();
-
-    const cardApiPill = screen.getByRole("button", { name: "The Card API" });
-    fireEvent.click(cardApiPill);
-    expect(cardApiPill).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByText(/Configured \(tca_••••1234\)/)).toBeInTheDocument();
+    expect(screen.getByLabelText("Self-Hosted SearXNG URL (Optional)")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Test" })).toBeInTheDocument();
   });
 
   it("opens Games tab with Step 1 banner and hides non-setup nav links when needsSetup is true", () => {
@@ -61,19 +51,13 @@ describe("SettingsView", () => {
       <SettingsView
         needsSetup
         initialSettings={{
-          thecardapi_api_key: { configured: false, masked: "", source: "none" },
-          tradingcardapi_api_key: { configured: false, masked: "", source: "none" },
-          justtcg_api_key: { configured: false, masked: "", source: "none" },
-          compsniper_api_key: { configured: false, masked: "", source: "none" },
-          gemrate_api_key: { configured: false, masked: "", source: "none" },
-          serper_api_key: { configured: false, masked: "", source: "none" },
           gemini_api_key: { configured: false, masked: "", source: "none" },
           openai_api_key: { configured: false, masked: "", source: "none" },
           vision_ai_provider: "none",
           vision_ai_api_key: { configured: false, masked: "", source: "none" },
           vision_ai_model: "",
           vision_ai_base_url: "",
-          thecardapi_platform: "all",
+          searxng_url: "",
           auto_price_snapshot: "true",
           daily_price_sync_enabled: "true",
           notify_weekly_digest_enabled: "true",

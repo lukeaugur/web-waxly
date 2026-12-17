@@ -103,7 +103,7 @@ describe("resolveCardImageCandidates", () => {
     expect(result.candidates[1]?.source).toBe("scryfall");
   });
 
-  it("queries Tier 2 Serper images when configured and Tier 1 has fewer than 3 candidates", async () => {
+  it("queries Tier 2 SearXNG images when configured and Tier 1 has fewer than 3 candidates", async () => {
     const created = createDb(":memory:");
     sqlite = created.sqlite;
     const db = created.db;
@@ -111,26 +111,28 @@ describe("resolveCardImageCandidates", () => {
     db.insert(appSettings)
       .values({
         userId: TEST_USER_ID,
-        key: "serper_api_key",
-        value: "test-serper-key",
+        key: "searxng_url",
+        value: "http://localhost:8080",
         updatedAt: Date.now(),
       })
       .run();
 
     const fetchFn = vi.fn(async (input: string | URL) => {
       const url = String(input);
-      if (url.includes("google.serper.dev/images")) {
+      if (url.includes("localhost:8080/search")) {
         return new Response(
           JSON.stringify({
-            images: [
+            results: [
               {
                 title: "1986 Fleer Michael Jordan #57",
-                imageUrl: "https://images.example.com/jordan-57.jpg",
-                source: "example.com",
+                url: "https://example.com/jordan-57",
+                img_src: "https://images.example.com/jordan-57.jpg",
+                engine: "google",
               },
               {
                 title: "Unsafe local",
-                imageUrl: "http://127.0.0.1/bad.jpg",
+                url: "https://example.com/bad",
+                img_src: "http://127.0.0.1/bad.jpg",
               },
             ],
           }),
@@ -157,15 +159,15 @@ describe("resolveCardImageCandidates", () => {
     expect(result.candidates).toEqual([
       {
         url: "https://images.example.com/jordan-57.jpg",
-        source: "serper",
-        sourceLabel: "Web Search",
+        source: "searxng",
+        sourceLabel: "SearXNG",
         title: "1986 Fleer Michael Jordan #57",
-        subtitle: "example.com",
+        subtitle: "google",
       },
     ]);
   });
 
-  it("never calls Tier 2 Serper when includeTier2 is false, even if Tier 1 returns 0 results", async () => {
+  it("never calls Tier 2 SearXNG when includeTier2 is false, even if Tier 1 returns 0 results", async () => {
     const created = createDb(":memory:");
     sqlite = created.sqlite;
     const db = created.db;
@@ -173,13 +175,13 @@ describe("resolveCardImageCandidates", () => {
     db.insert(appSettings)
       .values({
         userId: TEST_USER_ID,
-        key: "serper_api_key",
-        value: "test-serper-key",
+        key: "searxng_url",
+        value: "http://localhost:8080",
         updatedAt: Date.now(),
       })
       .run();
 
-    const fetchFn = vi.fn(async () => new Response(JSON.stringify({ images: [] }), { status: 200 }));
+    const fetchFn = vi.fn(async () => new Response(JSON.stringify({ results: [] }), { status: 200 }));
     const scryfallSearchFn = vi.fn(async () => []);
 
     const result = await resolveCardImageCandidates(

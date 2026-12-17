@@ -258,19 +258,13 @@ export function parseCardAttributes(raw: string): Record<string, unknown> {
 }
 
 export const SETTING_KEYS = [
-  "thecardapi_api_key",
-  "tradingcardapi_api_key",
-  "justtcg_api_key",
-  "compsniper_api_key",
-  "gemrate_api_key",
-  "serper_api_key",
   "gemini_api_key",
   "openai_api_key",
   "vision_ai_provider",
   "vision_ai_api_key",
   "vision_ai_model",
   "vision_ai_base_url",
-  "thecardapi_platform",
+  "searxng_url",
   "auto_price_snapshot",
   "daily_price_sync_enabled",
   "notify_weekly_digest_enabled",

@@ -48,7 +48,7 @@ describe("Vault backup and restore", () => {
       .values([
         { key: "csv_mapping_presets", value: '[{"id":"p1"}]', updatedAt: 1000 },
         { key: "auto_price_snapshot", value: "false", updatedAt: 1000 },
-        { key: "thecardapi_api_key", value: "super-secret-key", updatedAt: 1000 },
+        { key: "gemini_api_key", value: "super-secret-key", updatedAt: 1000 },
       ])
       .run();
 
@@ -63,13 +63,13 @@ describe("Vault backup and restore", () => {
     ensureTestUser(target.db);
     target.db
       .insert(appSettings)
-      .values({ key: "thecardapi_api_key", value: "target-secret", updatedAt: 500 })
+      .values({ key: "gemini_api_key", value: "target-secret", updatedAt: 500 })
       .run();
 
     restoreVaultBackup(target.db, backup, "replace", TEST_USER_ID);
     const restored = target.db.select().from(appSettings).all();
     expect(restored.find((r) => r.key === "csv_mapping_presets")?.value).toBe('[{"id":"p1"}]');
     expect(restored.find((r) => r.key === "auto_price_snapshot")?.value).toBe("false");
-    expect(restored.find((r) => r.key === "thecardapi_api_key")?.value).toBe("target-secret");
+    expect(restored.find((r) => r.key === "gemini_api_key")?.value).toBe("target-secret");
   });
 });

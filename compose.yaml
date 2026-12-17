@@ -17,6 +17,18 @@ services:
       # Optional: Google OAuth login
       # - GOOGLE_CLIENT_ID=your-google-client-id
       # - GOOGLE_CLIENT_SECRET=your-google-client-secret
+      # Optional: Self-hosted SearXNG metasearch URL (enabled automatically with `--profile search`)
+      # - WAXLY_SEARXNG_URL=http://searxng:8080
     volumes:
       - ./data:/app/data
+    restart: unless-stopped
+
+  searxng:
+    profiles: ["search"]
+    image: searxng/searxng:latest
+    container_name: waxly-searxng
+    ports:
+      - "127.0.0.1:${SEARXNG_PORT:-8080}:8080"
+    volumes:
+      - ./docker/searxng/settings.yml:/etc/searxng/settings.yml:ro
     restart: unless-stopped

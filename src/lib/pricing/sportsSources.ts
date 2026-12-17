@@ -2,7 +2,6 @@ import { and, desc, eq, ne } from "drizzle-orm";
 import type { WaxlyDb } from "@/db";
 import { cards, sales } from "@/db/schema";
 import { fetchWithTimeout } from "@/lib/http";
-import { buildTheCardApiQuery, lookupTheCardApiPricing } from "@/lib/thecardapi";
 import type { CardCategory } from "@/lib/validation";
 
 const SCRAPER_HEADERS = {
@@ -95,75 +94,6 @@ export async function fetchPsaAprCents(
     `https://www.psacard.com/auctionprices/search?q=${encodeURIComponent(query)}`,
     { limit: 10, fetchFn }
   );
-}
-
-/** Optional CompSniper API lookup (when user configures compsniper_api_key). */
-export async function fetchCompSniperCents(
-  apiKey: string,
-  query: string,
-  fetchFn: typeof fetch = fetch
-): Promise<number[]> {
-  if (!apiKey.trim()) return [];
-  try {
-    const url = `https://api.compsniper.com/v1/comps?q=${encodeURIComponent(query)}&limit=10`;
-    const res = await fetchWithTimeout(url, {
-      headers: {
-        Accept: "application/json",
-        Authorization: `Bearer ${apiKey.trim()}`,
-      },
-      timeoutMs: 8000,
-      fetchFn,
-    });
-    if (!res.ok) return [];
-    const data = (await res.json()) as {
-      comps?: Array<{ price?: number; priceCents?: number }>;
-    };
-    const out: number[] = [];
-    for (const c of data.comps ?? []) {
-      if (typeof c.priceCents === "number" && c.priceCents > 0) out.push(Math.round(c.priceCents));
-      else if (typeof c.price === "number" && c.price > 0) out.push(Math.round(c.price * 100));
-    }
-    return out;
-  } catch {
-    return [];
-  }
-}
-
-/** Optional The Card API lookup (when user configures thecardapi_api_key). */
-export async function fetchTheCardApiCents(params: {
-  apiKey: string;
-  name: string;
-  year: number | null;
-  setName: string;
-  cardNumber: string;
-  parallel?: string | null;
-  gradeCompany?: string | null;
-  gradeValue?: string | null;
-  platform: "all" | "ebay" | "tcgplayer";
-  fetchFn?: typeof fetch;
-}): Promise<number[]> {
-  if (!params.apiKey.trim()) return [];
-  try {
-    const query = buildTheCardApiQuery({
-      name: params.name,
-      year: params.year,
-      setName: params.setName,
-      cardNumber: params.cardNumber,
-      parallel: params.parallel ?? null,
-      gradeCompany: params.gradeCompany ?? null,
-      gradeValue: params.gradeValue ?? null,
-    });
-    const res = await lookupTheCardApiPricing({
-      apiKey: params.apiKey,
-      query,
-      platform: params.platform,
-      limit: 10,
-      fetchFn: params.fetchFn,
-    });
-    return res.sales.map((s) => s.priceCents).filter((c) => c > 0);
-  } catch {
-    return [];
-  }
 }
 
 /**

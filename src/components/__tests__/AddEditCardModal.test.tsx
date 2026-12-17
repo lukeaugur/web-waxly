@@ -129,18 +129,20 @@ describe("AddEditCardModal", () => {
     });
   });
 
-  it("supports live TheCardAPI lookup for Sports categories", async () => {
+  it("identifies sports cards and applies disambiguated price match via SearXNG", async () => {
     const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
       new Response(
         JSON.stringify({
-          sales: [
-            {
-              id: "sale-1",
-              title: "2024 Topps Chrome Shohei Ohtani #1",
-              priceCents: 2450,
-              platform: "ebay",
-            },
-          ],
+          configured: true,
+          match: {
+            year: 2024,
+            setName: "Topps Chrome",
+            cardNumber: "1",
+            estimatedCents: 2450,
+            sourceTitle: "2024 Topps Chrome Shohei Ohtani #1",
+            sourceUrl: "https://www.sportscardspro.com/game/baseball/2024-topps-chrome/ohtani-1",
+          },
+          results: [],
         }),
         { status: 200 }
       )
@@ -154,22 +156,22 @@ describe("AddEditCardModal", () => {
       target: { value: "baseball" },
     });
 
-    const searchInput = screen.getByPlaceholderText(/Search baseball card/i);
-    fireEvent.change(searchInput, { target: { value: "2024 Topps Chrome Ohtani" } });
-    fireEvent.click(screen.getByRole("button", { name: "Lookup" }));
+    fireEvent.change(screen.getByPlaceholderText("Shohei Ohtani"), {
+      target: { value: "Shohei Ohtani" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /Lookup Price/i }));
 
     await waitFor(() => {
       expect(screen.getByText("2024 Topps Chrome Shohei Ohtani #1")).toBeInTheDocument();
     });
 
-    fireEvent.click(screen.getByText("2024 Topps Chrome Shohei Ohtani #1"));
-    expect(screen.getByPlaceholderText("Shohei Ohtani")).toHaveValue(
-      "2024 Topps Chrome Shohei Ohtani #1"
-    );
+    fireEvent.click(screen.getByRole("button", { name: "Apply Match" }));
+    expect(screen.getByDisplayValue("2024")).toBeInTheDocument();
     expect(screen.getByPlaceholderText("107")).toHaveValue("1");
+    expect(screen.getByDisplayValue("24.50")).toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalledWith(
-      "/api/pricing/thecardapi?q=2024%20Topps%20Chrome%20Ohtani",
-      expect.objectContaining({ signal: expect.any(AbortSignal) })
+      "/api/pricing/identify",
+      expect.objectContaining({ method: "POST" })
     );
   });
 

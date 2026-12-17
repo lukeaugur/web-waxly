@@ -31,15 +31,9 @@ export interface DailySyncSummary {
 }
 
 function getPricingKeys(db: WaxlyDb, userId?: string) {
-  const justTcgApiKey = getEffectiveSetting(db, "justtcg_api_key", userId).value;
-  const theCardApiKey = getEffectiveSetting(db, "thecardapi_api_key", userId).value;
-  const compSniperApiKey = getEffectiveSetting(db, "compsniper_api_key", userId).value;
-  const platformRaw = getEffectiveSetting(db, "thecardapi_platform", userId).value;
-  const platform: "all" | "ebay" | "tcgplayer" =
-    platformRaw === "ebay" || platformRaw === "tcgplayer" ? platformRaw : "all";
   const recordSnapshot =
     getEffectiveSetting(db, "auto_price_snapshot", userId).value !== "false";
-  return { justTcgApiKey, theCardApiKey, compSniperApiKey, platform, recordSnapshot };
+  return { recordSnapshot };
 }
 
 export async function syncSingleCardPrice(

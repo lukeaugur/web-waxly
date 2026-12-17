@@ -20,7 +20,7 @@ import {
 
 export const BACKUP_ALLOWED_SETTING_KEYS = [
   "csv_mapping_presets",
-  "thecardapi_platform",
+  "searxng_url",
   "auto_price_snapshot",
   "daily_price_sync_enabled",
 ] as const;

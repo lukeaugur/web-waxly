@@ -1,35 +1,61 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Save, SlidersHorizontal } from "lucide-react";
+import { ArrowRight, Globe, Loader2, Save, SlidersHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import type { PublicSettingsSnapshot } from "@/lib/settings";
 
 interface PricingPreferencesSectionProps {
   settings: PublicSettingsSnapshot;
-  platform: "all" | "ebay" | "tcgplayer";
+  searxngUrl: string;
   autoSnapshot: "true" | "false";
   dailySyncEnabled: "true" | "false";
   savingKey: string | null;
-  onPlatformChange: (value: "all" | "ebay" | "tcgplayer") => void;
+  onSearxngUrlChange: (value: string) => void;
   onAutoSnapshotChange: (value: "true" | "false") => void;
   onDailySyncChange: (value: "true" | "false") => void;
   onSavePreferences: () => void;
 }
 
-/** Marketplace, snapshot, and daily sync preference controls. */
+/** SearXNG web-search, snapshot, and daily sync preference controls. */
 export function PricingPreferencesSection({
   settings,
-  platform,
+  searxngUrl,
   autoSnapshot,
   dailySyncEnabled,
   savingKey,
-  onPlatformChange,
+  onSearxngUrlChange,
   onAutoSnapshotChange,
   onDailySyncChange,
   onSavePreferences,
 }: PricingPreferencesSectionProps) {
+  const [testingSearxng, setTestingSearxng] = useState(false);
+  const [testResult, setTestResult] = useState<{ ok: boolean; message: string } | null>(null);
+
+  async function handleTestSearxng() {
+    setTestingSearxng(true);
+    setTestResult(null);
+    try {
+      const res = await fetch("/api/settings/test", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ provider: "searxng", url: searxngUrl }),
+      });
+      const data = (await res.json()) as { ok?: boolean; message?: string; error?: string };
+      if (!res.ok || !data.ok) {
+        setTestResult({ ok: false, message: data.error || "Connection test failed." });
+      } else {
+        setTestResult({ ok: true, message: data.message || "Connected to SearXNG." });
+      }
+    } catch {
+      setTestResult({ ok: false, message: "Failed to reach /api/settings/test." });
+    } finally {
+      setTestingSearxng(false);
+    }
+  }
   return (
     <Card className="p-0">
       <CardHeader className="flex flex-row items-center gap-3 border-b border-border px-6 py-4">
@@ -49,21 +75,47 @@ export function PricingPreferencesSection({
       <div className="grid items-end gap-5 md:grid-cols-3">
         <div className="min-w-0">
           <label
-            htmlFor="thecardapi-platform"
+            htmlFor="searxng-url"
             className="mb-1.5 block text-xs font-medium text-foreground/90"
           >
-            Preferred Marketplace Filter (The Card API)
+            Self-Hosted SearXNG URL (Optional)
           </label>
-          <select
-            id="thecardapi-platform"
-            value={platform}
-            onChange={(e) => onPlatformChange(e.target.value as "all" | "ebay" | "tcgplayer")}
-            className="w-full rounded-xl border border-border bg-background px-3.5 py-2 text-base text-foreground focus-visible:border-amber-400/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
-          >
-            <option value="all">All Marketplaces (eBay, TCGplayer, Auctions)</option>
-            <option value="ebay">eBay Only</option>
-            <option value="tcgplayer">TCGplayer Only</option>
-          </select>
+          <div className="flex gap-2">
+            <Input
+              id="searxng-url"
+              type="url"
+              value={searxngUrl}
+              onChange={(e) => onSearxngUrlChange(e.target.value)}
+              placeholder="http://localhost:8080"
+              className="h-9 text-base sm:text-sm"
+            />
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={testingSearxng}
+              onClick={() => void handleTestSearxng()}
+              className="h-9 shrink-0 gap-1.5"
+            >
+              {testingSearxng ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Globe className="h-3.5 w-3.5" />
+              )}
+              Test
+            </Button>
+          </div>
+          {testResult && (
+            <p
+              className={`mt-1 text-xs ${
+                testResult.ok
+                  ? "text-emerald-600 dark:text-emerald-400"
+                  : "text-rose-600 dark:text-rose-400"
+              }`}
+            >
+              {testResult.message}
+            </p>
+          )}
         </div>
 
         <div>

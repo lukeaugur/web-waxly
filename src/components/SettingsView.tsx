@@ -11,7 +11,6 @@ import {
   parseEnabledCategoriesSetting,
 } from "@/lib/cardConstants";
 import { AppShell } from "./AppShell";
-import { ApiKeysSection } from "./settings/ApiKeysSection";
 import { CategoryOnboardingCard } from "./settings/CategoryOnboardingCard";
 import { FeatureUsageSection } from "./settings/FeatureUsageSection";
 import { McpTokensSection } from "./settings/McpTokensSection";
@@ -36,9 +35,7 @@ export function SettingsView({
 }: SettingsViewProps) {
   const router = useRouter();
   const [settings, setSettings] = useState<PublicSettingsSnapshot>(initialSettings);
-  const [platform, setPlatform] = useState<"all" | "ebay" | "tcgplayer">(
-    initialSettings.thecardapi_platform
-  );
+  const [searxngUrl, setSearxngUrl] = useState(initialSettings.searxng_url ?? "");
   const [autoSnapshot, setAutoSnapshot] = useState<"true" | "false">(
     initialSettings.auto_price_snapshot
   );
@@ -154,17 +151,17 @@ export function SettingsView({
         <TabsContent value="pricing" className="space-y-5">
           <PricingPreferencesSection
             settings={settings}
-            platform={platform}
+            searxngUrl={searxngUrl}
             autoSnapshot={autoSnapshot}
             dailySyncEnabled={dailySyncEnabled}
             savingKey={savingKey}
-            onPlatformChange={setPlatform}
+            onSearxngUrlChange={setSearxngUrl}
             onAutoSnapshotChange={setAutoSnapshot}
             onDailySyncChange={setDailySyncEnabled}
             onSavePreferences={() =>
               savePatch(
                 {
-                  thecardapi_platform: platform,
+                  searxng_url: searxngUrl,
                   auto_price_snapshot: autoSnapshot,
                   daily_price_sync_enabled: dailySyncEnabled,
                 },
@@ -172,7 +169,6 @@ export function SettingsView({
               )
             }
           />
-          <ApiKeysSection settings={settings} savingKey={savingKey} onSavePatch={savePatch} />
         </TabsContent>
 
         <TabsContent value="games">

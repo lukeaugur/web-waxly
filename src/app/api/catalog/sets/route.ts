@@ -34,7 +34,6 @@ export const GET = withAuth(async (req: NextRequest, userId) => {
   const limitParam = Number.parseInt(params.get("limit") ?? "120", 10);
   const limit = Number.isFinite(limitParam) ? Math.min(Math.max(limitParam, 1), 500) : 120;
 
-  const tradingCardApiKey = getEffectiveSetting(db, "tradingcardapi_api_key", userId).value;
   const activeCategories = parseEnabledCategoriesSetting(
     getEffectiveSetting(db, "enabled_categories", userId).value
   );
@@ -43,12 +42,12 @@ export const GET = withAuth(async (req: NextRequest, userId) => {
   );
   if (autoSync) {
     if (category) {
-      await ensureSetDirectoryFresh(db, category, fetch, { tradingCardApiKey });
+      await ensureSetDirectoryFresh(db, category, fetch);
     } else {
       const targets =
         activeCategories.length > 0 ? activeCategories : [...FREE_DIRECTORY_CATEGORIES];
       for (const cat of targets) {
-        await ensureSetDirectoryFresh(db, cat, fetch, { tradingCardApiKey });
+        await ensureSetDirectoryFresh(db, cat, fetch);
       }
     }
   }
@@ -61,19 +60,18 @@ export const GET = withAuth(async (req: NextRequest, userId) => {
       .from(catalogSets)
       .where(eq(catalogSets.installed, true))
       .get()?.value ?? 0;
-  const sportsDirectoryAvailable = Boolean(tradingCardApiKey.trim());
 
   return NextResponse.json({
     sets,
     totalCount,
     installedCount,
-    sportsDirectoryAvailable,
+    sportsDirectoryAvailable: false,
     activeCategories,
     customCategories,
   });
 }, "api/catalog/sets");
 
-export const POST = withAuth(async (req: NextRequest, userId) => {
+export const POST = withAuth(async (req: NextRequest) => {
   try {
     const jsonResult = await parseJsonRequest(req);
     if (!jsonResult.ok) return jsonResult.response;
@@ -87,37 +85,27 @@ export const POST = withAuth(async (req: NextRequest, userId) => {
 
     const db = getDb();
     const data = parsed.data;
-    const tradingCardApiKey = getEffectiveSetting(db, "tradingcardapi_api_key", userId).value;
 
     if (data.action === "sync-directory") {
       let syncedCount = 0;
       if (data.category) {
-        const res = await syncSetDirectory(db, data.category, fetch, { tradingCardApiKey });
+        const res = await syncSetDirectory(db, data.category, fetch);
         syncedCount += res.syncedCount;
       } else {
         for (const cat of FREE_DIRECTORY_CATEGORIES) {
           syncedCount += (await syncSetDirectory(db, cat)).syncedCount;
-        }
-        if (tradingCardApiKey.trim()) {
-          for (const sport of ["baseball", "basketball", "football"] as const) {
-            syncedCount += (
-              await syncSetDirectory(db, sport, fetch, { tradingCardApiKey })
-            ).syncedCount;
-          }
         }
       }
       return NextResponse.json({ ok: true, syncedCount });
     }
 
     if (data.action === "install" || data.action === "cache") {
-      const result = await cacheCatalogSet(db, data.setId, fetch, {
-        tradingCardApiKey,
-      });
+      const result = await cacheCatalogSet(db, data.setId, fetch);
       return NextResponse.json({ ok: true, ...result });
     }
 
     if (data.action === "install-owned" || data.action === "cache-owned") {
-      const result = await cacheOwnedCatalogSets(db, fetch, { tradingCardApiKey });
+      const result = await cacheOwnedCatalogSets(db, fetch);
       return NextResponse.json({ ok: true, ...result });
     }
 
@@ -133,9 +121,7 @@ export const POST = withAuth(async (req: NextRequest, userId) => {
       let failedSets = 0;
       for (const s of cachedSets) {
         try {
-          await cacheCatalogSet(db, s.id, fetch, {
-            tradingCardApiKey,
-          });
+          await cacheCatalogSet(db, s.id, fetch);
           updatedSets += 1;
         } catch {
           failedSets += 1;

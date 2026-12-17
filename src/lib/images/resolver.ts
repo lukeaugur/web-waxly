@@ -3,8 +3,7 @@ import { searchCatalogCards } from "@/lib/catalog/queries";
 import { fetchWithTimeout } from "@/lib/http";
 import { searchPokemonCards } from "@/lib/pokemonCatalog";
 import { searchScryfallCards, type ScryfallSearchMatch } from "@/lib/scryfall";
-import { getEffectiveSetting } from "@/lib/settings";
-import { buildTheCardApiQuery, lookupTheCardApiPricing } from "@/lib/thecardapi";
+import { getConfiguredSearxngUrl, searchWebWithSearxng } from "@/lib/webSearch";
 import type { CardCategory } from "@/lib/validation";
 
 export type ImageCandidateSource =
@@ -12,8 +11,7 @@ export type ImageCandidateSource =
   | "scryfall"
   | "pokemontcg"
   | "tcgdex"
-  | "thecardapi"
-  | "serper";
+  | "searxng";
 
 export interface ImageCandidate {
   url: string;
@@ -180,15 +178,10 @@ async function searchTcgdexImages(
   }
 }
 
-interface SerperImageItem {
-  title?: string;
-  imageUrl?: string;
-  source?: string;
-}
-
-async function searchSerperImages(
+async function searchSearxngImages(
+  db: WaxlyDb,
+  userId: string,
   card: CardImageLookupTarget,
-  apiKey: string,
   fetchFn: typeof fetch
 ): Promise<ImageCandidate[]> {
   const parts = [
@@ -202,30 +195,20 @@ async function searchSerperImages(
   if (!query) return [];
 
   try {
-    const res = await fetchWithTimeout("https://google.serper.dev/images", {
-      method: "POST",
-      timeoutMs: IMAGE_LOOKUP_TIMEOUT_MS,
+    const results = await searchWebWithSearxng(db, userId, query, {
+      category: "images",
+      limit: 8,
       fetchFn,
-      headers: {
-        "Content-Type": "application/json",
-        "X-API-KEY": apiKey,
-      },
-      body: JSON.stringify({ q: query, num: 8 }),
     });
-    if (!res.ok) return [];
-
-    const payload = (await res.json()) as { images?: SerperImageItem[] };
-    const images = Array.isArray(payload.images) ? payload.images : [];
     const out: ImageCandidate[] = [];
-
-    for (const item of images) {
+    for (const item of results) {
       if (!isSafeExternalImageUrl(item.imageUrl)) continue;
       out.push({
         url: item.imageUrl.trim(),
-        source: "serper",
-        sourceLabel: "Web Search",
-        title: item.title?.trim() || card.name,
-        subtitle: item.source?.trim() || undefined,
+        source: "searxng",
+        sourceLabel: "SearXNG",
+        title: item.title || card.name,
+        subtitle: item.source || undefined,
       });
     }
     return out;
@@ -317,43 +300,6 @@ async function resolveTier1Candidates(
     tier1Tasks.push(searchTcgdexImages(card, options.fetchFn));
   }
 
-  // 3. TheCardAPI (when configured in Settings)
-  let theCardApiKey = "";
-  try {
-    theCardApiKey = getEffectiveSetting(db, "thecardapi_api_key", userId).value.trim();
-  } catch {
-    theCardApiKey = "";
-  }
-  if (theCardApiKey) {
-    const query = buildTheCardApiQuery({
-      name: card.name,
-      setName: card.setName,
-      cardNumber: card.cardNumber,
-      year: card.year,
-    });
-    tier1Tasks.push(
-      lookupTheCardApiPricing({
-        apiKey: theCardApiKey,
-        query,
-        platform: "all",
-        fetchFn: options.fetchFn,
-      })
-        .then((result) =>
-          result.sales
-            .filter((item) => isSafeExternalImageUrl(item.imageUrl))
-            .slice(0, 6)
-            .map((item) => ({
-              url: (item.imageUrl as string).trim(),
-              source: "thecardapi" as const,
-              sourceLabel: "TheCardAPI",
-              title: item.title || card.name,
-              subtitle: item.platform || undefined,
-            }))
-        )
-        .catch(() => [])
-    );
-  }
-
   const resolvedLists = await Promise.all(tier1Tasks);
   for (const list of resolvedLists) {
     candidates.push(...list);
@@ -364,7 +310,7 @@ async function resolveTier1Candidates(
 
 /**
  * Resolves external card artwork candidates across Tier 1 (local catalog + public card APIs)
- * and optional Tier 2 (Serper Google Images when configured).
+ * and optional Tier 2 (self-hosted SearXNG image search when configured).
  */
 export async function resolveCardImageCandidates(
   db: WaxlyDb,
@@ -377,10 +323,8 @@ export async function resolveCardImageCandidates(
   const limit = Math.max(1, Math.min(24, options.limit ?? 12));
 
   const allowTier2 = options.includeTier2 !== false;
-  const serperApiKey = allowTier2
-    ? getEffectiveSetting(db, "serper_api_key", userId).value.trim()
-    : "";
-  const tier2Configured = Boolean(serperApiKey);
+  const searxngUrl = allowTier2 ? getConfiguredSearxngUrl(db, userId) : "";
+  const tier2Configured = Boolean(searxngUrl);
 
   const tier1 = await resolveTier1Candidates(db, userId, card, { fetchFn, scryfallSearchFn });
 
@@ -388,7 +332,7 @@ export async function resolveCardImageCandidates(
   const shouldQueryTier2 =
     allowTier2 && tier2Configured && (options.includeTier2 === true || tier1.length < 3);
   if (shouldQueryTier2) {
-    const tier2 = await searchSerperImages(card, serperApiKey, fetchFn);
+    const tier2 = await searchSearxngImages(db, userId, card, fetchFn);
     combined.push(...tier2);
   }
 

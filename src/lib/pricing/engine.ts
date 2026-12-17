@@ -1,7 +1,6 @@
 import { eq } from "drizzle-orm";
 import type { WaxlyDb } from "@/db";
 import { catalogPriceCache } from "@/db/schema";
-import { lookupJustTcgPrice } from "@/lib/justtcg";
 import { parseCardAttributes, type CardCategory, type CardCondition } from "@/lib/validation";
 import {
   estimateCrossGradePrice,
@@ -13,9 +12,7 @@ import {
 import {
   fetch130PointSoldCents,
   fetchComcListedCents,
-  fetchCompSniperCents,
   fetchPsaAprCents,
-  fetchTheCardApiCents,
   lookupBaseCardAnchorCents,
   lookupLocalSalesCents,
 } from "./sportsSources";
@@ -44,10 +41,6 @@ export interface PricingCardInput {
 }
 
 export interface ResolveValuationConfig {
-  justTcgApiKey?: string;
-  theCardApiKey?: string;
-  compSniperApiKey?: string;
-  platform?: "all" | "ebay" | "tcgplayer";
   force?: boolean;
   fetchFn?: typeof fetch;
 }
@@ -155,71 +148,53 @@ export async function resolveCardValuation(
 
   // 1. TCG (MTG & Pokémon)
   if (card.category === "mtg" || card.category === "pokemon") {
-    if (config.justTcgApiKey?.trim()) {
-      const justResult = await lookupJustTcgPrice({
-        apiKey: config.justTcgApiKey.trim(),
-        name: card.name,
-        game: card.category,
-        setName: card.setName,
-        cardNumber: card.cardNumber,
-        condition: card.condition,
-        finish,
-        fetchFn,
-      }).catch(() => null);
-      if (justResult?.priceCents) {
-        resolved = normalizeDirectFeedPrice(justResult.priceCents, "justtcg");
-      }
-    }
+    const [primaryCents, tcgCsvBreakdown] = await Promise.all([
+      card.category === "mtg"
+        ? lookupScryfallMarketCents(card.name, finish, fetchFn)
+        : lookupTcgdexMarketCents(card.name, { setName: card.setName, finish, fetchFn }),
+      lookupTcgCsvBreakdown(
+        db,
+        { category: card.category, name: card.name, setName: card.setName, finish },
+        fetchFn
+      ),
+    ]);
 
-    if (!resolved) {
-      const [primaryCents, tcgCsvBreakdown] = await Promise.all([
+    const tcgCsvCents = tcgCsvBreakdown?.marketCents ?? null;
+    const tcgCsvListedCents = tcgCsvBreakdown?.listedCents ?? null;
+
+    const mtgjsonCents =
+      card.category === "mtg" ? lookupMtgjsonCachedCents(db, card.name, finish) : null;
+
+    const feedPrices = [primaryCents, tcgCsvCents, mtgjsonCents].filter(
+      (c): c is number => typeof c === "number" && c > 0
+    );
+    if (feedPrices.length > 0) {
+      const avg = Math.round(feedPrices.reduce((a, b) => a + b, 0) / feedPrices.length);
+      const detail =
         card.category === "mtg"
-          ? lookupScryfallMarketCents(card.name, finish, fetchFn)
-          : lookupTcgdexMarketCents(card.name, { setName: card.setName, finish, fetchFn }),
-        lookupTcgCsvBreakdown(
-          db,
-          { category: card.category, name: card.name, setName: card.setName, finish },
-          fetchFn
-        ),
-      ]);
-
-      const tcgCsvCents = tcgCsvBreakdown?.marketCents ?? null;
-      const tcgCsvListedCents = tcgCsvBreakdown?.listedCents ?? null;
-
-      const mtgjsonCents =
-        card.category === "mtg" ? lookupMtgjsonCachedCents(db, card.name, finish) : null;
-
-      const feedPrices = [primaryCents, tcgCsvCents, mtgjsonCents].filter(
-        (c): c is number => typeof c === "number" && c > 0
-      );
-      if (feedPrices.length > 0) {
-        const avg = Math.round(feedPrices.reduce((a, b) => a + b, 0) / feedPrices.length);
-        const detail =
-          card.category === "mtg"
-            ? [
-                primaryCents ? "scryfall" : "",
-                tcgCsvCents ? "tcgcsv" : "",
-                mtgjsonCents ? "mtgjson" : "",
-              ]
-                .filter(Boolean)
-                .join("+") || "scryfall"
-            : tcgCsvCents
-              ? "tcgdex+tcgcsv"
-              : "tcgdex";
-        resolved = normalizeDirectFeedPrice(avg, detail, feedPrices.length >= 2 ? 6 : 5);
-        if (resolved && tcgCsvListedCents && tcgCsvListedCents > 0) {
-          resolved.listedPriceCents = tcgCsvListedCents;
-        }
-      } else if (tcgCsvListedCents && tcgCsvListedCents > 0) {
-        resolved = {
-          marketValueCents: 0,
-          listedPriceCents: tcgCsvListedCents,
-          sampleCount: 1,
-          confidence: "low",
-          source: "api",
-          sourceDetail: "tcgcsv-listed",
-        };
+          ? [
+              primaryCents ? "scryfall" : "",
+              tcgCsvCents ? "tcgcsv" : "",
+              mtgjsonCents ? "mtgjson" : "",
+            ]
+              .filter(Boolean)
+              .join("+") || "scryfall"
+          : tcgCsvCents
+            ? "tcgdex+tcgcsv"
+            : "tcgdex";
+      resolved = normalizeDirectFeedPrice(avg, detail, feedPrices.length >= 2 ? 6 : 5);
+      if (resolved && tcgCsvListedCents && tcgCsvListedCents > 0) {
+        resolved.listedPriceCents = tcgCsvListedCents;
       }
+    } else if (tcgCsvListedCents && tcgCsvListedCents > 0) {
+      resolved = {
+        marketValueCents: 0,
+        listedPriceCents: tcgCsvListedCents,
+        sampleCount: 1,
+        confidence: "low",
+        source: "api",
+        sourceDetail: "tcgcsv-listed",
+      };
     }
   }
 
@@ -252,28 +227,8 @@ export async function resolveCardValuation(
     }
 
     if (!resolved) {
-      const soldPromises: Array<Promise<number[]>> = [];
-      if (config.compSniperApiKey?.trim()) {
-        soldPromises.push(fetchCompSniperCents(config.compSniperApiKey, queryParts, fetchFn));
-      }
-      if (config.theCardApiKey?.trim()) {
-        soldPromises.push(
-          fetchTheCardApiCents({
-            apiKey: config.theCardApiKey,
-            name: card.name,
-            year: card.year,
-            setName: card.setName,
-            cardNumber: card.cardNumber,
-            parallel,
-            gradeCompany,
-            gradeValue,
-            platform: config.platform ?? "all",
-            fetchFn,
-          })
-        );
-      }
       // Free public sold comps vs. active asking listings (COMC)
-      soldPromises.push(fetch130PointSoldCents(queryParts, fetchFn));
+      const soldPromises: Array<Promise<number[]>> = [fetch130PointSoldCents(queryParts, fetchFn)];
       if (card.condition === "GRADED") {
         soldPromises.push(fetchPsaAprCents(queryParts, fetchFn));
       }

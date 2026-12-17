@@ -120,12 +120,6 @@ export type CreateCardInput = z.infer<typeof createCardSchema>;
 
 export const updateSettingsSchema = z
   .object({
-    thecardapi_api_key: z.string().trim().max(300).optional(),
-    tradingcardapi_api_key: z.string().trim().max(300).optional(),
-    justtcg_api_key: z.string().trim().max(300).optional(),
-    compsniper_api_key: z.string().trim().max(300).optional(),
-    gemrate_api_key: z.string().trim().max(300).optional(),
-    serper_api_key: z.string().trim().max(300).optional(),
     gemini_api_key: z.string().trim().max(300).optional(),
     openai_api_key: z.string().trim().max(300).optional(),
     vision_ai_provider: z
@@ -149,7 +143,12 @@ export const updateSettingsSchema = z
       .max(500)
       .refine((v) => v === "" || /^https?:\/\/.+/i.test(v), "Enter a valid http(s) URL")
       .optional(),
-    thecardapi_platform: z.enum(["all", "ebay", "tcgplayer"]).optional(),
+    searxng_url: z
+      .string()
+      .trim()
+      .max(500)
+      .refine((v) => v === "" || /^https?:\/\/.+/i.test(v), "Enter a valid http(s) URL")
+      .optional(),
     auto_price_snapshot: z.enum(["true", "false"]).optional(),
     daily_price_sync_enabled: z.enum(["true", "false"]).optional(),
     notify_weekly_digest_enabled: z.enum(["true", "false"]).optional(),
@@ -238,8 +237,8 @@ export const patchNotificationsSchema = z.object({
 });
 
 export const testApiKeySchema = z.object({
-  provider: z.enum(["thecardapi", "tradingcardapi", "justtcg"]),
-  apiKey: z.string().trim().max(300).optional(),
+  provider: z.enum(["searxng"]),
+  url: z.string().trim().max(500).optional(),
 });
 
 export const bulkCardsSchema = z.object({

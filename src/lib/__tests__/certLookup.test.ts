@@ -69,33 +69,4 @@ describe("lookupSlabCert", () => {
     expect(res.gradeValue).toBe("10");
     expect(res.population).toBe(420);
   });
-
-  it("supports cross-grader GemRate cert lookup when gemrateApiKey is set", async () => {
-    const fetchFn = vi.fn(async () =>
-      new Response(
-        JSON.stringify({
-          subject: "Shohei Ohtani",
-          set: "Topps Chrome",
-          cardNumber: "1",
-          year: 2018,
-          grade: "9.5",
-          population: 185,
-        }),
-        { status: 200 }
-      )
-    ) as unknown as typeof fetch;
-
-    const res = await lookupSlabCert({
-      certNumber: "0011223344",
-      company: "BGS",
-      gemrateApiKey: "gem-test-key",
-      fetchFn,
-    });
-
-    expect(res.matched).toBe(true);
-    expect(res.company).toBe("BGS");
-    expect(res.name).toBe("Shohei Ohtani");
-    expect(res.gradeValue).toBe("9.5");
-    expect(res.population).toBe(185);
-  });
 });

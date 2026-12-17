@@ -10,19 +10,13 @@ export interface SecretSettingStatus {
 }
 
 export interface PublicSettingsSnapshot {
-  thecardapi_api_key: SecretSettingStatus;
-  tradingcardapi_api_key: SecretSettingStatus;
-  justtcg_api_key: SecretSettingStatus;
-  compsniper_api_key: SecretSettingStatus;
-  gemrate_api_key: SecretSettingStatus;
-  serper_api_key: SecretSettingStatus;
   gemini_api_key: SecretSettingStatus;
   openai_api_key: SecretSettingStatus;
   vision_ai_provider: string;
   vision_ai_api_key: SecretSettingStatus;
   vision_ai_model: string;
   vision_ai_base_url: string;
-  thecardapi_platform: "all" | "ebay" | "tcgplayer";
+  searxng_url: string;
   auto_price_snapshot: "true" | "false";
   daily_price_sync_enabled: "true" | "false";
   notify_weekly_digest_enabled: "true" | "false";
@@ -49,19 +43,13 @@ interface SettingMeta {
 }
 
 const SETTING_META: Record<SettingKey, SettingMeta> = {
-  thecardapi_api_key: { secret: true, envVar: "THECARDAPI_API_KEY", defaultValue: "" },
-  tradingcardapi_api_key: { secret: true, envVar: "TRADINGCARDAPI_API_KEY", defaultValue: "" },
-  justtcg_api_key: { secret: true, envVar: "JUSTTCG_API_KEY", defaultValue: "" },
-  compsniper_api_key: { secret: true, envVar: "COMPSNIPER_API_KEY", defaultValue: "" },
-  gemrate_api_key: { secret: true, envVar: "GEMRATE_API_KEY", defaultValue: "" },
-  serper_api_key: { secret: true, envVar: "SERPER_API_KEY", defaultValue: "" },
   gemini_api_key: { secret: true, envVar: "GEMINI_API_KEY", defaultValue: "" },
   openai_api_key: { secret: true, envVar: "OPENAI_API_KEY", defaultValue: "" },
   vision_ai_provider: { secret: false, defaultValue: "none" },
   vision_ai_api_key: { secret: true, defaultValue: "" },
   vision_ai_model: { secret: false, defaultValue: "" },
   vision_ai_base_url: { secret: false, defaultValue: "" },
-  thecardapi_platform: { secret: false, defaultValue: "all" },
+  searxng_url: { secret: false, envVar: "WAXLY_SEARXNG_URL", defaultValue: "" },
   auto_price_snapshot: { secret: false, defaultValue: "true" },
   daily_price_sync_enabled: { secret: false, defaultValue: "true" },
   notify_weekly_digest_enabled: { secret: false, defaultValue: "true" },
@@ -127,12 +115,6 @@ export function getPublicSettingsSnapshot(
 
   function secretStatus(
     key:
-      | "thecardapi_api_key"
-      | "tradingcardapi_api_key"
-      | "justtcg_api_key"
-      | "compsniper_api_key"
-      | "gemrate_api_key"
-      | "serper_api_key"
       | "gemini_api_key"
       | "openai_api_key"
       | "vision_ai_api_key"
@@ -151,10 +133,6 @@ export function getPublicSettingsSnapshot(
     return { configured: false, masked: "", source: "none" };
   }
 
-  const platform = byKey.get("thecardapi_platform");
-  const validPlatform =
-    platform === "ebay" || platform === "tcgplayer" || platform === "all" ? platform : "all";
-
   const autoSnapshot = byKey.get("auto_price_snapshot");
   const validAutoSnapshot = autoSnapshot === "false" ? "false" : "true";
 
@@ -165,19 +143,14 @@ export function getPublicSettingsSnapshot(
   const validWeeklyDigest = weeklyDigest === "false" ? "false" : "true";
 
   return {
-    thecardapi_api_key: secretStatus("thecardapi_api_key"),
-    tradingcardapi_api_key: secretStatus("tradingcardapi_api_key"),
-    justtcg_api_key: secretStatus("justtcg_api_key"),
-    compsniper_api_key: secretStatus("compsniper_api_key"),
-    gemrate_api_key: secretStatus("gemrate_api_key"),
-    serper_api_key: secretStatus("serper_api_key"),
     gemini_api_key: secretStatus("gemini_api_key"),
     openai_api_key: secretStatus("openai_api_key"),
     vision_ai_provider: byKey.get("vision_ai_provider") ?? "none",
     vision_ai_api_key: secretStatus("vision_ai_api_key"),
     vision_ai_model: byKey.get("vision_ai_model") ?? "",
     vision_ai_base_url: byKey.get("vision_ai_base_url") ?? "",
-    thecardapi_platform: validPlatform,
+    searxng_url:
+      byKey.get("searxng_url")?.trim() || process.env.WAXLY_SEARXNG_URL?.trim() || "",
     auto_price_snapshot: validAutoSnapshot,
     daily_price_sync_enabled: validDailySync,
     notify_weekly_digest_enabled: validWeeklyDigest,
