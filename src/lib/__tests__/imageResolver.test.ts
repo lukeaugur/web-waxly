@@ -164,4 +164,43 @@ describe("resolveCardImageCandidates", () => {
       },
     ]);
   });
+
+  it("never calls Tier 2 Serper when includeTier2 is false, even if Tier 1 returns 0 results", async () => {
+    const created = createDb(":memory:");
+    sqlite = created.sqlite;
+    const db = created.db;
+
+    db.insert(appSettings)
+      .values({
+        userId: TEST_USER_ID,
+        key: "serper_api_key",
+        value: "test-serper-key",
+        updatedAt: Date.now(),
+      })
+      .run();
+
+    const fetchFn = vi.fn(async () => new Response(JSON.stringify({ images: [] }), { status: 200 }));
+    const scryfallSearchFn = vi.fn(async () => []);
+
+    const result = await resolveCardImageCandidates(
+      db,
+      TEST_USER_ID,
+      {
+        category: "mtg",
+        name: "Unknown Card",
+        setName: "Test",
+        cardNumber: "1",
+        year: 2024,
+      },
+      {
+        includeTier2: false,
+        fetchFn: fetchFn as unknown as typeof fetch,
+        scryfallSearchFn,
+      }
+    );
+
+    expect(result.candidates).toEqual([]);
+    expect(result.tier2Configured).toBe(false);
+    expect(fetchFn).not.toHaveBeenCalled();
+  });
 });

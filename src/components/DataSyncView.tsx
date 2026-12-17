@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -40,7 +40,10 @@ export function DataSyncView({ cards, collectionNamesById }: DataSyncViewProps) 
   const [imageProgress, setImageProgress] = useState<string | null>(null);
   const [imageMessage, setImageMessage] = useState<string | null>(null);
 
-  const missingImageCount = cards.filter((c) => c.status !== "sold" && !c.imageUrl).length;
+  const missingImageCount = useMemo(
+    () => cards.filter((c) => c.status !== "sold" && !c.imageUrl).length,
+    [cards]
+  );
 
   async function handleImageBackfill() {
     setBackfillingImages(true);

@@ -1,4 +1,4 @@
-import { and, count, eq, inArray, isNull, ne, or } from "drizzle-orm";
+import { and, count, desc, eq, inArray, isNull, ne, or } from "drizzle-orm";
 import type { WaxlyDb } from "@/db";
 import { cards } from "@/db/schema";
 import type { CardCategory } from "@/lib/validation";
@@ -108,6 +108,7 @@ export async function runMissingImagesBackfill(
     candidates = baseSelect()
       .from(cards)
       .where(missingImageFilter(userId))
+      .orderBy(desc(cards.marketValueCents), desc(cards.updatedAt))
       .limit(boundedLimit)
       .all();
   }

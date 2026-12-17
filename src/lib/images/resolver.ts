@@ -376,14 +376,17 @@ export async function resolveCardImageCandidates(
   const scryfallSearchFn = options.scryfallSearchFn ?? searchScryfallCards;
   const limit = Math.max(1, Math.min(24, options.limit ?? 12));
 
-  const serperApiKey = getEffectiveSetting(db, "serper_api_key", userId).value.trim();
+  const allowTier2 = options.includeTier2 !== false;
+  const serperApiKey = allowTier2
+    ? getEffectiveSetting(db, "serper_api_key", userId).value.trim()
+    : "";
   const tier2Configured = Boolean(serperApiKey);
 
   const tier1 = await resolveTier1Candidates(db, userId, card, { fetchFn, scryfallSearchFn });
 
   const combined = [...tier1];
   const shouldQueryTier2 =
-    tier2Configured && (options.includeTier2 === true || tier1.length < 3);
+    allowTier2 && tier2Configured && (options.includeTier2 === true || tier1.length < 3);
   if (shouldQueryTier2) {
     const tier2 = await searchSerperImages(card, serperApiKey, fetchFn);
     combined.push(...tier2);

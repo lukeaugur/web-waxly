@@ -127,11 +127,12 @@ export function queryCardsPage(
   const baseQuery = db.select().from(cards).where(whereClause).orderBy(orderByExpr);
 
   const limitParam = Number(params.limit ?? 0);
-  const offsetParam = Math.max(0, Number(params.offset ?? 0));
+  const rawOffset = Number(params.offset ?? 0);
+  const offsetParam = Number.isFinite(rawOffset) ? Math.max(0, Math.trunc(rawOffset)) : 0;
 
   const rows =
     Number.isFinite(limitParam) && limitParam > 0
-      ? baseQuery.limit(Math.min(500, limitParam)).offset(offsetParam).all()
+      ? baseQuery.limit(Math.min(500, Math.trunc(limitParam))).offset(offsetParam).all()
       : baseQuery.all();
 
   return { cards: rows, total };

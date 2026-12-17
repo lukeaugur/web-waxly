@@ -133,39 +133,50 @@ export function CollectionView({
     });
   }, [serverPaginated, cards, search, categoryFilter, conditionFilter, statusFilter, collectionFilter, triageFilter, sortBy]);
 
-  async function runBulkRequest(payload: Record<string, unknown>, isSync = false) {
+  async function executeBulkFetch<TResponse extends { error?: string }>(
+    url: string,
+    payload: Record<string, unknown>,
+    formatSuccess: (data: TResponse) => string,
+    fallbackError: string
+  ) {
     setBulkBusy(true);
     setBulkMessage(null);
     try {
-      const res = await fetch("/api/cards/bulk", {
+      const res = await fetch(url, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
-      const data = (await res.json()) as {
-        affected?: number;
-        updated?: number;
-        noData?: number;
-        errors?: number;
-        error?: string;
-      };
+      const data = (await res.json()) as TResponse;
       if (!res.ok) {
-        throw new Error(data.error || "Bulk action failed");
+        throw new Error(data.error || fallbackError);
       }
-      if (isSync) {
-        setBulkMessage(
-          `Synced: ${data.updated ?? 0} updated, ${data.noData ?? 0} no data, ${data.errors ?? 0} errors.`
-        );
-      } else {
-        setBulkMessage(`Updated ${data.affected ?? selectedIds.size} card(s).`);
-      }
+      setBulkMessage(formatSuccess(data));
       setSelectedIds(new Set());
       await refreshCards();
     } catch (err) {
-      setBulkMessage(err instanceof Error ? err.message : "Bulk action failed");
+      setBulkMessage(err instanceof Error ? err.message : fallbackError);
     } finally {
       setBulkBusy(false);
     }
+  }
+
+  async function runBulkRequest(payload: Record<string, unknown>, isSync = false) {
+    await executeBulkFetch<{
+      affected?: number;
+      updated?: number;
+      noData?: number;
+      errors?: number;
+      error?: string;
+    }>(
+      "/api/cards/bulk",
+      payload,
+      (data) =>
+        isSync
+          ? `Synced: ${data.updated ?? 0} updated, ${data.noData ?? 0} no data, ${data.errors ?? 0} errors.`
+          : `Updated ${data.affected ?? selectedIds.size} card(s).`,
+      "Bulk action failed"
+    );
   }
 
   async function handleBatchEdit(patch: BatchEditPatch) {
@@ -184,31 +195,18 @@ export function CollectionView({
       return;
     }
     if (action === "fill_images") {
-      setBulkBusy(true);
-      setBulkMessage(null);
-      try {
-        const res = await fetch("/api/images/backfill", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ cardIds: Array.from(selectedIds) }),
-        });
-        const data = (await res.json()) as {
-          summary?: { updated: number; skipped: number; processed: number };
-          error?: string;
-        };
-        if (!res.ok || !data.summary) {
-          throw new Error(data.error || "Image backfill failed");
-        }
-        setBulkMessage(
-          `Images: ${data.summary.updated} updated, ${data.summary.skipped} skipped.`
-        );
-        setSelectedIds(new Set());
-        await refreshCards();
-      } catch (err) {
-        setBulkMessage(err instanceof Error ? err.message : "Image backfill failed");
-      } finally {
-        setBulkBusy(false);
-      }
+      await executeBulkFetch<{
+        summary?: { updated: number; skipped: number; processed: number };
+        error?: string;
+      }>(
+        "/api/images/backfill",
+        { cardIds: Array.from(selectedIds) },
+        (data) => {
+          if (!data.summary) throw new Error("Image backfill failed");
+          return `Images: ${data.summary.updated} updated, ${data.summary.skipped} skipped.`;
+        },
+        "Image backfill failed"
+      );
       return;
     }
     await runBulkRequest({
