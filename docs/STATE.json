@@ -1,7 +1,7 @@
 {
   "project": "web-waxly",
   "phase": "81-image-resolver-complete",
-  "last_security_check": "2026-12-12",
+  "last_security_check": "2026-12-17",
   "target_os": "macOS 27.2",
   "stack": {
     "framework": "Next.js 16 (App Router) + TypeScript 6",
