@@ -18,6 +18,7 @@ export async function register() {
   const maybeRunSync = async () => {
     try {
       const { getDb } = await import("@/db");
+      const { user } = await import("@/db/schema");
       const { createJob, updateJobProgress, completeJob, failJob } = await import("@/lib/jobQueue");
       const { getEffectiveSetting } = await import("@/lib/settings");
       const { runDailyPriceSync } = await import("@/lib/priceSync");
@@ -34,18 +35,21 @@ export async function register() {
         return;
       }
 
-      const job = createJob(db, "price_sync", 0, "");
-      try {
-        const summary = await runDailyPriceSync(db, {
-          force: false,
-          onProgress: (checked, total) => {
-            updateJobProgress(db, job.id, checked, total);
-          },
-        });
-        completeJob(db, job.id, summary);
-      } catch (syncError) {
-        failJob(db, job.id, syncError);
-        throw syncError;
+      const users = db.select({ id: user.id }).from(user).all();
+      for (const u of users) {
+        const job = createJob(db, "price_sync", 0, u.id);
+        try {
+          const summary = await runDailyPriceSync(db, {
+            userId: u.id,
+            force: false,
+            onProgress: (checked, total) => {
+              updateJobProgress(db, job.id, checked, total);
+            },
+          });
+          completeJob(db, job.id, summary);
+        } catch (syncError) {
+          failJob(db, job.id, syncError);
+        }
       }
     } catch (error) {
       const { logger } = await import("@/lib/logger");
