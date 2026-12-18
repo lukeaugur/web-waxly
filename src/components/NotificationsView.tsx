@@ -18,8 +18,15 @@ import {
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Card } from "@/components/ui/card";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import type { NotificationRow } from "@/db/schema";
 import { formatRelativeSyncTime } from "@/lib/syncStatus";
 import { AppShell } from "./AppShell";
@@ -46,18 +53,18 @@ const TYPE_LABELS: Record<NotificationRow["type"], string> = {
 function NotificationIcon({ type }: { type: NotificationRow["type"] }) {
   switch (type) {
     case "price_pop":
-      return <TrendingUp className="h-4 w-4 text-emerald-500" />;
+      return <TrendingUp className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />;
     case "price_drop":
-      return <TrendingDown className="h-4 w-4 text-rose-500" />;
+      return <TrendingDown className="h-3.5 w-3.5 text-rose-600 dark:text-rose-400" />;
     case "ath_reached":
-      return <Trophy className="h-4 w-4 text-amber-500" />;
+      return <Trophy className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />;
     case "weekly_digest":
-      return <Calendar className="h-4 w-4 text-amber-500" />;
+      return <Calendar className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />;
     case "stale_sync":
     case "missing_valuation":
-      return <AlertTriangle className="h-4 w-4 text-amber-500" />;
+      return <AlertTriangle className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />;
     default:
-      return <Bell className="h-4 w-4 text-muted-foreground" />;
+      return <Bell className="h-3.5 w-3.5 text-muted-foreground" />;
   }
 }
 
@@ -229,24 +236,39 @@ export function NotificationsView({
         </div>
       }
     >
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <Tabs
-          value={activeTab}
-          onValueChange={(v) => {
-            setActiveTab(v as LifecycleTab);
-            setSelectedIds(new Set());
-          }}
-        >
-          <TabsList className="flex-wrap">
-            <TabsTrigger value="unread">Unread ({counts.unread})</TabsTrigger>
-            <TabsTrigger value="read">Read ({counts.read})</TabsTrigger>
-            <TabsTrigger value="saved">Saved ({counts.saved})</TabsTrigger>
-            <TabsTrigger value="deleted">Deleted ({counts.deleted})</TabsTrigger>
-          </TabsList>
-        </Tabs>
+      <Card className="overflow-hidden gap-0 py-0">
+        {/* Primary Toolbar (matches Collection & Transactions) */}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-muted/30 px-5 py-3">
+          <div role="tablist" aria-label="Alert status filter" className="flex flex-wrap items-center gap-1.5">
+            {(
+              [
+                { id: "unread", label: `Unread (${counts.unread})` },
+                { id: "read", label: `Read (${counts.read})` },
+                { id: "saved", label: `Saved (${counts.saved})` },
+                { id: "deleted", label: `Deleted (${counts.deleted})` },
+              ] as const
+            ).map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={activeTab === tab.id}
+                onClick={() => {
+                  setActiveTab(tab.id);
+                  setSelectedIds(new Set());
+                }}
+                className={`h-8 rounded-lg px-3 text-xs font-medium transition-colors ${
+                  activeTab === tab.id
+                    ? "bg-amber-500/15 text-amber-700 ring-1 ring-amber-500/30 hover:bg-amber-500/20 dark:text-amber-300"
+                    : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="flex flex-wrap items-center gap-1 rounded-xl border border-border bg-card p-1">
+          <div className="flex flex-wrap items-center gap-1.5">
             {(
               [
                 { id: "all", label: "All Types" },
@@ -258,72 +280,56 @@ export function NotificationsView({
               <button
                 key={opt.id}
                 type="button"
+                aria-pressed={categoryFilter === opt.id}
                 onClick={() => {
                   setCategoryFilter(opt.id);
                   setSelectedIds(new Set());
                 }}
-                className={`rounded-lg px-2.5 py-1 text-xs font-medium transition ${
+                className={`h-7 rounded-md px-2.5 text-xs font-medium transition-colors ${
                   categoryFilter === opt.id
-                    ? "bg-amber-400/15 text-amber-700 dark:text-amber-300"
-                    : "text-muted-foreground hover:text-foreground"
+                    ? "bg-amber-500/15 text-amber-700 ring-1 ring-amber-500/30 dark:text-amber-300"
+                    : "text-muted-foreground hover:bg-muted hover:text-foreground"
                 }`}
               >
                 {opt.label}
               </button>
             ))}
+
+            {activeTab === "deleted" && counts.deleted > 0 && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={busy}
+                onClick={() => void runAction("purge_deleted")}
+                className="ms-1 h-7 gap-1 border-rose-500/40 px-2.5 text-xs text-rose-600 hover:bg-rose-500/10 dark:text-rose-400"
+              >
+                <Trash2 className="h-3 w-3" />
+                Purge All Deleted
+              </Button>
+            )}
+
+            {cardFilter && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setCardFilter("")}
+                className="ms-1 h-7 gap-1 px-2.5 text-xs"
+              >
+                Filtered to selected card
+                <X className="h-3 w-3" />
+              </Button>
+            )}
           </div>
-          {activeTab === "deleted" && counts.deleted > 0 && (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={busy}
-              onClick={() => void runAction("purge_deleted")}
-              className="h-8 gap-1.5 border-rose-500/40 text-xs text-rose-500 hover:bg-rose-500/10 hover:text-rose-400"
-            >
-              <Trash2 className="h-3.5 w-3.5" />
-              Purge All Deleted
-            </Button>
-          )}
-          {cardFilter && (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => setCardFilter("")}
-              className="h-8 gap-1.5 text-xs"
-            >
-              Filtered to selected card
-              <X className="h-3.5 w-3.5" />
-            </Button>
-          )}
         </div>
-      </div>
 
-      {activeTab === "deleted" && (
-        <p className="text-xs text-muted-foreground">
-          Deleted alerts are automatically removed after 30 days.
-        </p>
-      )}
-
-      {filteredItems.length > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-card/60 px-3.5 py-2">
-          <label className="flex cursor-pointer items-center gap-2.5 text-xs font-medium text-foreground">
-            <input
-              type="checkbox"
-              checked={allVisibleSelected}
-              onChange={toggleSelectAll}
-              aria-label="Select all alerts"
-              className="h-4 w-4 rounded border-border accent-amber-500"
-            />
-            <span>
-              {visibleSelectedIds.length > 0
-                ? `${visibleSelectedIds.length} of ${filteredItems.length} selected`
-                : `Select all (${filteredItems.length})`}
+        {/* Bulk selection bar (only shown when items are selected) */}
+        {visibleSelectedIds.length > 0 && (
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-amber-500/10 px-5 py-2">
+            <span className="text-xs font-medium text-amber-800 dark:text-amber-200">
+              {visibleSelectedIds.length} of {filteredItems.length} selected
             </span>
-          </label>
-
-          {visibleSelectedIds.length > 0 && (
             <div className="flex flex-wrap items-center gap-1.5">
               {activeTab === "deleted" ? (
                 <>
@@ -344,14 +350,14 @@ export function NotificationsView({
                     size="sm"
                     disabled={busy}
                     onClick={() => void runAction("purge", visibleSelectedIds)}
-                    className="h-7 px-2.5 text-xs text-rose-500 hover:bg-rose-500/10 hover:text-rose-400"
+                    className="h-7 px-2.5 text-xs text-rose-600 hover:bg-rose-500/10 dark:text-rose-400"
                   >
                     Delete Forever ({visibleSelectedIds.length})
                   </Button>
                 </>
               ) : (
                 <>
-                  {activeTab !== "read" && (
+                  {activeTab !== "read" ? (
                     <Button
                       type="button"
                       variant="outline"
@@ -362,8 +368,7 @@ export function NotificationsView({
                     >
                       Mark Read
                     </Button>
-                  )}
-                  {activeTab === "read" && (
+                  ) : (
                     <Button
                       type="button"
                       variant="outline"
@@ -394,7 +399,7 @@ export function NotificationsView({
                     size="sm"
                     disabled={busy}
                     onClick={() => void runAction("delete", visibleSelectedIds)}
-                    className="h-7 gap-1 px-2.5 text-xs text-rose-500 hover:bg-rose-500/10 hover:text-rose-400"
+                    className="h-7 gap-1 px-2.5 text-xs text-rose-600 hover:bg-rose-500/10 dark:text-rose-400"
                   >
                     <Trash2 className="h-3 w-3" />
                     Delete
@@ -411,155 +416,201 @@ export function NotificationsView({
                 Clear
               </Button>
             </div>
-          )}
-        </div>
-      )}
+          </div>
+        )}
 
-      {filteredItems.length === 0 ? (
-        <Card>
-          <CardContent className="py-12 text-center text-sm text-muted-foreground">
+        {activeTab === "deleted" && (
+          <p className="border-b border-border/60 bg-muted/20 px-5 py-2 text-xs text-muted-foreground">
+            Deleted alerts are automatically removed after 30 days.
+          </p>
+        )}
+
+        {filteredItems.length === 0 ? (
+          <div className="px-6 py-12 text-center text-sm text-muted-foreground">
             No {activeTab} alerts. Configure your alert thresholds in{" "}
-            <Link href="/settings?tab=alerts" className="text-amber-500 underline hover:text-amber-400">
+            <Link
+              href="/settings?tab=alerts"
+              className="text-amber-600 underline hover:text-amber-500 dark:text-amber-400"
+            >
               Configuration → Alerts
             </Link>
             .
-          </CardContent>
-        </Card>
-      ) : (
-        <div className="space-y-2.5">
-          {filteredItems.map((item) => {
-            const isUnread = item.readAt === null;
-            const isSaved = item.savedAt !== null;
-            const isDeleted = item.dismissedAt !== null;
-            const isSelected = selectedIds.has(item.id);
+          </div>
+        ) : (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead className="w-8">
+                  <input
+                    type="checkbox"
+                    checked={allVisibleSelected}
+                    onChange={toggleSelectAll}
+                    aria-label="Select all alerts"
+                    className="h-4 w-4 rounded border-border accent-amber-500"
+                  />
+                </TableHead>
+                <TableHead>Alert</TableHead>
+                <TableHead className="hidden md:table-cell">Type</TableHead>
+                <TableHead className="hidden text-end sm:table-cell">When</TableHead>
+                <TableHead className="text-end">Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {filteredItems.map((item) => {
+                const isUnread = item.readAt === null;
+                const isSaved = item.savedAt !== null;
+                const isDeleted = item.dismissedAt !== null;
+                const isSelected = selectedIds.has(item.id);
 
-            return (
-              <Card
-                key={item.id}
-                className={`${
-                  isUnread && !isDeleted
-                    ? "border-amber-500/40 bg-amber-500/[0.04]"
-                    : "border-border bg-card/80 opacity-90"
-                } ${isSelected ? "ring-1 ring-amber-500/70" : ""}`}
-              >
-                <CardContent className="flex flex-wrap items-start justify-between gap-3 p-4">
-                  <div className="flex min-w-0 flex-1 items-start gap-3">
-                    <input
-                      type="checkbox"
-                      checked={isSelected}
-                      onChange={() => toggleSelectOne(item.id)}
-                      aria-label={`Select ${item.title}`}
-                      className="mt-2.5 h-4 w-4 shrink-0 rounded border-border accent-amber-500"
-                    />
-                    <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border bg-background">
-                      <NotificationIcon type={item.type} />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-sm font-semibold text-foreground">{item.title}</span>
-                        <Badge variant="outline" className="text-[10px]">
-                          {TYPE_LABELS[item.type]}
-                        </Badge>
-                        {isSaved && !isDeleted && (
-                          <Badge className="bg-amber-500/15 text-[10px] text-amber-700 dark:text-amber-300">
-                            Saved
-                          </Badge>
+                return (
+                  <TableRow
+                    key={item.id}
+                    data-state={isSelected ? "selected" : undefined}
+                    className={
+                      isUnread && !isDeleted ? "bg-amber-500/[0.03]" : undefined
+                    }
+                  >
+                    <TableCell className="w-8">
+                      <input
+                        type="checkbox"
+                        checked={isSelected}
+                        onChange={() => toggleSelectOne(item.id)}
+                        aria-label={`Select ${item.title}`}
+                        className="h-4 w-4 rounded border-border accent-amber-500"
+                      />
+                    </TableCell>
+                    <TableCell className="max-w-[440px] whitespace-normal">
+                      <div className="flex items-start gap-2.5">
+                        <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-border bg-background">
+                          <NotificationIcon type={item.type} />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span
+                              className={`text-sm ${
+                                isUnread && !isDeleted
+                                  ? "font-semibold text-foreground"
+                                  : "font-medium text-foreground/90"
+                              }`}
+                            >
+                              {item.title}
+                            </span>
+                            {isSaved && !isDeleted && (
+                              <Badge className="bg-amber-500/15 text-[10px] text-amber-700 dark:text-amber-300">
+                                Saved
+                              </Badge>
+                            )}
+                          </div>
+                          <p className="truncate text-xs leading-tight text-muted-foreground">
+                            {item.message}
+                          </p>
+                        </div>
+                      </div>
+                    </TableCell>
+                    <TableCell className="hidden md:table-cell">
+                      <Badge variant="outline" className="text-[11px]">
+                        {TYPE_LABELS[item.type]}
+                      </Badge>
+                    </TableCell>
+                    <TableCell
+                      className="hidden text-end text-xs tabular-nums text-muted-foreground sm:table-cell"
+                      suppressHydrationWarning
+                    >
+                      {formatRelativeSyncTime(item.createdAt)}
+                    </TableCell>
+                    <TableCell className="text-end">
+                      <div className="inline-flex items-center gap-1">
+                        {item.cardId && !isDeleted && (
+                          <Link
+                            href={`/collection?cardId=${encodeURIComponent(item.cardId)}`}
+                            className="inline-flex h-7 items-center rounded-md border border-border bg-background px-2 text-xs font-medium text-foreground transition-colors hover:border-amber-500/40 hover:text-amber-600 dark:hover:text-amber-300"
+                          >
+                            View Card
+                          </Link>
+                        )}
+                        {isDeleted ? (
+                          <>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              disabled={busy}
+                              onClick={() => void runAction("restore", [item.id])}
+                              className="h-7 gap-1 px-2 text-xs"
+                            >
+                              <RotateCcw className="h-3 w-3" />
+                              Restore
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              disabled={busy}
+                              onClick={() => void runAction("purge", [item.id])}
+                              className="h-7 px-2 text-xs text-rose-600 hover:bg-rose-500/10 dark:text-rose-400"
+                            >
+                              Delete Forever
+                            </Button>
+                          </>
+                        ) : (
+                          <>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              disabled={busy}
+                              onClick={() =>
+                                void runAction(isUnread ? "read" : "unread", [item.id])
+                              }
+                              className="h-7 px-2 text-xs"
+                            >
+                              {isUnread ? "Mark read" : "Mark unread"}
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              disabled={busy}
+                              onClick={() =>
+                                void runAction(isSaved ? "unsave" : "save", [item.id])
+                              }
+                              className="h-7 gap-1 px-2 text-xs"
+                            >
+                              {isSaved ? (
+                                <>
+                                  <BookmarkCheck className="h-3.5 w-3.5 text-amber-500" />
+                                  Unsave
+                                </>
+                              ) : (
+                                <>
+                                  <Bookmark className="h-3.5 w-3.5" />
+                                  Save
+                                </>
+                              )}
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon"
+                              disabled={busy}
+                              aria-label={`Delete ${item.title}`}
+                              title="Delete notification"
+                              onClick={() => void runAction("delete", [item.id])}
+                              className="h-7 w-7 text-muted-foreground hover:bg-rose-500/10 hover:text-rose-500"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </Button>
+                          </>
                         )}
                       </div>
-                      <p className="mt-1 text-xs text-muted-foreground">{item.message}</p>
-                      <p className="mt-1.5 text-[11px] text-muted-foreground/80">
-                        {formatRelativeSyncTime(item.createdAt)}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="flex shrink-0 flex-wrap items-center gap-1.5">
-                    {item.cardId && !isDeleted && (
-                      <Link
-                        href={`/collection?cardId=${encodeURIComponent(item.cardId)}`}
-                        className="rounded-md border border-border bg-background px-2.5 py-1 text-xs font-medium text-foreground hover:border-amber-500/40 hover:text-amber-600 dark:hover:text-amber-300"
-                      >
-                        View Card
-                      </Link>
-                    )}
-
-                    {isDeleted ? (
-                      <>
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          disabled={busy}
-                          onClick={() => void runAction("restore", [item.id])}
-                          className="h-7 gap-1 px-2 text-xs"
-                        >
-                          <RotateCcw className="h-3 w-3" />
-                          Restore
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          disabled={busy}
-                          onClick={() => void runAction("purge", [item.id])}
-                          className="h-7 px-2 text-xs text-rose-500 hover:bg-rose-500/10 hover:text-rose-400"
-                        >
-                          Delete Forever
-                        </Button>
-                      </>
-                    ) : (
-                      <>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          disabled={busy}
-                          onClick={() => void runAction(isUnread ? "read" : "unread", [item.id])}
-                          className="h-7 px-2 text-xs"
-                        >
-                          {isUnread ? "Mark read" : "Mark unread"}
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          disabled={busy}
-                          onClick={() => void runAction(isSaved ? "unsave" : "save", [item.id])}
-                          className="h-7 gap-1 px-2 text-xs"
-                        >
-                          {isSaved ? (
-                            <>
-                              <BookmarkCheck className="h-3.5 w-3.5 text-amber-500" />
-                              Unsave
-                            </>
-                          ) : (
-                            <>
-                              <Bookmark className="h-3.5 w-3.5" />
-                              Save
-                            </>
-                          )}
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon"
-                          disabled={busy}
-                          aria-label={`Delete ${item.title}`}
-                          title="Delete notification"
-                          onClick={() => void runAction("delete", [item.id])}
-                          className="h-7 w-7 text-muted-foreground hover:bg-rose-500/10 hover:text-rose-500"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </Button>
-                      </>
-                    )}
-                  </div>
-                </CardContent>
-              </Card>
-            );
-          })}
-        </div>
-      )}
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
+        )}
+      </Card>
     </AppShell>
   );
 }

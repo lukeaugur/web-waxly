@@ -326,13 +326,13 @@ export function BindersView({
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="px-3">Location</TableHead>
-                  <TableHead className="px-3">Type</TableHead>
-                  <TableHead className="px-3 text-end">Cards</TableHead>
-                  <TableHead className="px-3 text-end">Cost Basis</TableHead>
-                  <TableHead className="px-3 text-end">Market Value</TableHead>
-                  <TableHead className="px-3 text-end">Unrealized P&amp;L</TableHead>
-                  <TableHead className="px-3 text-end">Actions</TableHead>
+                  <TableHead>Location</TableHead>
+                  <TableHead>Type</TableHead>
+                  <TableHead className="text-end">Cards</TableHead>
+                  <TableHead className="text-end">Cost Basis</TableHead>
+                  <TableHead className="text-end">Market Value</TableHead>
+                  <TableHead className="text-end">Unrealized P&amp;L</TableHead>
+                  <TableHead className="text-end">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -345,7 +345,7 @@ export function BindersView({
                   const gain = stats.marketCents - stats.costCents;
                   return (
                     <TableRow key={col.id}>
-                      <TableCell className="px-4">
+                      <TableCell>
                         <Link
                           href={`/collection?binder=${col.id}`}
                           className="font-medium text-foreground hover:text-amber-600 hover:underline dark:hover:text-amber-300"
@@ -353,10 +353,12 @@ export function BindersView({
                           {col.name}
                         </Link>
                         {col.description && (
-                          <p className="text-xs text-muted-foreground">{col.description}</p>
+                          <p className="text-xs leading-tight text-muted-foreground">
+                            {col.description}
+                          </p>
                         )}
                       </TableCell>
-                      <TableCell className="px-4">
+                      <TableCell>
                         <Badge
                           variant="outline"
                           className="border-amber-500/30 bg-amber-500/10 text-[11px] uppercase text-amber-700 dark:text-amber-300"
@@ -364,15 +366,15 @@ export function BindersView({
                           {col.type}
                         </Badge>
                       </TableCell>
-                      <TableCell className="px-4 text-end tabular-nums">{stats.qty}</TableCell>
-                      <TableCell className="px-4 text-end tabular-nums text-muted-foreground">
+                      <TableCell className="text-end tabular-nums">{stats.qty}</TableCell>
+                      <TableCell className="text-end tabular-nums text-muted-foreground">
                         {formatCents(stats.costCents)}
                       </TableCell>
-                      <TableCell className="px-4 text-end font-semibold tabular-nums">
+                      <TableCell className="text-end font-semibold tabular-nums">
                         {formatCents(stats.marketCents)}
                       </TableCell>
                       <TableCell
-                        className={`px-4 text-end font-medium tabular-nums ${
+                        className={`text-end font-medium tabular-nums ${
                           gain >= 0
                             ? "text-emerald-600 dark:text-emerald-400"
                             : "text-rose-600 dark:text-rose-400"
@@ -381,7 +383,7 @@ export function BindersView({
                         {gain >= 0 ? "+" : ""}
                         {formatCents(gain)}
                       </TableCell>
-                      <TableCell className="px-4 text-end">
+                      <TableCell className="text-end">
                         <div className="inline-flex items-center justify-end gap-2">
                           <Link
                             href={`/collection?binder=${col.id}`}

@@ -114,14 +114,14 @@ export function SalesLedgerPanel({
       ) : (
         <Table>
           <TableHeader>
-            <TableRow className="text-xs uppercase tracking-wider text-muted-foreground">
-              <TableHead className="px-4 py-2">Card</TableHead>
-              <TableHead className="px-3 py-2">Platform</TableHead>
-              <TableHead className="px-3 py-2 text-end">Qty</TableHead>
-              <TableHead className="px-3 py-2 text-end">Proceeds</TableHead>
-              <TableHead className="px-3 py-2 text-end">Realized P&amp;L</TableHead>
-              <TableHead className="px-3 py-2 text-end">Date</TableHead>
-              <TableHead className="px-4 py-2 text-end">Action</TableHead>
+            <TableRow>
+              <TableHead>Card</TableHead>
+              <TableHead>Platform</TableHead>
+              <TableHead className="text-end">Qty</TableHead>
+              <TableHead className="text-end">Proceeds</TableHead>
+              <TableHead className="text-end">Realized P&amp;L</TableHead>
+              <TableHead className="text-end">Date</TableHead>
+              <TableHead className="text-end">Action</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -132,7 +132,7 @@ export function SalesLedgerPanel({
               const pnl = proceeds - feesAndShipping - cost;
               return (
                 <TableRow key={s.id}>
-                  <TableCell className="px-4 py-2.5">
+                  <TableCell>
                     <div className="flex flex-wrap items-center gap-1.5">
                       {onSelectSale ? (
                         <button
@@ -155,13 +155,13 @@ export function SalesLedgerPanel({
                       <p className="text-xs leading-tight text-muted-foreground">{s.setName}</p>
                     )}
                   </TableCell>
-                  <TableCell className="px-3 py-2.5 text-xs text-foreground/90">
+                  <TableCell className="text-xs text-foreground/90">
                     {s.platform || "—"}
                   </TableCell>
-                  <TableCell className="px-3 py-2.5 text-end tabular-nums text-foreground/90">
+                  <TableCell className="text-end tabular-nums text-foreground/90">
                     {s.quantity}
                   </TableCell>
-                  <TableCell className="px-3 py-2.5 text-end font-medium tabular-nums text-foreground">
+                  <TableCell className="text-end font-medium tabular-nums text-foreground">
                     {formatCents(proceeds)}
                     {feesAndShipping > 0 && (
                       <p className="text-[10px] font-normal leading-tight text-muted-foreground">
@@ -170,7 +170,7 @@ export function SalesLedgerPanel({
                     )}
                   </TableCell>
                   <TableCell
-                    className={`px-3 py-2.5 text-end font-medium tabular-nums ${
+                    className={`text-end font-medium tabular-nums ${
                       pnl >= 0
                         ? "text-emerald-600 dark:text-emerald-400"
                         : "text-rose-600 dark:text-rose-400"
@@ -179,10 +179,10 @@ export function SalesLedgerPanel({
                     {pnl >= 0 ? "+" : ""}
                     {formatCents(pnl)}
                   </TableCell>
-                  <TableCell className="px-3 py-2.5 text-end text-xs text-muted-foreground">
+                  <TableCell className="text-end text-xs text-muted-foreground">
                     {new Date(s.soldAt).toLocaleDateString()}
                   </TableCell>
-                  <TableCell className="px-4 py-2.5 text-end">
+                  <TableCell className="text-end">
                     <button
                       type="button"
                       onClick={() => onDeleteSale(s.id)}
