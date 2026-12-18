@@ -1,6 +1,7 @@
 "use client";
 
 import { Layers, Trash2 } from "lucide-react";
+import { Select } from "@/components/ui/select";
 import type { CollectionRow } from "@/db/schema";
 import type { ScannedCardDraft } from "@/lib/scanner";
 import { CONDITIONS, type CardCategory, type CardCondition } from "@/lib/cardConstants";
@@ -71,11 +72,12 @@ export function BatchScanStagingTray({
           {collections.length > 0 && (
             <div className="flex items-center gap-2">
               <span className="text-xs text-muted-foreground">Default Binder:</span>
-              <select
+              <Select
+                size="sm"
                 value={batchBinderId}
                 onChange={(e) => onBatchBinderChange(e.target.value)}
                 aria-label="Batch target binder"
-                className="rounded-lg border border-input bg-card px-2.5 py-1 text-xs text-foreground focus-visible:border-amber-400/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="w-auto"
               >
                 <option value="">Unassigned</option>
                 {collections.map((c) => (
@@ -83,7 +85,7 @@ export function BatchScanStagingTray({
                     {c.name}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
           )}
         </div>
@@ -119,20 +121,21 @@ export function BatchScanStagingTray({
               aria-label={`Staged card ${idx + 1} number`}
               className="rounded border border-input bg-background px-2 py-1 text-foreground focus-visible:border-amber-400/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:col-span-1"
             />
-            <select
+            <Select
+              size="sm"
               value={item.condition ?? "NM"}
               onChange={(e) =>
                 onUpdateItem(item.id, { condition: e.target.value as CardCondition })
               }
               aria-label={`Staged card ${idx + 1} condition`}
-              className="rounded border border-input bg-background px-1.5 py-1 text-foreground focus-visible:border-amber-400/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:col-span-2"
+              className="sm:col-span-2"
             >
               {CONDITIONS.map((cond) => (
                 <option key={cond} value={cond}>
                   {cond}
                 </option>
               ))}
-            </select>
+            </Select>
             <div className="flex items-center justify-between gap-1 sm:col-span-2 sm:justify-end">
               {previewById[item.id] ? (
                 previewById[item.id].willMerge ? (

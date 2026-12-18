@@ -4,9 +4,11 @@ import { getDb } from "@/db";
 import { withAuth } from "@/lib/authContext";
 import { runMissingImagesBackfill } from "@/lib/images/backfill";
 import {
+  cancelJob,
   completeJob,
   createJob,
   failJob,
+  isJobCancelled,
   listRecentJobs,
   updateJobProgress,
 } from "@/lib/jobQueue";
@@ -19,6 +21,11 @@ const enqueueJobSchema = z.object({
   force: z.boolean().optional(),
   batchSize: z.number().int().min(0).max(500).optional(),
   cardIds: z.array(z.string().min(1)).max(200).optional(),
+});
+
+const patchJobSchema = z.object({
+  id: z.string().min(1),
+  action: z.literal("cancel"),
 });
 
 export const GET = withAuth(async (_request, userId) => {
@@ -41,12 +48,14 @@ export const POST = withAuth(async (request, userId) => {
     void (async () => {
       try {
         updateJobProgress(db, job.id, 0);
+        const shouldCancel = () => isJobCancelled(db, job.id);
         const result =
           parsed.data.type === "images_backfill"
             ? await runMissingImagesBackfill(db, {
                 userId,
-                batchSize: parsed.data.batchSize,
+                batchSize: parsed.data.batchSize ?? 0,
                 cardIds: parsed.data.cardIds,
+                shouldCancel,
                 onProgress: (processed, total) => {
                   updateJobProgress(db, job.id, processed, total);
                 },
@@ -56,10 +65,12 @@ export const POST = withAuth(async (request, userId) => {
                 batchSize: parsed.data.batchSize ?? 0,
                 cardIds: parsed.data.cardIds,
                 userId,
+                shouldCancel,
                 onProgress: (checked, total) => {
                   updateJobProgress(db, job.id, checked, total);
                 },
               });
+        if (shouldCancel()) return;
         if (parsed.data.type === "price_sync") {
           upsertTodayPortfolioSnapshot(db, undefined, userId);
           incrementFeatureUsage(db, "price_sync", userId);
@@ -72,4 +83,22 @@ export const POST = withAuth(async (request, userId) => {
   });
 
   return NextResponse.json({ job }, { status: 202 });
+}, "api/jobs");
+
+export const PATCH = withAuth(async (request, userId) => {
+  const body = await request.json().catch(() => ({}));
+  const parsed = patchJobSchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json({ error: "Invalid job action payload" }, { status: 400 });
+  }
+
+  const db = getDb();
+  const updated = cancelJob(db, parsed.data.id, userId);
+  if (!updated) {
+    return NextResponse.json(
+      { error: "Job not found or no longer running" },
+      { status: 404 }
+    );
+  }
+  return NextResponse.json({ job: updated });
 }, "api/jobs");

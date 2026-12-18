@@ -1,6 +1,7 @@
 "use client";
 
 import type { FormEvent } from "react";
+import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { CATEGORIES, CATEGORY_LABELS, type CardCategory } from "@/lib/cardConstants";
 
@@ -37,18 +38,17 @@ export function CustomSetForm({
       <div className="grid gap-3 sm:grid-cols-3">
         <div>
           <label className="mb-1 block text-xs font-medium text-foreground/90">Category</label>
-          <select
+          <Select
             aria-label="Custom set category"
             value={customCategory}
             onChange={(e) => onCategoryChange(e.target.value as CardCategory)}
-            className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground"
           >
             {CATEGORIES.map((c) => (
               <option key={c} value={c}>
                 {CATEGORY_LABELS[c]}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
         <div>
           <label className="mb-1 block text-xs font-medium text-foreground/90">Set Name *</label>

@@ -18,6 +18,7 @@ export interface MissingImagesBackfillOptions {
   minConfidenceScore?: number;
   includeTier2?: boolean;
   onProgress?: (processed: number, total: number) => void;
+  shouldCancel?: () => boolean;
   resolveFn?: (
     db: WaxlyDb,
     userId: string,
@@ -72,10 +73,14 @@ export async function runMissingImagesBackfill(
     minConfidenceScore = 90,
     includeTier2,
     onProgress,
+    shouldCancel,
     resolveFn = resolveCardImageCandidates,
   } = options;
 
-  const boundedLimit = Math.max(1, Math.min(MAX_BATCH_SIZE, Math.trunc(batchSize)));
+  const isUncapped = batchSize <= 0;
+  const boundedLimit = isUncapped
+    ? 0
+    : Math.max(1, Math.min(MAX_BATCH_SIZE, Math.trunc(batchSize)));
   const boundedConcurrency = Math.max(1, Math.min(8, Math.trunc(concurrency)));
 
   const baseSelect = () =>
@@ -100,7 +105,9 @@ export async function runMissingImagesBackfill(
   }> = [];
 
   if (cardIds && cardIds.length > 0) {
-    const uniqueIds = Array.from(new Set(cardIds)).slice(0, MAX_BATCH_SIZE);
+    const uniqueIds = isUncapped
+      ? Array.from(new Set(cardIds))
+      : Array.from(new Set(cardIds)).slice(0, MAX_BATCH_SIZE);
     for (let i = 0; i < uniqueIds.length; i += ID_CHUNK_SIZE) {
       const chunk = uniqueIds.slice(i, i + ID_CHUNK_SIZE);
       const rows = baseSelect()
@@ -109,14 +116,15 @@ export async function runMissingImagesBackfill(
         .all();
       candidates.push(...rows);
     }
-    candidates = candidates.slice(0, boundedLimit);
+    if (!isUncapped) {
+      candidates = candidates.slice(0, boundedLimit);
+    }
   } else {
-    candidates = baseSelect()
+    const baseQuery = baseSelect()
       .from(cards)
       .where(missingImageFilter(userId))
-      .orderBy(desc(cards.marketValueCents), desc(cards.updatedAt))
-      .limit(boundedLimit)
-      .all();
+      .orderBy(desc(cards.marketValueCents), desc(cards.updatedAt));
+    candidates = isUncapped ? baseQuery.all() : baseQuery.limit(boundedLimit).all();
   }
 
   const total = candidates.length;
@@ -138,6 +146,7 @@ export async function runMissingImagesBackfill(
 
   async function worker() {
     while (cursor < candidates.length) {
+      if (shouldCancel?.()) break;
       const index = cursor;
       cursor += 1;
       const card = candidates[index];

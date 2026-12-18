@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Save, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Select } from "@/components/ui/select";
 import type { PublicSettingsSnapshot } from "@/lib/settings";
 import type { SettingKey } from "@/lib/cardConstants";
 import { VISION_PROVIDER_MAP, VISION_PROVIDERS, type VisionProviderId } from "@/lib/visionProviders";
@@ -86,7 +87,7 @@ export function VisionAiKeysCard({
           >
             AI Service Provider
           </label>
-          <select
+          <Select
             id="vision-ai-provider"
             aria-label="Vision AI Provider"
             value={provider}
@@ -96,7 +97,6 @@ export function VisionAiKeysCard({
               setModel("");
               setBaseUrl("");
             }}
-            className="w-full rounded-xl border border-border bg-background px-3.5 py-2 text-base text-foreground focus-visible:border-amber-400/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
           >
             <option value="none">Disabled (Local OCR &amp; Barcodes only)</option>
             {VISION_PROVIDERS.map((p) => (
@@ -104,7 +104,7 @@ export function VisionAiKeysCard({
                 {p.label}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
 
         {selectedSpec && selectedSpec.requiresKey && (

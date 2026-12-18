@@ -1,7 +1,7 @@
 export interface BackgroundJobRecord {
   id: string;
   type: "price_sync" | "clip_preindex" | "images_backfill";
-  status: "pending" | "running" | "completed" | "failed";
+  status: "pending" | "running" | "completed" | "failed" | "cancelled";
   progress: number;
   total: number;
   resultJson: string;
@@ -58,6 +58,9 @@ export async function runBackgroundJob<TResult = Record<string, unknown>>(
     }
     if (current.status === "failed") {
       throw new Error(current.error || `${type} job failed`);
+    }
+    if (current.status === "cancelled") {
+      throw new Error(`${type} job cancelled`);
     }
   }
 

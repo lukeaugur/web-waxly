@@ -180,4 +180,40 @@ describe("images/backfill", () => {
       imageBestConfidence: 82,
     });
   });
+
+  it("stops processing when shouldCancel returns true and supports uncapped batchSize=0", async () => {
+    const db = createTestDb();
+    insertCard(db, { id: "c1", name: "Card 1", imageUrl: null });
+    insertCard(db, { id: "c2", name: "Card 2", imageUrl: null });
+    insertCard(db, { id: "c3", name: "Card 3", imageUrl: null });
+
+    let calls = 0;
+    const resolveFn = vi.fn(async (_db, _userId, target) => {
+      calls += 1;
+      return {
+        candidates: [
+          {
+            url: `https://cards.scryfall.io/normal/front/${target.name.replace(/\s+/g, "-")}.jpg`,
+            source: "scryfall" as const,
+            sourceLabel: "Scryfall",
+            title: target.name,
+            confidenceScore: 95,
+          },
+        ],
+        tier2Configured: false,
+      };
+    });
+
+    const summary = await runMissingImagesBackfill(db, {
+      userId: "user-1",
+      batchSize: 0,
+      concurrency: 1,
+      shouldCancel: () => calls >= 1,
+      resolveFn,
+    });
+
+    expect(summary.processed).toBe(1);
+    expect(summary.updated).toBe(1);
+    expect(summary.remainingMissing).toBe(2);
+  });
 });

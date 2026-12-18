@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { Download, HardDrive, Loader2, Upload } from "lucide-react";
+import { Select } from "@/components/ui/select";
 
 export function BackupRestoreSection() {
   const backupInputRef = useRef<HTMLInputElement | null>(null);
@@ -80,15 +81,15 @@ export function BackupRestoreSection() {
         </a>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          <select
+          <Select
             value={restoreMode}
             onChange={(e) => setRestoreMode(e.target.value as "merge" | "replace")}
             aria-label="Restore mode"
-            className="rounded-xl border border-input bg-card px-3 py-2 text-xs text-foreground"
+            className="w-auto"
           >
             <option value="merge">Merge (keep existing)</option>
             <option value="replace">Replace (overwrite vault)</option>
-          </select>
+          </Select>
 
           <input
             ref={backupInputRef}

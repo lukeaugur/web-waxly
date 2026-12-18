@@ -28,6 +28,7 @@ export interface DailySyncSummary {
   failed: number;
   remainingStale: number;
   errors: string[];
+  cancelled?: boolean;
   ranAt: number;
 }
 
@@ -93,6 +94,7 @@ export async function runDailyPriceSync(
     chunkSize?: number;
     cardIds?: string[];
     onProgress?: (checked: number, total: number) => void;
+    shouldCancel?: () => boolean;
     fetchFn?: typeof fetch;
     userId?: string;
   }
@@ -165,7 +167,12 @@ export async function runDailyPriceSync(
   let resolvedCardCount = 0;
 
   const SYNC_CONCURRENCY = 4;
+  let cancelled = false;
   for (let offset = 0; offset < targetCards.length; offset += chunkSize) {
+    if (options?.shouldCancel?.()) {
+      cancelled = true;
+      break;
+    }
     const chunkCards = targetCards.slice(offset, offset + chunkSize);
     const priceCache = new Map<string, { valuation: NormalizedValuation | null; error?: string }>();
     const uniqueTasks = new Map<string, (typeof targetCards)[number]>();
@@ -184,6 +191,10 @@ export async function runDailyPriceSync(
 
     const uniqueEntries = Array.from(uniqueTasks.entries());
     for (let i = 0; i < uniqueEntries.length; i += SYNC_CONCURRENCY) {
+      if (options?.shouldCancel?.()) {
+        cancelled = true;
+        break;
+      }
       const concurrentSlice = uniqueEntries.slice(i, i + SYNC_CONCURRENCY);
       await Promise.all(
         concurrentSlice.map(async ([cacheKey, sampleCard]) => {
@@ -282,6 +293,7 @@ export async function runDailyPriceSync(
     failed,
     remainingStale,
     errors: errors.slice(0, 10),
+    ...(cancelled ? { cancelled: true } : {}),
     ranAt: now,
   };
 }

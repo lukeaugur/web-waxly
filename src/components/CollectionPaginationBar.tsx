@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
+import { Select } from "@/components/ui/select";
 
 interface CollectionPaginationBarProps {
   totalCount: number;
@@ -31,18 +32,19 @@ export function CollectionPaginationBar({
         {totalCount} {itemLabel}
       </span>
       <div className="flex items-center gap-2">
-        <select
+        <Select
+          size="sm"
           value={String(pageSize === 0 && totalCount > 250 ? 250 : pageSize)}
           onChange={(e) => onPageSizeChange(Number(e.target.value))}
           aria-label="Rows per page"
-          className="h-8 rounded-md border border-input bg-background px-2 text-xs text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="w-auto"
         >
           <option value="25">25 / page</option>
           <option value="50">50 / page</option>
           <option value="100">100 / page</option>
           <option value="250">250 / page</option>
           {totalCount <= 250 && <option value="0">All</option>}
-        </select>
+        </Select>
         {totalPages > 1 && (
           <>
             <Button

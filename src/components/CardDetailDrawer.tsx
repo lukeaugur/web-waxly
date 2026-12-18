@@ -3,15 +3,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Award,
-  Camera,
   DollarSign,
   ExternalLink,
-  ImageOff,
   Pencil,
   RefreshCw,
-  Search,
   ShieldCheck,
-  Trash2,
   TrendingDown,
   TrendingUp,
   X,
@@ -23,7 +19,7 @@ import { buildCertVerifyUrl } from "@/lib/certLookup";
 import { buildCardCompQuery, getEbaySoldUrl } from "@/lib/comps";
 import type { ImageCandidate } from "@/lib/images/resolver";
 import { evaluateCardRisk } from "@/lib/intelligence";
-import { formatCents, parseDollarsToCents } from "@/lib/portfolio";
+import { formatCents } from "@/lib/portfolio";
 import { computeAskSpreadPercent } from "@/lib/pricing/normalize";
 import { getPriceSyncDisplay } from "@/lib/syncStatus";
 import {
@@ -32,9 +28,9 @@ import {
   parseCardAttributes,
   type BuyThesis,
 } from "@/lib/cardConstants";
-import { CardImagePickerPanel } from "./cards/CardImagePickerPanel";
 import { CardPriceSparkline } from "./cards/CardPriceSparkline";
-import { CardSaleForm } from "./cards/CardSaleForm";
+import { CardSalesSection } from "./cards/CardSalesSection";
+import { CardVisualSection } from "./cards/CardVisualSection";
 import { GradingEvCalculator } from "./cards/GradingEvCalculator";
 
 interface CardDetailDrawerProps {
@@ -71,13 +67,6 @@ export function CardDetailDrawer({
   const [imagePickerError, setImagePickerError] = useState<string | null>(null);
   const [showSellForm, setShowSellForm] = useState(false);
   const [showGradingEv, setShowGradingEv] = useState(false);
-  const [sellQty, setSellQty] = useState("1");
-  const [sellPrice, setSellPrice] = useState((card.marketValueCents / 100).toFixed(2));
-  const [sellFees, setSellFees] = useState("0.00");
-  const [sellShipping, setSellShipping] = useState("0.00");
-  const [sellPlatform, setSellPlatform] = useState("eBay");
-  const [sellNotes, setSellNotes] = useState("");
-  const [selling, setSelling] = useState(false);
   const [actionMessage, setActionMessage] = useState<string | null>(null);
 
   useEffect(() => {
@@ -296,57 +285,6 @@ export function CardDetailDrawer({
     }
   }
 
-  async function handleLogSale(e: React.FormEvent) {
-    e.preventDefault();
-    setSelling(true);
-    setActionMessage(null);
-    try {
-      const qty = Math.max(1, Number(sellQty) || 1);
-      const salePriceCents = parseDollarsToCents(sellPrice);
-      const feesCents = parseDollarsToCents(sellFees);
-      const shippingCents = parseDollarsToCents(sellShipping);
-      const res = await fetch(`/api/cards/${encodeURIComponent(currentCard.id)}/sell`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          quantity: qty,
-          salePriceCents,
-          feesCents,
-          shippingCents,
-          platform: sellPlatform.trim(),
-          notes: sellNotes.trim(),
-        }),
-      });
-      const data = (await res.json()) as {
-        error?: string;
-        remainingQuantity?: number;
-        archived?: boolean;
-        deleted?: boolean;
-      };
-      if (!res.ok) {
-        throw new Error(data.error || "Failed to log sale");
-      }
-      setShowSellForm(false);
-      if (data.deleted || data.archived) {
-        onCardSold?.();
-        onClose();
-      } else {
-        const updated = {
-          ...currentCard,
-          quantity: data.remainingQuantity ?? currentCard.quantity - qty,
-        };
-        setFetchedCard(updated);
-        onCardUpdated(updated);
-        onCardSold?.();
-        setActionMessage(`Logged sale of ${qty}.`);
-      }
-    } catch (err) {
-      setActionMessage(err instanceof Error ? err.message : "Failed to log sale");
-    } finally {
-      setSelling(false);
-    }
-  }
-
   return (
     <Sheet open onOpenChange={(open) => { if (!open) onClose(); }}>
       <SheetContent
@@ -418,102 +356,25 @@ export function CardDetailDrawer({
           </Button>
         </div>
 
-        {/* Artwork & Local Photo */}
-        <div className="mb-5 flex items-center gap-4 rounded-2xl border border-border bg-card p-3">
-          <div className="flex aspect-[5/7] w-26 shrink-0 items-center justify-center overflow-hidden rounded-md bg-background outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10">
-            {imageUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={imageUrl}
-                alt={currentCard.name}
-                width={240}
-                height={336}
-                loading="lazy"
-                decoding="async"
-                className="h-full w-full object-cover outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10"
-              />
-            ) : (
-              <div className="flex flex-col items-center gap-1 text-muted-foreground">
-                <ImageOff className="h-6 w-6" />
-                <span className="text-[10px]">No Artwork</span>
-              </div>
-            )}
-          </div>
-
-          <div className="flex flex-1 flex-col gap-2">
-            <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-              Card Visual
-            </p>
-            <p className="text-xs text-muted-foreground">
-              Find external card art across catalogs or upload an opt-in local photo.
-            </p>
-            {!imageUrl && imageReviewNeeded && (
-              <p
-                role="status"
-                className="rounded-lg border border-amber-500/35 bg-amber-500/10 px-2.5 py-1.5 text-xs text-amber-700 dark:text-amber-300"
-              >
-                No automatic match reached 90% confidence
-                {imageBestConfidence !== null && imageBestConfidence > 0
-                  ? ` (best: ${imageBestConfidence}%)`
-                  : ""}
-                . Please use <strong>Find Image</strong> or <strong>Upload Photo</strong> to
-                select the correct artwork.
-              </p>
-            )}
-            <div className="mt-1 flex flex-wrap gap-2">
-              <button
-                type="button"
-                disabled={loadingImages || savingExternalImage}
-                onClick={() => void handleFindImages(false)}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-amber-400/40 bg-amber-500/10 px-3 py-1.5 text-xs font-medium text-amber-700 transition hover:bg-amber-500/20 dark:text-amber-300 disabled:opacity-50"
-              >
-                <Search className="h-3.5 w-3.5" />
-                Find Image
-              </button>
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                onChange={handlePhotoSelected}
-                className="hidden"
-                aria-label="Upload card photo"
-              />
-              <button
-                type="button"
-                disabled={uploadingPhoto}
-                onClick={() => fileInputRef.current?.click()}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-input bg-card px-3 py-1.5 text-xs font-medium text-foreground transition hover:border-amber-400/50 hover:text-amber-700 dark:text-amber-300 disabled:opacity-50"
-              >
-                <Camera className="h-3.5 w-3.5" />
-                {uploadingPhoto ? "Uploading..." : imageUrl ? "Replace Photo" : "Upload Photo"}
-              </button>
-              {imageUrl && (
-                <button
-                  type="button"
-                  disabled={uploadingPhoto || savingExternalImage}
-                  onClick={handleRemovePhoto}
-                  className="inline-flex items-center gap-1 rounded-lg border border-border bg-background px-2.5 py-1.5 text-xs text-rose-400 transition hover:border-rose-500/40"
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                  Remove
-                </button>
-              )}
-            </div>
-          </div>
-        </div>
-
-        {showImagePicker && (
-          <CardImagePickerPanel
-            loading={loadingImages}
-            saving={savingExternalImage}
-            candidates={imageCandidates}
-            tier2Configured={tier2Configured}
-            error={imagePickerError}
-            onSelect={(url) => void handleSelectExternalImage(url)}
-            onRetryWithTier2={() => void handleFindImages(true)}
-            onClose={() => setShowImagePicker(false)}
-          />
-        )}
+        <CardVisualSection
+          cardName={currentCard.name}
+          imageUrl={imageUrl}
+          imageReviewNeeded={imageReviewNeeded}
+          imageBestConfidence={imageBestConfidence}
+          loadingImages={loadingImages}
+          savingExternalImage={savingExternalImage}
+          uploadingPhoto={uploadingPhoto}
+          showImagePicker={showImagePicker}
+          imageCandidates={imageCandidates}
+          tier2Configured={tier2Configured}
+          imagePickerError={imagePickerError}
+          fileInputRef={fileInputRef}
+          onFindImages={(tier2) => void handleFindImages(tier2)}
+          onPhotoSelected={(e) => void handlePhotoSelected(e)}
+          onRemovePhoto={() => void handleRemovePhoto()}
+          onSelectExternalImage={(url) => void handleSelectExternalImage(url)}
+          onCloseImagePicker={() => setShowImagePicker(false)}
+        />
 
         {/* Valuation & Sync Status */}
         <div className="mb-5 grid grid-cols-2 gap-3">
@@ -651,23 +512,23 @@ export function CardDetailDrawer({
         )}
 
         {showSellForm && (
-          <CardSaleForm
-            maxQuantity={currentCard.quantity}
-            sellQty={sellQty}
-            sellPrice={sellPrice}
-            sellFees={sellFees}
-            sellShipping={sellShipping}
-            sellPlatform={sellPlatform}
-            sellNotes={sellNotes}
-            selling={selling}
-            onQtyChange={setSellQty}
-            onPriceChange={setSellPrice}
-            onFeesChange={setSellFees}
-            onShippingChange={setSellShipping}
-            onPlatformChange={setSellPlatform}
-            onNotesChange={setSellNotes}
+          <CardSalesSection
+            card={currentCard}
             onCancel={() => setShowSellForm(false)}
-            onSubmit={handleLogSale}
+            onError={(message) => setActionMessage(message)}
+            onSaleLogged={({ remainingQuantity, archivedOrDeleted, message }) => {
+              setShowSellForm(false);
+              if (archivedOrDeleted) {
+                onCardSold?.();
+                onClose();
+              } else {
+                const updated = { ...currentCard, quantity: remainingQuantity };
+                setFetchedCard(updated);
+                onCardUpdated(updated);
+                onCardSold?.();
+                if (message) setActionMessage(message);
+              }
+            }}
           />
         )}
 

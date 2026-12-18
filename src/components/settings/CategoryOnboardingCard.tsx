@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Check, Gamepad2, Plus, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Select } from "@/components/ui/select";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   BUILT_IN_CATEGORY_CATALOG,
@@ -173,16 +174,16 @@ export function CategoryOnboardingCard({
             <label htmlFor="custom-category-group" className="block text-xs font-medium text-foreground/90">
               Group
             </label>
-            <select
+            <Select
               id="custom-category-group"
               value={customGroup}
               onChange={(e) => setCustomGroup(e.target.value as CategoryGroup)}
-              className="rounded-lg border border-border bg-card px-3 py-1.5 text-base text-foreground focus-visible:border-amber-400/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
+              className="w-auto"
             >
               <option value="tcg">TCG</option>
               <option value="sports">Sports</option>
               <option value="entertainment">Entertainment</option>
-            </select>
+            </Select>
           </div>
           <Button type="submit" variant="outline" size="lg" disabled={!customName.trim()}>
             <Plus className="h-3.5 w-3.5" />

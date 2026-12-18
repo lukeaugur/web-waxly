@@ -22,6 +22,7 @@ import { formatSetTypeBadge, groupCatalogSets } from "@/lib/setBrowser";
 import { CATEGORIES, type CardCategory } from "@/lib/cardConstants";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Select } from "@/components/ui/select";
 import { CustomSetForm } from "./catalog/CustomSetForm";
 import { SetChecklistPreview } from "./catalog/SetChecklistPreview";
 
@@ -407,11 +408,11 @@ export function SetCatalogManager() {
           aria-label="Filter catalog sets"
           className="min-w-[200px] flex-1 rounded-lg border border-border bg-background px-3 py-1.5 text-base text-foreground placeholder:text-muted-foreground focus-visible:border-amber-400/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
         />
-        <select
+        <Select
           value={category}
           onChange={(e) => setCategory(e.target.value)}
           aria-label="Filter catalog category"
-          className="rounded-lg border border-border bg-background px-3 py-1.5 text-base text-foreground focus-visible:border-amber-400/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
+          className="w-auto"
         >
           <option value="all">
             {activeCategories.length > 0 ? "All Active Games" : "All Categories"}
@@ -421,7 +422,7 @@ export function SetCatalogManager() {
               {getCategoryLabel(c, customCategories)}
             </option>
           ))}
-        </select>
+        </Select>
         <label className="flex items-center gap-1.5 text-xs text-foreground/90">
           <input
             type="checkbox"

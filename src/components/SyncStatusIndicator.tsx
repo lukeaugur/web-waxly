@@ -15,7 +15,7 @@ import {
 export interface SyncJobItem {
   id: string;
   type: "price_sync" | "clip_preindex" | "images_backfill";
-  status: "pending" | "running" | "completed" | "failed";
+  status: "pending" | "running" | "completed" | "failed" | "cancelled";
   progress: number;
   total: number;
   resultJson: string;
@@ -73,6 +73,11 @@ function formatJobSummary(job: SyncJobItem, parsed: ParsedSyncResult | null): st
   if (job.status === "failed") {
     return job.error || "Sync failed";
   }
+  if (job.status === "cancelled") {
+    return job.total > 0
+      ? `Cancelled after ${job.progress}/${job.total}`
+      : "Cancelled by user";
+  }
   if (!parsed) return "Completed";
   if (job.type === "images_backfill") {
     return `${parsed.updated ?? 0} updated, ${parsed.skipped ?? 0} skipped`;
@@ -87,6 +92,7 @@ export function SyncStatusIndicator({ onSyncCompleted }: SyncStatusIndicatorProp
   const [jobs, setJobs] = useState<SyncJobItem[]>([]);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [startingSync, setStartingSync] = useState(false);
+  const [cancellingJobId, setCancellingJobId] = useState<string | null>(null);
   const [forceResync, setForceResync] = useState(true);
   const [actionError, setActionError] = useState<string | null>(null);
 
@@ -177,6 +183,33 @@ export function SyncStatusIndicator({ onSyncCompleted }: SyncStatusIndicatorProp
     }
   }
 
+  async function handleCancelActiveJob() {
+    if (!activeJob) return;
+    setCancellingJobId(activeJob.id);
+    setActionError(null);
+    try {
+      const res = await fetch("/api/jobs", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: activeJob.id, action: "cancel" }),
+      });
+      const data = (await res.json().catch(() => ({}))) as { job?: SyncJobItem; error?: string };
+      if (!res.ok) {
+        throw new Error(data.error || "Failed to cancel job");
+      }
+      if (data.job) {
+        setJobs((prev) => prev.map((j) => (j.id === data.job!.id ? data.job! : j)));
+      } else {
+        await fetchJobs();
+      }
+      window.dispatchEvent(new Event("waxly:jobs-updated"));
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : "Failed to cancel job");
+    } finally {
+      setCancellingJobId(null);
+    }
+  }
+
   let pillLabel = "Sync Log";
   let pillIcon = <History className="h-3.5 w-3.5" />;
   let pillTone = "border-border text-muted-foreground hover:text-foreground";
@@ -257,22 +290,38 @@ export function SyncStatusIndicator({ onSyncCompleted }: SyncStatusIndicatorProp
               </Button>
             </div>
 
-            {activeJob && activeJob.total > 0 && (
-              <div className="space-y-1">
-                <div className="flex justify-between text-xs text-muted-foreground">
+            {activeJob && (
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
                   <span>{formatJobTitle(activeJob.type)} in progress</span>
-                  <span className="tabular-nums">
-                    {activeJob.progress} / {activeJob.total}
-                  </span>
+                  <div className="flex items-center gap-2">
+                    {activeJob.total > 0 && (
+                      <span className="tabular-nums">
+                        {activeJob.progress} / {activeJob.total}
+                      </span>
+                    )}
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={cancellingJobId === activeJob.id}
+                      onClick={() => void handleCancelActiveJob()}
+                      className="h-7 px-2 text-xs text-rose-600 hover:border-rose-500/40 dark:text-rose-400"
+                    >
+                      {cancellingJobId === activeJob.id ? "Cancelling…" : "Cancel Sync"}
+                    </Button>
+                  </div>
                 </div>
-                <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
-                  <div
-                    className="h-full bg-amber-500 transition-all duration-300"
-                    style={{
-                      width: `${Math.min(100, Math.round((activeJob.progress / activeJob.total) * 100))}%`,
-                    }}
-                  />
-                </div>
+                {activeJob.total > 0 && (
+                  <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
+                    <div
+                      className="h-full bg-amber-500 transition-all duration-300"
+                      style={{
+                        width: `${Math.min(100, Math.round((activeJob.progress / activeJob.total) * 100))}%`,
+                      }}
+                    />
+                  </div>
+                )}
               </div>
             )}
 
@@ -291,12 +340,14 @@ export function SyncStatusIndicator({ onSyncCompleted }: SyncStatusIndicatorProp
                 jobs.map((job) => {
                   const parsed = parseJobResult(job.resultJson);
                   const ts = job.updatedAt ?? job.createdAt;
-                  const statusTone =
-                    job.status === "completed"
-                      ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
-                      : job.status === "failed"
-                        ? "border-rose-500/40 bg-rose-500/10 text-rose-700 dark:text-rose-300"
-                        : "border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300";
+  const statusTone =
+    job.status === "completed"
+      ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+      : job.status === "failed"
+        ? "border-rose-500/40 bg-rose-500/10 text-rose-700 dark:text-rose-300"
+        : job.status === "cancelled"
+          ? "border-border bg-muted text-muted-foreground"
+          : "border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300";
 
                   return (
                     <div

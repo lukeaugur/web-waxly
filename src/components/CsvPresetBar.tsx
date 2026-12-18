@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Bookmark, Trash2 } from "lucide-react";
+import { Select } from "@/components/ui/select";
 import type { CsvMappingPreset } from "@/lib/csvPresets";
 
 interface CsvPresetBarProps {
@@ -92,7 +93,8 @@ export function CsvPresetBar({
   return (
     <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 border-b border-border pb-2.5">
       <div className="flex items-center gap-1.5">
-        <select
+        <Select
+          size="sm"
           aria-label={`Saved ${direction} presets`}
           value={selectedId}
           onChange={(e) => {
@@ -101,7 +103,7 @@ export function CsvPresetBar({
             const found = presets.find((p) => p.id === id);
             if (found) onApplyPreset(found);
           }}
-          className="rounded-lg border border-input bg-background px-2.5 py-1 text-xs text-foreground focus-visible:border-amber-400/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="w-auto"
         >
           <option value="">Load saved preset...</option>
           {presets.map((p) => (
@@ -109,7 +111,7 @@ export function CsvPresetBar({
               {p.name}
             </option>
           ))}
-        </select>
+        </Select>
         {selectedId && (
           <button
             type="button"

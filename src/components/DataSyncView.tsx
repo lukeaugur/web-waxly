@@ -66,7 +66,7 @@ export function DataSyncView({ cards, collectionNamesById }: DataSyncViewProps) 
         remainingMissing: number;
       }>(
         "images_backfill",
-        { batchSize: 100 },
+        {},
         {
           onProgress: (job) => {
             if (job.total > 0) {

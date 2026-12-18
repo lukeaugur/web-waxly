@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
 import type { McpTokenScope, PublicMcpToken } from "@/lib/mcpAuth";
 
 let inflightTokensFetch: Promise<{ tokens?: PublicMcpToken[] }> | null = null;
@@ -175,15 +176,15 @@ export function McpTokensSection() {
               <label htmlFor="mcp-token-scope" className="text-xs font-medium text-foreground">
                 Permissions
               </label>
-              <select
+              <Select
                 id="mcp-token-scope"
                 value={scope}
                 onChange={(e) => setScope(e.target.value as McpTokenScope)}
-                className="h-9 rounded-md border border-input bg-background px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="w-auto"
               >
                 <option value="read">Read-Only (Safe)</option>
                 <option value="write">Read &amp; Write</option>
-              </select>
+              </Select>
             </div>
             <Button type="submit" disabled={creating || !name.trim()} className="gap-1.5">
               <Plus className="h-4 w-4" />

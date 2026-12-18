@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { ImagePlus, Pencil, RefreshCw, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Select } from "@/components/ui/select";
 import {
   Dialog,
   DialogContent,
@@ -177,11 +178,10 @@ export function BulkActionsBar({
                 >
                   Binder / Box
                 </label>
-                <select
+                <Select
                   id="batch-binder-select"
                   value={targetBinder}
                   onChange={(e) => setTargetBinder(e.target.value)}
-                  className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground"
                 >
                   <option value={KEEP_CURRENT}>Keep current</option>
                   <option value={UNASSIGNED}>Loose / Unassigned</option>
@@ -190,7 +190,7 @@ export function BulkActionsBar({
                       {col.name}
                     </option>
                   ))}
-                </select>
+                </Select>
               </div>
 
               <div>
@@ -200,11 +200,10 @@ export function BulkActionsBar({
                 >
                   Condition
                 </label>
-                <select
+                <Select
                   id="batch-condition-select"
                   value={targetCondition}
                   onChange={(e) => setTargetCondition(e.target.value)}
-                  className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground"
                 >
                   <option value={KEEP_CURRENT}>Keep current</option>
                   {CONDITIONS.map((c) => (
@@ -212,7 +211,7 @@ export function BulkActionsBar({
                       {c}
                     </option>
                   ))}
-                </select>
+                </Select>
               </div>
 
               <div>
@@ -222,11 +221,10 @@ export function BulkActionsBar({
                 >
                   Status
                 </label>
-                <select
+                <Select
                   id="batch-status-select"
                   value={targetStatus}
                   onChange={(e) => setTargetStatus(e.target.value)}
-                  className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground"
                 >
                   <option value={KEEP_CURRENT}>Keep current</option>
                   {BATCH_STATUSES.map((st) => (
@@ -234,7 +232,7 @@ export function BulkActionsBar({
                       {CARD_STATUS_LABELS[st]}
                     </option>
                   ))}
-                </select>
+                </Select>
               </div>
 
               <label className="flex cursor-pointer items-center gap-2.5 rounded-lg border border-border bg-muted/30 px-3 py-2 text-xs text-foreground">

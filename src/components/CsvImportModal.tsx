@@ -12,6 +12,7 @@ import {
 } from "@/lib/csv";
 import { CsvPresetBar } from "./CsvPresetBar";
 import { Button } from "@/components/ui/button";
+import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 
 interface CsvImportModalProps {
@@ -94,7 +95,8 @@ function CsvFieldMappingSection({
               className="grid grid-cols-[1fr_auto_1fr_auto] items-center gap-2 rounded-lg border border-border bg-card px-2.5 py-1.5"
             >
               <div className="min-w-0">
-                <select
+                <Select
+                  size="sm"
                   aria-label={`Source CSV column row ${idx + 1}`}
                   value={pair.sourceHeader}
                   onChange={(e) =>
@@ -104,7 +106,6 @@ function CsvFieldMappingSection({
                       )
                     )
                   }
-                  className="w-full rounded-lg border border-input bg-background px-2 py-1.5 text-xs text-foreground focus-visible:border-amber-400/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <option value="">-- Select CSV Column --</option>
                   {headers.map((header) => (
@@ -112,7 +113,7 @@ function CsvFieldMappingSection({
                       {header}
                     </option>
                   ))}
-                </select>
+                </Select>
                 {sample && (
                   <p className="mt-0.5 truncate px-1 text-[10px] text-muted-foreground">
                     e.g. {sample}
@@ -122,7 +123,8 @@ function CsvFieldMappingSection({
 
               <ArrowRight className="h-3.5 w-3.5 text-muted-foreground" />
 
-              <select
+              <Select
+                size="sm"
                 aria-label={`Waxly target field row ${idx + 1}`}
                 value={pair.targetField}
                 onChange={(e) =>
@@ -134,7 +136,6 @@ function CsvFieldMappingSection({
                     )
                   )
                 }
-                className="w-full rounded-lg border border-input bg-background px-2 py-1.5 text-xs text-foreground focus-visible:border-amber-400/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <option value="">-- Skip / Ignore --</option>
                 {CSV_FIELDS.map((field) => (
@@ -143,7 +144,7 @@ function CsvFieldMappingSection({
                     {field.required ? " *" : ""}
                   </option>
                 ))}
-              </select>
+              </Select>
 
               <button
                 type="button"

@@ -450,11 +450,11 @@
 ### Phase 92: 90% Image Auto-Select, Detail Review Notice & Collection Icon — *Completed*
 - [x] **90% Threshold, Detail Notice & Artwork Indicator (`backfill.ts`, `CardDetailDrawer.tsx`, `CollectionTable.tsx`, `/api/cards/[id]/image`, `/api/cards/[id]/photo`):** Raised `runMissingImagesBackfill` default `minConfidenceScore` to `90`, recorded `imageReviewNeeded` / `imageBestConfidence` when skipped (cleared on manual selection or photo upload), surfaced the `< 90%` notice inside `CardDetailDrawer` only, and added a subtle artwork icon beside card names in `CollectionTable` (`imagesBackfill.test.ts`, `CardDetailDrawer.test.tsx`).
 
-### Phase 93: Codebase Refactoring & Standardization — *Planned*
-- [ ] **Decompose Oversized Components:** Split `AddEditCardModal.tsx` (`1,071` lines → `useCardForm`), `CardDetailDrawer.tsx` (`732` lines → `CardVisualSection` / `CardSalesSection`), `WebcamScannerModal.tsx` (`683` lines → scanner pipeline hook), and `CollectionView.tsx` (`679` lines → `useCollectionState`).
-- [ ] **Migrate Remaining Raw `<select>` Elements:** Replace the ~15 remaining inline `<select className="rounded-lg border...">` usages across `src/components/` with the shared `<Select>` primitive (`src/components/ui/select.tsx`).
-- [ ] **Cooperative Job Cancellation (`jobQueue.ts`, `priceSync.ts`, `POST/PATCH /api/jobs`, `SyncStatusIndicator.tsx`):** Add `JobStatus = "cancelled"`, `cancelJob` / `isJobCancelled`, `shouldCancel` hook in `runDailyPriceSync`, `PATCH /api/jobs`, and a **Cancel Sync** button inside the Sync Log dialog.
-- [ ] **Uncap `images_backfill` Batching (`DataSyncView.tsx`, `backfill.ts`):** Remove the hardcoded `{ batchSize: 100 }` limit in `DataSyncView.tsx` so full-vault missing-image backfills process all eligible cards in hidden chunks like `price_sync`.
+### Phase 93: Codebase Refactoring & Standardization — *Completed*
+- [x] **Decompose Oversized Components:** Split `AddEditCardModal.tsx` (`1,071` → `627` lines via `useCardForm.ts`), `CardDetailDrawer.tsx` (`732` → `593` lines via `CardVisualSection.tsx` & `CardSalesSection.tsx`), `WebcamScannerModal.tsx` (`683` → `233` lines via `useScannerPipeline.ts`), and `CollectionView.tsx` (`679` → `262` lines via `useCollectionState.ts`).
+- [x] **Migrate Remaining Raw `<select>` Elements:** Replaced all 23 remaining inline `<select>` elements across `src/components/` with the shared `<Select>` primitive (`src/components/ui/select.tsx`).
+- [x] **Cooperative Job Cancellation (`jobQueue.ts`, `priceSync.ts`, `backfill.ts`, `POST/PATCH /api/jobs`, `SyncStatusIndicator.tsx`):** Added `JobStatus = "cancelled"`, `cancelJob` / `isJobCancelled`, overwrite guards in `updateJobProgress` / `completeJob` / `failJob`, `shouldCancel` hooks in `runDailyPriceSync` and `runMissingImagesBackfill`, `PATCH /api/jobs`, and a **Cancel Sync** button inside the Sync Log dialog (`jobQueue.test.ts`, `imagesBackfill.test.ts`, `SyncStatusIndicator.test.tsx`).
+- [x] **Uncap `images_backfill` Batching (`DataSyncView.tsx`, `backfill.ts`, `POST /api/jobs`):** Removed the hardcoded `{ batchSize: 100 }` limit in `DataSyncView.tsx` and supported `batchSize: 0` (default) in `runMissingImagesBackfill` & `POST /api/jobs` so full-vault missing-image backfills process all eligible cards.
 
 
 

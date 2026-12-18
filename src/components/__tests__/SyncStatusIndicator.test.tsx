@@ -83,4 +83,66 @@ describe("SyncStatusIndicator", () => {
       expect(screen.getByText("3 / 12")).toBeInTheDocument();
     });
   });
+
+  it("lets the user cancel an active sync job from the Sync Log dialog", async () => {
+    let cancelled = false;
+    const runningJob = {
+      id: "job-cancel-1",
+      type: "price_sync",
+      status: "running",
+      progress: 5,
+      total: 20,
+      resultJson: "{}",
+      error: null,
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+    };
+
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url === "/api/jobs" && (!init || init.method === undefined || init.method === "GET")) {
+        return new Response(
+          JSON.stringify({
+            jobs: [cancelled ? { ...runningJob, status: "cancelled", error: "Cancelled by user" } : runningJob],
+          }),
+          { status: 200 }
+        );
+      }
+      if (url === "/api/jobs" && init?.method === "PATCH") {
+        cancelled = true;
+        return new Response(
+          JSON.stringify({
+            job: { ...runningJob, status: "cancelled", error: "Cancelled by user" },
+          }),
+          { status: 200 }
+        );
+      }
+      return new Response("{}", { status: 404 });
+    });
+
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(<SyncStatusIndicator />);
+
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Open sync log" })).toHaveTextContent("Syncing 5/20");
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Open sync log" }));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel Sync" }));
+
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith(
+        "/api/jobs",
+        expect.objectContaining({
+          method: "PATCH",
+          body: JSON.stringify({ id: "job-cancel-1", action: "cancel" }),
+        })
+      );
+    });
+
+    await waitFor(() => {
+      expect(screen.getByText("cancelled")).toBeInTheDocument();
+    });
+  });
 });
