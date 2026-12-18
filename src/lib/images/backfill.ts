@@ -27,17 +27,25 @@ export interface MissingImagesBackfillOptions {
   ) => Promise<ResolveCardImagesResult>;
 }
 
+export interface MissingImagesBackfillSkippedItem {
+  cardId: string;
+  name: string;
+  reason: string;
+}
+
 export interface MissingImagesBackfillSummary {
   processed: number;
   updated: number;
   skipped: number;
   remainingMissing: number;
+  skippedCards?: MissingImagesBackfillSkippedItem[];
 }
 
 const DEFAULT_BATCH_SIZE = 50;
 const MAX_BATCH_SIZE = 200;
 const DEFAULT_CONCURRENCY = 4;
 const ID_CHUNK_SIZE = 400;
+const MAX_REPORTED_SKIPPED = 100;
 
 function missingImageFilter(userId: string) {
   return and(
@@ -149,6 +157,14 @@ export async function runMissingImagesBackfill(
   let processed = 0;
   let updated = 0;
   let skipped = 0;
+  const skippedCards: MissingImagesBackfillSkippedItem[] = [];
+
+  function pushSkipped(cardId: string, name: string, reason: string) {
+    skipped += 1;
+    if (skippedCards.length < MAX_REPORTED_SKIPPED) {
+      skippedCards.push({ cardId, name, reason });
+    }
+  }
 
   async function worker() {
     while (cursor < candidates.length) {
@@ -202,11 +218,12 @@ export async function runMissingImagesBackfill(
           if (writeResult.changes > 0) {
             updated += 1;
           } else {
-            skipped += 1;
+            pushSkipped(card.id, card.name, "Already updated");
           }
         } else {
+          const bestConfidence = topCandidate?.confidenceScore ?? 0;
           attrs.imageReviewNeeded = true;
-          attrs.imageBestConfidence = topCandidate?.confidenceScore ?? 0;
+          attrs.imageBestConfidence = bestConfidence;
           db.update(cards)
             .set({
               attributes: JSON.stringify(attrs),
@@ -214,10 +231,15 @@ export async function runMissingImagesBackfill(
             })
             .where(and(eq(cards.id, card.id), missingImageFilter(userId)))
             .run();
-          skipped += 1;
+          const reason = !topCandidate
+            ? "No matching image found"
+            : topCandidate.url && !isSafeExternalImageUrl(topCandidate.url)
+              ? "Rejected unsafe image URL"
+              : `Best match ${bestConfidence}% (< ${minConfidenceScore}%)`;
+          pushSkipped(card.id, card.name, reason);
         }
       } catch {
-        skipped += 1;
+        pushSkipped(card.id, card.name, "Image lookup error");
       } finally {
         processed += 1;
         onProgress?.(processed, total);
@@ -233,5 +255,6 @@ export async function runMissingImagesBackfill(
     updated,
     skipped,
     remainingMissing: countCardsMissingImages(db, userId),
+    ...(skippedCards.length > 0 ? { skippedCards } : {}),
   };
 }

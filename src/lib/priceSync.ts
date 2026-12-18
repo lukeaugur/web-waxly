@@ -11,6 +11,13 @@ import { parseCardAttributes } from "./validation";
 
 const ONE_DAY_MS = 24 * 60 * 60 * 1000;
 export const INTERNAL_SYNC_CHUNK_SIZE = 100;
+const MAX_REPORTED_SKIPPED = 100;
+
+export interface SyncSkippedCardItem {
+  cardId: string;
+  name: string;
+  reason: string;
+}
 
 export interface SyncSkipReasons {
   locked: number;
@@ -25,6 +32,7 @@ export interface DailySyncSummary {
   updated: number;
   skipped: number;
   skipReasons: SyncSkipReasons;
+  skippedCards?: SyncSkippedCardItem[];
   failed: number;
   remainingStale: number;
   errors: string[];
@@ -134,19 +142,30 @@ export async function runDailyPriceSync(
     noData: 0,
     lowConfidencePreserved: 0,
   };
+  const skippedCards: SyncSkippedCardItem[] = [];
   const errors: string[] = [];
+
+  function pushSkippedCard(cardId: string, name: string, reason: string) {
+    if (skippedCards.length < MAX_REPORTED_SKIPPED) {
+      skippedCards.push({ cardId, name, reason });
+    }
+  }
 
   const staleQueue: typeof allCards = [];
   for (const card of allCards) {
     if (card.priceLocked || card.status === "sold") {
       skipped++;
-      if (card.priceLocked) skipReasons.locked++;
+      if (card.priceLocked) {
+        skipReasons.locked++;
+        pushSkippedCard(card.id, card.name, "Price locked");
+      }
       continue;
     }
     const lastPriced = card.lastPriceSyncAt;
     if (!force && lastPriced && now - lastPriced < staleAfterMs) {
       skipped++;
       skipReasons.fresh++;
+      pushSkippedCard(card.id, card.name, "Recently synced (fresh)");
     } else {
       staleQueue.push(card);
     }
@@ -230,6 +249,7 @@ export async function runDailyPriceSync(
           .run();
         const msg = `${card.name}: ${cached.error}`;
         errors.push(msg);
+        pushSkippedCard(card.id, card.name, `Error: ${cached.error}`);
         logger.error("priceSync", msg);
         continue;
       }
@@ -242,6 +262,7 @@ export async function runDailyPriceSync(
           card.marketValueCents > 0
         ) {
           skipReasons.lowConfidencePreserved++;
+          pushSkippedCard(card.id, card.name, "Low-confidence comp (kept baseline)");
         }
         recordCardValuation(db, card.id, valuation, {
           nowMs: now,
@@ -255,6 +276,7 @@ export async function runDailyPriceSync(
           .run();
         skipped++;
         skipReasons.noData++;
+        pushSkippedCard(card.id, card.name, "No new sales data");
       }
     }
   }
@@ -290,6 +312,7 @@ export async function runDailyPriceSync(
     updated,
     skipped,
     skipReasons,
+    ...(skippedCards.length > 0 ? { skippedCards } : {}),
     failed,
     remainingStale,
     errors: errors.slice(0, 10),

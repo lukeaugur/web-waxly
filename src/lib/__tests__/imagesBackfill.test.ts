@@ -90,11 +90,14 @@ describe("images/backfill", () => {
       onProgress: (done, total) => progressUpdates.push([done, total]),
     });
 
-    expect(summary).toEqual({
+    expect(summary).toMatchObject({
       processed: 2,
       updated: 1,
       skipped: 1,
       remainingMissing: 1,
+      skippedCards: [
+        { cardId: "c2", name: "Arcane Signet", reason: "No matching image found" },
+      ],
     });
     expect(progressUpdates[0]).toEqual([0, 2]);
     expect(progressUpdates[progressUpdates.length - 1]).toEqual([2, 2]);
@@ -130,11 +133,14 @@ describe("images/backfill", () => {
       resolveFn,
     });
 
-    expect(summary).toEqual({
+    expect(summary).toMatchObject({
       processed: 1,
       updated: 0,
       skipped: 1,
       remainingMissing: 2,
+      skippedCards: [
+        { cardId: "c1", name: "Card One", reason: "Rejected unsafe image URL" },
+      ],
     });
     expect(resolveFn).toHaveBeenCalledTimes(1);
   });

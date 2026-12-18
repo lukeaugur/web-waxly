@@ -189,4 +189,49 @@ describe("SyncStatusIndicator", () => {
       );
     });
   });
+
+  it("expands a run row to display skipped cards with reasons and links", async () => {
+    const job = {
+      id: "job-report-1",
+      type: "images_backfill",
+      status: "completed",
+      progress: 3,
+      total: 3,
+      resultJson: JSON.stringify({
+        updated: 2,
+        skipped: 1,
+        skippedCards: [
+          {
+            cardId: "card-abc",
+            name: "C.J. Stroud",
+            reason: "Best match 82% (< 90%)",
+          },
+        ],
+      }),
+      error: null,
+      createdAt: Date.now() - 60_000,
+      updatedAt: Date.now() - 30_000,
+    };
+
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ jobs: [job] }), { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(<SyncStatusIndicator />);
+    fireEvent.click(screen.getByRole("button", { name: "Open sync log" }));
+
+    await waitFor(() => {
+      expect(screen.getByText("2 updated, 1 skipped")).toBeInTheDocument();
+    });
+
+    // Collapsed initially
+    expect(screen.queryByText("C.J. Stroud")).not.toBeInTheDocument();
+
+    // Expand run details
+    fireEvent.click(screen.getByRole("button", { name: /Image Backfill/i }));
+    expect(screen.getByRole("link", { name: "C.J. Stroud" })).toHaveAttribute(
+      "href",
+      "/collection?cardId=card-abc"
+    );
+    expect(screen.getByText("Best match 82% (< 90%)")).toBeInTheDocument();
+  });
 });
