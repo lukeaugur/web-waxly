@@ -1,6 +1,6 @@
 "use client";
 
-import type { RefObject } from "react";
+import type { ReactNode, RefObject } from "react";
 import { Camera, ImageOff, Search, Trash2 } from "lucide-react";
 import type { ImageCandidate } from "@/lib/images/resolver";
 import { CardImagePickerPanel } from "./CardImagePickerPanel";
@@ -18,6 +18,7 @@ interface CardVisualSectionProps {
   tier2Configured: boolean;
   imagePickerError: string | null;
   fileInputRef: RefObject<HTMLInputElement | null>;
+  metricsContent?: ReactNode;
   onFindImages: (includeTier2: boolean) => void;
   onPhotoSelected: (e: React.ChangeEvent<HTMLInputElement>) => void;
   onRemovePhoto: () => void;
@@ -38,6 +39,7 @@ export function CardVisualSection({
   tier2Configured,
   imagePickerError,
   fileInputRef,
+  metricsContent,
   onFindImages,
   onPhotoSelected,
   onRemovePhoto,
@@ -46,7 +48,7 @@ export function CardVisualSection({
 }: CardVisualSectionProps) {
   return (
     <>
-      <div className="mb-5 flex flex-col items-center gap-4 rounded-2xl border border-border bg-card p-3.5 sm:flex-row sm:items-center sm:gap-5">
+      <div className="mb-4 flex flex-col items-center gap-4 rounded-2xl border border-border bg-card p-3.5 sm:flex-row sm:items-stretch sm:gap-4">
         <div className="flex aspect-[5/7] w-40 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-background shadow-sm outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10 sm:w-44">
           {imageUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
@@ -68,27 +70,21 @@ export function CardVisualSection({
           )}
         </div>
 
-        <div className="flex w-full flex-1 flex-col gap-2">
-          <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-            Card Visual
-          </p>
-          <p className="text-xs text-muted-foreground">
-            Find external card art across catalogs or upload an opt-in local photo.
-          </p>
+        <div className="flex w-full min-w-0 flex-1 flex-col justify-between gap-2.5">
+          {metricsContent && <div className="flex flex-col gap-2.5">{metricsContent}</div>}
           {!imageUrl && imageReviewNeeded && (
             <p
               role="status"
               className="rounded-lg border border-amber-500/35 bg-amber-500/10 px-2.5 py-1.5 text-xs text-amber-700 dark:text-amber-300"
             >
-              No automatic match reached 85% confidence
+              No match ≥ 85%
               {imageBestConfidence !== null && imageBestConfidence > 0
                 ? ` (best: ${imageBestConfidence}%)`
                 : ""}
-              . Please use <strong>Find Image</strong> or <strong>Upload Photo</strong> to select
-              the correct artwork.
+              . Use <strong>Find Image</strong> or <strong>Upload Photo</strong>.
             </p>
           )}
-          <div className="mt-1 flex flex-wrap gap-2">
+          <div className="mt-auto flex flex-wrap gap-2">
             <button
               type="button"
               disabled={loadingImages || savingExternalImage}

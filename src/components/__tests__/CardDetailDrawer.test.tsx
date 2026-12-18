@@ -153,7 +153,7 @@ describe("CardDetailDrawer", () => {
     );
 
     expect(
-      screen.getByText(/No automatic match reached 85% confidence \(best: 76%\)/i)
+      screen.getByText(/No match ≥ 85% \(best: 76%\)/i)
     ).toBeInTheDocument();
 
     vi.unstubAllGlobals();
