@@ -26,7 +26,7 @@ export function CardPriceSyncBadge({
     <div
       className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs ${toneClasses}`}
     >
-      <span className="font-medium">{syncInfo.detailText}</span>
+      <span suppressHydrationWarning className="font-medium">{syncInfo.detailText}</span>
       <span className="rounded-md border border-current/25 px-2 py-0.5 text-[11px] font-semibold">
         {syncInfo.badgeText}
       </span>

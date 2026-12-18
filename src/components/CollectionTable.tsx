@@ -235,9 +235,10 @@ const CollectionCardRow = memo(function CollectionCardRow({
         )}
         <div
           title={syncInfo.detailText}
+          suppressHydrationWarning
           className={`mt-0.5 flex items-center justify-end gap-1.5 text-xs font-medium ${syncToneClass}`}
         >
-          <span>{syncInfo.shortLabel}</span>
+          <span suppressHydrationWarning>{syncInfo.shortLabel}</span>
           {card.priceLocked ? (
             <span className="rounded border border-amber-400/40 bg-amber-400/10 px-1.5 py-0 text-[11px] text-amber-700 dark:text-amber-300">
               Locked
