@@ -56,7 +56,7 @@ export function CardAttributesSection({
             value={buyThesis}
             onChange={(e) => onBuyThesisChange(e.target.value)}
             aria-label="Buy Thesis"
-            className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground"
+            className="h-9 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground"
           >
             <option value="">None</option>
             {BUY_THESES.map((t) => (
@@ -66,22 +66,24 @@ export function CardAttributesSection({
             ))}
           </select>
         </div>
+
+        {(category === "mtg" || category === "pokemon") && (
+          <div>
+            <label className="mb-1 block text-xs font-medium text-foreground/90">Finish</label>
+            <select
+              value={finish}
+              onChange={(e) => onFinishChange(e.target.value)}
+              className="h-9 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground"
+            >
+              <option value="nonfoil">Nonfoil</option>
+              <option value="foil">Foil</option>
+              <option value="etched">Etched Foil</option>
+            </select>
+          </div>
+        )}
       </div>
 
-      {category === "mtg" || category === "pokemon" ? (
-        <div>
-          <label className="mb-1 block text-xs font-medium text-foreground/90">Finish</label>
-          <select
-            value={finish}
-            onChange={(e) => onFinishChange(e.target.value)}
-            className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground"
-          >
-            <option value="nonfoil">Nonfoil</option>
-            <option value="foil">Foil</option>
-            <option value="etched">Etched Foil</option>
-          </select>
-        </div>
-      ) : (
+      {category !== "mtg" && category !== "pokemon" && (
         <div className="space-y-3 rounded-xl border border-border bg-background p-3">
           <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
             Sports Details

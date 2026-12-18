@@ -6,6 +6,7 @@ import { ArrowRight, Globe, Loader2, Save, SlidersHorizontal } from "lucide-reac
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
 import type { PublicSettingsSnapshot } from "@/lib/settings";
 
 interface PricingPreferencesSectionProps {
@@ -72,11 +73,11 @@ export function PricingPreferencesSection({
 
       <CardContent className="px-6 py-5">
 
-      <div className="grid items-end gap-5 md:grid-cols-3">
+      <div className="grid items-start gap-5 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)]">
         <div className="min-w-0">
           <label
             htmlFor="searxng-url"
-            className="mb-1.5 block text-xs font-medium text-foreground/90"
+            className="mb-1.5 block truncate text-xs font-medium text-foreground/90"
           >
             Self-Hosted SearXNG URL (Optional)
           </label>
@@ -87,7 +88,7 @@ export function PricingPreferencesSection({
               value={searxngUrl}
               onChange={(e) => onSearxngUrlChange(e.target.value)}
               placeholder="http://localhost:8080"
-              className="h-9 text-base sm:text-sm"
+              className="h-9 text-sm"
             />
             <Button
               type="button"
@@ -118,40 +119,38 @@ export function PricingPreferencesSection({
           )}
         </div>
 
-        <div>
+        <div className="min-w-0">
           <label
             htmlFor="auto-price-snapshot"
-            className="mb-1.5 block text-xs font-medium text-foreground/90"
+            className="mb-1.5 block truncate text-xs font-medium text-foreground/90"
           >
-            Record Price Snapshot on Update
+            Price Snapshot on Update
           </label>
-          <select
+          <Select
             id="auto-price-snapshot"
             value={autoSnapshot}
             onChange={(e) => onAutoSnapshotChange(e.target.value as "true" | "false")}
-            className="w-full rounded-xl border border-border bg-background px-3.5 py-2 text-base text-foreground focus-visible:border-amber-400/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
           >
             <option value="true">Enabled (Recommended)</option>
             <option value="false">Disabled</option>
-          </select>
+          </Select>
         </div>
 
-        <div>
+        <div className="min-w-0">
           <label
             htmlFor="daily-price-sync"
-            className="mb-1.5 block text-xs font-medium text-foreground/90"
+            className="mb-1.5 block truncate text-xs font-medium text-foreground/90"
           >
-            Daily Price Database Sync
+            Daily Price Sync
           </label>
-          <select
+          <Select
             id="daily-price-sync"
             value={dailySyncEnabled}
             onChange={(e) => onDailySyncChange(e.target.value as "true" | "false")}
-            className="w-full rounded-xl border border-border bg-background px-3.5 py-2 text-base text-foreground focus-visible:border-amber-400/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
           >
-            <option value="true">Enabled (Runs every 24h)</option>
+            <option value="true">Enabled (Every 24h)</option>
             <option value="false">Disabled (Manual only)</option>
-          </select>
+          </Select>
         </div>
       </div>
 

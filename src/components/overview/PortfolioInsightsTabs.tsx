@@ -111,9 +111,9 @@ export function PortfolioInsightsTabs({
 
   return (
     <Tabs defaultValue="recent" className="space-y-4">
-      <TabsList className="flex-wrap">
-        <TabsTrigger value="recent">Recently Updated</TabsTrigger>
-        {showAlertsTab && (
+      {showAlertsTab && (
+        <TabsList className="flex-wrap">
+          <TabsTrigger value="recent">Recently Updated</TabsTrigger>
           <TabsTrigger value="alerts" className="gap-1.5">
             Alerts
             {initialSellSignals.length > 0 && (
@@ -122,8 +122,8 @@ export function PortfolioInsightsTabs({
               </Badge>
             )}
           </TabsTrigger>
-        )}
-      </TabsList>
+        </TabsList>
+      )}
 
       <TabsContent value="recent">
         <OverviewCardListTab

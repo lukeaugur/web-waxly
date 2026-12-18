@@ -654,14 +654,14 @@ export function AddEditCardModal({
             onYearChange={setYear}
           />
 
-          <div className="grid gap-4 sm:grid-cols-3">
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
             <div>
               <label className="mb-1 block text-xs font-medium text-foreground/90">Card #</label>
               <input
                 value={cardNumber}
                 onChange={(e) => setCardNumber(e.target.value)}
                 placeholder="107"
-                className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground"
+                className="h-9 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground"
               />
             </div>
             <div>
@@ -669,7 +669,7 @@ export function AddEditCardModal({
               <select
                 value={condition}
                 onChange={(e) => setCondition(e.target.value as CardCondition)}
-                className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground"
+                className="h-9 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground"
               >
                 {CONDITIONS.map((cond) => (
                   <option key={cond} value={cond}>
@@ -684,7 +684,7 @@ export function AddEditCardModal({
                 value={status}
                 onChange={(e) => setStatus(e.target.value as CardStatus)}
                 aria-label="Status"
-                className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground"
+                className="h-9 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground"
               >
                 {CARD_STATUSES.map((st) => (
                   <option key={st} value={st}>
@@ -700,7 +700,7 @@ export function AddEditCardModal({
                 min={1}
                 value={quantity}
                 onChange={(e) => setQuantity(e.target.value)}
-                className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground"
+                className="h-9 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground"
               />
             </div>
           </div>

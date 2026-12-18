@@ -532,7 +532,7 @@ export function CollectionView({
             ) : (
               <>
                 No matching cards found. Click <strong className="text-foreground">Add Card</strong> or{" "}
-                <strong className="text-foreground">Scan Card</strong> to add one.
+                <strong className="text-foreground">Scan</strong> to add one.
               </>
             )}
           </div>

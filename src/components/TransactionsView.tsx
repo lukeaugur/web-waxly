@@ -289,9 +289,9 @@ export function TransactionsView({
     >
       <section
         aria-label="Transaction summary"
-        className="grid gap-4 @md/main:grid-cols-2 @4xl/main:grid-cols-4"
+        className="grid grid-cols-2 gap-4 lg:grid-cols-4"
       >
-        <Card className="py-5">
+        <Card className="h-full py-5">
           <CardContent className="px-5">
             <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
               Total Purchased ({totalPurchasedQty})
@@ -302,7 +302,7 @@ export function TransactionsView({
           </CardContent>
         </Card>
 
-        <Card className="py-5">
+        <Card className="h-full py-5">
           <CardContent className="px-5">
             <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
               Sales Proceeds ({salesSummary.totalQuantitySold} sold)
@@ -313,7 +313,7 @@ export function TransactionsView({
           </CardContent>
         </Card>
 
-        <Card className="py-5">
+        <Card className="h-full py-5">
           <CardContent className="px-5">
             <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
               Sold Cost Basis
@@ -324,7 +324,7 @@ export function TransactionsView({
           </CardContent>
         </Card>
 
-        <Card className="py-5">
+        <Card className="h-full py-5">
           <CardContent className="px-5">
             <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
               Realized Profit / Loss
@@ -350,7 +350,7 @@ export function TransactionsView({
           <div
             role="tablist"
             aria-label="Transaction filter"
-            className="inline-flex h-9 items-center rounded-lg border border-border bg-background p-0.5"
+            className="inline-flex h-8 items-center rounded-lg border border-border bg-background p-0.5"
           >
             {(
               [
@@ -368,9 +368,9 @@ export function TransactionsView({
                   setTab(item.id);
                   setPage(1);
                 }}
-                className={`h-7 rounded-md px-3 text-xs font-medium transition-colors ${
+                className={`h-6.5 rounded-md px-3 text-xs font-medium transition-colors ${
                   tab === item.id
-                    ? "bg-primary text-primary-foreground"
+                    ? "bg-amber-500/15 text-amber-700 ring-1 ring-amber-500/30 dark:text-amber-300"
                     : "text-muted-foreground hover:text-foreground"
                 }`}
               >
@@ -390,7 +390,7 @@ export function TransactionsView({
               }}
               placeholder="Search card, set, platform..."
               aria-label="Search transactions"
-              className="ps-8 text-xs"
+              className="h-8 ps-8 text-xs"
             />
           </div>
         </div>

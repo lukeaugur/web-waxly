@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
 import type { CollectionRow } from "@/db/schema";
 import { getCategoryLabel, type CustomCategoryDef } from "@/lib/cardConstants";
 import {
@@ -33,9 +34,6 @@ interface CollectionToolbarProps {
   sortBy: string;
   onSortByChange: (value: string) => void;
 }
-
-const SELECT_CLASS =
-  "h-9 rounded-md border border-input bg-background px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 /** Category pills, search, binder/condition/status filters, and sort controls. */
 export function CollectionToolbar({
@@ -105,23 +103,24 @@ export function CollectionToolbar({
         )}
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2 lg:flex-nowrap">
         <div className="relative">
-          <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
+          <Search className="pointer-events-none absolute inset-y-0 left-2.5 my-auto h-3.5 w-3.5 text-muted-foreground" />
           <Input
             value={search}
             onChange={(e) => onSearchChange(e.target.value)}
-            placeholder="Search card, set, player..."
+            placeholder="Search cards, sets..."
             aria-label="Search collection"
-            className="h-9 w-56 pl-9"
+            className="h-8 w-52 pl-8 text-xs"
           />
         </div>
 
-        <select
+        <Select
+          size="sm"
           value={collectionFilter}
           onChange={(e) => onCollectionFilterChange(e.target.value)}
           aria-label="Filter by binder"
-          className={SELECT_CLASS}
+          className="w-auto min-w-0"
         >
           <option value="all">All Binders</option>
           <option value="unassigned">Unassigned</option>
@@ -130,13 +129,14 @@ export function CollectionToolbar({
               {col.name}
             </option>
           ))}
-        </select>
+        </Select>
 
-        <select
+        <Select
+          size="sm"
           value={conditionFilter}
           onChange={(e) => onConditionFilterChange(e.target.value)}
           aria-label="Filter by condition"
-          className={SELECT_CLASS}
+          className="w-auto min-w-0"
         >
           <option value="all">All Conditions</option>
           {CONDITIONS.map((cond) => (
@@ -144,13 +144,14 @@ export function CollectionToolbar({
               {cond}
             </option>
           ))}
-        </select>
+        </Select>
 
-        <select
+        <Select
+          size="sm"
           value={statusFilter}
           onChange={(e) => onStatusFilterChange(e.target.value)}
           aria-label="Filter by status"
-          className={SELECT_CLASS}
+          className="w-auto min-w-0"
         >
           <option value="all">All Statuses</option>
           {CARD_STATUSES.map((st) => (
@@ -158,19 +159,20 @@ export function CollectionToolbar({
               {CARD_STATUS_LABELS[st]}
             </option>
           ))}
-        </select>
+        </Select>
 
-        <select
+        <Select
+          size="sm"
           value={sortBy}
           onChange={(e) => onSortByChange(e.target.value)}
           aria-label="Sort cards"
-          className={SELECT_CLASS}
+          className="w-auto min-w-0"
         >
           <option value="recent">Recently Updated</option>
           <option value="value">Market Value (High → Low)</option>
           <option value="gain">Gain / Loss (High → Low)</option>
           <option value="name">Name (A → Z)</option>
-        </select>
+        </Select>
       </div>
       </div>
 

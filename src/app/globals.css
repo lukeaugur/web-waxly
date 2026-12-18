@@ -100,6 +100,12 @@
     @apply bg-background text-foreground;
   }
 
+  :where(select) {
+    align-content: center;
+    line-height: 1.5;
+    white-space: nowrap;
+  }
+
   :where(h1, h2, h3, h4) {
     text-wrap: balance;
   }

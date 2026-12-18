@@ -191,11 +191,11 @@ export function OverviewView({
 
       {/* Main Split: History Chart (8 cols) + Category Breakdown (4 cols) */}
       <div className="mb-8 grid gap-6 lg:grid-cols-12 lg:items-stretch">
-        <div className="lg:col-span-8 lg:h-[320px]">
+        <div className="lg:col-span-8 lg:min-h-[320px]">
           <PortfolioHistoryChart history={history} />
         </div>
 
-        <Card className="flex flex-col lg:col-span-4 lg:h-[320px]">
+        <Card className="flex h-full flex-col lg:col-span-4 lg:min-h-[320px]">
           <CardHeader className="pb-2">
             <CardTitle className="text-base">Categories</CardTitle>
           </CardHeader>

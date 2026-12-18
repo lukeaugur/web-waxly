@@ -145,9 +145,9 @@ export function BindersView({
     >
       <section
         aria-label="Storage summary"
-        className="grid gap-4 @md/main:grid-cols-2 @4xl/main:grid-cols-4"
+        className="grid grid-cols-2 gap-4 lg:grid-cols-4"
       >
-        <Card className="py-5">
+        <Card className="h-full py-5">
           <CardContent className="px-5">
             <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
               Total Locations
@@ -158,7 +158,7 @@ export function BindersView({
           </CardContent>
         </Card>
 
-        <Card className="py-5">
+        <Card className="h-full py-5">
           <CardContent className="px-5">
             <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
               Stored Cards
@@ -169,7 +169,7 @@ export function BindersView({
           </CardContent>
         </Card>
 
-        <Card className="py-5">
+        <Card className="h-full py-5">
           <CardContent className="px-5">
             <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
               Stored Market Value
@@ -190,7 +190,7 @@ export function BindersView({
           </CardContent>
         </Card>
 
-        <Card className="border-dashed bg-card/60 py-5">
+        <Card className="h-full border-dashed bg-card/60 py-5">
           <CardContent className="px-5">
             <div className="flex items-center justify-between gap-2">
               <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
@@ -224,7 +224,7 @@ export function BindersView({
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Filter binders & boxes..."
                 aria-label="Filter binders and boxes"
-                className="ps-8 text-xs"
+                className="h-8 ps-8 text-xs"
               />
             </div>
 
@@ -241,7 +241,7 @@ export function BindersView({
                   onClick={() => setTypeFilter(opt.id)}
                   className={`h-6.5 rounded-md px-2.5 text-xs font-medium transition-colors ${
                     typeFilter === opt.id
-                      ? "bg-primary text-primary-foreground"
+                      ? "bg-amber-500/15 text-amber-700 ring-1 ring-amber-500/30 dark:text-amber-300"
                       : "text-muted-foreground hover:text-foreground"
                   }`}
                 >
@@ -277,7 +277,7 @@ export function BindersView({
                 onClick={() => setViewMode("table")}
                 className={`inline-flex h-6.5 items-center gap-1 rounded-md px-2 text-xs font-medium transition-colors ${
                   viewMode === "table"
-                    ? "bg-primary text-primary-foreground"
+                    ? "bg-amber-500/15 text-amber-700 ring-1 ring-amber-500/30 dark:text-amber-300"
                     : "text-muted-foreground hover:text-foreground"
                 }`}
               >
@@ -291,7 +291,7 @@ export function BindersView({
                 onClick={() => setViewMode("cards")}
                 className={`inline-flex h-6.5 items-center gap-1 rounded-md px-2 text-xs font-medium transition-colors ${
                   viewMode === "cards"
-                    ? "bg-primary text-primary-foreground"
+                    ? "bg-amber-500/15 text-amber-700 ring-1 ring-amber-500/30 dark:text-amber-300"
                     : "text-muted-foreground hover:text-foreground"
                 }`}
               >
