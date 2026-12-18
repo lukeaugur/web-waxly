@@ -13,6 +13,8 @@ export type ImageCandidateSource =
   | "tcgdex"
   | "searxng";
 
+export type ImageConfidenceTier = "high" | "medium" | "low";
+
 export interface ImageCandidate {
   url: string;
   thumbnailUrl?: string;
@@ -20,6 +22,8 @@ export interface ImageCandidate {
   sourceLabel: string;
   title: string;
   subtitle?: string;
+  confidenceScore?: number;
+  confidenceTier?: ImageConfidenceTier;
 }
 
 export interface CardImageLookupTarget {
@@ -335,6 +339,100 @@ async function resolveTier1Candidates(
   return candidates;
 }
 
+const SET_STOPWORDS = new Set(["the", "of", "and", "series", "set", "edition", "cards", "card"]);
+
+function tokenizeAlphaNum(raw: string): string[] {
+  return raw
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, " ")
+    .split(/\s+/)
+    .filter((t) => t.length >= 2);
+}
+
+/**
+ * Scores how closely an image candidate matches the target card's metadata (`0–100`).
+ */
+export function scoreImageCandidate(
+  target: CardImageLookupTarget,
+  candidate: Pick<ImageCandidate, "url" | "source" | "title" | "subtitle">
+): { confidenceScore: number; confidenceTier: ImageConfidenceTier } {
+  const haystack = `${candidate.title} ${candidate.subtitle ?? ""}`.toLowerCase();
+
+  let score =
+    candidate.source === "catalog"
+      ? 55
+      : candidate.source === "searxng"
+        ? 38
+        : 50;
+
+  // 1. Card / player name tokens
+  const cleanName = normalizeCardSearchName(target.name);
+  const nameTokens = tokenizeAlphaNum(cleanName);
+  if (nameTokens.length > 0) {
+    const hits = nameTokens.filter((t) => haystack.includes(t)).length;
+    if (hits === nameTokens.length) score += 25;
+    else if (hits >= Math.ceil(nameTokens.length / 2)) score += 10;
+    else score -= 25;
+  }
+
+  // 2. Set / brand tokens
+  const setTokens = tokenizeAlphaNum(target.setName).filter((t) => !SET_STOPWORDS.has(t));
+  if (setTokens.length > 0) {
+    const hits = setTokens.filter((t) => haystack.includes(t)).length;
+    const ratio = hits / setTokens.length;
+    if (ratio >= 0.6) score += 15;
+    else if (hits > 0) score += 7;
+  }
+
+  // 3. Card number match / mismatch penalty
+  const rawNum = target.cardNumber.trim().replace(/^#/, "");
+  if (rawNum) {
+    const baseNum = rawNum.split("/")[0]?.trim() ?? rawNum;
+    const unpadded = baseNum.replace(/^0+(?=\d)/, "");
+    const numVariants = Array.from(new Set([baseNum.toLowerCase(), unpadded.toLowerCase()])).filter(Boolean);
+    const hasExactNum = numVariants.some((nv) => {
+      const escaped = nv.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      return new RegExp(`(?:#|\\b)${escaped}(?:/\\d+|\\b)`, "i").test(haystack);
+    });
+    if (hasExactNum) {
+      score += 15;
+    } else {
+      const otherHashMatch = haystack.match(/#([a-z0-9-]{1,10})\b/i);
+      if (otherHashMatch && !numVariants.includes(otherHashMatch[1].toLowerCase())) {
+        score -= 18;
+      }
+    }
+  }
+
+  // 4. Year match / mismatch penalty
+  if (target.year) {
+    const yearStr = String(target.year);
+    if (haystack.includes(yearStr)) {
+      score += 10;
+    } else {
+      const otherYear = haystack.match(/\b(19[5-9]\d|20[0-3]\d)\b/);
+      if (otherYear && otherYear[1] !== yearStr) {
+        score -= 15;
+      }
+    }
+  }
+
+  // 5. Web search noise & CDN host reliability
+  if (candidate.source === "searxng") {
+    if (/\b(lot|bundle|booster\s+box|case\s+break|back\s+of\s+card|checklist)\b/i.test(haystack)) {
+      score -= 20;
+    }
+    const hostRank = scoreImageHost(candidate.url);
+    if (hostRank === 0) score += 5;
+    else if (hostRank === 2) score -= 10;
+  }
+
+  const confidenceScore = Math.max(0, Math.min(100, Math.round(score)));
+  const confidenceTier: ImageConfidenceTier =
+    confidenceScore >= 80 ? "high" : confidenceScore >= 55 ? "medium" : "low";
+  return { confidenceScore, confidenceTier };
+}
+
 /**
  * Resolves external card artwork candidates across Tier 1 (local catalog + public card APIs)
  * and optional Tier 2 (self-hosted SearXNG image search when configured).
@@ -347,7 +445,7 @@ export async function resolveCardImageCandidates(
 ): Promise<ResolveCardImagesResult> {
   const fetchFn = options.fetchFn ?? fetch;
   const scryfallSearchFn = options.scryfallSearchFn ?? searchScryfallCards;
-  const limit = Math.max(1, Math.min(24, options.limit ?? 12));
+  const limit = Math.max(1, Math.min(12, options.limit ?? 4));
 
   const allowTier2 = options.includeTier2 !== false;
   const searxngUrl = getConfiguredSearxngUrl(db, userId);
@@ -369,12 +467,35 @@ export async function resolveCardImageCandidates(
     const normalized = candidate.url.trim();
     if (!normalized || seenUrls.has(normalized)) continue;
     seenUrls.add(normalized);
-    deduped.push({ ...candidate, url: normalized });
-    if (deduped.length >= limit) break;
+    const scored = scoreImageCandidate(card, { ...candidate, url: normalized });
+    deduped.push({
+      ...candidate,
+      url: normalized,
+      ...scored,
+    });
+  }
+
+  deduped.sort((a, b) => {
+    const scoreDiff = (b.confidenceScore ?? 0) - (a.confidenceScore ?? 0);
+    if (scoreDiff !== 0) return scoreDiff;
+    return scoreImageHost(a.url) - scoreImageHost(b.url);
+  });
+
+  const topScore = deduped[0]?.confidenceScore ?? 0;
+  let narrowed = deduped;
+  if (topScore >= 90) {
+    narrowed = deduped.filter((c) => (c.confidenceScore ?? 0) >= 60);
+    return {
+      candidates: narrowed.slice(0, Math.min(limit, 3)),
+      tier2Configured,
+    };
+  }
+  if (topScore >= 50) {
+    narrowed = deduped.filter((c) => (c.confidenceScore ?? 0) >= 35);
   }
 
   return {
-    candidates: deduped,
+    candidates: narrowed.slice(0, limit),
     tier2Configured,
   };
 }

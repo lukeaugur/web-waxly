@@ -444,6 +444,10 @@
 ### Phase 90: In-Session Google Account Linking — *Completed*
 - [x] **Connected Sign-In & Google Linking (`betterAuth.ts`, `AccountSection.tsx`, `SettingsView.tsx`, `/settings`, `AppShell.tsx`):** Enabled Better Auth `account.accountLinking` (`trustedProviders: ["google"]`, `allowDifferentEmails: true`) with `getLinkedProviderIds()`, added the **Account** tab (`?tab=account`) in Configuration so signed-in email/password users can connect or disconnect Google directly without logging out, and linked the sidebar user pill to `/settings?tab=account` (`AccountSection.test.tsx`).
 
+### Phase 91: Confidence-Scored Image Resolution & Narrowing — *Completed*
+- [x] **Image Confidence Scoring & Backfill Gating (`resolver.ts`, `backfill.ts`, `CardImagePickerPanel.tsx`):** Added `scoreImageCandidate` (`0–100` across name, set, card number, year, noise, and CDN host), narrowed **Find Image** results to the top `3–4` highest-scoring matches with confidence badges (`%`), enabled Tier 2 SearXNG fallback in `runMissingImagesBackfill`, and gated automatic backfill writes on `minConfidenceScore >= 70` (`imageResolver.test.ts`, `imagesBackfill.test.ts`).
+
+
 
 
 

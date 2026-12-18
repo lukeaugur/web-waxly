@@ -15,6 +15,8 @@ export interface MissingImagesBackfillOptions {
   cardIds?: string[];
   batchSize?: number;
   concurrency?: number;
+  minConfidenceScore?: number;
+  includeTier2?: boolean;
   onProgress?: (processed: number, total: number) => void;
   resolveFn?: (
     db: WaxlyDb,
@@ -67,6 +69,8 @@ export async function runMissingImagesBackfill(
     cardIds,
     batchSize = DEFAULT_BATCH_SIZE,
     concurrency = DEFAULT_CONCURRENCY,
+    minConfidenceScore = 70,
+    includeTier2,
     onProgress,
     resolveFn = resolveCardImageCandidates,
   } = options;
@@ -148,10 +152,15 @@ export async function runMissingImagesBackfill(
             cardNumber: card.cardNumber,
             year: card.year,
           },
-          { includeTier2: false, limit: 1 }
+          { includeTier2: includeTier2 ?? true, limit: 1 }
         );
 
-        const topUrl = result.candidates[0]?.url;
+        const topCandidate = result.candidates[0];
+        const meetsThreshold =
+          topCandidate &&
+          (topCandidate.confidenceScore === undefined ||
+            topCandidate.confidenceScore >= minConfidenceScore);
+        const topUrl = meetsThreshold ? topCandidate.url : undefined;
         if (topUrl && isSafeExternalImageUrl(topUrl)) {
           const writeResult = db
             .update(cards)

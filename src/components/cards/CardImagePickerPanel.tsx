@@ -108,9 +108,24 @@ export function CardImagePickerPanel({
                       className="h-full w-full object-cover outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10"
                     />
                   </div>
-                  <span className="mt-1.5 inline-flex w-fit rounded bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-medium text-amber-700 dark:text-amber-300">
-                    {candidate.sourceLabel}
-                  </span>
+                  <div className="mt-1.5 flex flex-wrap items-center gap-1">
+                    <span className="inline-flex w-fit rounded bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-medium text-amber-700 dark:text-amber-300">
+                      {candidate.sourceLabel}
+                    </span>
+                    {typeof candidate.confidenceScore === "number" && (
+                      <span
+                        className={`inline-flex w-fit rounded px-1.5 py-0.5 text-[10px] font-semibold tabular-nums ${
+                          candidate.confidenceTier === "high"
+                            ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                            : candidate.confidenceTier === "medium"
+                              ? "bg-amber-500/15 text-amber-700 dark:text-amber-300"
+                              : "bg-muted text-muted-foreground"
+                        }`}
+                      >
+                        {candidate.confidenceScore}%
+                      </span>
+                    )}
+                  </div>
                   <span className="mt-0.5 line-clamp-1 text-[11px] font-medium text-foreground">
                     {candidate.title}
                   </span>

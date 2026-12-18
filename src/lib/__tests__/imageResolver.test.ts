@@ -2,7 +2,11 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { createDb } from "@/db";
 import { appSettings, catalogCards, catalogSets } from "@/db/schema";
 import { TEST_USER_ID } from "@/db/seed";
-import { isSafeExternalImageUrl, resolveCardImageCandidates } from "../images/resolver";
+import {
+  isSafeExternalImageUrl,
+  resolveCardImageCandidates,
+  scoreImageCandidate,
+} from "../images/resolver";
 
 describe("isSafeExternalImageUrl", () => {
   it("accepts public https URLs and rejects unsafe or local URLs", () => {
@@ -98,9 +102,10 @@ describe("resolveCardImageCandidates", () => {
     );
 
     expect(result.tier2Configured).toBe(false);
-    expect(result.candidates).toHaveLength(2);
+    // Exact Limited Edition Alpha #232 match from catalog narrows out mismatched Vintage Masters #4
+    expect(result.candidates).toHaveLength(1);
     expect(result.candidates[0]?.source).toBe("catalog");
-    expect(result.candidates[1]?.source).toBe("scryfall");
+    expect(result.candidates[0]?.confidenceScore).toBeGreaterThanOrEqual(90);
   });
 
   it("queries Tier 2 SearXNG images when configured and Tier 1 has fewer than 3 candidates", async () => {
@@ -163,6 +168,8 @@ describe("resolveCardImageCandidates", () => {
         sourceLabel: "SearXNG",
         title: "1986 Fleer Michael Jordan #57",
         subtitle: "google",
+        confidenceScore: 100,
+        confidenceTier: "high",
       },
     ]);
   });
@@ -204,5 +211,33 @@ describe("resolveCardImageCandidates", () => {
     expect(result.candidates).toEqual([]);
     expect(result.tier2Configured).toBe(true);
     expect(fetchFn).not.toHaveBeenCalled();
+  });
+
+  it("scores exact matches higher than mismatched numbers/years and narrows noisy results", () => {
+    const target = {
+      category: "baseball" as const,
+      name: "Ken Griffey Jr.",
+      setName: "1989 Upper Deck",
+      cardNumber: "1",
+      year: 1989,
+    };
+
+    const exact = scoreImageCandidate(target, {
+      url: "https://i.ebayimg.com/images/g/exact.jpg",
+      source: "searxng",
+      title: "1989 Upper Deck Ken Griffey Jr. #1 Rookie Card",
+      subtitle: "google",
+    });
+    const wrongYearAndNum = scoreImageCandidate(target, {
+      url: "https://www.kronozio.com/wrong.jpg",
+      source: "searxng",
+      title: "1994 Upper Deck Ken Griffey Jr. #224 Lot",
+      subtitle: "bing",
+    });
+
+    expect(exact.confidenceScore).toBeGreaterThanOrEqual(80);
+    expect(exact.confidenceTier).toBe("high");
+    expect(wrongYearAndNum.confidenceScore).toBeLessThan(55);
+    expect(wrongYearAndNum.confidenceTier).toBe("low");
   });
 });
