@@ -2,6 +2,14 @@
 
 import Link from "next/link";
 import { ArrowRight, Trash2 } from "lucide-react";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import type { SaleRow } from "@/db/schema";
 import { calculateThesisRoi } from "@/lib/digest";
 import { formatCents, type SalesSummary } from "@/lib/portfolio";
@@ -11,6 +19,7 @@ interface SalesLedgerPanelProps {
   sales: SaleRow[];
   summary: SalesSummary | null;
   loading: boolean;
+  hideSummary?: boolean;
   onDeleteSale: (saleId: string) => void;
 }
 
@@ -18,33 +27,36 @@ export function SalesLedgerPanel({
   sales,
   summary,
   loading,
+  hideSummary = false,
   onDeleteSale,
 }: SalesLedgerPanelProps) {
   const thesisRoi = calculateThesisRoi(sales);
 
   return (
-    <div className="p-5">
-      {summary && (
-        <div className="mb-4 grid gap-3 sm:grid-cols-3">
-          <div className="rounded-xl border border-border bg-background p-3.5">
+    <div>
+      {!hideSummary && summary && (
+        <div className="grid gap-3 border-b border-border p-4 sm:grid-cols-3">
+          <div className="rounded-xl border border-border bg-background px-4 py-3">
             <p className="text-xs text-muted-foreground">
               Total Proceeds ({summary.totalQuantitySold} sold)
             </p>
-            <p className="mt-1 text-lg font-bold tabular-nums text-foreground">
+            <p className="mt-0.5 text-lg font-bold tabular-nums text-foreground">
               {formatCents(summary.totalProceedsCents)}
             </p>
           </div>
-          <div className="rounded-xl border border-border bg-background p-3.5">
+          <div className="rounded-xl border border-border bg-background px-4 py-3">
             <p className="text-xs text-muted-foreground">Sold Cost Basis</p>
-            <p className="mt-1 text-lg font-bold tabular-nums text-foreground">
+            <p className="mt-0.5 text-lg font-bold tabular-nums text-foreground">
               {formatCents(summary.totalCostBasisCents)}
             </p>
           </div>
-          <div className="rounded-xl border border-border bg-background p-3.5">
+          <div className="rounded-xl border border-border bg-background px-4 py-3">
             <p className="text-xs text-muted-foreground">Realized Gain / Loss</p>
             <p
-              className={`mt-1 text-lg font-bold tabular-nums ${
-                summary.realizedGainLossCents >= 0 ? "text-emerald-400" : "text-rose-400"
+              className={`mt-0.5 text-lg font-bold tabular-nums ${
+                summary.realizedGainLossCents >= 0
+                  ? "text-emerald-600 dark:text-emerald-400"
+                  : "text-rose-600 dark:text-rose-400"
               }`}
             >
               {summary.realizedGainLossCents >= 0 ? "+" : ""}
@@ -55,29 +67,31 @@ export function SalesLedgerPanel({
       )}
 
       {thesisRoi.length > 0 && (
-        <div className="mb-4 rounded-xl border border-border bg-background p-3.5">
-          <p className="mb-2 text-xs font-medium uppercase tracking-wider text-muted-foreground">
-            Realized ROI by Buy Thesis
-          </p>
-          <div className="flex flex-wrap gap-2">
-            {thesisRoi.map((t) => {
-              const pos = t.realizedGainLossCents >= 0;
-              return (
-                <div
-                  key={t.thesis}
-                  className="rounded-lg border border-border bg-card px-3 py-1.5 text-xs"
+        <div className="flex flex-wrap items-center gap-2 border-b border-border/60 bg-muted/20 px-5 py-2.5">
+          <span className="text-xs font-medium text-muted-foreground">ROI by Thesis:</span>
+          {thesisRoi.map((t) => {
+            const pos = t.realizedGainLossCents >= 0;
+            return (
+              <div
+                key={t.thesis}
+                className="rounded-md border border-border bg-card px-2.5 py-1 text-xs"
+              >
+                <span className="font-medium text-foreground">{t.label}</span>{" "}
+                <span className="text-muted-foreground">({t.count})</span>:{" "}
+                <span
+                  className={
+                    pos
+                      ? "font-semibold text-emerald-600 dark:text-emerald-400"
+                      : "font-semibold text-rose-600 dark:text-rose-400"
+                  }
                 >
-                  <span className="font-medium text-foreground">{t.label}</span>{" "}
-                  <span className="text-muted-foreground">({t.count} sold)</span>:{" "}
-                  <span className={pos ? "font-semibold text-emerald-400" : "font-semibold text-rose-400"}>
-                    {pos ? "+" : ""}
-                    {formatCents(t.realizedGainLossCents)}
-                    {t.roiPercent !== null ? ` (${pos ? "+" : ""}${t.roiPercent}%)` : ""}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
+                  {pos ? "+" : ""}
+                  {formatCents(t.realizedGainLossCents)}
+                  {t.roiPercent !== null ? ` (${pos ? "+" : ""}${t.roiPercent}%)` : ""}
+                </span>
+              </div>
+            );
+          })}
         </div>
       )}
 
@@ -96,77 +110,81 @@ export function SalesLedgerPanel({
           </Link>
         </div>
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead className="border-b border-border text-xs uppercase tracking-wider text-muted-foreground">
-              <tr>
-                <th className="px-4 py-3">Card</th>
-                <th className="px-4 py-3">Platform</th>
-                <th className="px-4 py-3 text-right">Qty</th>
-                <th className="px-4 py-3 text-right">Proceeds</th>
-                <th className="px-4 py-3 text-right">Realized P&amp;L</th>
-                <th className="px-4 py-3 text-right">Date</th>
-                <th className="px-4 py-3 text-right">Action</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {sales.map((s) => {
-                const proceeds = s.salePriceCents * s.quantity;
-                const feesAndShipping = (s.feesCents ?? 0) + (s.shippingCents ?? 0);
-                const cost = s.costBasisCents * s.quantity;
-                const pnl = proceeds - feesAndShipping - cost;
-                return (
-                  <tr key={s.id} className="hover:bg-muted">
-                    <td className="px-4 py-3">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <p className="font-medium text-foreground">{s.cardName}</p>
-                        {s.buyThesis && (
-                          <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] text-amber-700 dark:text-amber-200">
-                            {BUY_THESIS_LABELS[s.buyThesis as BuyThesis] ?? s.buyThesis}
-                          </span>
-                        )}
-                      </div>
-                      {s.setName && <p className="text-xs text-muted-foreground">{s.setName}</p>}
-                    </td>
-                    <td className="px-4 py-3 text-foreground/90">{s.platform || "—"}</td>
-                    <td className="px-4 py-3 text-right tabular-nums text-foreground/90">
-                      {s.quantity}
-                    </td>
-                    <td className="px-4 py-3 text-right font-medium tabular-nums text-foreground">
-                      {formatCents(proceeds)}
-                      {feesAndShipping > 0 && (
-                        <p className="text-[10px] font-normal text-muted-foreground">
-                          -{formatCents(feesAndShipping)} fees/ship
-                        </p>
+        <Table>
+          <TableHeader>
+            <TableRow className="text-xs uppercase tracking-wider text-muted-foreground">
+              <TableHead className="px-4 py-2">Card</TableHead>
+              <TableHead className="px-3 py-2">Platform</TableHead>
+              <TableHead className="px-3 py-2 text-end">Qty</TableHead>
+              <TableHead className="px-3 py-2 text-end">Proceeds</TableHead>
+              <TableHead className="px-3 py-2 text-end">Realized P&amp;L</TableHead>
+              <TableHead className="px-3 py-2 text-end">Date</TableHead>
+              <TableHead className="px-4 py-2 text-end">Action</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {sales.map((s) => {
+              const proceeds = s.salePriceCents * s.quantity;
+              const feesAndShipping = (s.feesCents ?? 0) + (s.shippingCents ?? 0);
+              const cost = s.costBasisCents * s.quantity;
+              const pnl = proceeds - feesAndShipping - cost;
+              return (
+                <TableRow key={s.id}>
+                  <TableCell className="px-4 py-2.5">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="font-medium text-foreground">{s.cardName}</span>
+                      {s.buyThesis && (
+                        <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] text-amber-700 dark:text-amber-200">
+                          {BUY_THESIS_LABELS[s.buyThesis as BuyThesis] ?? s.buyThesis}
+                        </span>
                       )}
-                    </td>
-                    <td
-                      className={`px-4 py-3 text-right font-medium tabular-nums ${
-                        pnl >= 0 ? "text-emerald-400" : "text-rose-400"
-                      }`}
+                    </div>
+                    {s.setName && (
+                      <p className="text-xs leading-tight text-muted-foreground">{s.setName}</p>
+                    )}
+                  </TableCell>
+                  <TableCell className="px-3 py-2.5 text-xs text-foreground/90">
+                    {s.platform || "—"}
+                  </TableCell>
+                  <TableCell className="px-3 py-2.5 text-end tabular-nums text-foreground/90">
+                    {s.quantity}
+                  </TableCell>
+                  <TableCell className="px-3 py-2.5 text-end font-medium tabular-nums text-foreground">
+                    {formatCents(proceeds)}
+                    {feesAndShipping > 0 && (
+                      <p className="text-[10px] font-normal leading-tight text-muted-foreground">
+                        -{formatCents(feesAndShipping)} fees/ship
+                      </p>
+                    )}
+                  </TableCell>
+                  <TableCell
+                    className={`px-3 py-2.5 text-end font-medium tabular-nums ${
+                      pnl >= 0
+                        ? "text-emerald-600 dark:text-emerald-400"
+                        : "text-rose-600 dark:text-rose-400"
+                    }`}
+                  >
+                    {pnl >= 0 ? "+" : ""}
+                    {formatCents(pnl)}
+                  </TableCell>
+                  <TableCell className="px-3 py-2.5 text-end text-xs text-muted-foreground">
+                    {new Date(s.soldAt).toLocaleDateString()}
+                  </TableCell>
+                  <TableCell className="px-4 py-2.5 text-end">
+                    <button
+                      type="button"
+                      onClick={() => onDeleteSale(s.id)}
+                      aria-label={`Delete sale for ${s.cardName}`}
+                      className="rounded-lg p-1 text-muted-foreground transition-colors hover:bg-rose-500/10 hover:text-rose-600 dark:hover:text-rose-400"
                     >
-                      {pnl >= 0 ? "+" : ""}
-                      {formatCents(pnl)}
-                    </td>
-                    <td className="px-4 py-3 text-right text-xs text-muted-foreground">
-                      {new Date(s.soldAt).toLocaleDateString()}
-                    </td>
-                    <td className="px-4 py-3 text-right">
-                      <button
-                        type="button"
-                        onClick={() => onDeleteSale(s.id)}
-                        aria-label={`Delete sale for ${s.cardName}`}
-                        className="rounded-lg p-1.5 text-muted-foreground hover:bg-rose-500/10 hover:text-rose-400"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </TableCell>
+                </TableRow>
+              );
+            })}
+          </TableBody>
+        </Table>
       )}
     </div>
   );

@@ -289,48 +289,48 @@ export function TransactionsView({
     >
       <section
         aria-label="Transaction summary"
-        className="grid grid-cols-2 gap-4 lg:grid-cols-4"
+        className="grid grid-cols-2 gap-3 lg:grid-cols-4"
       >
-        <Card className="h-full py-5">
-          <CardContent className="px-5">
-            <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+        <Card className="py-3">
+          <CardContent className="px-4">
+            <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
               Total Purchased ({totalPurchasedQty})
             </p>
-            <p className="mt-2 text-[length:var(--text-kpi)] font-bold tabular-nums text-foreground">
+            <p className="mt-0.5 text-lg font-bold tabular-nums text-foreground">
               {formatCents(totalPurchasedCostCents)}
             </p>
           </CardContent>
         </Card>
 
-        <Card className="h-full py-5">
-          <CardContent className="px-5">
-            <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+        <Card className="py-3">
+          <CardContent className="px-4">
+            <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
               Sales Proceeds ({salesSummary.totalQuantitySold} sold)
             </p>
-            <p className="mt-2 text-[length:var(--text-kpi)] font-bold tabular-nums text-foreground">
+            <p className="mt-0.5 text-lg font-bold tabular-nums text-foreground">
               {formatCents(salesSummary.totalProceedsCents)}
             </p>
           </CardContent>
         </Card>
 
-        <Card className="h-full py-5">
-          <CardContent className="px-5">
-            <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+        <Card className="py-3">
+          <CardContent className="px-4">
+            <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
               Sold Cost Basis
             </p>
-            <p className="mt-2 text-[length:var(--text-kpi)] font-bold tabular-nums text-foreground">
+            <p className="mt-0.5 text-lg font-bold tabular-nums text-foreground">
               {formatCents(salesSummary.totalCostBasisCents)}
             </p>
           </CardContent>
         </Card>
 
-        <Card className="h-full py-5">
-          <CardContent className="px-5">
-            <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+        <Card className="py-3">
+          <CardContent className="px-4">
+            <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
               Realized Profit / Loss
             </p>
             <p
-              className={`mt-2 text-[length:var(--text-kpi)] font-bold tabular-nums ${
+              className={`mt-0.5 text-lg font-bold tabular-nums ${
                 salesSummary.totalSalesCount === 0
                   ? "text-muted-foreground"
                   : realizedPositive
@@ -345,12 +345,12 @@ export function TransactionsView({
         </Card>
       </section>
 
-      <Card className="overflow-hidden py-0 gap-0">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-3.5">
+      <Card className="overflow-hidden gap-0 py-0">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-muted/30 px-5 py-3">
           <div
             role="tablist"
             aria-label="Transaction filter"
-            className="inline-flex h-8 items-center rounded-lg border border-border bg-background p-0.5"
+            className="flex flex-wrap items-center gap-1.5"
           >
             {(
               [
@@ -368,10 +368,10 @@ export function TransactionsView({
                   setTab(item.id);
                   setPage(1);
                 }}
-                className={`h-6.5 rounded-md px-3 text-xs font-medium transition-colors ${
+                className={`h-8 rounded-lg px-3 text-xs font-medium transition-colors ${
                   tab === item.id
-                    ? "bg-amber-500/15 text-amber-700 ring-1 ring-amber-500/30 dark:text-amber-300"
-                    : "text-muted-foreground hover:text-foreground"
+                    ? "bg-amber-500/15 text-amber-700 ring-1 ring-amber-500/30 hover:bg-amber-500/20 dark:text-amber-300"
+                    : "text-muted-foreground hover:bg-muted hover:text-foreground"
                 }`}
               >
                 {item.label}
@@ -379,7 +379,7 @@ export function TransactionsView({
             ))}
           </div>
 
-          <div className="relative w-full sm:w-64">
+          <div className="relative w-full sm:w-56">
             <Search className="pointer-events-none absolute inset-y-0 start-2.5 my-auto h-3.5 w-3.5 text-muted-foreground" />
             <Input
               type="search"
@@ -400,6 +400,7 @@ export function TransactionsView({
             sales={pagedSales}
             summary={salesSummary}
             loading={loadingSales}
+            hideSummary
             onDeleteSale={(saleId) => void handleDeleteSale(saleId)}
           />
         ) : tab === "purchases" ? (
@@ -411,40 +412,42 @@ export function TransactionsView({
             <div className="overflow-x-auto">
               <Table>
                 <TableHeader>
-                  <TableRow>
-                    <TableHead className="px-3">Card</TableHead>
-                    <TableHead className="px-3">Category</TableHead>
-                    <TableHead className="px-3">Status</TableHead>
-                    <TableHead className="px-3 text-end">Qty</TableHead>
-                    <TableHead className="px-3 text-end">Cost Basis</TableHead>
-                    <TableHead className="px-3 text-end">Date Added</TableHead>
+                  <TableRow className="text-xs uppercase tracking-wider text-muted-foreground">
+                    <TableHead className="px-4 py-2">Card</TableHead>
+                    <TableHead className="px-3 py-2">Category</TableHead>
+                    <TableHead className="px-3 py-2">Status</TableHead>
+                    <TableHead className="px-3 py-2 text-end">Qty</TableHead>
+                    <TableHead className="px-3 py-2 text-end">Cost Basis</TableHead>
+                    <TableHead className="px-4 py-2 text-end">Date Added</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {pagedPurchases.map((p) => (
                     <TableRow key={p.id}>
-                      <TableCell className="px-4">
+                      <TableCell className="px-4 py-2.5">
                         <Link
                           href={`/collection?cardId=${encodeURIComponent(p.id)}`}
                           className="font-medium text-foreground hover:text-amber-600 hover:underline dark:hover:text-amber-300"
                         >
                           {p.name}
                         </Link>
-                        {p.setName && <p className="text-xs text-muted-foreground">{p.setName}</p>}
+                        {p.setName && (
+                          <p className="text-xs leading-tight text-muted-foreground">{p.setName}</p>
+                        )}
                       </TableCell>
-                      <TableCell className="px-4 text-muted-foreground">
+                      <TableCell className="px-3 py-2.5 text-xs text-muted-foreground">
                         {getCategoryLabel(p.category)}
                       </TableCell>
-                      <TableCell className="px-4">
+                      <TableCell className="px-3 py-2.5">
                         <Badge variant="outline" className="text-xs">
                           {CARD_STATUS_LABELS[p.status]}
                         </Badge>
                       </TableCell>
-                      <TableCell className="px-4 text-end tabular-nums">{p.quantity}</TableCell>
-                      <TableCell className="px-4 text-end font-medium tabular-nums">
+                      <TableCell className="px-3 py-2.5 text-end tabular-nums">{p.quantity}</TableCell>
+                      <TableCell className="px-3 py-2.5 text-end font-medium tabular-nums">
                         {formatCents(p.costBasisCents * p.quantity)}
                       </TableCell>
-                      <TableCell className="px-4 text-end text-xs text-muted-foreground">
+                      <TableCell className="px-4 py-2.5 text-end text-xs text-muted-foreground">
                         {new Date(p.createdAt).toLocaleDateString()}
                       </TableCell>
                     </TableRow>
@@ -461,20 +464,20 @@ export function TransactionsView({
           <div className="overflow-x-auto">
             <Table>
               <TableHeader>
-                <TableRow>
-                  <TableHead className="px-3">Type</TableHead>
-                  <TableHead className="px-3">Card</TableHead>
-                  <TableHead className="hidden px-3 xl:table-cell">Details</TableHead>
-                  <TableHead className="px-3 text-end">Qty</TableHead>
-                  <TableHead className="px-3 text-end">Amount</TableHead>
-                  <TableHead className="px-3 text-end">Realized P&amp;L</TableHead>
-                  <TableHead className="px-3 text-end">Date</TableHead>
+                <TableRow className="text-xs uppercase tracking-wider text-muted-foreground">
+                  <TableHead className="px-4 py-2">Type</TableHead>
+                  <TableHead className="px-3 py-2">Card</TableHead>
+                  <TableHead className="hidden px-3 py-2 xl:table-cell">Details</TableHead>
+                  <TableHead className="px-3 py-2 text-end">Qty</TableHead>
+                  <TableHead className="px-3 py-2 text-end">Amount</TableHead>
+                  <TableHead className="px-3 py-2 text-end">Realized P&amp;L</TableHead>
+                  <TableHead className="px-4 py-2 text-end">Date</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {pagedActivity.map((item) => (
                   <TableRow key={item.key}>
-                    <TableCell className="px-3">
+                    <TableCell className="px-4 py-2.5">
                       {item.type === "sale" ? (
                         <Badge
                           variant="outline"
@@ -493,7 +496,7 @@ export function TransactionsView({
                         </Badge>
                       )}
                     </TableCell>
-                    <TableCell className="max-w-[200px] px-3">
+                    <TableCell className="max-w-[220px] px-3 py-2.5">
                       {item.cardId ? (
                         <Link
                           href={`/collection?cardId=${encodeURIComponent(item.cardId)}`}
@@ -505,18 +508,22 @@ export function TransactionsView({
                         <p className="truncate font-medium text-foreground">{item.cardName}</p>
                       )}
                       {item.setName && (
-                        <p className="truncate text-xs text-muted-foreground">{item.setName}</p>
+                        <p className="truncate text-xs leading-tight text-muted-foreground">
+                          {item.setName}
+                        </p>
                       )}
                     </TableCell>
-                    <TableCell className="hidden px-3 text-xs text-muted-foreground xl:table-cell">
+                    <TableCell className="hidden px-3 py-2.5 text-xs text-muted-foreground xl:table-cell">
                       {item.detail}
                     </TableCell>
-                    <TableCell className="px-3 text-end tabular-nums">{item.quantity}</TableCell>
-                    <TableCell className="px-3 text-end font-medium tabular-nums">
+                    <TableCell className="px-3 py-2.5 text-end tabular-nums">
+                      {item.quantity}
+                    </TableCell>
+                    <TableCell className="px-3 py-2.5 text-end font-medium tabular-nums">
                       {formatCents(item.amountCents)}
                     </TableCell>
                     <TableCell
-                      className={`px-3 text-end font-semibold tabular-nums ${
+                      className={`px-3 py-2.5 text-end font-semibold tabular-nums ${
                         item.pnlCents === null
                           ? "text-muted-foreground"
                           : item.pnlCents >= 0
@@ -528,7 +535,7 @@ export function TransactionsView({
                         ? "—"
                         : `${item.pnlCents >= 0 ? "+" : ""}${formatCents(item.pnlCents)}`}
                     </TableCell>
-                    <TableCell className="px-4 text-end text-xs text-muted-foreground">
+                    <TableCell className="px-4 py-2.5 text-end text-xs text-muted-foreground">
                       {new Date(item.timestamp).toLocaleDateString()}
                     </TableCell>
                   </TableRow>
