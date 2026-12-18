@@ -327,4 +327,55 @@ describe("runDailyPriceSync", () => {
       sqlite.close();
     }
   });
+
+  it("processes full vault across hidden chunks when batchSize=0 while reporting total progress", async () => {
+    const { db, sqlite } = createDb(":memory:");
+    try {
+      ensureTestUser(db);
+      const now = Date.now();
+      const rows = Array.from({ length: 5 }, (_, idx) => ({
+        id: `chunk-card-${idx}`,
+        userId: TEST_USER_ID,
+        category: "mtg" as const,
+        name: `Test Card ${idx}`,
+        setName: "Foundations",
+        cardNumber: String(idx + 1),
+        condition: "NM" as const,
+        quantity: 1,
+        costBasisCents: 100,
+        marketValueCents: 100,
+        attributes: "{}",
+        notes: "",
+        createdAt: now,
+        updatedAt: now,
+      }));
+      db.insert(cards).values(rows).run();
+
+      const progressEvents: Array<[number, number]> = [];
+      const mockFetch = vi.fn(async () =>
+        new Response(JSON.stringify({ prices: { usd: "3.00" } }), { status: 200 })
+      ) as unknown as typeof fetch;
+
+      const summary = await runDailyPriceSync(db, {
+        userId: TEST_USER_ID,
+        batchSize: 0,
+        chunkSize: 2,
+        force: true,
+        fetchFn: mockFetch,
+        onProgress: (checked, total) => {
+          progressEvents.push([checked, total]);
+        },
+      });
+
+      expect(summary.totalCards).toBe(5);
+      expect(summary.checked).toBe(5);
+      expect(summary.updated).toBe(5);
+      expect(summary.remainingStale).toBe(0);
+      expect(progressEvents[0]).toEqual([0, 5]);
+      expect(progressEvents[progressEvents.length - 1]).toEqual([5, 5]);
+      expect(progressEvents.every(([, total]) => total === 5)).toBe(true);
+    } finally {
+      sqlite.close();
+    }
+  });
 });

@@ -10,6 +10,7 @@ import { getEffectiveSetting, upsertSettings } from "./settings";
 import { parseCardAttributes } from "./validation";
 
 const ONE_DAY_MS = 24 * 60 * 60 * 1000;
+export const INTERNAL_SYNC_CHUNK_SIZE = 100;
 
 export interface SyncSkipReasons {
   locked: number;
@@ -89,6 +90,7 @@ export async function runDailyPriceSync(
     force?: boolean;
     staleAfterMs?: number;
     batchSize?: number;
+    chunkSize?: number;
     cardIds?: string[];
     onProgress?: (checked: number, total: number) => void;
     fetchFn?: typeof fetch;
@@ -99,6 +101,7 @@ export async function runDailyPriceSync(
   const staleAfterMs = options?.staleAfterMs ?? ONE_DAY_MS;
   const force = options?.force ?? false;
   const batchSize = options?.batchSize ?? 250;
+  const chunkSize = Math.max(1, options?.chunkSize ?? INTERNAL_SYNC_CHUNK_SIZE);
   const cardIds = options?.cardIds?.filter((id) => id.trim().length > 0);
   const fetchFn = options?.fetchFn ?? fetch;
   const userId = options?.userId;
@@ -156,88 +159,92 @@ export async function runDailyPriceSync(
 
   const targetCards = batchSize > 0 ? staleQueue.slice(0, batchSize) : staleQueue;
   const remainingStale = Math.max(0, staleQueue.length - targetCards.length);
+  const totalTarget = targetCards.length;
 
-  const priceCache = new Map<string, { valuation: NormalizedValuation | null; error?: string }>();
-  const uniqueTasks = new Map<string, (typeof targetCards)[number]>();
-  const keyCardCounts = new Map<string, number>();
-
-  const cardWithKeys = targetCards.map((card) => {
-    const attrs = parseCardAttributes(card.attributes);
-    const finish = typeof attrs.finish === "string" ? attrs.finish : "nonfoil";
-    const cacheKey = `${card.category}|${card.name.toLowerCase()}|${card.setName.toLowerCase()}|${card.cardNumber}|${card.condition}|${finish}`;
-    if (!uniqueTasks.has(cacheKey)) {
-      uniqueTasks.set(cacheKey, card);
-    }
-    keyCardCounts.set(cacheKey, (keyCardCounts.get(cacheKey) ?? 0) + 1);
-    return { card, cacheKey };
-  });
-
-  options?.onProgress?.(0, targetCards.length);
+  options?.onProgress?.(0, totalTarget);
   let resolvedCardCount = 0;
 
-  const uniqueEntries = Array.from(uniqueTasks.entries());
   const SYNC_CONCURRENCY = 4;
-  for (let i = 0; i < uniqueEntries.length; i += SYNC_CONCURRENCY) {
-    const chunk = uniqueEntries.slice(i, i + SYNC_CONCURRENCY);
-    await Promise.all(
-      chunk.map(async ([cacheKey, sampleCard]) => {
-        try {
-          const valuation = await resolveCardValuation(db, sampleCard, {
-            ...keys,
-            force,
-            fetchFn,
-          });
-          priceCache.set(cacheKey, { valuation });
-        } catch (err) {
-          priceCache.set(cacheKey, {
-            valuation: null,
-            error: err instanceof Error ? err.message : "Lookup failed",
-          });
-        } finally {
-          resolvedCardCount += keyCardCounts.get(cacheKey) ?? 1;
-          options?.onProgress?.(resolvedCardCount, targetCards.length);
-        }
-      })
-    );
-  }
+  for (let offset = 0; offset < targetCards.length; offset += chunkSize) {
+    const chunkCards = targetCards.slice(offset, offset + chunkSize);
+    const priceCache = new Map<string, { valuation: NormalizedValuation | null; error?: string }>();
+    const uniqueTasks = new Map<string, (typeof targetCards)[number]>();
+    const keyCardCounts = new Map<string, number>();
 
-  for (const { card, cacheKey } of cardWithKeys) {
-    const cached = priceCache.get(cacheKey);
-    checked++;
+    const cardWithKeys = chunkCards.map((card) => {
+      const attrs = parseCardAttributes(card.attributes);
+      const finish = typeof attrs.finish === "string" ? attrs.finish : "nonfoil";
+      const cacheKey = `${card.category}|${card.name.toLowerCase()}|${card.setName.toLowerCase()}|${card.cardNumber}|${card.condition}|${finish}`;
+      if (!uniqueTasks.has(cacheKey)) {
+        uniqueTasks.set(cacheKey, card);
+      }
+      keyCardCounts.set(cacheKey, (keyCardCounts.get(cacheKey) ?? 0) + 1);
+      return { card, cacheKey };
+    });
 
-    if (cached?.error) {
-      failed++;
-      db.update(cards)
-        .set({ lastPriceSyncAt: now, lastPriceSyncStatus: "error" })
-        .where(eq(cards.id, card.id))
-        .run();
-      const msg = `${card.name}: ${cached.error}`;
-      errors.push(msg);
-      logger.error("priceSync", msg);
-      continue;
+    const uniqueEntries = Array.from(uniqueTasks.entries());
+    for (let i = 0; i < uniqueEntries.length; i += SYNC_CONCURRENCY) {
+      const concurrentSlice = uniqueEntries.slice(i, i + SYNC_CONCURRENCY);
+      await Promise.all(
+        concurrentSlice.map(async ([cacheKey, sampleCard]) => {
+          try {
+            const valuation = await resolveCardValuation(db, sampleCard, {
+              ...keys,
+              force,
+              fetchFn,
+            });
+            priceCache.set(cacheKey, { valuation });
+          } catch (err) {
+            priceCache.set(cacheKey, {
+              valuation: null,
+              error: err instanceof Error ? err.message : "Lookup failed",
+            });
+          } finally {
+            resolvedCardCount += keyCardCounts.get(cacheKey) ?? 1;
+            options?.onProgress?.(resolvedCardCount, totalTarget);
+          }
+        })
+      );
     }
 
-    const valuation = cached?.valuation ?? null;
-    if (valuation && (valuation.marketValueCents > 0 || (valuation.listedPriceCents ?? 0) > 0)) {
-      if (
-        valuation.confidence === "low" &&
-        (valuation.sampleCount ?? 0) <= 1 &&
-        card.marketValueCents > 0
-      ) {
-        skipReasons.lowConfidencePreserved++;
+    for (const { card, cacheKey } of cardWithKeys) {
+      const cached = priceCache.get(cacheKey);
+      checked++;
+
+      if (cached?.error) {
+        failed++;
+        db.update(cards)
+          .set({ lastPriceSyncAt: now, lastPriceSyncStatus: "error" })
+          .where(eq(cards.id, card.id))
+          .run();
+        const msg = `${card.name}: ${cached.error}`;
+        errors.push(msg);
+        logger.error("priceSync", msg);
+        continue;
       }
-      recordCardValuation(db, card.id, valuation, {
-        nowMs: now,
-        recordSnapshot: keys.recordSnapshot,
-      });
-      updated++;
-    } else {
-      db.update(cards)
-        .set({ lastPriceSyncAt: now, lastPriceSyncStatus: "no_data" })
-        .where(eq(cards.id, card.id))
-        .run();
-      skipped++;
-      skipReasons.noData++;
+
+      const valuation = cached?.valuation ?? null;
+      if (valuation && (valuation.marketValueCents > 0 || (valuation.listedPriceCents ?? 0) > 0)) {
+        if (
+          valuation.confidence === "low" &&
+          (valuation.sampleCount ?? 0) <= 1 &&
+          card.marketValueCents > 0
+        ) {
+          skipReasons.lowConfidencePreserved++;
+        }
+        recordCardValuation(db, card.id, valuation, {
+          nowMs: now,
+          recordSnapshot: keys.recordSnapshot,
+        });
+        updated++;
+      } else {
+        db.update(cards)
+          .set({ lastPriceSyncAt: now, lastPriceSyncStatus: "no_data" })
+          .where(eq(cards.id, card.id))
+          .run();
+        skipped++;
+        skipReasons.noData++;
+      }
     }
   }
 

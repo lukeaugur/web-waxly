@@ -17,7 +17,7 @@ import { incrementFeatureUsage } from "@/lib/usageStats";
 const enqueueJobSchema = z.object({
   type: z.enum(["price_sync", "images_backfill"]),
   force: z.boolean().optional(),
-  batchSize: z.number().int().min(1).max(200).optional(),
+  batchSize: z.number().int().min(0).max(500).optional(),
   cardIds: z.array(z.string().min(1)).max(200).optional(),
 });
 
@@ -53,7 +53,7 @@ export const POST = withAuth(async (request, userId) => {
               })
             : await runDailyPriceSync(db, {
                 force: parsed.data.force,
-                batchSize: parsed.data.batchSize,
+                batchSize: parsed.data.batchSize ?? 0,
                 cardIds: parsed.data.cardIds,
                 userId,
                 onProgress: (checked, total) => {
