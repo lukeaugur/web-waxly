@@ -1,7 +1,7 @@
 import { and, count, desc, eq, inArray, isNull, ne, or } from "drizzle-orm";
 import type { WaxlyDb } from "@/db";
 import { cards } from "@/db/schema";
-import type { CardCategory } from "@/lib/validation";
+import { parseCardAttributes, type CardCategory } from "@/lib/validation";
 import {
   isSafeExternalImageUrl,
   resolveCardImageCandidates,
@@ -69,7 +69,7 @@ export async function runMissingImagesBackfill(
     cardIds,
     batchSize = DEFAULT_BATCH_SIZE,
     concurrency = DEFAULT_CONCURRENCY,
-    minConfidenceScore = 70,
+    minConfidenceScore = 90,
     includeTier2,
     onProgress,
     resolveFn = resolveCardImageCandidates,
@@ -86,6 +86,7 @@ export async function runMissingImagesBackfill(
       setName: cards.setName,
       cardNumber: cards.cardNumber,
       year: cards.year,
+      attributes: cards.attributes,
     });
 
   let candidates: Array<{
@@ -95,6 +96,7 @@ export async function runMissingImagesBackfill(
     setName: string;
     cardNumber: string;
     year: number | null;
+    attributes: string;
   }> = [];
 
   if (cardIds && cardIds.length > 0) {
@@ -161,11 +163,16 @@ export async function runMissingImagesBackfill(
           (topCandidate.confidenceScore === undefined ||
             topCandidate.confidenceScore >= minConfidenceScore);
         const topUrl = meetsThreshold ? topCandidate.url : undefined;
+        const attrs = parseCardAttributes(card.attributes);
+
         if (topUrl && isSafeExternalImageUrl(topUrl)) {
+          delete attrs.imageReviewNeeded;
+          delete attrs.imageBestConfidence;
           const writeResult = db
             .update(cards)
             .set({
               imageUrl: topUrl,
+              attributes: JSON.stringify(attrs),
               updatedAt: Date.now(),
             })
             .where(and(eq(cards.id, card.id), missingImageFilter(userId)))
@@ -176,6 +183,15 @@ export async function runMissingImagesBackfill(
             skipped += 1;
           }
         } else {
+          attrs.imageReviewNeeded = true;
+          attrs.imageBestConfidence = topCandidate?.confidenceScore ?? 0;
+          db.update(cards)
+            .set({
+              attributes: JSON.stringify(attrs),
+              updatedAt: Date.now(),
+            })
+            .where(and(eq(cards.id, card.id), missingImageFilter(userId)))
+            .run();
           skipped += 1;
         }
       } catch {

@@ -447,6 +447,10 @@
 ### Phase 91: Confidence-Scored Image Resolution & Narrowing — *Completed*
 - [x] **Image Confidence Scoring & Backfill Gating (`resolver.ts`, `backfill.ts`, `CardImagePickerPanel.tsx`):** Added `scoreImageCandidate` (`0–100` across name, set, card number, year, noise, and CDN host), narrowed **Find Image** results to the top `3–4` highest-scoring matches with confidence badges (`%`), enabled Tier 2 SearXNG fallback in `runMissingImagesBackfill`, and gated automatic backfill writes on `minConfidenceScore >= 70` (`imageResolver.test.ts`, `imagesBackfill.test.ts`).
 
+### Phase 92: 90% Image Auto-Select, Detail Review Notice & Collection Icon — *Completed*
+- [x] **90% Threshold, Detail Notice & Artwork Indicator (`backfill.ts`, `CardDetailDrawer.tsx`, `CollectionTable.tsx`, `/api/cards/[id]/image`, `/api/cards/[id]/photo`):** Raised `runMissingImagesBackfill` default `minConfidenceScore` to `90`, recorded `imageReviewNeeded` / `imageBestConfidence` when skipped (cleared on manual selection or photo upload), surfaced the `< 90%` notice inside `CardDetailDrawer` only, and added a subtle artwork icon beside card names in `CollectionTable` (`imagesBackfill.test.ts`, `CardDetailDrawer.test.tsx`).
+
+
 
 
 

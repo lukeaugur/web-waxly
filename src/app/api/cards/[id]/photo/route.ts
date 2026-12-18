@@ -98,6 +98,8 @@ export const POST = withAuth(
 
     const imageUrl = `/api/cards/${encodeURIComponent(id)}/photo?v=${Date.now()}`;
     const attrs = parseCardAttributes(existing.attributes);
+    delete attrs.imageReviewNeeded;
+    delete attrs.imageBestConfidence;
     const nextAttrs = { ...attrs, imageUrl };
 
     db.update(cards)

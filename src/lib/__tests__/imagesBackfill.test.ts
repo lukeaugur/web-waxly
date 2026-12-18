@@ -139,19 +139,27 @@ describe("images/backfill", () => {
     expect(resolveFn).toHaveBeenCalledTimes(1);
   });
 
-  it("skips low-confidence candidates below minConfidenceScore", async () => {
+  it("skips candidates below 90% default confidence and records imageReviewNeeded", async () => {
     const db = createTestDb();
-    insertCard(db, { id: "c1", name: "C.J. Stroud", category: "football", setName: "Panini Prizm", cardNumber: "339", year: 2023, imageUrl: null });
+    insertCard(db, {
+      id: "c1",
+      name: "C.J. Stroud",
+      category: "football",
+      setName: "Panini Prizm",
+      cardNumber: "339",
+      year: 2023,
+      imageUrl: null,
+    });
 
     const resolveFn = vi.fn(async () => ({
       candidates: [
         {
-          url: "https://i.ebayimg.com/images/g/low.jpg",
+          url: "https://i.ebayimg.com/images/g/med.jpg",
           source: "searxng" as const,
           sourceLabel: "SearXNG",
-          title: "Random Football Lot",
-          confidenceScore: 42,
-          confidenceTier: "low" as const,
+          title: "C.J. Stroud Prizm",
+          confidenceScore: 82,
+          confidenceTier: "high" as const,
         },
       ],
       tier2Configured: true,
@@ -160,11 +168,16 @@ describe("images/backfill", () => {
     const summary = await runMissingImagesBackfill(db, {
       userId: "user-1",
       cardIds: ["c1"],
-      minConfidenceScore: 70,
       resolveFn,
     });
 
     expect(summary.updated).toBe(0);
     expect(summary.skipped).toBe(1);
+    const row = db.select().from(cards).where(eq(cards.id, "c1")).get();
+    expect(row?.imageUrl).toBeNull();
+    expect(JSON.parse(row?.attributes ?? "{}")).toMatchObject({
+      imageReviewNeeded: true,
+      imageBestConfidence: 82,
+    });
   });
 });

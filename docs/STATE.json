@@ -1,6 +1,6 @@
 {
   "project": "web-waxly",
-  "phase": "91-image-confidence-scoring-complete",
+  "phase": "92-90pct-image-backfill-and-ui-indicators-complete",
   "last_security_check": "2026-12-17",
   "target_os": "macOS 27.2",
   "stack": {

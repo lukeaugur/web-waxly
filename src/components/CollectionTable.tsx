@@ -2,7 +2,7 @@
 
 import { memo } from "react";
 import Link from "next/link";
-import { Bell, ExternalLink, Pencil, Trash2 } from "lucide-react";
+import { Bell, ExternalLink, Image as ImageIcon, Pencil, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
@@ -116,6 +116,15 @@ const CollectionCardRow = memo(function CollectionCardRow({
           >
             {card.name}
           </button>
+          {Boolean(card.imageUrl) && (
+            <span
+              title="Card artwork attached"
+              aria-label={`${card.name} has artwork`}
+              className="inline-flex shrink-0 items-center text-muted-foreground/75"
+            >
+              <ImageIcon className="h-3.5 w-3.5" />
+            </span>
+          )}
           {card.status && card.status !== "vaulted" && (
             <Badge
               variant="outline"

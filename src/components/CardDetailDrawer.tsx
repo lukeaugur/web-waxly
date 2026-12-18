@@ -121,6 +121,9 @@ export function CardDetailDrawer({
   );
 
   const imageUrl = typeof attrs.imageUrl === "string" ? attrs.imageUrl : null;
+  const imageReviewNeeded = Boolean(attrs.imageReviewNeeded);
+  const imageBestConfidence =
+    typeof attrs.imageBestConfidence === "number" ? attrs.imageBestConfidence : null;
   const isLocalPhoto = Boolean(imageUrl && imageUrl.includes("/photo"));
   const certNumber = typeof attrs.certNumber === "string" ? attrs.certNumber : null;
   const gradeCompany = typeof attrs.gradeCompany === "string" ? attrs.gradeCompany : null;
@@ -444,6 +447,19 @@ export function CardDetailDrawer({
             <p className="text-xs text-muted-foreground">
               Find external card art across catalogs or upload an opt-in local photo.
             </p>
+            {!imageUrl && imageReviewNeeded && (
+              <p
+                role="status"
+                className="rounded-lg border border-amber-500/35 bg-amber-500/10 px-2.5 py-1.5 text-xs text-amber-700 dark:text-amber-300"
+              >
+                No automatic match reached 90% confidence
+                {imageBestConfidence !== null && imageBestConfidence > 0
+                  ? ` (best: ${imageBestConfidence}%)`
+                  : ""}
+                . Please use <strong>Find Image</strong> or <strong>Upload Photo</strong> to
+                select the correct artwork.
+              </p>
+            )}
             <div className="mt-1 flex flex-wrap gap-2">
               <button
                 type="button"

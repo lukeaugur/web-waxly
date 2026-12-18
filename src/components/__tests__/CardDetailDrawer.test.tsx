@@ -133,4 +133,29 @@ describe("CardDetailDrawer", () => {
 
     vi.unstubAllGlobals();
   });
+
+  it("shows the below-90% image review notice when imageReviewNeeded is set and no image is attached", () => {
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ snapshots: [] }), { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(
+      <CardDetailDrawer
+        card={{
+          ...sampleCard,
+          imageUrl: null,
+          attributes: JSON.stringify({ imageReviewNeeded: true, imageBestConfidence: 76 }),
+        }}
+        collectionName="Grail Vault"
+        onClose={vi.fn()}
+        onEdit={vi.fn()}
+        onCardUpdated={vi.fn()}
+      />
+    );
+
+    expect(
+      screen.getByText(/No automatic match reached 90% confidence \(best: 76%\)/i)
+    ).toBeInTheDocument();
+
+    vi.unstubAllGlobals();
+  });
 });

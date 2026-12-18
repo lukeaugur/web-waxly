@@ -86,6 +86,8 @@ export const PATCH = withAuth(
       } else {
         delete attrs.imageUrl;
       }
+      delete attrs.imageReviewNeeded;
+      delete attrs.imageBestConfidence;
 
       // Clean up any legacy local photo file when switching to an external URL or clearing
       removeCardPhotoFiles(id);
