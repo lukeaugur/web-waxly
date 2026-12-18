@@ -1,4 +1,4 @@
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, ne } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { AppShell } from "@/components/AppShell";
 import { CollectionView } from "@/components/CollectionView";
@@ -50,15 +50,34 @@ export default async function CollectionPage({
     limit: 50,
     offset: 0,
   });
-  const initialDetailCard = requestedCardId
+  const requestedCard = requestedCardId
     ? initialCards.find((c) => c.id === requestedCardId) ??
       db
         .select()
         .from(cards)
-        .where(and(eq(cards.id, requestedCardId), eq(cards.userId, userId)))
+        .where(
+          and(
+            eq(cards.id, requestedCardId),
+            eq(cards.userId, userId),
+            ne(cards.status, "sold")
+          )
+        )
         .get() ??
       null
     : null;
+  if (requestedCardId && !requestedCard) {
+    const soldCard = db
+      .select({ id: cards.id })
+      .from(cards)
+      .where(
+        and(eq(cards.id, requestedCardId), eq(cards.userId, userId), eq(cards.status, "sold"))
+      )
+      .get();
+    if (soldCard) {
+      redirect("/transactions");
+    }
+  }
+  const initialDetailCard = requestedCard;
   const allCollections = db
     .select()
     .from(collections)

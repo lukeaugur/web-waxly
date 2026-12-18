@@ -28,6 +28,7 @@ import type {
 import { AppShell } from "./AppShell";
 import { CollectionPaginationBar } from "./CollectionPaginationBar";
 import { SalesLedgerPanel } from "./SalesLedgerPanel";
+import { SoldCardDetailDrawer } from "./SoldCardDetailDrawer";
 
 export type { PurchaseRecord };
 
@@ -75,6 +76,7 @@ export function TransactionsView({
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(25);
+  const [selectedSale, setSelectedSale] = useState<SaleRow | null>(null);
 
   const buildQueryUrl = useCallback(
     (includeSummary = false) => {
@@ -186,8 +188,30 @@ export function TransactionsView({
 
   async function handleDeleteSale(saleId: string) {
     const res = await fetch(`/api/sales/${saleId}`, { method: "DELETE" });
-    if (res.ok) {
-      await refreshSales();
+    if (!res.ok) {
+      const body = (await res.json().catch(() => null)) as { error?: string } | null;
+      throw new Error(body?.error || "Failed to undo sale");
+    }
+    setSelectedSale((prev) => (prev?.id === saleId ? null : prev));
+    await refreshSales();
+  }
+
+  async function handleOpenSaleFromActivity(activityKey: string) {
+    const saleId = activityKey.startsWith("sale-") ? activityKey.slice(5) : activityKey;
+    const localSale = sales.find((s) => s.id === saleId);
+    if (localSale) {
+      setSelectedSale(localSale);
+      return;
+    }
+    try {
+      const res = await fetch(`/api/sales/${encodeURIComponent(saleId)}`);
+      if (!res.ok) return;
+      const data = (await res.json()) as { sale?: SaleRow };
+      if (data.sale) {
+        setSelectedSale(data.sale);
+      }
+    } catch {
+      // Ignore transient fetch errors
     }
   }
 
@@ -401,6 +425,7 @@ export function TransactionsView({
             summary={salesSummary}
             loading={loadingSales}
             hideSummary
+            onSelectSale={setSelectedSale}
             onDeleteSale={(saleId) => void handleDeleteSale(saleId)}
           />
         ) : tab === "purchases" ? (
@@ -497,7 +522,15 @@ export function TransactionsView({
                       )}
                     </TableCell>
                     <TableCell className="max-w-[220px] px-3 py-2.5">
-                      {item.cardId ? (
+                      {item.type === "sale" ? (
+                        <button
+                          type="button"
+                          onClick={() => void handleOpenSaleFromActivity(item.key)}
+                          className="block max-w-full truncate text-start font-medium text-foreground transition-colors hover:text-amber-600 hover:underline dark:hover:text-amber-300"
+                        >
+                          {item.cardName}
+                        </button>
+                      ) : item.cardId ? (
                         <Link
                           href={`/collection?cardId=${encodeURIComponent(item.cardId)}`}
                           className="block truncate font-medium text-foreground hover:text-amber-600 hover:underline dark:hover:text-amber-300"
@@ -558,6 +591,14 @@ export function TransactionsView({
           onPageChange={setPage}
         />
       </Card>
+
+      {selectedSale && (
+        <SoldCardDetailDrawer
+          sale={selectedSale}
+          onClose={() => setSelectedSale(null)}
+          onUndoSale={handleDeleteSale}
+        />
+      )}
     </AppShell>
   );
 }

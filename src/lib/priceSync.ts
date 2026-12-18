@@ -47,7 +47,7 @@ export async function syncSingleCardPrice(
   if (!card) {
     throw new Error("Card not found");
   }
-  if (card.priceLocked) {
+  if (card.priceLocked || card.status === "sold") {
     return { status: "no_data", marketValueCents: card.marketValueCents };
   }
 

@@ -20,6 +20,7 @@ interface SalesLedgerPanelProps {
   summary: SalesSummary | null;
   loading: boolean;
   hideSummary?: boolean;
+  onSelectSale?: (sale: SaleRow) => void;
   onDeleteSale: (saleId: string) => void;
 }
 
@@ -28,6 +29,7 @@ export function SalesLedgerPanel({
   summary,
   loading,
   hideSummary = false,
+  onSelectSale,
   onDeleteSale,
 }: SalesLedgerPanelProps) {
   const thesisRoi = calculateThesisRoi(sales);
@@ -132,7 +134,17 @@ export function SalesLedgerPanel({
                 <TableRow key={s.id}>
                   <TableCell className="px-4 py-2.5">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="font-medium text-foreground">{s.cardName}</span>
+                      {onSelectSale ? (
+                        <button
+                          type="button"
+                          onClick={() => onSelectSale(s)}
+                          className="text-start font-medium text-foreground transition-colors hover:text-amber-600 hover:underline dark:hover:text-amber-300"
+                        >
+                          {s.cardName}
+                        </button>
+                      ) : (
+                        <span className="font-medium text-foreground">{s.cardName}</span>
+                      )}
                       {s.buyThesis && (
                         <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] text-amber-700 dark:text-amber-200">
                           {BUY_THESIS_LABELS[s.buyThesis as BuyThesis] ?? s.buyThesis}

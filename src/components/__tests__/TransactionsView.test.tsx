@@ -66,6 +66,18 @@ describe("TransactionsView", () => {
     expect(screen.getByText("Black Lotus")).toBeInTheDocument();
     expect(screen.getByText("Pikachu ex")).toBeInTheDocument();
 
+    // Purchased card still links to Collection; sold card opens in-page drawer
+    expect(screen.getByRole("link", { name: "Pikachu ex" })).toHaveAttribute(
+      "href",
+      "/collection?cardId=card-2"
+    );
+    expect(screen.queryByRole("link", { name: "Black Lotus" })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Black Lotus" }));
+    expect(screen.getByText("Sale Receipt")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Undo Sale" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Close sold card details" }));
+
     // Switch to Sales tab
     fireEvent.click(screen.getByRole("tab", { name: /Sales \(1\)/i }));
     expect(screen.getByText("Black Lotus")).toBeInTheDocument();
