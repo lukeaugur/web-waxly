@@ -11,7 +11,6 @@ import {
   MAX_PHOTO_BYTES,
   PHOTO_EXT_TO_MIME,
   PHOTO_MIME_TO_EXT,
-  removeCardPhotoFiles,
   sanitizeCardId,
   writeCardPhotoFile,
 } from "@/lib/photos";
@@ -118,36 +117,3 @@ export const POST = withAuth(
     return NextResponse.json({ error: "Failed to upload photo" }, { status: 500 });
   }
 }, "api/cards/[id]/photo");
-
-export const DELETE = withAuth(
-  async (_request, userId, context: { params: Promise<{ id: string }> }) => {
-    const { id } = await context.params;
-    const db = getDb();
-    const existing = db
-      .select()
-      .from(cards)
-      .where(and(eq(cards.id, id), eq(cards.userId, userId)))
-      .get();
-    if (!existing) {
-      return NextResponse.json({ error: "Card not found" }, { status: 404 });
-    }
-
-    removeCardPhotoFiles(id);
-    const attrs = parseCardAttributes(existing.attributes);
-    if (typeof attrs.imageUrl === "string" && attrs.imageUrl.includes("/photo")) {
-      delete attrs.imageUrl;
-      db.update(cards)
-        .set({
-          attributes: JSON.stringify(attrs),
-          ...extractPromotedCardColumns(attrs),
-          updatedAt: Date.now(),
-        })
-        .where(eq(cards.id, id))
-        .run();
-    }
-
-    const updated = db.select().from(cards).where(eq(cards.id, id)).get();
-    return NextResponse.json({ ok: true, card: updated });
-  },
-  "api/cards/[id]/photo"
-);

@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode, RefObject } from "react";
-import { Camera, ImageOff, Search, Trash2 } from "lucide-react";
+import { Camera, ImageOff, Search } from "lucide-react";
 import type { ImageCandidate } from "@/lib/images/resolver";
 import { CardImagePickerPanel } from "./CardImagePickerPanel";
 
@@ -21,7 +21,6 @@ interface CardVisualSectionProps {
   metricsContent?: ReactNode;
   onFindImages: (includeTier2: boolean) => void;
   onPhotoSelected: (e: React.ChangeEvent<HTMLInputElement>) => void;
-  onRemovePhoto: () => void;
   onSelectExternalImage: (url: string) => void;
   onCloseImagePicker: () => void;
 }
@@ -42,7 +41,6 @@ export function CardVisualSection({
   metricsContent,
   onFindImages,
   onPhotoSelected,
-  onRemovePhoto,
   onSelectExternalImage,
   onCloseImagePicker,
 }: CardVisualSectionProps) {
@@ -111,17 +109,6 @@ export function CardVisualSection({
               <Camera className="h-3.5 w-3.5" />
               {uploadingPhoto ? "Uploading..." : imageUrl ? "Replace Photo" : "Upload Photo"}
             </button>
-            {imageUrl && (
-              <button
-                type="button"
-                disabled={uploadingPhoto || savingExternalImage}
-                onClick={onRemovePhoto}
-                className="inline-flex items-center gap-1 rounded-lg border border-border bg-background px-2.5 py-1.5 text-xs text-rose-400 transition hover:border-rose-500/40"
-              >
-                <Trash2 className="h-3.5 w-3.5" />
-                Remove
-              </button>
-            )}
           </div>
         </div>
       </div>

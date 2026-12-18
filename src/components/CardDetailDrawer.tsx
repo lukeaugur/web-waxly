@@ -114,7 +114,6 @@ export function CardDetailDrawer({
   const imageReviewNeeded = Boolean(attrs.imageReviewNeeded);
   const imageBestConfidence =
     typeof attrs.imageBestConfidence === "number" ? attrs.imageBestConfidence : null;
-  const isLocalPhoto = Boolean(imageUrl && imageUrl.includes("/photo"));
   const certNumber = typeof attrs.certNumber === "string" ? attrs.certNumber : null;
   const gradeCompany = typeof attrs.gradeCompany === "string" ? attrs.gradeCompany : null;
   const gradeValue = typeof attrs.gradeValue === "string" ? attrs.gradeValue : null;
@@ -211,30 +210,6 @@ export function CardDetailDrawer({
     } finally {
       setUploadingPhoto(false);
       if (fileInputRef.current) fileInputRef.current.value = "";
-    }
-  }
-
-  async function handleRemovePhoto() {
-    setUploadingPhoto(true);
-    setActionMessage(null);
-    try {
-      const res = isLocalPhoto
-        ? await fetch(`/api/cards/${encodeURIComponent(currentCard.id)}/photo`, {
-            method: "DELETE",
-          })
-        : await fetch(`/api/cards/${encodeURIComponent(currentCard.id)}/image`, {
-            method: "PATCH",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ imageUrl: null }),
-          });
-      const data = (await res.json()) as { card?: CardRow };
-      if (res.ok && data.card) {
-        setFetchedCard(data.card);
-        onCardUpdated(data.card);
-        setActionMessage(isLocalPhoto ? "Local photo removed." : "Card artwork cleared.");
-      }
-    } finally {
-      setUploadingPhoto(false);
     }
   }
 
@@ -372,7 +347,6 @@ export function CardDetailDrawer({
           fileInputRef={fileInputRef}
           onFindImages={(tier2) => void handleFindImages(tier2)}
           onPhotoSelected={(e) => void handlePhotoSelected(e)}
-          onRemovePhoto={() => void handleRemovePhoto()}
           onSelectExternalImage={(url) => void handleSelectExternalImage(url)}
           onCloseImagePicker={() => setShowImagePicker(false)}
           metricsContent={
