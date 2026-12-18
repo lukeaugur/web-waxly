@@ -97,6 +97,7 @@ export const POST = withAuth(async (request, userId) => {
               setName: item.setName,
               cardNumber: item.cardNumber,
               year: item.year ?? null,
+              condition: item.condition,
             },
             { includeTier2: false, limit: 1 }
           );

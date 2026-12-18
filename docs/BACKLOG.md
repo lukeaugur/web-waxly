@@ -467,6 +467,9 @@
 - [x] **Variant-Safe Cache Keys (`engine.ts`):** Added `year`, `parallel`, and `isRookie` to `buildCacheKey` so sports variants never collide in `catalog_price_cache`.
 - [x] **Explicit `"preserved"` Sync Status (`rollup.ts`, `schema.ts`, `syncStatus.ts`):** Stopped silently writing `lastPriceSyncStatus: "updated"` when a low-confidence probe is skipped over an existing baseline (covered in `pricingEngine.test.ts`).
 
+### Phase 95: Variant-Aware Image Scoring & Clean-Scan Ranking — *Completed*
+- [x] **Condition/Parallel-Aware Image Scoring (`resolver.ts`, `backfill.ts`, `/api/cards/[id]/image`, `/api/scan/preview`):** Passed `condition`/`gradeCompany`/`gradeValue`/`parallel` into `CardImageLookupTarget`, penalized slab & parallel/variation mismatches on raw base cards, separated clean flat-scan hosts (`comc.com`, `tcdb.com`, `sportscardspro.com`, `scryfall`, `tcgdex`) from marketplace photos (`i.ebayimg.com`, `psacard.com` when raw), rebalanced weights to avoid `100%` saturation, and tightened SearXNG queries (`-lot -break`) (`imageResolver.test.ts`).
+
 
 
 

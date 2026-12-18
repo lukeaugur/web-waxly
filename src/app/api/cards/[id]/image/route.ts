@@ -38,6 +38,7 @@ export const GET = withAuth(
       const includeTier2 =
         tier2Param === "0" ? false : tier2Param === "1" ? true : undefined;
 
+      const attrs = parseCardAttributes(card.attributes);
       const result = await resolveCardImageCandidates(
         db,
         userId,
@@ -47,6 +48,12 @@ export const GET = withAuth(
           setName: card.setName,
           cardNumber: card.cardNumber,
           year: card.year,
+          condition: card.condition,
+          gradeCompany:
+            card.gradeCompany ?? (typeof attrs.gradeCompany === "string" ? attrs.gradeCompany : null),
+          gradeValue:
+            card.gradeValue ?? (typeof attrs.gradeValue === "string" ? attrs.gradeValue : null),
+          parallel: typeof attrs.parallel === "string" ? attrs.parallel : null,
         },
         { includeTier2 }
       );

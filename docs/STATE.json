@@ -1,6 +1,6 @@
 {
   "project": "web-waxly",
-  "phase": "94-pricing-engine-accuracy-hardening-complete",
+  "phase": "95-variant-aware-image-scoring-complete",
   "last_security_check": "2026-12-18",
   "target_os": "macOS 27.2",
   "stack": {

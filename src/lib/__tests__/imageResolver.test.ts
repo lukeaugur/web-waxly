@@ -168,7 +168,7 @@ describe("resolveCardImageCandidates", () => {
         sourceLabel: "SearXNG",
         title: "1986 Fleer Michael Jordan #57",
         subtitle: "google",
-        confidenceScore: 100,
+        confidenceScore: 87,
         confidenceTier: "high",
       },
     ]);
@@ -239,5 +239,40 @@ describe("resolveCardImageCandidates", () => {
     expect(exact.confidenceTier).toBe("high");
     expect(wrongYearAndNum.confidenceScore).toBeLessThan(55);
     expect(wrongYearAndNum.confidenceTier).toBe("low");
+  });
+
+  it("ranks clean raw base scans ahead of PSA slab photos and parallel variations", () => {
+    const target = {
+      category: "basketball" as const,
+      name: "Anthony Edwards",
+      setName: "2020-21 Panini Prizm",
+      cardNumber: "258",
+      year: 2020,
+      condition: "NM",
+    };
+
+    const cleanBaseScan = scoreImageCandidate(target, {
+      url: "https://img.comc.com/i/Basketball/2020-21/Panini-Prizm/258/Anthony-Edwards.jpg",
+      source: "searxng",
+      title: "2020-21 Panini Prizm Anthony Edwards #258",
+      subtitle: "comc",
+    });
+    const sparkleParallel = scoreImageCandidate(target, {
+      url: "https://i.ebayimg.com/images/g/sparkle.jpg",
+      source: "searxng",
+      title: "2020-21 Panini Prizm Anthony Edwards #258 Choice Sparkle",
+      subtitle: "ebay",
+    });
+    const psaSlabVariation = scoreImageCandidate(target, {
+      url: "https://i.ebayimg.com/images/g/psa10.jpg",
+      source: "searxng",
+      title: "2020-21 Panini Prizm Anthony Edwards #258 Variation PSA 10 Gem Mint",
+      subtitle: "ebay",
+    });
+
+    expect(cleanBaseScan.confidenceScore).toBeGreaterThanOrEqual(90);
+    expect(cleanBaseScan.confidenceScore).toBeGreaterThan(sparkleParallel.confidenceScore);
+    expect(sparkleParallel.confidenceScore).toBeGreaterThan(psaSlabVariation.confidenceScore);
+    expect(psaSlabVariation.confidenceScore).toBeLessThan(70);
   });
 });

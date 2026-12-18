@@ -91,6 +91,9 @@ export async function runMissingImagesBackfill(
       setName: cards.setName,
       cardNumber: cards.cardNumber,
       year: cards.year,
+      condition: cards.condition,
+      gradeCompany: cards.gradeCompany,
+      gradeValue: cards.gradeValue,
       attributes: cards.attributes,
     });
 
@@ -101,6 +104,9 @@ export async function runMissingImagesBackfill(
     setName: string;
     cardNumber: string;
     year: number | null;
+    condition: string;
+    gradeCompany: string | null;
+    gradeValue: string | null;
     attributes: string;
   }> = [];
 
@@ -153,6 +159,7 @@ export async function runMissingImagesBackfill(
       if (!card) continue;
 
       try {
+        const attrs = parseCardAttributes(card.attributes);
         const result = await resolveFn(
           db,
           userId,
@@ -162,6 +169,13 @@ export async function runMissingImagesBackfill(
             setName: card.setName,
             cardNumber: card.cardNumber,
             year: card.year,
+            condition: card.condition,
+            gradeCompany:
+              card.gradeCompany ??
+              (typeof attrs.gradeCompany === "string" ? attrs.gradeCompany : null),
+            gradeValue:
+              card.gradeValue ?? (typeof attrs.gradeValue === "string" ? attrs.gradeValue : null),
+            parallel: typeof attrs.parallel === "string" ? attrs.parallel : null,
           },
           { includeTier2: includeTier2 ?? true, limit: 1 }
         );
@@ -172,7 +186,6 @@ export async function runMissingImagesBackfill(
           (topCandidate.confidenceScore === undefined ||
             topCandidate.confidenceScore >= minConfidenceScore);
         const topUrl = meetsThreshold ? topCandidate.url : undefined;
-        const attrs = parseCardAttributes(card.attributes);
 
         if (topUrl && isSafeExternalImageUrl(topUrl)) {
           delete attrs.imageReviewNeeded;
