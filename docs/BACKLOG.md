@@ -456,6 +456,17 @@
 - [x] **Cooperative Job Cancellation (`jobQueue.ts`, `priceSync.ts`, `backfill.ts`, `POST/PATCH /api/jobs`, `SyncStatusIndicator.tsx`):** Added `JobStatus = "cancelled"`, `cancelJob` / `isJobCancelled`, overwrite guards in `updateJobProgress` / `completeJob` / `failJob`, `shouldCancel` hooks in `runDailyPriceSync` and `runMissingImagesBackfill`, `PATCH /api/jobs`, and a **Cancel Sync** button inside the Sync Log dialog (`jobQueue.test.ts`, `imagesBackfill.test.ts`, `SyncStatusIndicator.test.tsx`).
 - [x] **Uncap `images_backfill` Batching (`DataSyncView.tsx`, `backfill.ts`, `POST /api/jobs`):** Removed the hardcoded `{ batchSize: 100 }` limit in `DataSyncView.tsx` and supported `batchSize: 0` (default) in `runMissingImagesBackfill` & `POST /api/jobs` so full-vault missing-image backfills process all eligible cards.
 
+### Phase 94: Pricing Engine Accuracy & Caching Hardening — *Completed*
+- [x] **Print/Set-Aware TCG Lookups (`tcgSources.ts`):** Added `setName`/`cardNumber` exact-print matching for Scryfall (`/cards/search?unique=prints`), scored candidate ranking for TCGdex (`localId` + set prefix instead of `list[0]`), and scored non-sealed matching for TCGCSV (`extendedData.Number`).
+- [x] **Structured HTML Comp Parsing (`sportsSources.ts`):** Replaced full-HTML `$X.XX` scraping with `extractCompPricesFromHtml` (JSON fast path, strips `<script>`/`<style>`/`<header>`/`<footer>`/`<nav>`, filters shipping/lot/noise rows).
+- [x] **Fix `lookupLocalSalesCents` Unit-Price Double-Division (`sportsSources.ts`):** Stopped dividing unit `sales.salePriceCents` by `quantity`, and added `setName` & `maxAgeMs` scoping.
+- [x] **Per-Set TCGCSV Caching (`tcgSources.ts`):** Cached `${categoryId}/${groupId}/products+prices` in `catalog_price_cache` for 24h so multi-card syncs from the same set download once.
+- [x] **Median TCG Triangulation (`engine.ts`):** Replaced unweighted mean with `computeMedian` across Scryfall/TCGdex/TCGCSV/MTGJSON feeds.
+- [x] **Freshness Window for Local Sales (`engine.ts`):** Short-circuit on `local-sales` only when `>= 2` sales are within 90 days; otherwise blend with live comps or fall back to historical sales.
+- [x] **Raw TCG Condition Adjustments (`normalize.ts`, `engine.ts`):** Added `applyConditionMultiplier` (`NM: 1.0`, `LP: 0.85`, `MP: 0.70`, `HP: 0.50`, `DMG: 0.30`; unchanged for `GRADED`).
+- [x] **Variant-Safe Cache Keys (`engine.ts`):** Added `year`, `parallel`, and `isRookie` to `buildCacheKey` so sports variants never collide in `catalog_price_cache`.
+- [x] **Explicit `"preserved"` Sync Status (`rollup.ts`, `schema.ts`, `syncStatus.ts`):** Stopped silently writing `lastPriceSyncStatus: "updated"` when a low-confidence probe is skipped over an existing baseline (covered in `pricingEngine.test.ts`).
+
 
 
 

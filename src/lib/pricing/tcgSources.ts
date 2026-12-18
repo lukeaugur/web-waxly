@@ -11,6 +11,7 @@ interface TcgCsvGroup {
 interface TcgCsvProduct {
   productId: number;
   name: string;
+  extendedData?: Array<{ name?: string; value?: string }>;
 }
 
 interface TcgCsvPrice {
@@ -20,49 +21,139 @@ interface TcgCsvPrice {
   subTypeName?: string;
 }
 
+interface ScryfallCardPayload {
+  name?: string;
+  set_name?: string;
+  collector_number?: string;
+  prices?: { usd?: string | null; usd_foil?: string | null; usd_etched?: string | null };
+}
+
 const ONE_DAY_MS = 24 * 60 * 60 * 1000;
 
-/** Looks up MTG card market value (in integer cents) from Scryfall's free API. */
+const SEALED_OR_NOISE_RE =
+  /\b(booster|box|display|bundle|case|deck|tin|pack|sleeve|playmat|code card|lot of|mystery)\b/i;
+
+function normalizeCardNumber(raw?: string | null): string {
+  if (!raw) return "";
+  return raw.trim().toLowerCase().replace(/^0+/, "").split("/")[0]?.trim() ?? "";
+}
+
+function extractScryfallPriceCents(data: ScryfallCardPayload, finish: string): number | null {
+  const raw =
+    finish === "foil"
+      ? data.prices?.usd_foil || data.prices?.usd
+      : finish === "etched"
+        ? data.prices?.usd_etched || data.prices?.usd_foil || data.prices?.usd
+        : data.prices?.usd;
+  if (!raw) return null;
+  const num = Number(raw);
+  return Number.isFinite(num) && num > 0 ? Math.round(num * 100) : null;
+}
+
+/**
+ * Looks up MTG card market value (in integer cents) from Scryfall's free API.
+ * Prefers exact print matching via `setName` / `cardNumber` before falling back to fuzzy name.
+ */
 export async function lookupScryfallMarketCents(
   name: string,
   finish: string,
-  fetchFn: typeof fetch = fetch
+  fetchFnOrOptions:
+    | typeof fetch
+    | { setName?: string; cardNumber?: string; fetchFn?: typeof fetch } = fetch
 ): Promise<number | null> {
+  const fetchFn =
+    typeof fetchFnOrOptions === "function" ? fetchFnOrOptions : (fetchFnOrOptions.fetchFn ?? fetch);
+  const setName = typeof fetchFnOrOptions === "function" ? "" : (fetchFnOrOptions.setName ?? "").trim();
+  const cardNumber =
+    typeof fetchFnOrOptions === "function" ? "" : normalizeCardNumber(fetchFnOrOptions.cardNumber);
+  const headers = { Accept: "application/json", "User-Agent": "Waxly/1.0" };
+
   try {
+    // 1. Try print-specific search when cardNumber or setName is known
+    if (cardNumber || setName) {
+      const escapedName = name.trim().replace(/"/g, "");
+      const clauses = [`!"${escapedName}"`];
+      if (cardNumber) clauses.push(`cn:${cardNumber}`);
+      const searchUrl = `https://api.scryfall.com/cards/search?unique=prints&q=${encodeURIComponent(
+        clauses.join(" ")
+      )}`;
+      const searchRes = await fetchWithTimeout(searchUrl, {
+        headers,
+        timeoutMs: 8000,
+        fetchFn,
+      });
+      if (searchRes.ok) {
+        const payload = (await searchRes.json()) as { data?: ScryfallCardPayload[] };
+        const candidates = payload.data ?? [];
+        if (candidates.length > 0) {
+          const lowerSet = setName.toLowerCase();
+          const best =
+            (lowerSet
+              ? candidates.find((c) => {
+                  const candidateSet = (c.set_name ?? "").toLowerCase();
+                  const numMatch =
+                    !cardNumber || normalizeCardNumber(c.collector_number) === cardNumber;
+                  return numMatch && (candidateSet === lowerSet || candidateSet.includes(lowerSet) || lowerSet.includes(candidateSet));
+                })
+              : undefined) ??
+            (cardNumber
+              ? candidates.find((c) => normalizeCardNumber(c.collector_number) === cardNumber)
+              : undefined) ??
+            candidates[0];
+          const cents = extractScryfallPriceCents(best, finish);
+          if (cents !== null) return cents;
+        }
+      }
+    }
+
+    // 2. Fallback to fuzzy named lookup
     const url = `https://api.scryfall.com/cards/named?fuzzy=${encodeURIComponent(name)}`;
-    const res = await fetchWithTimeout(url, {
-      headers: { Accept: "application/json", "User-Agent": "Waxly/1.0" },
-      timeoutMs: 8000,
-      fetchFn,
-    });
+    const res = await fetchWithTimeout(url, { headers, timeoutMs: 8000, fetchFn });
     if (!res.ok) return null;
-    const data = (await res.json()) as {
-      prices?: { usd?: string | null; usd_foil?: string | null; usd_etched?: string | null };
-    };
-    const raw =
-      finish === "foil"
-        ? data.prices?.usd_foil || data.prices?.usd
-        : finish === "etched"
-          ? data.prices?.usd_etched || data.prices?.usd_foil || data.prices?.usd
-          : data.prices?.usd;
-    if (!raw) return null;
-    const num = Number(raw);
-    return Number.isFinite(num) && num > 0 ? Math.round(num * 100) : null;
+    const data = (await res.json()) as ScryfallCardPayload;
+    return extractScryfallPriceCents(data, finish);
   } catch {
     return null;
   }
 }
 
+function scoreTcgdexCandidate(
+  candidate: { id?: string; localId?: string; name?: string },
+  targetName: string,
+  targetSetLower: string,
+  targetNum: string
+): number {
+  let score = 0;
+  const nameLower = (candidate.name ?? "").trim().toLowerCase();
+  if (nameLower === targetName) score += 40;
+  else if (nameLower.includes(targetName)) score += 15;
+
+  const candidateNum = normalizeCardNumber(candidate.localId ?? candidate.id?.split("-").pop());
+  if (targetNum && candidateNum === targetNum) score += 50;
+
+  if (targetSetLower) {
+    const compactSet = targetSetLower.replace(/[^a-z0-9]/g, "");
+    const idLower = (candidate.id ?? "").toLowerCase();
+    const idPrefix = idLower.split("-")[0] ?? "";
+    if (idPrefix && compactSet.includes(idPrefix)) score += 30;
+  }
+  return score;
+}
+
 /**
  * Looks up Pokémon card market value (in integer cents) from TCGdex's free zero-key REST API.
+ * Scores candidates by exact name, card number (`localId`), and set prefix before fetching details.
  * Uses TCGplayer USD pricing first, falling back to Cardmarket EUR * 1.08 if needed.
  */
 export async function lookupTcgdexMarketCents(
   name: string,
-  options: { setName?: string; finish?: string; fetchFn?: typeof fetch } = {}
+  options: { setName?: string; cardNumber?: string; finish?: string; fetchFn?: typeof fetch } = {}
 ): Promise<number | null> {
   try {
     const fetchFn = options.fetchFn ?? fetch;
+    const targetName = name.trim().toLowerCase();
+    const targetSetLower = (options.setName ?? "").trim().toLowerCase();
+    const targetNum = normalizeCardNumber(options.cardNumber);
     const searchUrl = `https://api.tcgdex.net/v2/en/cards?name=${encodeURIComponent(name.trim())}`;
     const listRes = await fetchWithTimeout(searchUrl, {
       headers: { Accept: "application/json", "User-Agent": "Waxly/1.0" },
@@ -70,10 +161,21 @@ export async function lookupTcgdexMarketCents(
       fetchFn,
     });
     if (!listRes.ok) return null;
-    const list = (await listRes.json()) as Array<{ id?: string; name?: string }>;
-    if (!Array.isArray(list) || list.length === 0 || !list[0]?.id) return null;
+    const list = (await listRes.json()) as Array<{ id?: string; localId?: string; name?: string }>;
+    if (!Array.isArray(list) || list.length === 0) return null;
 
-    const detailUrl = `https://api.tcgdex.net/v2/en/cards/${encodeURIComponent(list[0].id)}`;
+    const ranked = list
+      .filter((c): c is { id: string; localId?: string; name?: string } => Boolean(c?.id))
+      .map((c) => ({
+        card: c,
+        score: scoreTcgdexCandidate(c, targetName, targetSetLower, targetNum),
+      }))
+      .sort((a, b) => b.score - a.score);
+
+    const best = ranked[0]?.card;
+    if (!best?.id) return null;
+
+    const detailUrl = `https://api.tcgdex.net/v2/en/cards/${encodeURIComponent(best.id)}`;
     const detailRes = await fetchWithTimeout(detailUrl, {
       headers: { Accept: "application/json", "User-Agent": "Waxly/1.0" },
       timeoutMs: 8000,
@@ -228,13 +330,134 @@ async function getTcgCsvGroupsCached(
   }
 }
 
+interface TcgCsvSetCachePayload {
+  products: TcgCsvProduct[];
+  prices: TcgCsvPrice[];
+}
+
+async function getTcgCsvSetDataCached(
+  db: WaxlyDb,
+  categoryId: number,
+  groupId: number,
+  fetchFn: typeof fetch
+): Promise<TcgCsvSetCachePayload | null> {
+  const cacheKey = `tcgcsv-set::${categoryId}::${groupId}`;
+  const now = Date.now();
+  const cached = db
+    .select()
+    .from(catalogPriceCache)
+    .where(eq(catalogPriceCache.cacheKey, cacheKey))
+    .get();
+
+  if (cached && now - cached.fetchedAt < ONE_DAY_MS) {
+    try {
+      return JSON.parse(cached.payloadJson) as TcgCsvSetCachePayload;
+    } catch {
+      // Fall through and refresh
+    }
+  }
+
+  try {
+    const [prodRes, priceRes] = await Promise.all([
+      fetchWithTimeout(`https://tcgcsv.com/tcgplayer/${categoryId}/${groupId}/products`, {
+        headers: { Accept: "application/json" },
+        timeoutMs: 8000,
+        fetchFn,
+      }),
+      fetchWithTimeout(`https://tcgcsv.com/tcgplayer/${categoryId}/${groupId}/prices`, {
+        headers: { Accept: "application/json" },
+        timeoutMs: 8000,
+        fetchFn,
+      }),
+    ]);
+    if (!prodRes.ok || !priceRes.ok) return null;
+
+    const prodJson = (await prodRes.json()) as { results?: TcgCsvProduct[] };
+    const priceJson = (await priceRes.json()) as { results?: TcgCsvPrice[] };
+    const payload: TcgCsvSetCachePayload = {
+      products: prodJson.results ?? [],
+      prices: priceJson.results ?? [],
+    };
+
+    if (payload.products.length > 0 && payload.prices.length > 0) {
+      db.insert(catalogPriceCache)
+        .values({
+          cacheKey,
+          source: "tcgcsv",
+          marketValueCents: 0,
+          sampleCount: payload.products.length,
+          confidence: "high",
+          payloadJson: JSON.stringify(payload),
+          fetchedAt: now,
+        })
+        .onConflictDoUpdate({
+          target: catalogPriceCache.cacheKey,
+          set: {
+            payloadJson: JSON.stringify(payload),
+            sampleCount: payload.products.length,
+            fetchedAt: now,
+          },
+        })
+        .run();
+    }
+    return payload;
+  } catch {
+    return null;
+  }
+}
+
+function getTcgCsvProductNumber(prod: TcgCsvProduct): string {
+  const numEntry = prod.extendedData?.find((d) => d.name?.toLowerCase() === "number");
+  return normalizeCardNumber(numEntry?.value);
+}
+
+function scoreTcgCsvProduct(
+  prod: TcgCsvProduct,
+  targetNameLower: string,
+  nameTokens: string[],
+  targetNum: string
+): number {
+  const prodLower = prod.name.trim().toLowerCase();
+  if (SEALED_OR_NOISE_RE.test(prodLower) && !SEALED_OR_NOISE_RE.test(targetNameLower)) {
+    return -1;
+  }
+  if (!nameTokens.every((t) => prodLower.includes(t))) {
+    return -1;
+  }
+
+  let score = 0;
+  if (prodLower === targetNameLower) score += 60;
+  else if (prodLower.startsWith(`${targetNameLower} -`) || prodLower.startsWith(`${targetNameLower} (`)) {
+    score += 45;
+  } else if (prodLower.startsWith(targetNameLower)) {
+    score += 30;
+  } else {
+    score += 10;
+  }
+
+  const prodNum = getTcgCsvProductNumber(prod);
+  if (targetNum && prodNum && prodNum === targetNum) {
+    score += 50;
+  } else if (targetNum && prodLower.includes(targetNum)) {
+    score += 15;
+  }
+  return score;
+}
+
 /**
  * Looks up MTG or Pokémon card sold-market (`marketPrice`) and active-listed (`midPrice`)
  * values in integer cents from TCGCSV's free daily TCGplayer JSON mirror.
+ * Caches per-set products & prices for 24h and scores matches by exact name, card #, and non-sealed.
  */
 export async function lookupTcgCsvBreakdown(
   db: WaxlyDb,
-  params: { category: "mtg" | "pokemon"; name: string; setName?: string; finish?: string },
+  params: {
+    category: "mtg" | "pokemon";
+    name: string;
+    setName?: string;
+    cardNumber?: string;
+    finish?: string;
+  },
   fetchFn: typeof fetch = fetch
 ): Promise<{ marketCents: number | null; listedCents: number | null } | null> {
   if (!params.setName?.trim()) return null;
@@ -246,64 +469,57 @@ export async function lookupTcgCsvBreakdown(
     .sort((a, b) => b.name.length - a.name.length)[0];
   if (!matchedGroup) return null;
 
-  try {
-    const [prodRes, priceRes] = await Promise.all([
-      fetchWithTimeout(`https://tcgcsv.com/tcgplayer/${categoryId}/${matchedGroup.groupId}/products`, {
-        headers: { Accept: "application/json" },
-        timeoutMs: 8000,
-        fetchFn,
-      }),
-      fetchWithTimeout(`https://tcgcsv.com/tcgplayer/${categoryId}/${matchedGroup.groupId}/prices`, {
-        headers: { Accept: "application/json" },
-        timeoutMs: 8000,
-        fetchFn,
-      }),
-    ]);
-    if (!prodRes.ok || !priceRes.ok) return null;
+  const setData = await getTcgCsvSetDataCached(db, categoryId, matchedGroup.groupId, fetchFn);
+  if (!setData) return null;
 
-    const prodJson = (await prodRes.json()) as { results?: TcgCsvProduct[] };
-    const priceJson = (await priceRes.json()) as { results?: TcgCsvPrice[] };
-    const wantedSubType = params.finish === "foil" ? "Foil" : "Normal";
-
-    const pricesByProduct = new Map<number, TcgCsvPrice>();
-    for (const p of priceJson.results ?? []) {
-      const prev = pricesByProduct.get(p.productId);
-      if (!prev || p.subTypeName === wantedSubType) {
-        pricesByProduct.set(p.productId, p);
-      }
+  const wantedSubType = params.finish === "foil" ? "Foil" : "Normal";
+  const pricesByProduct = new Map<number, TcgCsvPrice>();
+  for (const p of setData.prices) {
+    const prev = pricesByProduct.get(p.productId);
+    if (!prev || p.subTypeName === wantedSubType) {
+      pricesByProduct.set(p.productId, p);
     }
-
-    const nameTokens = params.name
-      .toLowerCase()
-      .split(/\s+/)
-      .filter((t) => t.length >= 2);
-    if (nameTokens.length === 0) return null;
-
-    for (const prod of prodJson.results ?? []) {
-      const prodLower = prod.name.toLowerCase();
-      if (!nameTokens.every((t) => prodLower.includes(t))) continue;
-      const priceRow = pricesByProduct.get(prod.productId);
-      const marketUsd = priceRow?.marketPrice ?? 0;
-      const listedUsd = priceRow?.midPrice ?? 0;
-      const marketCents = marketUsd > 0 ? Math.round(marketUsd * 100) : null;
-      const listedCents = listedUsd > 0 ? Math.round(listedUsd * 100) : null;
-      if (marketCents !== null || listedCents !== null) {
-        return { marketCents, listedCents };
-      }
-    }
-    return null;
-  } catch {
-    return null;
   }
+
+  const targetNameLower = params.name.trim().toLowerCase();
+  const nameTokens = targetNameLower.split(/\s+/).filter((t) => t.length >= 2);
+  if (nameTokens.length === 0) return null;
+  const targetNum = normalizeCardNumber(params.cardNumber);
+
+  const ranked = setData.products
+    .map((prod) => ({
+      prod,
+      score: scoreTcgCsvProduct(prod, targetNameLower, nameTokens, targetNum),
+    }))
+    .filter((entry) => entry.score >= 0)
+    .sort((a, b) => b.score - a.score);
+
+  for (const { prod } of ranked) {
+    const priceRow = pricesByProduct.get(prod.productId);
+    const marketUsd = priceRow?.marketPrice ?? 0;
+    const listedUsd = priceRow?.midPrice ?? 0;
+    const marketCents = marketUsd > 0 ? Math.round(marketUsd * 100) : null;
+    const listedCents = listedUsd > 0 ? Math.round(listedUsd * 100) : null;
+    if (marketCents !== null || listedCents !== null) {
+      return { marketCents, listedCents };
+    }
+  }
+  return null;
 }
 
 /**
  * Looks up MTG or Pokémon card market value (in integer cents) from TCGCSV's free daily
- * TCGplayer JSON mirror, using SQLite `catalog_price_cache` for group directories.
+ * TCGplayer JSON mirror, using SQLite `catalog_price_cache` for group & set directories.
  */
 export async function lookupTcgCsvMarketCents(
   db: WaxlyDb,
-  params: { category: "mtg" | "pokemon"; name: string; setName?: string; finish?: string },
+  params: {
+    category: "mtg" | "pokemon";
+    name: string;
+    setName?: string;
+    cardNumber?: string;
+    finish?: string;
+  },
   fetchFn: typeof fetch = fetch
 ): Promise<number | null> {
   const breakdown = await lookupTcgCsvBreakdown(db, params, fetchFn);

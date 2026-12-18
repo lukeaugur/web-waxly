@@ -1,4 +1,4 @@
-import { and, desc, eq, ne } from "drizzle-orm";
+import { and, desc, eq, gte, ne } from "drizzle-orm";
 import type { WaxlyDb } from "@/db";
 import { cards, sales } from "@/db/schema";
 import { fetchWithTimeout } from "@/lib/http";
@@ -9,15 +9,89 @@ const SCRAPER_HEADERS = {
   Accept: "text/html,application/json",
 };
 
-function parseUsdStringsToCents(raw: string): number[] {
-  const matches = raw.matchAll(/\$\s*([0-9]{1,3}(?:,[0-9]{3})*(?:\.[0-9]{1,2})?|[0-9]+(?:\.[0-9]{1,2})?)/g);
-  const out: number[] = [];
-  for (const m of matches) {
-    const val = Number(m[1].replace(/,/g, ""));
-    if (Number.isFinite(val) && val > 0 && val <= 1_000_000) {
-      out.push(Math.round(val * 100));
+const COMP_NOISE_RE =
+  /\b(subtotal|cart|checkout|promo\s+code|lot\s+of|random\s+lot|digital|break|hobby\s+box|blaster\s+box|sealed\s+box|empty\s+box|reprint|custom\s+card|proxy)\b/i;
+
+function parseSingleUsdToCents(raw: string): number | null {
+  const cleaned = raw.replace(/[,$\s]/g, "");
+  const val = Number(cleaned);
+  if (!Number.isFinite(val) || val <= 0 || val > 1_000_000) return null;
+  return Math.round(val * 100);
+}
+
+/**
+ * Extracts plausible card comp prices from HTML or JSON responses without scraping
+ * shipping fees, navigation chrome, or script payloads.
+ */
+export function extractCompPricesFromHtml(raw: string, limit = 10): number[] {
+  if (!raw || raw.toLowerCase().includes("cf-browser-verification")) return [];
+
+  // 1. JSON payload fast path (e.g. structured 130point / mock endpoints)
+  const trimmed = raw.trim();
+  if (trimmed.startsWith("{") || trimmed.startsWith("[")) {
+    try {
+      const jsonMatches = trimmed.matchAll(
+        /"(?:salePrice|soldPrice|bestOfferPrice|price|amount)"\s*:\s*"?\$?([0-9]+(?:\.[0-9]{1,2})?)"?/gi
+      );
+      const out: number[] = [];
+      for (const m of jsonMatches) {
+        const cents = parseSingleUsdToCents(m[1]);
+        if (cents !== null) out.push(cents);
+        if (out.length >= limit) break;
+      }
+      return out;
+    } catch {
+      return [];
     }
   }
+
+  // 2. Strip non-listing chrome before scanning row-level blocks
+  const cleaned = raw
+    .replace(/<script[\s\S]*?<\/script>/gi, " ")
+    .replace(/<style[\s\S]*?<\/style>/gi, " ")
+    .replace(/<header[\s\S]*?<\/header>/gi, " ")
+    .replace(/<footer[\s\S]*?<\/footer>/gi, " ")
+    .replace(/<nav[\s\S]*?<\/nav>/gi, " ");
+
+  const blocks: string[] = [];
+  for (const m of cleaned.matchAll(/<(tr|li)\b[^>]*>([\s\S]*?)<\/\1>/gi)) {
+    blocks.push(m[2]);
+  }
+  if (blocks.length === 0) {
+    // Fall back to explicit listing/price containers if no <tr>/<li> exists
+    for (const m of cleaned.matchAll(
+      /<(?:div|span)\b[^>]*class="[^"]*(?:price|sale|sold|listing|item)[^"]*"[^>]*>([\s\S]*?)<\/(?:div|span)>/gi
+    )) {
+      blocks.push(m[1]);
+    }
+  }
+  if (blocks.length === 0) {
+    for (const m of cleaned.matchAll(/<div\b[^>]*>([\s\S]*?)<\/div>/gi)) {
+      blocks.push(m[1]);
+    }
+  }
+
+  const out: number[] = [];
+  const priceRe = /\$\s*([0-9]{1,3}(?:,[0-9]{3})*(?:\.[0-9]{1,2})?|[0-9]+(?:\.[0-9]{1,2})?)/g;
+
+  for (const block of blocks) {
+    const plain = block.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+    if (!plain || COMP_NOISE_RE.test(plain)) continue;
+    for (const m of plain.matchAll(priceRe)) {
+      const idx = m.index ?? 0;
+      const before = plain.slice(Math.max(0, idx - 24), idx).toLowerCase();
+      const after = plain.slice(idx + m[0].length, idx + m[0].length + 14).toLowerCase();
+      if (/\b(?:ship|shipping|delivery|tax|fee|save|off|plus)\b/.test(before)) continue;
+      if (/^\s*(?:shipping|ship|delivery|tax)\b/.test(after)) continue;
+      const cents = parseSingleUsdToCents(m[1]);
+      if (cents !== null) {
+        out.push(cents);
+        break; // At most one primary price per listing row
+      }
+    }
+    if (out.length >= limit) break;
+  }
+
   return out;
 }
 
@@ -41,8 +115,7 @@ async function fetchHtmlCompCents(
     });
     if (!res.ok) return [];
     const html = await res.text();
-    if (!html || html.toLowerCase().includes("cf-browser-verification")) return [];
-    return parseUsdStringsToCents(html).slice(0, options.limit ?? 10);
+    return extractCompPricesFromHtml(html, options.limit ?? 10);
   } catch {
     return [];
   }
@@ -86,29 +159,41 @@ export async function fetchPsaAprCents(
 
 /**
  * Feedback loop from Waxly's own `sales` ledger: returns recent realized unit sale prices
- * for matching `(userId, category, cardName)`.
+ * (`sales.salePriceCents` is already stored per unit).
  */
 export function lookupLocalSalesCents(
   db: WaxlyDb,
-  params: { userId: string; category: CardCategory; cardName: string }
+  params: {
+    userId: string;
+    category: CardCategory;
+    cardName: string;
+    setName?: string;
+    maxAgeMs?: number;
+    nowMs?: number;
+  }
 ): number[] {
+  const conditions = [
+    eq(sales.userId, params.userId),
+    eq(sales.category, params.category),
+    eq(sales.cardName, params.cardName),
+  ];
+  if (params.setName?.trim()) {
+    conditions.push(eq(sales.setName, params.setName.trim()));
+  }
+  if (params.maxAgeMs && params.maxAgeMs > 0) {
+    const cutoff = (params.nowMs ?? Date.now()) - params.maxAgeMs;
+    conditions.push(gte(sales.soldAt, cutoff));
+  }
+
   const rows = db
-    .select({ salePriceCents: sales.salePriceCents, quantity: sales.quantity })
+    .select({ salePriceCents: sales.salePriceCents })
     .from(sales)
-    .where(
-      and(
-        eq(sales.userId, params.userId),
-        eq(sales.category, params.category),
-        eq(sales.cardName, params.cardName)
-      )
-    )
+    .where(and(...conditions))
     .orderBy(desc(sales.soldAt))
     .limit(10)
     .all();
 
-  return rows
-    .map((r) => Math.round(r.salePriceCents / Math.max(1, r.quantity)))
-    .filter((c) => c > 0);
+  return rows.map((r) => r.salePriceCents).filter((c) => c > 0);
 }
 
 /**

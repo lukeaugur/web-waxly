@@ -1,4 +1,4 @@
-export type PriceSyncStatus = "updated" | "no_data" | "error" | null | undefined;
+export type PriceSyncStatus = "updated" | "preserved" | "no_data" | "error" | null | undefined;
 
 export interface PriceSyncDisplay {
   shortLabel: string;
@@ -38,6 +38,15 @@ export function getPriceSyncDisplay(
 
   const relative = formatRelativeSyncTime(lastPriceSyncAt, nowMs);
   const exact = new Date(lastPriceSyncAt).toLocaleString();
+
+  if (lastPriceSyncStatus === "preserved") {
+    return {
+      shortLabel: `Kept baseline • ${relative}`,
+      badgeText: "Baseline preserved",
+      detailText: `Last checked ${exact} — low-confidence comp skipped to protect existing baseline.`,
+      tone: "amber",
+    };
+  }
 
   if (lastPriceSyncStatus === "no_data") {
     return {

@@ -67,7 +67,7 @@ export const vaultBackupSchema = z.object({
       athCents: z.number().int().min(0).optional(),
       prev30dCents: z.number().int().min(0).optional(),
       lastPriceSyncAt: z.number().int().nullable().optional(),
-      lastPriceSyncStatus: z.enum(["updated", "no_data", "error"]).nullable().optional(),
+      lastPriceSyncStatus: z.enum(["updated", "preserved", "no_data", "error"]).nullable().optional(),
       attributes: z.string(),
       notes: z.string(),
       createdAt: z.number().int(),

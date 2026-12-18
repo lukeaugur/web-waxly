@@ -4,13 +4,19 @@ import { createDb } from "@/db";
 import { cards, priceSnapshots, sales, user } from "@/db/schema";
 import { resolveCardValuation } from "../pricing/engine";
 import {
+  applyConditionMultiplier,
   computeAskSpreadPercent,
   estimateCrossGradePrice,
   normalizeCompObservations,
   normalizeListedObservations,
 } from "../pricing/normalize";
 import { compactHistoricalSnapshots, recordCardValuation } from "../pricing/rollup";
-import { parseMtgjsonEntryCents } from "../pricing/tcgSources";
+import { extractCompPricesFromHtml, lookupLocalSalesCents } from "../pricing/sportsSources";
+import {
+  lookupTcgCsvBreakdown,
+  lookupTcgdexMarketCents,
+  parseMtgjsonEntryCents,
+} from "../pricing/tcgSources";
 
 const USER_ID = "user-pricing-test";
 
@@ -166,24 +172,26 @@ describe("pricingEngine (Phase 73)", () => {
     const now = Date.now();
     db.insert(sales)
       .values([
-        {
-          id: "sale-1",
-          userId: USER_ID,
-          cardName: "Victor Wembanyama",
-          category: "basketball",
-          quantity: 1,
-          salePriceCents: 4500,
-          soldAt: now - 1000,
-        },
-        {
-          id: "sale-2",
-          userId: USER_ID,
-          cardName: "Victor Wembanyama",
-          category: "basketball",
-          quantity: 1,
-          salePriceCents: 4700,
-          soldAt: now,
-        },
+      {
+        id: "sale-1",
+        userId: USER_ID,
+        cardName: "Victor Wembanyama",
+        setName: "Prizm",
+        category: "basketball",
+        quantity: 2,
+        salePriceCents: 4500,
+        soldAt: now - 1000,
+      },
+      {
+        id: "sale-2",
+        userId: USER_ID,
+        cardName: "Victor Wembanyama",
+        setName: "Prizm",
+        category: "basketball",
+        quantity: 1,
+        salePriceCents: 4700,
+        soldAt: now,
+      },
       ])
       .run();
 
@@ -328,6 +336,7 @@ describe("pricingEngine (Phase 73)", () => {
     const afterProbe = db.select().from(cards).where(eq(cards.id, cardId)).get()!;
     expect(afterProbe.marketValueCents).toBe(5000);
     expect(afterProbe.listedPriceCents).toBe(7750);
+    expect(afterProbe.lastPriceSyncStatus).toBe("preserved");
 
     // Listed-only valuation (marketValueCents: 0) updates listedPriceCents without zeroing sold value
     recordCardValuation(db, cardId, {
@@ -341,5 +350,188 @@ describe("pricingEngine (Phase 73)", () => {
     const afterListedOnly = db.select().from(cards).where(eq(cards.id, cardId)).get()!;
     expect(afterListedOnly.marketValueCents).toBe(5000);
     expect(afterListedOnly.listedPriceCents).toBe(8200);
+    expect(afterListedOnly.lastPriceSyncStatus).toBe("no_data");
+  });
+
+  it("extracts structured comp prices while filtering shipping/noise and supports TCG condition math", () => {
+    const html = `
+      <header>Free shipping on orders over $99.00</header>
+      <script>var promo = "$1.99";</script>
+      <table>
+        <tr><td>Shipping charge $4.99</td></tr>
+        <tr><td>Victor Wembanyama Prizm Lot of 10 cards</td><td>$120.00</td></tr>
+        <tr><td>2023 Prizm Victor Wembanyama #136</td><td>$45.00</td></tr>
+        <tr><td>2023 Prizm Victor Wembanyama #136</td><td>$50.00 (plus $5.00 shipping)</td></tr>
+      </table>
+      <footer>Promo code SAVE $10.00</footer>
+    `;
+    expect(extractCompPricesFromHtml(html)).toEqual([4500, 5000]);
+
+    expect(extractCompPricesFromHtml(JSON.stringify([{ salePrice: "42.50" }, { price: 47 }]))).toEqual([
+      4250,
+      4700,
+    ]);
+
+    expect(applyConditionMultiplier(10000, "NM")).toBe(10000);
+    expect(applyConditionMultiplier(10000, "LP")).toBe(8500);
+    expect(applyConditionMultiplier(10000, "MP")).toBe(7000);
+    expect(applyConditionMultiplier(10000, "HP")).toBe(5000);
+    expect(applyConditionMultiplier(10000, "DMG")).toBe(3000);
+    expect(applyConditionMultiplier(10000, "GRADED")).toBe(10000);
+  });
+
+  it("does not double-divide unit salePriceCents by quantity in lookupLocalSalesCents", () => {
+    const { db, sqlite } = createDb(":memory:");
+    handles.push(sqlite);
+    seedUserAndCard(db, { id: "c-multi", category: "mtg", name: "Sol Ring", setName: "Commander" });
+
+    db.insert(sales)
+      .values({
+        id: "sale-multi",
+        userId: USER_ID,
+        category: "mtg",
+        cardName: "Sol Ring",
+        setName: "Commander",
+        quantity: 4,
+        salePriceCents: 2500, // Unit price $25.00
+        soldAt: Date.now(),
+      })
+      .run();
+
+    expect(
+      lookupLocalSalesCents(db, {
+        userId: USER_ID,
+        category: "mtg",
+        cardName: "Sol Ring",
+        setName: "Commander",
+      })
+    ).toEqual([2500]);
+  });
+
+  it("matches exact TCGdex & TCGCSV prints and caches per-set TCGCSV data", async () => {
+    const { db, sqlite } = createDb(":memory:");
+    handles.push(sqlite);
+
+    const mockFetch = vi.fn<typeof fetch>(async (input) => {
+      const url = String(input);
+      if (url.includes("api.tcgdex.net/v2/en/cards?name=")) {
+        return new Response(
+          JSON.stringify([
+            { id: "sv1-199", localId: "199", name: "Pikachu" },
+            { id: "base1-58", localId: "58", name: "Pikachu" },
+          ]),
+          { status: 200 }
+        );
+      }
+      if (url.includes("api.tcgdex.net/v2/en/cards/base1-58")) {
+        return new Response(
+          JSON.stringify({ pricing: { tcgplayer: { normal: { marketPrice: 3.5 } } } }),
+          { status: 200 }
+        );
+      }
+      if (url.includes("tcgcsv.com/tcgplayer/3/groups")) {
+        return new Response(
+          JSON.stringify({ results: [{ groupId: 604, name: "Base Set" }] }),
+          { status: 200 }
+        );
+      }
+      if (url.includes("tcgcsv.com/tcgplayer/3/604/products")) {
+        return new Response(
+          JSON.stringify({
+            results: [
+              { productId: 1, name: "Pikachu Booster Box" },
+              { productId: 2, name: "Pikachu & Zekrom GX" },
+              {
+                productId: 3,
+                name: "Pikachu",
+                extendedData: [{ name: "Number", value: "58/102" }],
+              },
+            ],
+          }),
+          { status: 200 }
+        );
+      }
+      if (url.includes("tcgcsv.com/tcgplayer/3/604/prices")) {
+        return new Response(
+          JSON.stringify({
+            results: [
+              { productId: 1, marketPrice: 500.0, subTypeName: "Normal" },
+              { productId: 2, marketPrice: 25.0, subTypeName: "Normal" },
+              { productId: 3, marketPrice: 3.25, midPrice: 4.0, subTypeName: "Normal" },
+            ],
+          }),
+          { status: 200 }
+        );
+      }
+      return new Response("Not found", { status: 404 });
+    });
+
+    const dexCents = await lookupTcgdexMarketCents("Pikachu", {
+      setName: "Base Set (base1)",
+      cardNumber: "58",
+      fetchFn: mockFetch,
+    });
+    expect(dexCents).toBe(350);
+
+    const firstCsv = await lookupTcgCsvBreakdown(
+      db,
+      { category: "pokemon", name: "Pikachu", setName: "Base Set", cardNumber: "58" },
+      mockFetch
+    );
+    expect(firstCsv).toEqual({ marketCents: 325, listedCents: 400 });
+
+    const callsAfterFirst = mockFetch.mock.calls.length;
+    const secondCsv = await lookupTcgCsvBreakdown(
+      db,
+      { category: "pokemon", name: "Pikachu", setName: "Base Set", cardNumber: "58" },
+      mockFetch
+    );
+    expect(secondCsv).toEqual({ marketCents: 325, listedCents: 400 });
+    expect(mockFetch.mock.calls.length).toBe(callsAfterFirst);
+  });
+
+  it("separates catalog_price_cache keys by parallel/year so sports variants do not collide", async () => {
+    const { db, sqlite } = createDb(":memory:");
+    handles.push(sqlite);
+    const baseId = seedUserAndCard(db, {
+      id: "sport-base",
+      category: "football",
+      name: "C.J. Stroud",
+      setName: "Prizm",
+      cardNumber: "339",
+      year: 2023,
+      attributes: JSON.stringify({ parallel: "Base" }),
+    });
+    const silverId = seedUserAndCard(db, {
+      id: "sport-silver",
+      category: "football",
+      name: "C.J. Stroud",
+      setName: "Prizm",
+      cardNumber: "339",
+      year: 2023,
+      attributes: JSON.stringify({ parallel: "Silver" }),
+    });
+
+    const baseCard = db.select().from(cards).where(eq(cards.id, baseId)).get()!;
+    const silverCard = db.select().from(cards).where(eq(cards.id, silverId)).get()!;
+
+    const mockFetch = vi.fn<typeof fetch>(async (_input, init) => {
+      const body = String(init?.body ?? "");
+      if (body.includes("Silver")) {
+        return new Response(
+          `<table><tr><td>2023 Prizm Silver</td><td>$150.00</td></tr><tr><td>2023 Prizm Silver</td><td>$160.00</td></tr></table>`,
+          { status: 200 }
+        );
+      }
+      return new Response(
+        `<table><tr><td>2023 Prizm Base</td><td>$12.00</td></tr><tr><td>2023 Prizm Base</td><td>$14.00</td></tr></table>`,
+        { status: 200 }
+      );
+    });
+
+    const baseVal = await resolveCardValuation(db, baseCard, { fetchFn: mockFetch });
+    const silverVal = await resolveCardValuation(db, silverCard, { fetchFn: mockFetch });
+    expect(baseVal?.marketValueCents).toBe(1300);
+    expect(silverVal?.marketValueCents).toBe(15500);
   });
 });

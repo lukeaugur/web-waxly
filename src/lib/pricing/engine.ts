@@ -4,6 +4,8 @@ import { catalogPriceCache } from "@/db/schema";
 import { buildCardCompQuery } from "@/lib/comps";
 import { parseCardAttributes, type CardCategory, type CardCondition } from "@/lib/validation";
 import {
+  applyConditionMultiplier,
+  computeMedian,
   estimateCrossGradePrice,
   normalizeCompObservations,
   normalizeDirectFeedPrice,
@@ -25,6 +27,7 @@ import {
 } from "./tcgSources";
 
 const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
+const LOCAL_SALES_FRESH_MS = 90 * 24 * 60 * 60 * 1000;
 
 export interface PricingCardInput {
   id: string;
@@ -46,7 +49,12 @@ export interface ResolveValuationConfig {
   fetchFn?: typeof fetch;
 }
 
-function buildCacheKey(card: PricingCardInput, finish: string): string {
+function buildCacheKey(
+  card: PricingCardInput,
+  finish: string,
+  parallel: string,
+  isRookie: boolean
+): string {
   const gradePart =
     card.condition === "GRADED"
       ? `${card.gradeCompany ?? ""}:${card.gradeValue ?? ""}`
@@ -56,6 +64,9 @@ function buildCacheKey(card: PricingCardInput, finish: string): string {
     card.name.trim().toLowerCase(),
     card.setName.trim().toLowerCase(),
     card.cardNumber.trim().toLowerCase(),
+    card.year ? String(card.year) : "",
+    parallel.trim().toLowerCase(),
+    isRookie ? "rc" : "",
     finish,
     gradePart,
   ].join("::");
@@ -107,12 +118,14 @@ export async function resolveCardValuation(
   const fetchFn = config.fetchFn ?? fetch;
   const attrs = parseCardAttributes(card.attributes);
   const finish = typeof attrs.finish === "string" ? attrs.finish : "nonfoil";
+  const parallel = typeof attrs.parallel === "string" ? attrs.parallel : "";
+  const isRookie = Boolean(attrs.isRookie);
   const gradeCompany =
     card.gradeCompany ?? (typeof attrs.gradeCompany === "string" ? attrs.gradeCompany : null);
   const gradeValue =
     card.gradeValue ?? (typeof attrs.gradeValue === "string" ? attrs.gradeValue : null);
 
-  const cacheKey = buildCacheKey(card, finish);
+  const cacheKey = buildCacheKey(card, finish, parallel, isRookie);
   const nowMs = Date.now();
 
   if (!config.force) {
@@ -150,11 +163,26 @@ export async function resolveCardValuation(
   if (card.category === "mtg" || card.category === "pokemon") {
     const [primaryCents, tcgCsvBreakdown] = await Promise.all([
       card.category === "mtg"
-        ? lookupScryfallMarketCents(card.name, finish, fetchFn)
-        : lookupTcgdexMarketCents(card.name, { setName: card.setName, finish, fetchFn }),
+        ? lookupScryfallMarketCents(card.name, finish, {
+            setName: card.setName,
+            cardNumber: card.cardNumber,
+            fetchFn,
+          })
+        : lookupTcgdexMarketCents(card.name, {
+            setName: card.setName,
+            cardNumber: card.cardNumber,
+            finish,
+            fetchFn,
+          }),
       lookupTcgCsvBreakdown(
         db,
-        { category: card.category, name: card.name, setName: card.setName, finish },
+        {
+          category: card.category,
+          name: card.name,
+          setName: card.setName,
+          cardNumber: card.cardNumber,
+          finish,
+        },
         fetchFn
       ),
     ]);
@@ -165,11 +193,15 @@ export async function resolveCardValuation(
     const mtgjsonCents =
       card.category === "mtg" ? lookupMtgjsonCachedCents(db, card.name, finish) : null;
 
-    const feedPrices = [primaryCents, tcgCsvCents, mtgjsonCents].filter(
-      (c): c is number => typeof c === "number" && c > 0
-    );
+    const feedPrices = [primaryCents, tcgCsvCents, mtgjsonCents]
+      .filter((c): c is number => typeof c === "number" && c > 0)
+      .sort((a, b) => a - b);
     if (feedPrices.length > 0) {
-      const avg = Math.round(feedPrices.reduce((a, b) => a + b, 0) / feedPrices.length);
+      const medianCents = computeMedian(feedPrices);
+      const conditionAdjustedCents =
+        card.condition === "GRADED"
+          ? medianCents
+          : applyConditionMultiplier(medianCents, card.condition);
       const detail =
         card.category === "mtg"
           ? [
@@ -182,7 +214,11 @@ export async function resolveCardValuation(
           : tcgCsvCents
             ? "tcgdex+tcgcsv"
             : "tcgdex";
-      resolved = normalizeDirectFeedPrice(avg, detail, feedPrices.length >= 2 ? 6 : 5);
+      resolved = normalizeDirectFeedPrice(
+        conditionAdjustedCents,
+        detail,
+        feedPrices.length >= 2 ? 6 : 5
+      );
       if (resolved && tcgCsvListedCents && tcgCsvListedCents > 0) {
         resolved.listedPriceCents = tcgCsvListedCents;
       }
@@ -213,13 +249,16 @@ export async function resolveCardValuation(
       },
     });
 
-    const localSales = lookupLocalSalesCents(db, {
+    const freshLocalSales = lookupLocalSalesCents(db, {
       userId: card.userId,
       category: card.category,
       cardName: card.name,
+      setName: card.setName,
+      maxAgeMs: LOCAL_SALES_FRESH_MS,
+      nowMs,
     });
-    if (localSales.length >= 2) {
-      resolved = normalizeCompObservations(localSales, {
+    if (freshLocalSales.length >= 2) {
+      resolved = normalizeCompObservations(freshLocalSales, {
         priorBaselineCents: card.marketValueCents,
         source: "sale",
         sourceDetail: "local-sales",
@@ -227,6 +266,14 @@ export async function resolveCardValuation(
     }
 
     if (!resolved) {
+      const anyLocalSales =
+        freshLocalSales.length > 0
+          ? freshLocalSales
+          : lookupLocalSalesCents(db, {
+              userId: card.userId,
+              category: card.category,
+              cardName: card.name,
+            });
       // Free public sold comps vs. active asking listings (COMC)
       const soldPromises: Array<Promise<number[]>> = [fetch130PointSoldCents(queryParts, fetchFn)];
       if (card.condition === "GRADED") {
@@ -238,7 +285,7 @@ export async function resolveCardValuation(
         fetchComcListedCents(queryParts, fetchFn),
       ]);
       const listedPriceCents = normalizeListedObservations(listedRaw);
-      const soldCombined = [...localSales, ...soldBatches.flat()];
+      const soldCombined = [...freshLocalSales, ...soldBatches.flat()];
       if (soldCombined.length > 0) {
         resolved = normalizeCompObservations(soldCombined, {
           priorBaselineCents: card.marketValueCents,
@@ -248,6 +295,12 @@ export async function resolveCardValuation(
         if (resolved && listedPriceCents > 0) {
           resolved.listedPriceCents = listedPriceCents;
         }
+      } else if (anyLocalSales.length > 0) {
+        resolved = normalizeCompObservations(anyLocalSales, {
+          priorBaselineCents: card.marketValueCents,
+          source: "sale",
+          sourceDetail: "local-sales-historical",
+        });
       } else if (listedPriceCents > 0) {
         resolved = {
           marketValueCents: 0,

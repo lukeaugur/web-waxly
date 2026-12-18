@@ -157,3 +157,22 @@ export function computeAskSpreadPercent(
   if (marketValueCents <= 0 || listedPriceCents <= 0) return null;
   return Math.round(((listedPriceCents - marketValueCents) / marketValueCents) * 100);
 }
+
+const RAW_CONDITION_MULTIPLIERS: Record<string, number> = {
+  NM: 1.0,
+  LP: 0.85,
+  MP: 0.7,
+  HP: 0.5,
+  DMG: 0.3,
+};
+
+/**
+ * Adjusts a Near Mint (NM) raw TCG feed price for non-NM conditions.
+ * Returns the input unchanged for `NM`, `GRADED`, or unknown conditions.
+ */
+export function applyConditionMultiplier(nmPriceCents: number, condition: string): number {
+  if (!Number.isFinite(nmPriceCents) || nmPriceCents <= 0) return 0;
+  const multiplier = RAW_CONDITION_MULTIPLIERS[condition.toUpperCase()];
+  if (multiplier === undefined || multiplier === 1.0) return Math.round(nmPriceCents);
+  return Math.max(1, Math.round(nmPriceCents * multiplier));
+}

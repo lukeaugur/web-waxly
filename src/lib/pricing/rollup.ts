@@ -79,7 +79,8 @@ export function recordCardValuation(
             ? { listedPriceCents: valuation.listedPriceCents }
             : {}),
           lastPriceSyncAt: nowMs,
-          lastPriceSyncStatus: "updated",
+          lastPriceSyncStatus:
+            isLowSampleOverBaseline || isUnvalidatedSingleApiComp ? "preserved" : "no_data",
           updatedAt: nowMs,
         })
         .where(eq(cards.id, cardId))

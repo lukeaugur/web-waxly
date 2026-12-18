@@ -166,7 +166,7 @@ export const cards = sqliteTable(
     prev30dCents: integer("prev_30d_cents").notNull().default(0),
     lastPriceSyncAt: integer("last_price_sync_at", { mode: "number" }),
     lastPriceSyncStatus: text("last_price_sync_status", {
-      enum: ["updated", "no_data", "error"],
+      enum: ["updated", "preserved", "no_data", "error"],
     }),
     attributes: text("attributes").notNull().default("{}"),
     imageUrl: text("image_url"),
