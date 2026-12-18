@@ -64,7 +64,7 @@ describe("SyncStatusIndicator", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Open sync log" }));
 
-    expect(screen.getByText("Price Sync & Activity Log")).toBeInTheDocument();
+    expect(screen.getByText("Sync & Activity Log")).toBeInTheDocument();
     expect(screen.getByText("8 updated, 2 skipped")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Resync All Prices" }));
@@ -143,6 +143,50 @@ describe("SyncStatusIndicator", () => {
 
     await waitFor(() => {
       expect(screen.getByText("cancelled")).toBeInTheDocument();
+    });
+  });
+
+  it("lets the user trigger Auto-Fill Missing Images from the Sync & Activity Log dialog", async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url === "/api/jobs" && (!init || init.method === undefined || init.method === "GET")) {
+        return new Response(JSON.stringify({ jobs: [] }), { status: 200 });
+      }
+      if (url === "/api/jobs" && init?.method === "POST") {
+        return new Response(
+          JSON.stringify({
+            job: {
+              id: "job-img-1",
+              type: "images_backfill",
+              status: "running",
+              progress: 0,
+              total: 10,
+              resultJson: "{}",
+              error: null,
+              createdAt: Date.now(),
+              updatedAt: Date.now(),
+            },
+          }),
+          { status: 202 }
+        );
+      }
+      return new Response("{}", { status: 404 });
+    });
+
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(<SyncStatusIndicator />);
+    fireEvent.click(screen.getByRole("button", { name: "Open sync log" }));
+    fireEvent.click(screen.getByRole("button", { name: "Auto-Fill Missing Images" }));
+
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith(
+        "/api/jobs",
+        expect.objectContaining({
+          method: "POST",
+          body: JSON.stringify({ type: "images_backfill" }),
+        })
+      );
     });
   });
 });

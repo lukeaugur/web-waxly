@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AlertCircle, CheckCircle2, History, Loader2, RefreshCw } from "lucide-react";
+import { AlertCircle, CheckCircle2, History, ImagePlus, Loader2, RefreshCw } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -91,7 +91,7 @@ function formatJobSummary(job: SyncJobItem, parsed: ParsedSyncResult | null): st
 export function SyncStatusIndicator({ onSyncCompleted }: SyncStatusIndicatorProps) {
   const [jobs, setJobs] = useState<SyncJobItem[]>([]);
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [startingSync, setStartingSync] = useState(false);
+  const [startingSync, setStartingSync] = useState<"price_sync" | "images_backfill" | null>(null);
   const [cancellingJobId, setCancellingJobId] = useState<string | null>(null);
   const [forceResync, setForceResync] = useState(true);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -161,25 +161,38 @@ export function SyncStatusIndicator({ onSyncCompleted }: SyncStatusIndicatorProp
     }
   }, [isActive, onSyncCompleted]);
 
-  async function handleStartMassResync() {
-    setStartingSync(true);
+  async function handleStartJob(type: "price_sync" | "images_backfill") {
+    setStartingSync(type);
     setActionError(null);
     try {
+      const payload =
+        type === "price_sync" ? { type, force: forceResync } : { type };
       const res = await fetch("/api/jobs", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ type: "price_sync", force: forceResync }),
+        body: JSON.stringify(payload),
       });
       const data = (await res.json()) as { job?: SyncJobItem; error?: string };
       if (!res.ok || !data.job) {
-        throw new Error(data.error || "Failed to start price resync");
+        throw new Error(
+          data.error ||
+            (type === "price_sync"
+              ? "Failed to start price resync"
+              : "Failed to start image backfill")
+        );
       }
       setJobs((prev) => [data.job!, ...prev.filter((j) => j.id !== data.job!.id)]);
       window.dispatchEvent(new Event("waxly:jobs-updated"));
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : "Failed to start price resync");
+      setActionError(
+        err instanceof Error
+          ? err.message
+          : type === "price_sync"
+            ? "Failed to start price resync"
+            : "Failed to start image backfill"
+      );
     } finally {
-      setStartingSync(false);
+      setStartingSync(null);
     }
   }
 
@@ -254,16 +267,16 @@ export function SyncStatusIndicator({ onSyncCompleted }: SyncStatusIndicatorProp
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <RefreshCw className="h-4 w-4 text-amber-500" />
-              Price Sync &amp; Activity Log
+              Sync &amp; Activity Log
             </DialogTitle>
             <DialogDescription>
-              Daily price sync runs automatically every 24h. Trigger a full resync anytime or
-              review recent sync runs below.
+              Daily price sync runs automatically every 24h. Trigger a full price resync or
+              missing-image auto-fill (≥ 90% confidence) anytime, or review recent runs below.
             </DialogDescription>
           </DialogHeader>
 
           <div className="space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-muted/30 p-3">
+            <div className="space-y-2.5 rounded-xl border border-border bg-muted/30 p-3">
               <label className="flex cursor-pointer items-center gap-2 text-xs text-foreground">
                 <input
                   type="checkbox"
@@ -271,23 +284,47 @@ export function SyncStatusIndicator({ onSyncCompleted }: SyncStatusIndicatorProp
                   onChange={(e) => setForceResync(e.target.checked)}
                   className="h-4 w-4 rounded border-input accent-amber-500"
                 />
-                <span>Force refresh already-fresh cards</span>
+                <span>Force refresh already-fresh cards (price sync)</span>
               </label>
 
-              <Button
-                type="button"
-                size="sm"
-                disabled={startingSync || isActive}
-                onClick={() => void handleStartMassResync()}
-                className="h-8 gap-1.5 text-xs font-semibold"
-              >
-                {startingSync || isActive ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                ) : (
-                  <RefreshCw className="h-3.5 w-3.5" />
-                )}
-                {isActive ? "Sync Running…" : "Resync All Prices"}
-              </Button>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  type="button"
+                  size="sm"
+                  disabled={startingSync !== null || isActive}
+                  onClick={() => void handleStartJob("price_sync")}
+                  className="h-8 gap-1.5 text-xs font-semibold"
+                >
+                  {startingSync === "price_sync" ||
+                  activeJob?.type === "price_sync" ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <RefreshCw className="h-3.5 w-3.5" />
+                  )}
+                  {activeJob?.type === "price_sync"
+                    ? "Sync Running…"
+                    : "Resync All Prices"}
+                </Button>
+
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={startingSync !== null || isActive}
+                  onClick={() => void handleStartJob("images_backfill")}
+                  className="h-8 gap-1.5 text-xs font-medium"
+                >
+                  {startingSync === "images_backfill" ||
+                  activeJob?.type === "images_backfill" ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <ImagePlus className="h-3.5 w-3.5" />
+                  )}
+                  {activeJob?.type === "images_backfill"
+                    ? "Filling Images…"
+                    : "Auto-Fill Missing Images"}
+                </Button>
+              </div>
             </div>
 
             {activeJob && (
