@@ -145,7 +145,7 @@ describe("images/backfill", () => {
     expect(resolveFn).toHaveBeenCalledTimes(1);
   });
 
-  it("skips candidates below 90% default confidence and records imageReviewNeeded", async () => {
+  it("skips candidates below 85% default confidence and records imageReviewNeeded", async () => {
     const db = createTestDb();
     insertCard(db, {
       id: "c1",

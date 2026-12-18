@@ -295,7 +295,7 @@ export function SyncStatusIndicator({ onSyncCompleted }: SyncStatusIndicatorProp
             </DialogTitle>
             <DialogDescription>
               Daily price sync runs automatically every 24h. Trigger a full price resync or
-              missing-image auto-fill (≥ 90% confidence) anytime, or review recent runs below.
+              missing-image auto-fill (≥ 85% confidence) anytime, or review recent runs below.
             </DialogDescription>
           </DialogHeader>
 

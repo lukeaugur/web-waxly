@@ -11,6 +11,8 @@ export type ImageCandidateSource =
   | "scryfall"
   | "pokemontcg"
   | "tcgdex"
+  | "lorcast"
+  | "ygoprodeck"
   | "searxng";
 
 export type ImageConfidenceTier = "high" | "medium" | "low";
@@ -385,6 +387,107 @@ async function searchSearxngImages(
   }
 }
 
+async function searchLorcastImages(
+  card: CardImageLookupTarget,
+  fetchFn: typeof fetch
+): Promise<ImageCandidate[]> {
+  const name = normalizeCardSearchName(card.name);
+  if (!name) return [];
+  try {
+    const url = `https://api.lorcast.com/v0/cards/search?q=${encodeURIComponent(name)}`;
+    const res = await fetchWithTimeout(url, {
+      timeoutMs: IMAGE_LOOKUP_TIMEOUT_MS,
+      fetchFn,
+      headers: { Accept: "application/json", "User-Agent": "Waxly/1.0" },
+    });
+    if (!res.ok) return [];
+    const data = (await res.json()) as {
+      results?: Array<{
+        name?: string;
+        version?: string;
+        collector_number?: string;
+        set?: { name?: string };
+        image_uris?: { digital?: { normal?: string; large?: string } };
+      }>;
+    };
+    const out: ImageCandidate[] = [];
+    for (const item of data.results ?? []) {
+      const img = item.image_uris?.digital?.normal ?? item.image_uris?.digital?.large;
+      if (!isSafeExternalImageUrl(img)) continue;
+      const fullName = [item.name, item.version].filter(Boolean).join(" - ");
+      out.push({
+        url: img,
+        source: "lorcast",
+        sourceLabel: "Lorcast",
+        title: fullName || item.name || name,
+        subtitle: [item.set?.name, item.collector_number ? `#${item.collector_number}` : ""]
+          .filter(Boolean)
+          .join(" "),
+      });
+      if (out.length >= 6) break;
+    }
+    return out;
+  } catch {
+    return [];
+  }
+}
+
+async function searchYgoprodeckImages(
+  card: CardImageLookupTarget,
+  fetchFn: typeof fetch
+): Promise<ImageCandidate[]> {
+  const name = normalizeCardSearchName(card.name);
+  if (!name) return [];
+  try {
+    const url = `https://db.ygoprodeck.com/api/v7/cardinfo.php?fname=${encodeURIComponent(name)}`;
+    const res = await fetchWithTimeout(url, {
+      timeoutMs: IMAGE_LOOKUP_TIMEOUT_MS,
+      fetchFn,
+      headers: { Accept: "application/json", "User-Agent": "Waxly/1.0" },
+    });
+    if (!res.ok) return [];
+    const data = (await res.json()) as {
+      data?: Array<{
+        name?: string;
+        card_images?: Array<{ image_url?: string; image_url_small?: string }>;
+        card_sets?: Array<{ set_name?: string; set_code?: string }>;
+      }>;
+    };
+    const out: ImageCandidate[] = [];
+    for (const item of data.data ?? []) {
+      const img = item.card_images?.[0]?.image_url;
+      if (!isSafeExternalImageUrl(img)) continue;
+      const thumb = item.card_images?.[0]?.image_url_small;
+      const matchingSet =
+        (card.cardNumber
+          ? item.card_sets?.find(
+              (s) => s.set_code?.toLowerCase() === card.cardNumber.toLowerCase()
+            )
+          : undefined) ??
+        (card.setName
+          ? item.card_sets?.find((s) =>
+              s.set_name?.toLowerCase().includes(card.setName.toLowerCase())
+            )
+          : undefined) ??
+        item.card_sets?.[0];
+      out.push({
+        url: img,
+        ...(isSafeExternalImageUrl(thumb) ? { thumbnailUrl: thumb } : {}),
+        source: "ygoprodeck",
+        sourceLabel: "YGOPRODeck",
+        title: item.name || name,
+        subtitle: [matchingSet?.set_name, matchingSet?.set_code ? `#${matchingSet.set_code}` : ""]
+          .filter(Boolean)
+          .join(" "),
+      });
+      if (out.length >= 6) break;
+    }
+    return out;
+  } catch {
+    return [];
+  }
+}
+
 async function resolveTier1Candidates(
   db: WaxlyDb,
   userId: string,
@@ -466,6 +569,10 @@ async function resolveTier1Candidates(
         .catch(() => [])
     );
     tier1Tasks.push(searchTcgdexImages(card, options.fetchFn));
+  } else if (card.category === "lorcana") {
+    tier1Tasks.push(searchLorcastImages(card, options.fetchFn));
+  } else if (card.category === "yugioh") {
+    tier1Tasks.push(searchYgoprodeckImages(card, options.fetchFn));
   }
 
   const resolvedLists = await Promise.all(tier1Tasks);
@@ -579,14 +686,12 @@ export function scoreImageCandidate(
       score -= 20;
     }
 
-    // Condition / slab mismatch
+    // Condition / slab match (do not penalize clean flat scans for graded cards)
     const hasSlabCue = SLAB_KEYWORDS_RE.test(haystack) || candidate.url.toLowerCase().includes("psacard.com");
     if (!isGraded && hasSlabCue) {
       score -= 18;
     } else if (isGraded && hasSlabCue) {
       score += 6;
-    } else if (isGraded && !hasSlabCue) {
-      score -= 10;
     }
 
     // Parallel / variation / subset / serial match

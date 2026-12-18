@@ -78,7 +78,7 @@ export async function runMissingImagesBackfill(
     cardIds,
     batchSize = DEFAULT_BATCH_SIZE,
     concurrency = DEFAULT_CONCURRENCY,
-    minConfidenceScore = 90,
+    minConfidenceScore = 85,
     includeTier2,
     onProgress,
     shouldCancel,

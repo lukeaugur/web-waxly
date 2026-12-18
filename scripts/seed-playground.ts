@@ -29,7 +29,7 @@ const SAMPLE_POOL = [
   { category: "pokemon", name: "Umbreon VMAX (Alt Art)", setName: "Evolving Skies", num: "215", year: 2021, baseCents: 89000 },
   { category: "pokemon", name: "Charizard ex (SIR)", setName: "151", num: "199", year: 2023, baseCents: 18500 },
   { category: "pokemon", name: "Pikachu ex (SIR)", setName: "Surging Sparks", num: "238", year: 2024, baseCents: 34000 },
-  { category: "pokemon", name: "Lugias V (Alt Art)", setName: "Silver Tempest", num: "186", year: 2022, baseCents: 19500 },
+  { category: "pokemon", name: "Lugia V (Alt Art)", setName: "Silver Tempest", num: "186", year: 2022, baseCents: 19500 },
   { category: "baseball", name: "Shohei Ohtani", setName: "2018 Topps Update", num: "US1", year: 2018, baseCents: 14500 },
   { category: "baseball", name: "Paul Skenes", setName: "2024 Topps Chrome Update", num: "USC27", year: 2024, baseCents: 6500 },
   { category: "baseball", name: "Elly De La Cruz", setName: "2024 Topps Series 1", num: "141", year: 2024, baseCents: 2400 },

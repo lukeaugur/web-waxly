@@ -449,4 +449,88 @@ describe("resolveCardImageCandidates", () => {
     expect(exactVariant.confidenceScore).toBeGreaterThan(baseOnly.confidenceScore);
     expect(exactVariant.confidenceScore).toBe(100);
   });
+
+  it("queries Lorcast and YGOPRODeck Tier 1 image APIs for lorcana and yugioh cards", async () => {
+    const created = createDb(":memory:");
+    sqlite = created.sqlite;
+    const db = created.db;
+
+    const fetchFn = vi.fn(async (input: string | URL) => {
+      const url = String(input);
+      if (url.includes("api.lorcast.com/v0/cards/search")) {
+        return new Response(
+          JSON.stringify({
+            results: [
+              {
+                name: "Elsa",
+                version: "Spirit of Winter",
+                collector_number: "207",
+                set: { name: "The First Chapter" },
+                image_uris: {
+                  digital: { normal: "https://cards.lorcast.io/card/digital/normal/elsa-207.avif" },
+                },
+              },
+            ],
+          }),
+          { status: 200 }
+        );
+      }
+      if (url.includes("db.ygoprodeck.com/api/v7/cardinfo.php")) {
+        return new Response(
+          JSON.stringify({
+            data: [
+              {
+                name: "Blue-Eyes White Dragon",
+                card_images: [
+                  {
+                    image_url: "https://images.ygoprodeck.com/images/cards/89631139.jpg",
+                    image_url_small: "https://images.ygoprodeck.com/images/cards_small/89631139.jpg",
+                  },
+                ],
+                card_sets: [
+                  { set_name: "Legend of Blue Eyes White Dragon", set_code: "LOB-001" },
+                ],
+              },
+            ],
+          }),
+          { status: 200 }
+        );
+      }
+      return new Response("{}", { status: 404 });
+    }) as unknown as typeof fetch;
+
+    const lorcanaRes = await resolveCardImageCandidates(
+      db,
+      TEST_USER_ID,
+      {
+        category: "lorcana",
+        name: "Elsa - Spirit of Winter",
+        setName: "The First Chapter",
+        cardNumber: "207",
+        year: 2023,
+      },
+      { fetchFn, includeTier2: false }
+    );
+    expect(lorcanaRes.candidates[0]).toMatchObject({
+      source: "lorcast",
+      url: "https://cards.lorcast.io/card/digital/normal/elsa-207.avif",
+    });
+
+    const ygoRes = await resolveCardImageCandidates(
+      db,
+      TEST_USER_ID,
+      {
+        category: "yugioh",
+        name: "Blue-Eyes White Dragon",
+        setName: "Legend of Blue Eyes White Dragon",
+        cardNumber: "LOB-001",
+        year: 2002,
+      },
+      { fetchFn, includeTier2: false }
+    );
+    expect(ygoRes.candidates[0]).toMatchObject({
+      source: "ygoprodeck",
+      url: "https://images.ygoprodeck.com/images/cards/89631139.jpg",
+    });
+  });
 });
