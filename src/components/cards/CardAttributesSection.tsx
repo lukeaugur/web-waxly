@@ -1,5 +1,6 @@
 "use client";
 
+import { Select } from "@/components/ui/select";
 import {
   BUY_THESES,
   BUY_THESIS_LABELS,
@@ -52,11 +53,10 @@ export function CardAttributesSection({
           <label className="mb-1 block text-xs font-medium text-foreground/90">
             Buy Thesis (Journal)
           </label>
-          <select
+          <Select
             value={buyThesis}
             onChange={(e) => onBuyThesisChange(e.target.value)}
             aria-label="Buy Thesis"
-            className="h-9 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground"
           >
             <option value="">None</option>
             {BUY_THESES.map((t) => (
@@ -64,21 +64,20 @@ export function CardAttributesSection({
                 {BUY_THESIS_LABELS[t]}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
 
         {(category === "mtg" || category === "pokemon") && (
           <div>
             <label className="mb-1 block text-xs font-medium text-foreground/90">Finish</label>
-            <select
+            <Select
               value={finish}
               onChange={(e) => onFinishChange(e.target.value)}
-              className="h-9 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground"
             >
               <option value="nonfoil">Nonfoil</option>
               <option value="foil">Foil</option>
               <option value="etched">Etched Foil</option>
-            </select>
+            </Select>
           </div>
         )}
       </div>
