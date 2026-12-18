@@ -121,7 +121,7 @@ export function useCardForm({
     typeof attrs.certNumber === "string" ? attrs.certNumber : (initialDraft?.certNumber ?? "")
   );
   const [imageUrl, setImageUrl] = useState(
-    typeof attrs.imageUrl === "string" ? attrs.imageUrl : ""
+    card?.imageUrl || (typeof attrs.imageUrl === "string" ? attrs.imageUrl : "")
   );
   const [buyThesis, setBuyThesis] = useState<string>(
     typeof attrs.buyThesis === "string" ? attrs.buyThesis : ""
@@ -177,7 +177,7 @@ export function useCardForm({
         : (initialDraft?.gradeCompany ?? ""),
     gradeValue:
       typeof attrs.gradeValue === "string" ? attrs.gradeValue : (initialDraft?.gradeValue ?? ""),
-    imageUrl: typeof attrs.imageUrl === "string" ? attrs.imageUrl : "",
+    imageUrl: card?.imageUrl || (typeof attrs.imageUrl === "string" ? attrs.imageUrl : ""),
     buyThesis: typeof attrs.buyThesis === "string" ? attrs.buyThesis : "",
   }));
 

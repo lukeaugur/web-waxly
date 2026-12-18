@@ -106,6 +106,9 @@ describe("images/backfill", () => {
     const c3 = db.select().from(cards).where(eq(cards.id, "c3")).get();
     const c5 = db.select().from(cards).where(eq(cards.id, "c5")).get();
     expect(c1?.imageUrl).toBe("https://cards.scryfall.io/normal/front/sol-ring.jpg");
+    expect(JSON.parse(c1?.attributes ?? "{}").imageUrl).toBe(
+      "https://cards.scryfall.io/normal/front/sol-ring.jpg"
+    );
     expect(c3?.imageUrl).toBe("https://cards.scryfall.io/normal/front/existing.jpg");
     expect(c5?.imageUrl).toBeNull();
   });

@@ -109,7 +109,8 @@ export function CardDetailDrawer({
     [currentCard.attributes]
   );
 
-  const imageUrl = typeof attrs.imageUrl === "string" ? attrs.imageUrl : null;
+  const imageUrl =
+    currentCard.imageUrl || (typeof attrs.imageUrl === "string" ? attrs.imageUrl : null);
   const imageReviewNeeded = Boolean(attrs.imageReviewNeeded);
   const imageBestConfidence =
     typeof attrs.imageBestConfidence === "number" ? attrs.imageBestConfidence : null;
