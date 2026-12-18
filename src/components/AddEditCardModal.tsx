@@ -191,6 +191,7 @@ export function AddEditCardModal({
               onSelectSetSuggestion={(s) => {
                 form.setSetName(s.name);
                 form.setSelectedSetId(s.id);
+                if (s.setCode) form.setSetCode(s.setCode);
                 if (s.releaseYear && !form.year) form.setYear(String(s.releaseYear));
                 form.setShowSetSuggestions(false);
                 if (s.installed) form.setShowCardSuggestions(true);
@@ -454,6 +455,10 @@ export function AddEditCardModal({
               onTeamChange={form.setTeam}
               parallel={form.parallel}
               onParallelChange={form.setParallel}
+              variation={form.variation}
+              onVariationChange={form.setVariation}
+              serialNumber={form.serialNumber}
+              onSerialNumberChange={form.setSerialNumber}
               isRookie={form.isRookie}
               onIsRookieChange={form.setIsRookie}
               gradeCompany={form.gradeCompany}

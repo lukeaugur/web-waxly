@@ -59,20 +59,42 @@ export async function lookupScryfallMarketCents(
   finish: string,
   fetchFnOrOptions:
     | typeof fetch
-    | { setName?: string; cardNumber?: string; fetchFn?: typeof fetch } = fetch
+    | {
+        setName?: string;
+        setCode?: string;
+        cardNumber?: string;
+        externalId?: string;
+        fetchFn?: typeof fetch;
+      } = fetch
 ): Promise<number | null> {
   const fetchFn =
     typeof fetchFnOrOptions === "function" ? fetchFnOrOptions : (fetchFnOrOptions.fetchFn ?? fetch);
   const setName = typeof fetchFnOrOptions === "function" ? "" : (fetchFnOrOptions.setName ?? "").trim();
+  const setCode = typeof fetchFnOrOptions === "function" ? "" : (fetchFnOrOptions.setCode ?? "").trim().toLowerCase();
+  const externalId = typeof fetchFnOrOptions === "function" ? "" : (fetchFnOrOptions.externalId ?? "").trim();
   const cardNumber =
     typeof fetchFnOrOptions === "function" ? "" : normalizeCardNumber(fetchFnOrOptions.cardNumber);
   const headers = { Accept: "application/json", "User-Agent": "Waxly/1.0" };
 
   try {
-    // 1. Try print-specific search when cardNumber or setName is known
-    if (cardNumber || setName) {
+    // 0. Direct UUID lookup when canonical Scryfall ID is stored
+    if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(externalId)) {
+      const directRes = await fetchWithTimeout(
+        `https://api.scryfall.com/cards/${encodeURIComponent(externalId)}`,
+        { headers, timeoutMs: 8000, fetchFn }
+      );
+      if (directRes.ok) {
+        const directData = (await directRes.json()) as ScryfallCardPayload;
+        const cents = extractScryfallPriceCents(directData, finish);
+        if (cents !== null) return cents;
+      }
+    }
+
+    // 1. Try print-specific search when setCode, cardNumber, or setName is known
+    if (setCode || cardNumber || setName) {
       const escapedName = name.trim().replace(/"/g, "");
       const clauses = [`!"${escapedName}"`];
+      if (setCode) clauses.push(`set:${setCode}`);
       if (cardNumber) clauses.push(`cn:${cardNumber}`);
       const searchUrl = `https://api.scryfall.com/cards/search?unique=prints&q=${encodeURIComponent(
         clauses.join(" ")
@@ -147,35 +169,51 @@ function scoreTcgdexCandidate(
  */
 export async function lookupTcgdexMarketCents(
   name: string,
-  options: { setName?: string; cardNumber?: string; finish?: string; fetchFn?: typeof fetch } = {}
+  options: {
+    setName?: string;
+    setCode?: string;
+    cardNumber?: string;
+    externalId?: string;
+    language?: string;
+    finish?: string;
+    fetchFn?: typeof fetch;
+  } = {}
 ): Promise<number | null> {
   try {
     const fetchFn = options.fetchFn ?? fetch;
+    const lang = /^[a-z]{2}(?:-[a-z]{2})?$/i.test((options.language ?? "").trim())
+      ? (options.language ?? "en").trim().toLowerCase()
+      : "en";
+    const extId = (options.externalId ?? "").trim();
     const targetName = name.trim().toLowerCase();
-    const targetSetLower = (options.setName ?? "").trim().toLowerCase();
+    const targetSetLower = (options.setCode || options.setName || "").trim().toLowerCase();
     const targetNum = normalizeCardNumber(options.cardNumber);
-    const searchUrl = `https://api.tcgdex.net/v2/en/cards?name=${encodeURIComponent(name.trim())}`;
-    const listRes = await fetchWithTimeout(searchUrl, {
-      headers: { Accept: "application/json", "User-Agent": "Waxly/1.0" },
-      timeoutMs: 8000,
-      fetchFn,
-    });
-    if (!listRes.ok) return null;
-    const list = (await listRes.json()) as Array<{ id?: string; localId?: string; name?: string }>;
-    if (!Array.isArray(list) || list.length === 0) return null;
 
-    const ranked = list
-      .filter((c): c is { id: string; localId?: string; name?: string } => Boolean(c?.id))
-      .map((c) => ({
-        card: c,
-        score: scoreTcgdexCandidate(c, targetName, targetSetLower, targetNum),
-      }))
-      .sort((a, b) => b.score - a.score);
+    let bestId = extId && /^[a-z0-9-]+$/i.test(extId) && extId.includes("-") ? extId : "";
+    if (!bestId) {
+      const searchUrl = `https://api.tcgdex.net/v2/${encodeURIComponent(lang)}/cards?name=${encodeURIComponent(name.trim())}`;
+      const listRes = await fetchWithTimeout(searchUrl, {
+        headers: { Accept: "application/json", "User-Agent": "Waxly/1.0" },
+        timeoutMs: 8000,
+        fetchFn,
+      });
+      if (!listRes.ok) return null;
+      const list = (await listRes.json()) as Array<{ id?: string; localId?: string; name?: string }>;
+      if (!Array.isArray(list) || list.length === 0) return null;
 
-    const best = ranked[0]?.card;
-    if (!best?.id) return null;
+      const ranked = list
+        .filter((c): c is { id: string; localId?: string; name?: string } => Boolean(c?.id))
+        .map((c) => ({
+          card: c,
+          score: scoreTcgdexCandidate(c, targetName, targetSetLower, targetNum),
+        }))
+        .sort((a, b) => b.score - a.score);
 
-    const detailUrl = `https://api.tcgdex.net/v2/en/cards/${encodeURIComponent(best.id)}`;
+      bestId = ranked[0]?.card?.id ?? "";
+    }
+    if (!bestId) return null;
+
+    const detailUrl = `https://api.tcgdex.net/v2/${encodeURIComponent(lang)}/cards/${encodeURIComponent(bestId)}`;
     const detailRes = await fetchWithTimeout(detailUrl, {
       headers: { Accept: "application/json", "User-Agent": "Waxly/1.0" },
       timeoutMs: 8000,

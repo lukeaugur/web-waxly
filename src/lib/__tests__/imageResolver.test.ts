@@ -341,4 +341,112 @@ describe("resolveCardImageCandidates", () => {
       "https://i.ebayimg.com/images/g/spammy.jpg",
     ]);
   });
+
+  it("uses zero-ambiguity direct externalId fetch for Scryfall UUID and TCGdex ID", async () => {
+    const created = createDb(":memory:");
+    sqlite = created.sqlite;
+    const db = created.db;
+
+    const mtgUuid = "12345678-1234-1234-1234-1234567890ab";
+    const fetchFn = vi.fn(async (input: string | URL) => {
+      const url = String(input);
+      if (url.includes(`api.scryfall.com/cards/${mtgUuid}`)) {
+        return new Response(
+          JSON.stringify({
+            name: "Sheoldred, the Apocalypse",
+            set_name: "Dominaria United",
+            collector_number: "107",
+            image_uris: { normal: "https://cards.scryfall.io/normal/front/s/h/sheoldred.jpg" },
+          }),
+          { status: 200 }
+        );
+      }
+      if (url.includes("api.tcgdex.net/v2/ja/cards/sv8-100")) {
+        return new Response(
+          JSON.stringify({
+            id: "sv8-100",
+            localId: "100",
+            name: "Pikachu ex",
+            set: { name: "Super Electric Breaker" },
+            image: "https://assets.tcgdex.net/ja/sv/sv08/100",
+          }),
+          { status: 200 }
+        );
+      }
+      return new Response("Not found", { status: 404 });
+    }) as unknown as typeof fetch;
+
+    const scryfallSearchFn = vi.fn(async () => []);
+    const mtgResult = await resolveCardImageCandidates(
+      db,
+      TEST_USER_ID,
+      {
+        category: "mtg",
+        name: "Sheoldred, the Apocalypse",
+        setName: "Dominaria United",
+        cardNumber: "107",
+        year: 2022,
+        externalId: mtgUuid,
+      },
+      { fetchFn, scryfallSearchFn }
+    );
+    expect(mtgResult.candidates).toHaveLength(1);
+    expect(mtgResult.candidates[0]).toMatchObject({
+      url: "https://cards.scryfall.io/normal/front/s/h/sheoldred.jpg",
+      source: "scryfall",
+      confidenceScore: 100,
+    });
+    expect(scryfallSearchFn).not.toHaveBeenCalled();
+
+    const pkResult = await resolveCardImageCandidates(
+      db,
+      TEST_USER_ID,
+      {
+        category: "pokemon",
+        name: "Pikachu ex",
+        setName: "Super Electric Breaker",
+        cardNumber: "100",
+        year: 2024,
+        externalId: "sv8-100",
+        language: "ja",
+      },
+      { fetchFn }
+    );
+    expect(pkResult.candidates).toHaveLength(1);
+    expect(pkResult.candidates[0]).toMatchObject({
+      url: "https://assets.tcgdex.net/ja/sv/sv08/100/high.webp",
+      source: "tcgdex",
+      confidenceScore: 100,
+    });
+  });
+
+  it("rewards matching variation, subset, serialNumber, and isRookie metadata", () => {
+    const target = {
+      category: "basketball" as const,
+      name: "Anthony Edwards",
+      setName: "2020-21 Panini Prizm",
+      cardNumber: "258",
+      year: 2020,
+      condition: "NM",
+      variation: "Variation",
+      serialNumber: "/99",
+      isRookie: true,
+    };
+
+    const exactVariant = scoreImageCandidate(target, {
+      url: "https://img.comc.com/i/ae-var.jpg",
+      source: "searxng",
+      title: "2020-21 Panini Prizm Anthony Edwards #258 Variation RC /99",
+      subtitle: "comc",
+    });
+    const baseOnly = scoreImageCandidate(target, {
+      url: "https://img.comc.com/i/ae-base.jpg",
+      source: "searxng",
+      title: "2020-21 Panini Prizm Anthony Edwards #258",
+      subtitle: "comc",
+    });
+
+    expect(exactVariant.confidenceScore).toBeGreaterThan(baseOnly.confidenceScore);
+    expect(exactVariant.confidenceScore).toBe(100);
+  });
 });

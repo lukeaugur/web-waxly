@@ -470,6 +470,12 @@
 ### Phase 95: Variant-Aware Image Scoring & Clean-Scan Ranking — *Completed*
 - [x] **Condition/Parallel-Aware Image Scoring (`resolver.ts`, `backfill.ts`, `/api/cards/[id]/image`, `/api/scan/preview`):** Passed `condition`/`gradeCompany`/`gradeValue`/`parallel` into `CardImageLookupTarget`, penalized slab & parallel/variation mismatches on raw base cards, separated clean flat-scan hosts (`comc.com`, `tcdb.com`, `sportscardspro.com`, `scryfall`, `tcgdex`) from marketplace photos (`i.ebayimg.com`, `psacard.com` when raw), rebalanced weights to avoid `100%` saturation, and tightened SearXNG queries (`-lot -break`) (`imageResolver.test.ts`).
 
+### Phase 96: Canonical Card Identifiers & Variant Metadata — *Completed*
+- [x] **Zero-Migration Attribute Schema (`validation.ts`, `cardConstants.ts`):** Added optional `setCode`, `externalId`, `variation`, `subset`, `serialNumber`, and `language` to `mtgAttributesSchema` / `sportsAttributesSchema` and `buildCardAttributes`.
+- [x] **Direct `externalId` Fast Path & Variant Scoring (`resolver.ts`, `backfill.ts`, `/api/cards/[id]/image`):** Added zero-ambiguity direct fetch for Scryfall UUIDs and TCGdex IDs (respecting `language`, returning `100%`), and wired `setCode`, `variation`, `subset`, `serialNumber`, and `isRookie` into SearXNG queries and candidate scoring (`imageResolver.test.ts`).
+- [x] **Exact-Print Pricing & Cache Separation (`tcgSources.ts`, `engine.ts`):** Wired `externalId`, `setCode`, and `language` into Scryfall/TCGdex pricing lookups and added `variation`/`subset` + `serialNumber` to `buildCacheKey`.
+- [x] **UI Capture & Optional Sports Fields (`useCardForm.ts`, `AddEditCardModal.tsx`, `CardAttributesSection.tsx`):** Auto-captured `setCode` and `externalId` from set/card catalog suggestions and added optional `Variation / Insert` and `Serial #` inputs for Sports cards.
+
 
 
 

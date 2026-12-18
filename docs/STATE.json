@@ -1,6 +1,6 @@
 {
   "project": "web-waxly",
-  "phase": "95-variant-aware-image-scoring-complete",
+  "phase": "96-canonical-identifiers-variant-metadata-complete",
   "last_security_check": "2026-12-18",
   "target_os": "macOS 27.2",
   "stack": {

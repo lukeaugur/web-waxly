@@ -33,10 +33,17 @@ export interface CardImageLookupTarget {
   setName: string;
   cardNumber: string;
   year: number | null;
+  setCode?: string | null;
+  externalId?: string | null;
   condition?: string | null;
   gradeCompany?: string | null;
   gradeValue?: string | null;
   parallel?: string | null;
+  variation?: string | null;
+  subset?: string | null;
+  serialNumber?: string | null;
+  isRookie?: boolean;
+  language?: string | null;
 }
 
 export interface ResolveCardImagesResult {
@@ -106,6 +113,88 @@ function normalizeCardSearchName(rawName: string): string {
     .trim();
 }
 
+function resolveLanguageCode(raw?: string | null): string {
+  const code = (raw ?? "").trim().toLowerCase();
+  if (/^[a-z]{2}(?:-[a-z]{2})?$/.test(code)) return code;
+  return "en";
+}
+
+const SCRYFALL_UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Zero-ambiguity direct image fetch when a canonical provider `externalId` is stored. */
+async function resolveDirectExternalIdCandidate(
+  card: CardImageLookupTarget,
+  fetchFn: typeof fetch
+): Promise<ImageCandidate | null> {
+  const extId = (card.externalId ?? "").trim();
+  if (!extId) return null;
+
+  try {
+    if (card.category === "mtg" && SCRYFALL_UUID_RE.test(extId)) {
+      const res = await fetchWithTimeout(`https://api.scryfall.com/cards/${encodeURIComponent(extId)}`, {
+        timeoutMs: IMAGE_LOOKUP_TIMEOUT_MS,
+        fetchFn,
+        headers: { Accept: "application/json", "User-Agent": "Waxly/1.0" },
+      });
+      if (!res.ok) return null;
+      const data = (await res.json()) as {
+        name?: string;
+        set_name?: string;
+        collector_number?: string;
+        image_uris?: { normal?: string; large?: string };
+        card_faces?: Array<{ image_uris?: { normal?: string; large?: string } }>;
+      };
+      const rawUrl =
+        data.image_uris?.normal ??
+        data.image_uris?.large ??
+        data.card_faces?.[0]?.image_uris?.normal;
+      if (!isSafeExternalImageUrl(rawUrl)) return null;
+      return {
+        url: rawUrl,
+        source: "scryfall",
+        sourceLabel: "Scryfall",
+        title: data.name || card.name,
+        subtitle: [data.set_name, data.collector_number ? `#${data.collector_number}` : ""]
+          .filter(Boolean)
+          .join(" "),
+        confidenceScore: 100,
+        confidenceTier: "high",
+      };
+    }
+
+    if (card.category === "pokemon" && /^[a-z0-9-]+$/i.test(extId) && extId.includes("-")) {
+      const lang = resolveLanguageCode(card.language);
+      const res = await fetchWithTimeout(
+        `https://api.tcgdex.net/v2/${encodeURIComponent(lang)}/cards/${encodeURIComponent(extId)}`,
+        {
+          timeoutMs: IMAGE_LOOKUP_TIMEOUT_MS,
+          fetchFn,
+          headers: { Accept: "application/json", "User-Agent": "Waxly/1.0" },
+        }
+      );
+      if (!res.ok) return null;
+      const detail = (await res.json()) as TcgdexBriefCard & { set?: { name?: string } };
+      if (!detail?.image) return null;
+      const candidateUrl = `${detail.image.replace(/\/+$/, "")}/high.webp`;
+      if (!isSafeExternalImageUrl(candidateUrl)) return null;
+      return {
+        url: candidateUrl,
+        source: "tcgdex",
+        sourceLabel: "TCGdex",
+        title: detail.name || card.name,
+        subtitle: [detail.set?.name, detail.localId ? `#${detail.localId}` : ""]
+          .filter(Boolean)
+          .join(" "),
+        confidenceScore: 100,
+        confidenceTier: "high",
+      };
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
 async function searchTcgdexImages(
   card: CardImageLookupTarget,
   fetchFn: typeof fetch
@@ -113,8 +202,9 @@ async function searchTcgdexImages(
   const name = normalizeCardSearchName(card.name);
   if (!name) return [];
 
+  const lang = resolveLanguageCode(card.language);
   try {
-    const url = `https://api.tcgdex.net/v2/en/cards?name=${encodeURIComponent(name)}`;
+    const url = `https://api.tcgdex.net/v2/${encodeURIComponent(lang)}/cards?name=${encodeURIComponent(name)}`;
     const res = await fetchWithTimeout(url, {
       timeoutMs: IMAGE_LOOKUP_TIMEOUT_MS,
       fetchFn,
@@ -148,7 +238,7 @@ async function searchTcgdexImages(
         .map(async (item) => {
           try {
             const detailRes = await fetchWithTimeout(
-              `https://api.tcgdex.net/v2/en/cards/${encodeURIComponent(item.id)}`,
+              `https://api.tcgdex.net/v2/${encodeURIComponent(lang)}/cards/${encodeURIComponent(item.id)}`,
               {
                 timeoutMs: IMAGE_LOOKUP_TIMEOUT_MS,
                 fetchFn,
@@ -243,14 +333,21 @@ async function searchSearxngImages(
   const isGraded = card.condition?.toUpperCase() === "GRADED";
   const parallel = (card.parallel ?? "").trim();
   const isBaseCard = !parallel || parallel.toLowerCase() === "base";
+  const variation = (card.variation ?? "").trim();
+  const subset = (card.subset ?? "").trim();
+  const serialNumber = (card.serialNumber ?? "").trim();
 
   const parts = [
     card.year ? String(card.year) : "",
     card.setName.trim(),
     card.name.trim(),
     card.cardNumber.trim() ? `#${card.cardNumber.trim()}` : "",
+    subset,
+    variation,
     isGraded && card.gradeCompany ? `${card.gradeCompany} ${card.gradeValue ?? ""}`.trim() : "",
     !isGraded && parallel && !isBaseCard ? parallel : "",
+    serialNumber,
+    card.isRookie ? "RC" : "",
     "trading card",
     !isGraded ? "-lot -break" : "",
   ].filter(Boolean);
@@ -408,7 +505,11 @@ export function scoreImageCandidate(
   const haystack = `${candidate.title} ${candidate.subtitle ?? ""}`.toLowerCase();
   const isGraded = target.condition?.toUpperCase() === "GRADED";
   const targetParallel = (target.parallel ?? "").trim().toLowerCase();
-  const isBaseCard = !targetParallel || targetParallel === "base";
+  const targetVariation = (target.variation ?? "").trim().toLowerCase();
+  const targetSubset = (target.subset ?? "").trim().toLowerCase();
+  const targetSerial = (target.serialNumber ?? "").trim().toLowerCase();
+  const targetSetCode = (target.setCode ?? "").trim().toLowerCase();
+  const isBaseCard = (!targetParallel || targetParallel === "base") && !targetVariation && !targetSubset;
 
   let score =
     candidate.source === "catalog"
@@ -427,13 +528,16 @@ export function scoreImageCandidate(
     else score -= 25;
   }
 
-  // 2. Set / brand tokens
+  // 2. Set / brand tokens (+ canonical setCode bonus)
   const setTokens = tokenizeAlphaNum(target.setName).filter((t) => !SET_STOPWORDS.has(t));
   if (setTokens.length > 0) {
     const hits = setTokens.filter((t) => haystack.includes(t)).length;
     const ratio = hits / setTokens.length;
     if (ratio >= 0.6) score += 13;
     else if (hits > 0) score += 6;
+  }
+  if (targetSetCode && candidate.url.toLowerCase().includes(`/${targetSetCode}`)) {
+    score += 5;
   }
 
   // 3. Card number match / mismatch penalty
@@ -485,13 +589,24 @@ export function scoreImageCandidate(
       score -= 10;
     }
 
-    // Parallel / variation mismatch
+    // Parallel / variation / subset / serial match
     if (isBaseCard) {
       if (PARALLEL_OR_VARIANT_RE.test(haystack)) {
         score -= 16;
       }
-    } else if (haystack.includes(targetParallel)) {
-      score += 6;
+    } else {
+      if (targetParallel && haystack.includes(targetParallel)) score += 6;
+      if (targetVariation && haystack.includes(targetVariation)) score += 8;
+      if (targetSubset && haystack.includes(targetSubset)) score += 6;
+    }
+
+    if (targetSerial) {
+      const serialDigits = targetSerial.replace(/[^0-9/]/g, "");
+      if (serialDigits && haystack.includes(serialDigits)) score += 6;
+    }
+
+    if (target.isRookie && /\b(rc|rookie)\b/i.test(haystack)) {
+      score += 4;
     }
 
     // Marketplace hand-held photo wording penalty
@@ -558,6 +673,15 @@ export async function resolveCardImageCandidates(
   const allowTier2 = options.includeTier2 !== false;
   const searxngUrl = getConfiguredSearxngUrl(db, userId);
   const tier2Configured = Boolean(searxngUrl);
+
+  // Zero-ambiguity fast path when a canonical provider ID is already stored
+  const directMatch = await resolveDirectExternalIdCandidate(card, fetchFn);
+  if (directMatch) {
+    return {
+      candidates: [directMatch],
+      tier2Configured,
+    };
+  }
 
   const tier1 = await resolveTier1Candidates(db, userId, card, { fetchFn, scryfallSearchFn });
 

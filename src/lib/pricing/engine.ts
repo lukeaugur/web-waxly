@@ -53,6 +53,8 @@ function buildCacheKey(
   card: PricingCardInput,
   finish: string,
   parallel: string,
+  variation: string,
+  serialNumber: string,
   isRookie: boolean
 ): string {
   const gradePart =
@@ -66,6 +68,8 @@ function buildCacheKey(
     card.cardNumber.trim().toLowerCase(),
     card.year ? String(card.year) : "",
     parallel.trim().toLowerCase(),
+    variation.trim().toLowerCase(),
+    serialNumber.trim().toLowerCase(),
     isRookie ? "rc" : "",
     finish,
     gradePart,
@@ -119,13 +123,23 @@ export async function resolveCardValuation(
   const attrs = parseCardAttributes(card.attributes);
   const finish = typeof attrs.finish === "string" ? attrs.finish : "nonfoil";
   const parallel = typeof attrs.parallel === "string" ? attrs.parallel : "";
+  const variation =
+    typeof attrs.variation === "string"
+      ? attrs.variation
+      : typeof attrs.subset === "string"
+        ? attrs.subset
+        : "";
+  const serialNumber = typeof attrs.serialNumber === "string" ? attrs.serialNumber : "";
+  const setCode = typeof attrs.setCode === "string" ? attrs.setCode : undefined;
+  const externalId = typeof attrs.externalId === "string" ? attrs.externalId : undefined;
+  const language = typeof attrs.language === "string" ? attrs.language : undefined;
   const isRookie = Boolean(attrs.isRookie);
   const gradeCompany =
     card.gradeCompany ?? (typeof attrs.gradeCompany === "string" ? attrs.gradeCompany : null);
   const gradeValue =
     card.gradeValue ?? (typeof attrs.gradeValue === "string" ? attrs.gradeValue : null);
 
-  const cacheKey = buildCacheKey(card, finish, parallel, isRookie);
+  const cacheKey = buildCacheKey(card, finish, parallel, variation, serialNumber, isRookie);
   const nowMs = Date.now();
 
   if (!config.force) {
@@ -165,12 +179,17 @@ export async function resolveCardValuation(
       card.category === "mtg"
         ? lookupScryfallMarketCents(card.name, finish, {
             setName: card.setName,
+            setCode,
             cardNumber: card.cardNumber,
+            externalId,
             fetchFn,
           })
         : lookupTcgdexMarketCents(card.name, {
             setName: card.setName,
+            setCode,
             cardNumber: card.cardNumber,
+            externalId,
+            language,
             finish,
             fetchFn,
           }),

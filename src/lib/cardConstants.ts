@@ -288,9 +288,15 @@ export type SettingKey = (typeof SETTING_KEYS)[number];
 
 export interface CardAttributeFields {
   finish?: string;
+  language?: string;
+  setCode?: string;
+  externalId?: string;
   player?: string;
   team?: string;
   parallel?: string;
+  variation?: string;
+  subset?: string;
+  serialNumber?: string;
   isRookie?: boolean;
   gradeCompany?: string;
   gradeValue?: string;
@@ -305,6 +311,9 @@ export function buildCardAttributes(
   fields: CardAttributeFields
 ): Record<string, unknown> {
   const shared: Record<string, unknown> = {
+    ...(fields.setCode?.trim() ? { setCode: fields.setCode.trim() } : {}),
+    ...(fields.externalId?.trim() ? { externalId: fields.externalId.trim() } : {}),
+    ...(fields.language?.trim() ? { language: fields.language.trim() } : {}),
     ...(fields.imageUrl?.trim() ? { imageUrl: fields.imageUrl.trim() } : {}),
     ...(fields.buyThesis ? { buyThesis: fields.buyThesis } : {}),
   };
@@ -320,6 +329,9 @@ export function buildCardAttributes(
     ...(fields.player?.trim() ? { player: fields.player.trim() } : {}),
     ...(fields.team?.trim() ? { team: fields.team.trim() } : {}),
     ...(fields.parallel?.trim() ? { parallel: fields.parallel.trim() } : {}),
+    ...(fields.variation?.trim() ? { variation: fields.variation.trim() } : {}),
+    ...(fields.subset?.trim() ? { subset: fields.subset.trim() } : {}),
+    ...(fields.serialNumber?.trim() ? { serialNumber: fields.serialNumber.trim() } : {}),
     ...(fields.isRookie ? { isRookie: true } : {}),
     ...(fields.gradeCompany?.trim() ? { gradeCompany: fields.gradeCompany.trim() } : {}),
     ...(fields.gradeValue?.trim() ? { gradeValue: fields.gradeValue.trim() } : {}),

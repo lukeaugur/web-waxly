@@ -87,6 +87,25 @@ export function useCardForm({
   const [parallel, setParallel] = useState(
     typeof attrs.parallel === "string" ? attrs.parallel : (initialDraft?.parallel ?? "")
   );
+  const [variation, setVariation] = useState(
+    typeof attrs.variation === "string"
+      ? attrs.variation
+      : typeof attrs.subset === "string"
+        ? attrs.subset
+        : ""
+  );
+  const [serialNumber, setSerialNumber] = useState(
+    typeof attrs.serialNumber === "string" ? attrs.serialNumber : ""
+  );
+  const [setCode, setSetCode] = useState(
+    typeof attrs.setCode === "string" ? attrs.setCode : ""
+  );
+  const [externalId, setExternalId] = useState(
+    typeof attrs.externalId === "string" ? attrs.externalId : ""
+  );
+  const [language] = useState(
+    typeof attrs.language === "string" ? attrs.language : ""
+  );
   const [isRookie, setIsRookie] = useState(
     Boolean(attrs.isRookie ?? initialDraft?.isRookie)
   );
@@ -144,6 +163,13 @@ export function useCardForm({
     player: typeof attrs.player === "string" ? attrs.player : (initialDraft?.player ?? ""),
     team: typeof attrs.team === "string" ? attrs.team : (initialDraft?.team ?? ""),
     parallel: typeof attrs.parallel === "string" ? attrs.parallel : (initialDraft?.parallel ?? ""),
+    variation:
+      typeof attrs.variation === "string"
+        ? attrs.variation
+        : typeof attrs.subset === "string"
+          ? attrs.subset
+          : "",
+    serialNumber: typeof attrs.serialNumber === "string" ? attrs.serialNumber : "",
     isRookie: Boolean(attrs.isRookie ?? initialDraft?.isRookie),
     gradeCompany:
       typeof attrs.gradeCompany === "string"
@@ -174,6 +200,8 @@ export function useCardForm({
     player !== initialSnapshot.player ||
     team !== initialSnapshot.team ||
     parallel !== initialSnapshot.parallel ||
+    variation !== initialSnapshot.variation ||
+    serialNumber !== initialSnapshot.serialNumber ||
     isRookie !== initialSnapshot.isRookie ||
     gradeCompany !== initialSnapshot.gradeCompany ||
     gradeValue !== initialSnapshot.gradeValue ||
@@ -260,6 +288,8 @@ export function useCardForm({
     setSelectedSetId(item.setId);
     if (item.cardNumber) setCardNumber(item.cardNumber);
     if (item.year) setYear(String(item.year));
+    if (item.setCode) setSetCode(item.setCode);
+    if (item.externalId) setExternalId(item.externalId);
     if (item.marketValueCents > 0) {
       setMarketValue((item.marketValueCents / 100).toFixed(2));
     }
@@ -374,9 +404,14 @@ export function useCardForm({
     try {
       const attributes = buildCardAttributes(category, {
         finish,
+        language,
+        setCode,
+        externalId,
         player,
         team,
         parallel,
+        variation,
+        serialNumber,
         isRookie,
         gradeCompany,
         gradeValue,
@@ -530,6 +565,11 @@ export function useCardForm({
     setTeam,
     parallel,
     setParallel,
+    variation,
+    setVariation,
+    serialNumber,
+    setSerialNumber,
+    setSetCode,
     isRookie,
     setIsRookie,
     gradeCompany,

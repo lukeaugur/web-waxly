@@ -48,12 +48,19 @@ export const GET = withAuth(
           setName: card.setName,
           cardNumber: card.cardNumber,
           year: card.year,
+          setCode: typeof attrs.setCode === "string" ? attrs.setCode : null,
+          externalId: typeof attrs.externalId === "string" ? attrs.externalId : null,
           condition: card.condition,
           gradeCompany:
             card.gradeCompany ?? (typeof attrs.gradeCompany === "string" ? attrs.gradeCompany : null),
           gradeValue:
             card.gradeValue ?? (typeof attrs.gradeValue === "string" ? attrs.gradeValue : null),
           parallel: typeof attrs.parallel === "string" ? attrs.parallel : null,
+          variation: typeof attrs.variation === "string" ? attrs.variation : null,
+          subset: typeof attrs.subset === "string" ? attrs.subset : null,
+          serialNumber: typeof attrs.serialNumber === "string" ? attrs.serialNumber : null,
+          isRookie: Boolean(attrs.isRookie),
+          language: typeof attrs.language === "string" ? attrs.language : null,
         },
         { includeTier2 }
       );
