@@ -137,7 +137,7 @@ export function DataSyncView({ cards, collectionNamesById }: DataSyncViewProps) 
     <AppShell
       title="Data & Sync"
       needsSetup={false}
-      subtitle="CSV import/export, JSON vault backups, offline set catalogs, and price sync"
+      subtitle="CSV import/export, JSON vault backups, offline set catalogs, and price & image sync"
     >
       <Tabs defaultValue="csv" className="space-y-4">
         <TabsList>
@@ -155,7 +155,7 @@ export function DataSyncView({ cards, collectionNamesById }: DataSyncViewProps) 
           </TabsTrigger>
           <TabsTrigger value="sync" className="gap-1.5">
             <RefreshCw className="h-4 w-4" />
-            Price Sync
+            Sync &amp; Images
           </TabsTrigger>
         </TabsList>
 
@@ -276,9 +276,11 @@ export function DataSyncView({ cards, collectionNamesById }: DataSyncViewProps) 
                 Auto-Fill Missing Images
               </CardTitle>
               <CardDescription>
-                Resolve Tier 1 artwork from Scryfall, Pokémon TCG, TCGdex, and local catalogs for
-                the {missingImageCount} active card(s) missing artwork. Existing photos and custom
-                URLs are never overwritten.
+                Automatically attach artwork from Tier 1 catalogs and Tier 2 SearXNG (when
+                configured) for the {missingImageCount} active card(s) missing artwork. Matches at{" "}
+                <strong>90% confidence or higher</strong> are applied automatically; lower scores
+                are flagged for manual review inside Card Details. Existing photos and custom URLs
+                are never overwritten.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-3">
@@ -298,7 +300,7 @@ export function DataSyncView({ cards, collectionNamesById }: DataSyncViewProps) 
                   ? (imageProgress ?? "Filling Images…")
                   : missingImageCount === 0
                     ? "All Cards Have Artwork"
-                    : `Auto-Fill Missing (${Math.min(100, missingImageCount)})`}
+                    : `Auto-Fill Missing (${missingImageCount})`}
               </Button>
               {imageMessage && (
                 <p className="text-xs text-muted-foreground" role="status">
