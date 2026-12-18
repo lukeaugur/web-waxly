@@ -275,4 +275,70 @@ describe("resolveCardImageCandidates", () => {
     expect(sparkleParallel.confidenceScore).toBeGreaterThan(psaSlabVariation.confidenceScore);
     expect(psaSlabVariation.confidenceScore).toBeLessThan(70);
   });
+
+  it("breaks equal confidence ties using portrait aspect ratio, resolution, and clean title", async () => {
+    const created = createDb(":memory:");
+    sqlite = created.sqlite;
+    const db = created.db;
+
+    db.insert(appSettings)
+      .values({
+        userId: TEST_USER_ID,
+        key: "searxng_url",
+        value: "http://localhost:8080",
+        updatedAt: Date.now(),
+      })
+      .run();
+
+    const fetchFn = vi.fn(async () =>
+      new Response(
+        JSON.stringify({
+          results: [
+            {
+              title: "2024 Panini Prizm #347 Jayden Daniels FREE SHIP HOT INVEST",
+              url: "https://ebay.com/1",
+              img_src: "https://i.ebayimg.com/images/g/spammy.jpg",
+              resolution: "1200 x 800", // landscape crop
+              engine: "brave.images",
+            },
+            {
+              title: "2024 Panini Prizm #347 Jayden Daniels",
+              url: "https://ebay.com/2",
+              img_src: "https://i.ebayimg.com/images/g/clean-hi.jpg",
+              resolution: "800 x 1120", // portrait 5:7 high res
+              engine: "brave.images",
+            },
+            {
+              title: "2024 Panini Prizm #347 Jayden Daniels",
+              url: "https://ebay.com/3",
+              img_src: "https://i.ebayimg.com/images/g/clean-lo.jpg",
+              resolution: "250 x 350", // portrait lower res
+              engine: "brave.images",
+            },
+          ],
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } }
+      )
+    ) as unknown as typeof fetch;
+
+    const result = await resolveCardImageCandidates(
+      db,
+      TEST_USER_ID,
+      {
+        category: "football",
+        name: "Jayden Daniels",
+        setName: "2024 Panini Prizm",
+        cardNumber: "347",
+        year: 2024,
+        condition: "LP",
+      },
+      { fetchFn }
+    );
+
+    expect(result.candidates.map((c) => c.url)).toEqual([
+      "https://i.ebayimg.com/images/g/clean-hi.jpg",
+      "https://i.ebayimg.com/images/g/clean-lo.jpg",
+      "https://i.ebayimg.com/images/g/spammy.jpg",
+    ]);
+  });
 });

@@ -78,9 +78,11 @@ export function CardImagePickerPanel({
       ) : (
         <div className="space-y-2.5">
           <div className="grid max-h-72 grid-cols-3 gap-2 overflow-y-auto overscroll-contain pr-1">
-            {visibleCandidates.map((candidate) => {
+            {visibleCandidates.map((candidate, index) => {
               const useThumb = Boolean(fallbackUrls[candidate.url] && candidate.thumbnailUrl);
               const activeSrc = useThumb ? (candidate.thumbnailUrl as string) : candidate.url;
+              const isBestMatch =
+                index === 0 && (candidate.confidenceScore ?? 0) >= 80;
 
               return (
                 <button
@@ -109,6 +111,11 @@ export function CardImagePickerPanel({
                     />
                   </div>
                   <div className="mt-1.5 flex flex-wrap items-center gap-1">
+                    {isBestMatch && (
+                      <span className="inline-flex w-fit rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700 ring-1 ring-amber-500/30 dark:text-amber-300">
+                        Best Match
+                      </span>
+                    )}
                     <span className="inline-flex w-fit rounded bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-medium text-amber-700 dark:text-amber-300">
                       {candidate.sourceLabel}
                     </span>

@@ -10,6 +10,7 @@ export interface WebSearchResult {
   snippet: string;
   imageUrl?: string;
   thumbnailUrl?: string;
+  resolution?: string;
   source?: string;
 }
 
@@ -26,6 +27,7 @@ interface SearxngJsonResult {
   content?: string;
   img_src?: string;
   thumbnail_src?: string;
+  resolution?: string;
   engine?: string;
 }
 
@@ -109,6 +111,9 @@ export async function searchWebWithSearxng(
       snippet: typeof item.content === "string" ? item.content.trim() : "",
       ...(img ? { imageUrl: img } : {}),
       ...(thumb && thumb !== img ? { thumbnailUrl: thumb } : {}),
+      ...(typeof item.resolution === "string" && item.resolution.trim()
+        ? { resolution: item.resolution.trim() }
+        : {}),
       ...(typeof item.engine === "string" ? { source: item.engine } : {}),
     });
   }

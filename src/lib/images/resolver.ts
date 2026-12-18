@@ -18,6 +18,7 @@ export type ImageConfidenceTier = "high" | "medium" | "low";
 export interface ImageCandidate {
   url: string;
   thumbnailUrl?: string;
+  resolution?: string;
   source: ImageCandidateSource;
   sourceLabel: string;
   title: string;
@@ -273,6 +274,7 @@ async function searchSearxngImages(
       out.push({
         url: item.imageUrl.trim(),
         ...(safeThumb ? { thumbnailUrl: safeThumb } : {}),
+        ...(item.resolution ? { resolution: item.resolution } : {}),
         source: "searxng",
         sourceLabel: "SearXNG",
         title: item.title || card.name,
@@ -513,6 +515,32 @@ export function scoreImageCandidate(
   return { confidenceScore, confidenceTier };
 }
 
+/** Parses a SearXNG resolution string like `"800 x 1120"` or `"800x1120"`. */
+function parseResolution(
+  raw?: string
+): { width: number; height: number; pixels: number; isPortraitCard: boolean } | null {
+  if (!raw) return null;
+  const match = raw.match(/(\d{2,5})\s*[x×]\s*(\d{2,5})/i);
+  if (!match) return null;
+  const width = Number(match[1]);
+  const height = Number(match[2]);
+  if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) {
+    return null;
+  }
+  const ratio = width / height;
+  // Standard trading card aspect ratio is ~5:7 (0.714)
+  return { width, height, pixels: width * height, isPortraitCard: ratio >= 0.6 && ratio <= 0.85 };
+}
+
+const TITLE_SPAM_RE =
+  /\b(free\s+ship|fast\s+ship|look!?|hot|invest|must\s+see|fire|l@@k|nr|no\s+reserve|rare!+)\b/gi;
+
+/** Scores title cleanliness for deterministic tie-breaking (lower = cleaner). */
+function scoreTitleNoise(title: string): number {
+  const spamHits = (title.match(TITLE_SPAM_RE) ?? []).length;
+  return spamHits * 100 + title.trim().length;
+}
+
 /**
  * Resolves external card artwork candidates across Tier 1 (local catalog + public card APIs)
  * and optional Tier 2 (self-hosted SearXNG image search when configured).
@@ -560,9 +588,23 @@ export async function resolveCardImageCandidates(
     gradeCompany: card.gradeCompany,
   };
   deduped.sort((a, b) => {
+    // 1. Confidence score DESC
     const scoreDiff = (b.confidenceScore ?? 0) - (a.confidenceScore ?? 0);
     if (scoreDiff !== 0) return scoreDiff;
-    return scoreImageHost(a.url, hostOpts) - scoreImageHost(b.url, hostOpts);
+    // 2. Host quality tier ASC (flat catalog scans ahead of marketplace photos)
+    const hostDiff = scoreImageHost(a.url, hostOpts) - scoreImageHost(b.url, hostOpts);
+    if (hostDiff !== 0) return hostDiff;
+    // 3. Portrait card aspect ratio & resolution DESC (when provided by SearXNG)
+    const resA = parseResolution(a.resolution);
+    const resB = parseResolution(b.resolution);
+    if (resA || resB) {
+      const portraitDiff = (resB?.isPortraitCard ? 1 : 0) - (resA?.isPortraitCard ? 1 : 0);
+      if (portraitDiff !== 0) return portraitDiff;
+      const pixelDiff = (resB?.pixels ?? 0) - (resA?.pixels ?? 0);
+      if (pixelDiff !== 0) return pixelDiff;
+    }
+    // 4. Cleaner / shorter title ASC
+    return scoreTitleNoise(a.title) - scoreTitleNoise(b.title);
   });
 
   const topScore = deduped[0]?.confidenceScore ?? 0;
