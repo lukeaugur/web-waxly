@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import { eq } from "drizzle-orm";
 import { headers } from "next/headers";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
@@ -114,6 +115,13 @@ function createAuthInstance() {
     emailAndPassword: {
       enabled: true,
     },
+    account: {
+      accountLinking: {
+        enabled: true,
+        trustedProviders: ["google"],
+        allowDifferentEmails: true,
+      },
+    },
     ...(googleClientId && googleClientSecret
       ? {
           socialProviders: {
@@ -147,4 +155,20 @@ export async function getServerSession(): Promise<AuthSession | null> {
 
 export function isGoogleAuthConfigured(): boolean {
   return Boolean(process.env.GOOGLE_CLIENT_ID?.trim() && process.env.GOOGLE_CLIENT_SECRET?.trim());
+}
+
+export interface LinkedAccountSummary {
+  id: string;
+  providerId: string;
+}
+
+/** Returns the auth accounts linked to a user (e.g. `credential`, `google`). */
+export function getLinkedAccounts(userId: string): LinkedAccountSummary[] {
+  if (!userId) return [];
+  const db = getDb();
+  return db
+    .select({ id: schema.account.id, providerId: schema.account.providerId })
+    .from(schema.account)
+    .where(eq(schema.account.userId, userId))
+    .all();
 }

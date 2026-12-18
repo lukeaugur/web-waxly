@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import type { LinkedAccountSummary } from "@/lib/betterAuth";
 import type { PublicSettingsSnapshot } from "@/lib/settings";
 import type { FeatureUsageCounts } from "@/lib/usageConstants";
 import type { SettingKey } from "@/lib/cardConstants";
@@ -11,6 +12,7 @@ import {
   parseEnabledCategoriesSetting,
 } from "@/lib/cardConstants";
 import { AppShell } from "./AppShell";
+import { AccountSection } from "./settings/AccountSection";
 import { CategoryOnboardingCard } from "./settings/CategoryOnboardingCard";
 import { FeatureUsageSection } from "./settings/FeatureUsageSection";
 import { McpTokensSection } from "./settings/McpTokensSection";
@@ -23,15 +25,31 @@ interface SettingsViewProps {
   usageStats?: FeatureUsageCounts;
   needsSetup?: boolean;
   initialTab?: string;
+  userName?: string;
+  userEmail?: string;
+  linkedAccounts?: LinkedAccountSummary[];
+  googleEnabled?: boolean;
 }
 
-const VALID_SETTINGS_TABS = new Set(["pricing", "games", "scanner", "alerts", "mcp", "usage"]);
+const VALID_SETTINGS_TABS = new Set([
+  "pricing",
+  "games",
+  "scanner",
+  "alerts",
+  "mcp",
+  "account",
+  "usage",
+]);
 
 export function SettingsView({
   initialSettings,
   usageStats,
   needsSetup = false,
   initialTab,
+  userName,
+  userEmail,
+  linkedAccounts,
+  googleEnabled = false,
 }: SettingsViewProps) {
   const router = useRouter();
   const [settings, setSettings] = useState<PublicSettingsSnapshot>(initialSettings);
@@ -137,6 +155,7 @@ export function SettingsView({
           <TabsTrigger value="scanner">AI Scanner</TabsTrigger>
           <TabsTrigger value="alerts">Alerts</TabsTrigger>
           <TabsTrigger value="mcp">MCP / AI</TabsTrigger>
+          <TabsTrigger value="account">Account</TabsTrigger>
           {usageStats && <TabsTrigger value="usage">Usage</TabsTrigger>}
         </TabsList>
 
@@ -236,6 +255,15 @@ export function SettingsView({
 
         <TabsContent value="mcp">
           <McpTokensSection />
+        </TabsContent>
+
+        <TabsContent value="account">
+          <AccountSection
+            userName={userName}
+            userEmail={userEmail}
+            linkedAccounts={linkedAccounts}
+            googleEnabled={googleEnabled}
+          />
         </TabsContent>
       </Tabs>
     </AppShell>

@@ -1,6 +1,6 @@
 {
   "project": "web-waxly",
-  "phase": "88-mass-price-resync-and-sync-log-complete",
+  "phase": "90-google-account-linking-complete",
   "last_security_check": "2026-12-17",
   "target_os": "macOS 27.2",
   "stack": {

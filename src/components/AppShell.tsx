@@ -313,9 +313,13 @@ export function AppShell({
       <div className="flex items-center justify-between gap-2 border-t border-border p-3">
         {session?.user ? (
           <div className="flex min-w-0 flex-1 items-center justify-between gap-1.5 rounded-md border border-border bg-muted/40 py-1 pl-2.5 pr-1 text-xs">
-            <span className="truncate font-medium text-foreground">
+            <Link
+              href="/settings?tab=account"
+              title="Manage account & connected sign-in"
+              className="truncate font-medium text-foreground transition-colors hover:text-amber-600 dark:hover:text-amber-300"
+            >
               {session.user.name || session.user.email}
-            </span>
+            </Link>
             <Button
               type="button"
               variant="ghost"

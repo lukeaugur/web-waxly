@@ -441,5 +441,9 @@
 ### Phase 89: Full-Vault Uncapped Manual Resync — *Planned*
 - [ ] **Uncapped / Multi-Chunk Manual Resync (`priceSync.ts`, `POST /api/jobs`, `SyncStatusIndicator.tsx`):** Allow manual **Resync All Prices** jobs to process an entire large vault beyond the 250-card per-run cap (e.g., `batchSize: 0` or chunked background continuation with rate-limit pacing) so users with 5,000+ cards can complete a full manual resync in one triggered job.
 
+### Phase 90: In-Session Google Account Linking — *Completed*
+- [x] **Connected Sign-In & Google Linking (`betterAuth.ts`, `AccountSection.tsx`, `SettingsView.tsx`, `/settings`, `AppShell.tsx`):** Enabled Better Auth `account.accountLinking` (`trustedProviders: ["google"]`, `allowDifferentEmails: true`) with `getLinkedProviderIds()`, added the **Account** tab (`?tab=account`) in Configuration so signed-in email/password users can connect or disconnect Google directly without logging out, and linked the sidebar user pill to `/settings?tab=account` (`AccountSection.test.tsx`).
+
+
 
 
