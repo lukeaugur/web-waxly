@@ -169,23 +169,24 @@ export function SoldCardDetailDrawer({
           </Button>
         </div>
 
-        <div className="mb-5 flex items-center gap-4 rounded-2xl border border-border bg-card p-3">
-          <div className="flex aspect-[5/7] w-24 shrink-0 items-center justify-center overflow-hidden rounded-md bg-background outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10">
+        <div className="mb-5 flex flex-col items-center gap-4 rounded-2xl border border-border bg-card p-3.5 sm:flex-row sm:items-center sm:gap-5">
+          <div className="flex aspect-[5/7] w-32 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-background shadow-sm outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10 sm:w-36">
             {imageUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={imageUrl}
                 alt={sale.cardName}
-                width={192}
-                height={268}
+                width={288}
+                height={403}
                 loading="lazy"
                 decoding="async"
-                className="h-full w-full object-cover outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10"
+                referrerPolicy="no-referrer"
+                className="h-full w-full object-cover"
               />
             ) : (
-              <div className="flex flex-col items-center gap-1 text-muted-foreground">
-                <ImageOff className="h-6 w-6" />
-                <span className="text-[10px]">No Artwork</span>
+              <div className="flex flex-col items-center gap-1.5 text-muted-foreground">
+                <ImageOff className="h-7 w-7" />
+                <span className="text-xs">No Artwork</span>
               </div>
             )}
           </div>

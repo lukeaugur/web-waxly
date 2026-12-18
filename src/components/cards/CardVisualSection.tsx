@@ -46,28 +46,29 @@ export function CardVisualSection({
 }: CardVisualSectionProps) {
   return (
     <>
-      <div className="mb-5 flex items-center gap-4 rounded-2xl border border-border bg-card p-3">
-        <div className="flex aspect-[5/7] w-26 shrink-0 items-center justify-center overflow-hidden rounded-md bg-background outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10">
+      <div className="mb-5 flex flex-col items-center gap-4 rounded-2xl border border-border bg-card p-3.5 sm:flex-row sm:items-center sm:gap-5">
+        <div className="flex aspect-[5/7] w-40 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-background shadow-sm outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10 sm:w-44">
           {imageUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
               src={imageUrl}
               alt={cardName}
-              width={240}
-              height={336}
+              width={352}
+              height={493}
               loading="lazy"
               decoding="async"
-              className="h-full w-full object-cover outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10"
+              referrerPolicy="no-referrer"
+              className="h-full w-full object-cover"
             />
           ) : (
-            <div className="flex flex-col items-center gap-1 text-muted-foreground">
-              <ImageOff className="h-6 w-6" />
-              <span className="text-[10px]">No Artwork</span>
+            <div className="flex flex-col items-center gap-1.5 text-muted-foreground">
+              <ImageOff className="h-8 w-8" />
+              <span className="text-xs">No Artwork</span>
             </div>
           )}
         </div>
 
-        <div className="flex flex-1 flex-col gap-2">
+        <div className="flex w-full flex-1 flex-col gap-2">
           <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
             Card Visual
           </p>
