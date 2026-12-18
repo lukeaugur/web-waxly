@@ -34,6 +34,8 @@ Read this file and `docs/STATE.json` first (plus `docs/HANDOFF.md` if it exists)
 - `docs/HANDOFF.md` — Ephemeral mid-feature state for cross-chat resumption (present only while a feature spans sessions)
 - `docs/ARCHITECTURE.md` — Full map of UI/API routes, SQLite data models, backend rules, and environment notes
 - `docs/BACKLOG.md` | `docs/DECISIONS.md` | `docs/IDEAS.md` — Plan, ADRs, parking lot
+- `.agents/rules/waxly-conventions.md` — Repo-specific guardrails (UI primitives, Better Auth checks, `jobs.userId` FK, sandbox/pnpm)
+- `.agents/skills/new-api-route/` | `.agents/skills/release-check/` — Reusable checklists for API routes and pre-commit verification
 - `src/db/schema.ts` — Drizzle SQLite tables (`user`, `session`, `account`, `verification`, `collections`, `cards`, `price_snapshots`, `sales`, `portfolio_daily_snapshots`, `app_settings`, `catalog_sets`, `catalog_cards`, `catalog_card_embeddings`, `jobs`) & indexes
 - `src/db/index.ts` — `createDb()` / `getDb()` + legacy DB migration bootstrap + `cards_fts` FTS5 triggers
 - `src/lib/validation.ts` — Zod schemas (`createCardSchema`, `createCollectionSchema`, `updateSettingsSchema`) & `extractPromotedCardColumns`
