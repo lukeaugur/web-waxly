@@ -43,12 +43,181 @@ const SAMPLE_POOL = [
   { category: "lorcana", name: "Elsa - Spirit of Winter", setName: "The First Chapter", num: "207", year: 2023, baseCents: 82000 },
 ] as const;
 
+const CATEGORY_SETS: Record<string, Array<{ setName: string; year: number }>> = {
+  mtg: [
+    { setName: "Dominaria United", year: 2022 },
+    { setName: "The Lord of the Rings", year: 2023 },
+    { setName: "Modern Horizons 3", year: 2024 },
+    { setName: "Foundations", year: 2024 },
+    { setName: "Bloomburrow", year: 2024 },
+    { setName: "Duskmourn: House of Horror", year: 2024 },
+  ],
+  pokemon: [
+    { setName: "Evolving Skies", year: 2021 },
+    { setName: "151", year: 2023 },
+    { setName: "Surging Sparks", year: 2024 },
+    { setName: "Silver Tempest", year: 2022 },
+    { setName: "Twilight Masquerade", year: 2024 },
+    { setName: "Crown Zenith", year: 2023 },
+  ],
+  baseball: [
+    { setName: "2018 Topps Update", year: 2018 },
+    { setName: "2024 Topps Chrome Update", year: 2024 },
+    { setName: "2024 Topps Series 1", year: 2024 },
+    { setName: "2023 Bowman Chrome", year: 2023 },
+    { setName: "2024 Topps Series 2", year: 2024 },
+  ],
+  basketball: [
+    { setName: "2023-24 Panini Prizm", year: 2023 },
+    { setName: "2020-21 Panini Prizm", year: 2020 },
+    { setName: "2023-24 Panini Optic", year: 2024 },
+    { setName: "2022-23 Panini Select", year: 2023 },
+  ],
+  football: [
+    { setName: "2024 Panini Prizm", year: 2024 },
+    { setName: "2023 Panini Prizm", year: 2023 },
+    { setName: "2024 Donruss Optic", year: 2024 },
+    { setName: "2023 Panini Mosaic", year: 2023 },
+  ],
+  marvel: [
+    { setName: "Topps Chrome Marvel", year: 2024 },
+    { setName: "Marvel Masterpieces", year: 2022 },
+    { setName: "Upper Deck Marvel Allure", year: 2023 },
+    { setName: "Fleer Ultra Avengers", year: 2023 },
+  ],
+  yugioh: [
+    { setName: "Legend of Blue Eyes White Dragon", year: 2002 },
+    { setName: "Quarter Century Bonanza", year: 2024 },
+    { setName: "Rarity Collection II", year: 2024 },
+    { setName: "Age of Overlord", year: 2023 },
+  ],
+  lorcana: [
+    { setName: "The First Chapter", year: 2023 },
+    { setName: "Rise of the Floodborn", year: 2023 },
+    { setName: "Into the Inklands", year: 2024 },
+    { setName: "Shimmering Skies", year: 2024 },
+  ],
+};
+
+const CATEGORY_EXTRA_NAMES: Record<string, string[]> = {
+  mtg: [
+    "Lightning Bolt", "Counterspell", "Sol Ring", "Thoughtseize", "Path to Exile",
+    "Llanowar Elves", "Birds of Paradise", "Rhystic Study", "Smothering Tithe", "Cyclonic Rift",
+    "Demonic Tutor", "Swords to Plowshares", "Mystical Tutor", "Dark Ritual", "Brainstorm",
+    "Fatal Push", "Fable of the Mirror-Breaker", "Atraxa, Grand Unifier", "Nadu, Winged Wisdom", "Phlage, Titan of Fire's Fury",
+  ],
+  pokemon: [
+    "Eevee", "Gengar", "Mewtwo", "Rayquaza", "Gardevoir ex",
+    "Dragapult ex", "Roaring Moon ex", "Iron Valiant ex", "Lucario", "Greninja ex",
+    "Espeon VMAX", "Sylveon VMAX", "Giratina V", "Mew ex", "Snorlax",
+    "Dragonite V", "Zapdos ex", "Alakazam ex", "Tyranitar", "Mimikyu",
+  ],
+  baseball: [
+    "Aaron Judge", "Juan Soto", "Mike Trout", "Mookie Betts", "Ronald Acuña Jr.",
+    "Bobby Witt Jr.", "Gunnar Henderson", "Corbin Carroll", "Jackson Holliday", "Julio Rodríguez",
+    "Bryce Harper", "Freddie Freeman", "Trea Turner", "Corey Seager", "Yordan Alvarez",
+    "Fernando Tatis Jr.", "Adley Rutschman", "Wyatt Langford", "Jackson Merrill", "Spencer Strider",
+  ],
+  basketball: [
+    "Luka Dončić", "Nikola Jokić", "Giannis Antetokounmpo", "Shai Gilgeous-Alexander", "Jayson Tatum",
+    "Stephen Curry", "LeBron James", "Kevin Durant", "Ja Morant", "Tyrese Haliburton",
+    "Paolo Banchero", "Chet Holmgren", "Jalen Brunson", "Devin Booker", "Tyrese Maxey",
+    "Scottie Barnes", "Brandon Miller", "LaMelo Ball", "Zion Williamson", "Cade Cunningham",
+  ],
+  football: [
+    "Patrick Mahomes", "Josh Allen", "Lamar Jackson", "Joe Burrow", "Justin Jefferson",
+    "Ja'Marr Chase", "Caleb Williams", "Drake Maye", "Marvin Harrison Jr.", "Malik Nabers",
+    "Amon-Ra St. Brown", "CeeDee Lamb", "Puka Nacua", "Jahmyr Gibbs", "Bijan Robinson",
+    "Jalen Hurts", "Brock Purdy", "Jordan Love", "Anthony Richardson", "Tua Tagovailoa",
+  ],
+  marvel: [
+    "Iron Man", "Captain America", "Thor", "Hulk", "Black Panther",
+    "Deadpool", "Venom", "Doctor Doom", "Magneto", "Jean Grey",
+    "Scarlet Witch", "Storm", "Cyclops", "Nightcrawler", "Gambit",
+    "Silver Surfer", "Daredevil", "Punisher", "Ghost Rider", "Moon Knight",
+  ],
+  yugioh: [
+    "Dark Magician", "Red-Eyes Black Dragon", "Ash Blossom", "Infinite Impermanence", "Effect Veiler",
+    "Nibiru", "Crossout Designator", "Called by the Grave", "Triple Tactics Talent", "S:P Little Knight",
+    "Accesscode Talker", "Apollousa", "Baronne de Fleur", "Divine Arsenal AA-ZEUS", "Stardust Dragon",
+    "Cyber Dragon", "Black Luster Soldier", "Kuriboh", "Harpie's Feather Duster", "Raigeki",
+  ],
+  lorcana: [
+    "Mickey Mouse - Brave Little Tailor", "Rapunzel - Gifted with Healing", "Belle - Strange but Special", "Stitch - Carefree Surfer", "Maleficent - Monstrous Dragon",
+    "Tinker Bell - Giant Fairy", "Ariel - Spectacular Singer", "Beast - Tragic Hero", "Cinderella - Ballroom Sensation", "Hades - Infernal Schemer",
+    "Genie - On the Job", "Aladdin - Heroic Outlaw", "Mulan - Imperial Soldier", "Simba - Returned King", "Tamatoa - Shiny!",
+    "Ursula - Deceiver of All", "Robin Hood - Champion of Sherwood", "Bucky - Squirrel Squeak Tutor", "Diablo - Devoted Herald", "Maui - Hero to All",
+  ],
+};
+
+const VARIATIONS = [
+  "",
+  "Foil",
+  "Silver Prizm",
+  "Refractor",
+  "Reverse Holo",
+  "Borderless",
+  "Showcase",
+  "Parallel /99",
+  "Hyper",
+  "Etched",
+] as const;
+
+interface CardTemplate {
+  category: string;
+  name: string;
+  setName: string;
+  num: string;
+  year: number;
+  baseCents: number;
+  variation: string;
+}
+
+function buildUniqueTemplatePool(uniqueCount: number): CardTemplate[] {
+  const pool: CardTemplate[] = SAMPLE_POOL.map((t) => ({ ...t, variation: "" }));
+  const cats = Object.keys(CATEGORY_SETS);
+  let idx = 0;
+
+  while (pool.length < uniqueCount) {
+    const category = cats[idx % cats.length];
+    const sets = CATEGORY_SETS[category];
+    const names = CATEGORY_EXTRA_NAMES[category];
+    const setEntry = sets[Math.floor(idx / cats.length) % sets.length];
+    const baseName = names[Math.floor(idx / (cats.length * sets.length)) % names.length];
+    const variation = VARIATIONS[Math.floor(idx / (cats.length * sets.length * names.length)) % VARIATIONS.length];
+    const seqNum = Math.floor(idx / cats.length) + 1;
+
+    // Realistic price spread: ~55% budget ($1-$10), ~30% mid ($10-$60), ~15% chase ($60-$450)
+    const tierRoll = (idx * 37) % 100;
+    const baseCents =
+      tierRoll < 55
+        ? 100 + ((idx * 83) % 900)
+        : tierRoll < 85
+          ? 1000 + ((idx * 211) % 5000)
+          : 6000 + ((idx * 643) % 39000);
+
+    pool.push({
+      category,
+      name: variation ? `${baseName} (${variation})` : baseName,
+      setName: setEntry.setName,
+      num: String(seqNum).padStart(3, "0"),
+      year: setEntry.year,
+      baseCents,
+      variation,
+    });
+    idx += 1;
+  }
+
+  return pool.slice(0, uniqueCount);
+}
+
 const CONDITIONS: CardCondition[] = ["NM", "NM", "NM", "LP", "GRADED"];
 const STATUSES: CardStatus[] = ["vaulted", "vaulted", "for_trade", "listed"];
 
 function parseArgs() {
   const args = process.argv.slice(2);
   let cardCount = 5000;
+  let uniqueCount = 2000;
   let reset = false;
   let empty = false;
   for (let i = 0; i < args.length; i++) {
@@ -56,10 +225,15 @@ function parseArgs() {
       const n = Number.parseInt(args[i + 1], 10);
       if (Number.isFinite(n) && n >= 0 && n <= 25000) cardCount = n;
     }
+    if (args[i] === "--unique" && args[i + 1]) {
+      const n = Number.parseInt(args[i + 1], 10);
+      if (Number.isFinite(n) && n >= 1 && n <= 25000) uniqueCount = n;
+    }
     if (args[i] === "--reset") reset = true;
     if (args[i] === "--empty") empty = true;
   }
-  return { cardCount, reset, empty };
+  if (cardCount < uniqueCount) uniqueCount = cardCount;
+  return { cardCount, uniqueCount, reset, empty };
 }
 
 function randomInt(min: number, max: number): number {
@@ -67,7 +241,7 @@ function randomInt(min: number, max: number): number {
 }
 
 async function main() {
-  const { cardCount, reset, empty } = parseArgs();
+  const { cardCount, uniqueCount, reset, empty } = parseArgs();
   const dbPath = process.env.WAXLY_DB_PATH || path.join(process.cwd(), "data", "playground.db");
   process.env.WAXLY_DB_PATH = dbPath;
   fs.mkdirSync(path.dirname(dbPath), { recursive: true });
@@ -181,9 +355,13 @@ async function main() {
       candidateMap.set(key, c);
     }
 
-    for (let i = 0; i < cardCount; i++) {
-      const template = SAMPLE_POOL[i % SAMPLE_POOL.length];
+    const templatePool = buildUniqueTemplatePool(uniqueCount);
+    const totalPriceIterations = Math.max(cardCount, templatePool.length);
+
+    for (let i = 0; i < totalPriceIterations; i++) {
+      const template = templatePool[i % templatePool.length];
       const cardNumber = template.num;
+      const isInitialUniquePass = i < templatePool.length;
       const condition = CONDITIONS[randomInt(0, CONDITIONS.length - 1)];
       const status = STATUSES[randomInt(0, STATUSES.length - 1)];
       const quantity = status === "for_trade" ? randomInt(1, 3) : randomInt(1, 2);
@@ -194,8 +372,14 @@ async function main() {
           ? binderIds[2].id
           : binderIds[0].id;
 
-      const lookupKey = `${collectionId}|${template.category}|${template.name.toLowerCase()}|${template.setName.toLowerCase()}|${cardNumber.toLowerCase()}|${condition}`;
-      const duplicate = candidateMap.get(lookupKey);
+      // On the initial pass, guarantee every template creates its own unique card row
+      const lookupKey = isInitialUniquePass
+        ? `${collectionId}|${template.category}|${template.name.toLowerCase()}|${template.setName.toLowerCase()}|${cardNumber.toLowerCase()}|${condition}`
+        : `${template.category}|${template.name.toLowerCase()}|${template.setName.toLowerCase()}|${cardNumber.toLowerCase()}`;
+      const existingByTemplate = isInitialUniquePass
+        ? candidateMap.get(lookupKey)
+        : existingCandidates[i % existingCandidates.length];
+      const duplicate = existingByTemplate;
 
       if (duplicate) {
         duplicate.quantity += quantity;
@@ -257,9 +441,10 @@ async function main() {
           prev30dCents,
           lastPriceSyncAt: now - randomInt(1, 48) * 3_600_000,
           lastPriceSyncStatus: "updated",
-          attributes: JSON.stringify(
-            isGraded ? { gradeCompany: "PSA", gradeValue: Math.random() > 0.45 ? "10" : "9" } : {}
-          ),
+          attributes: JSON.stringify({
+            ...(isGraded ? { gradeCompany: "PSA", gradeValue: Math.random() > 0.45 ? "10" : "9" } : {}),
+            ...(template.variation ? { variation: template.variation } : {}),
+          }),
           gradeCompany: isGraded ? "PSA" : null,
           gradeValue: isGraded ? (Math.random() > 0.45 ? "10" : "9") : null,
           notes: "",
@@ -371,7 +556,7 @@ async function main() {
   });
 
   console.log(
-    `Seeded ${cardCount} card entries (${uniqueInserted} new rows, ${mergedCount} quantity increments; ${totalPortfolioUnits} total units) and ${seededSalesCount} sales into playground DB: ${dbPath}`
+    `Seeded ${cardCount} card entries (${uniqueInserted} new unique rows, ${mergedCount} quantity increments; ${totalPortfolioUnits} total units) and ${seededSalesCount} sales into playground DB: ${dbPath}`
   );
   console.log(`Login: ${TEST_USER_EMAIL} / ${TEST_USER_PASSWORD}`);
 }
