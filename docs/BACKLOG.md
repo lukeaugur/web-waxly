@@ -500,6 +500,10 @@
 - [x] Sanity-check extreme outlier `price_pop` percentages (`MAX_PLAUSIBLE_SPIKE_PCT = 1000` in `notifications.ts`).
 - [x] Remove unnecessary initial 150ms debounce on `SetCatalogManager` catalog tab load.
 
+### Phase 100: Remove Offline-Only Set Catalog UI — *Completed*
+- [x] Removed the manual **Catalog** tab from `SettingsView.tsx` and deleted orphaned offline-management components (`SetCatalogManager.tsx`, `CustomSetForm.tsx`, `SetChecklistPreview.tsx`, `SetCatalogManager.test.tsx`).
+- [x] Preserved backend `catalog_sets` / `catalog_cards` tables, `GET /api/catalog/sets` & `GET /api/catalog/sets/cards`, and automatic background learning (`learnCardIntoCatalog`) for Add Card autocomplete, scanning, and image lookup.
+
 
 
 

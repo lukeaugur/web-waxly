@@ -1,6 +1,6 @@
 {
   "project": "web-waxly",
-  "phase": "99-math-sanity-polish-complete",
+  "phase": "100-remove-offline-catalog-ui-complete",
   "last_security_check": "2026-12-18",
   "target_os": "macOS 27.2",
   "stack": {

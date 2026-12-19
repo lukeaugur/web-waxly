@@ -19,7 +19,6 @@ import { McpTokensSection } from "./settings/McpTokensSection";
 import { NotificationsSettingsSection } from "./settings/NotificationsSettingsSection";
 import { PricingPreferencesSection } from "./settings/PricingPreferencesSection";
 import { VisionAiKeysCard } from "./settings/VisionAiKeysCard";
-import { SetCatalogManager } from "./SetCatalogManager";
 
 interface SettingsViewProps {
   initialSettings: PublicSettingsSnapshot;
@@ -35,7 +34,6 @@ interface SettingsViewProps {
 const VALID_SETTINGS_TABS = new Set([
   "pricing",
   "games",
-  "catalog",
   "scanner",
   "alerts",
   "mcp",
@@ -154,7 +152,6 @@ export function SettingsView({
         <TabsList className="flex-wrap">
           <TabsTrigger value="pricing">Pricing</TabsTrigger>
           <TabsTrigger value="games">Games</TabsTrigger>
-          <TabsTrigger value="catalog">Catalog</TabsTrigger>
           <TabsTrigger value="scanner">AI Scanner</TabsTrigger>
           <TabsTrigger value="alerts">Alerts</TabsTrigger>
           <TabsTrigger value="mcp">MCP / AI</TabsTrigger>
@@ -258,10 +255,6 @@ export function SettingsView({
 
         <TabsContent value="mcp">
           <McpTokensSection />
-        </TabsContent>
-
-        <TabsContent value="catalog">
-          <SetCatalogManager />
         </TabsContent>
 
         <TabsContent value="account">
