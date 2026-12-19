@@ -81,8 +81,17 @@ function OverviewCardListTab({
                     {renderSubtitle(card)}
                   </span>
                 </div>
-                <span className="flex shrink-0 items-center gap-1 font-semibold tabular-nums text-foreground">
-                  {formatCents(card.marketValueCents * card.quantity)}
+                <span className="flex shrink-0 items-center gap-1.5 text-right tabular-nums">
+                  <span className="flex flex-col leading-tight">
+                    <span className="font-semibold text-foreground">
+                      {formatCents(card.marketValueCents)}
+                    </span>
+                    {card.quantity > 1 && (
+                      <span className="text-[11px] text-muted-foreground">
+                        Total {formatCents(card.marketValueCents * card.quantity)}
+                      </span>
+                    )}
+                  </span>
                   <ChevronRight className="h-3.5 w-3.5 text-muted-foreground" />
                 </span>
               </li>

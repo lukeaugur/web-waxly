@@ -204,21 +204,21 @@ const CollectionCardRow = memo(function CollectionCardRow({
         </div>
       </TableCell>
       <TableCell className="hidden px-2.5 py-3 text-right tabular-nums text-muted-foreground xl:table-cell">
-        <div>{formatCents(card.costBasisCents * card.quantity)}</div>
+        <div>{formatCents(card.costBasisCents)}</div>
         {card.quantity > 1 && (
           <div className="text-[11px] text-muted-foreground/80">
-            {formatCents(card.costBasisCents)} ea
+            Total {formatCents(card.costBasisCents * card.quantity)}
           </div>
         )}
       </TableCell>
       <TableCell className="px-2 py-3 text-right tabular-nums">
-        <div className="font-semibold text-foreground">{formatCents(displayMarketCents)}</div>
+        <div className="font-semibold text-foreground">{formatCents(card.marketValueCents)}</div>
         <div className="text-[11px] text-muted-foreground xl:hidden">
-          Cost {formatCents(card.costBasisCents * card.quantity)}
+          Cost {formatCents(card.costBasisCents)}
         </div>
         {card.quantity > 1 && (
           <div className="text-xs text-muted-foreground">
-            {formatCents(card.marketValueCents)} ea
+            Total {formatCents(displayMarketCents)}
           </div>
         )}
         {card.listedPriceCents > 0 && (

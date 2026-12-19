@@ -152,11 +152,11 @@ describe("CollectionView", () => {
     render(<CollectionView initialCards={sampleCards} collections={sampleCollections} />);
 
     // Shohei Ohtani has Qty 2, cost $100 ea ($200 total), market $200 ea ($400 total)
-    expect(screen.getByText("$400.00")).toBeInTheDocument();
-    expect(screen.getByText("$200.00 ea")).toBeInTheDocument();
+    expect(screen.getByText("$200.00")).toBeInTheDocument();
+    expect(screen.getByText("Total $400.00")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Increase quantity for Shohei Ohtani" }));
-    expect(await screen.findByText("$600.00")).toBeInTheDocument();
+    expect(await screen.findByText("Total $600.00")).toBeInTheDocument();
 
     vi.unstubAllGlobals();
   });

@@ -120,8 +120,9 @@ export function CardDetailDrawer({
 
   const totalMarket = currentCard.marketValueCents * Math.max(0, currentCard.quantity);
   const totalCost = currentCard.costBasisCents * Math.max(0, currentCard.quantity);
+  const unitGainLoss = currentCard.marketValueCents - currentCard.costBasisCents;
   const gainLoss = totalMarket - totalCost;
-  const gainPositive = gainLoss >= 0;
+  const gainPositive = unitGainLoss >= 0;
 
   const riskAlert = evaluateCardRisk({
     category: currentCard.category,
@@ -354,13 +355,17 @@ export function CardDetailDrawer({
               {/* Valuation */}
               <div className="grid grid-cols-2 gap-2.5">
                 <div className="rounded-xl border border-border/80 bg-background/60 p-3">
-                  <p className="text-xs text-muted-foreground">Market Value (Qty {currentCard.quantity})</p>
+                  <p className="text-xs text-muted-foreground">
+                    Market Value{currentCard.quantity > 1 ? ` (×${currentCard.quantity})` : ""}
+                  </p>
                   <p className="mt-0.5 text-lg font-bold tabular-nums text-foreground">
-                    {formatCents(totalMarket)}
+                    {formatCents(currentCard.marketValueCents)}
                   </p>
-                  <p className="text-xs tabular-nums text-muted-foreground">
-                    {formatCents(currentCard.marketValueCents)} ea
-                  </p>
+                  {currentCard.quantity > 1 && (
+                    <p className="text-xs tabular-nums text-muted-foreground">
+                      Total: {formatCents(totalMarket)}
+                    </p>
+                  )}
                   {currentCard.listedPriceCents > 0 && (
                     <p className="mt-0.5 text-[11px] tabular-nums text-amber-700 dark:text-amber-300">
                       Listed: {formatCents(currentCard.listedPriceCents)}
@@ -389,10 +394,16 @@ export function CardDetailDrawer({
                     }`}
                   >
                     {gainPositive ? "+" : ""}
-                    {formatCents(gainLoss)}
+                    {formatCents(unitGainLoss)}
                   </p>
+                  {currentCard.quantity > 1 && (
+                    <p className="text-xs tabular-nums text-muted-foreground">
+                      Total: {gainLoss >= 0 ? "+" : ""}
+                      {formatCents(gainLoss)}
+                    </p>
+                  )}
                   <p className="text-xs tabular-nums text-muted-foreground">
-                    Cost: {formatCents(totalCost)}
+                    Cost: {formatCents(currentCard.costBasisCents)}
                     {currentCard.costBasisSource === "pulled"
                       ? " (Pack Pull)"
                       : currentCard.costBasisSource === "estimated"
