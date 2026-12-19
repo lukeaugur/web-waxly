@@ -509,10 +509,10 @@
 - [x] Add **Hobby Cash Flow** monthly SVG bar chart and **Value by Price Tier** horizontal bar chart side-by-side on Dashboard (`OverviewView`).
 - [x] Verified dashed **cost-basis line** is already rendered on `PortfolioHistoryChart`.
 
-### Phase 102: Reports Page Core (`/reports`) — *Planned*
-- [ ] Add **Reports** route (`/reports`, `ReportsView`) and left sidebar link (`FileBarChart2`) in `AppShell.tsx`.
-- [ ] **Annual Cash Flow & Tax Summary** report (year filter, purchased/proceeds/cost sold/realized P&L totals, itemized sales table, CSV export).
-- [ ] **Insurance / Replacement Value** report (threshold filter, card/set/condition/grade/cert/location/value table, grand total + date stamp, Print/PDF & CSV export).
+### Phase 102: Reports Page Core (`/reports`) — *Completed*
+- [x] Add **Reports** route (`/reports`, `ReportsView`) and left sidebar link (`FileBarChart2`) in `AppShell.tsx`.
+- [x] **Annual Cash Flow & Tax Summary** report (year filter, purchased/proceeds/cost sold/realized P&L totals, itemized sales table, CSV export).
+- [x] **Insurance / Replacement Value** report (threshold filter, card/set/condition/grade/cert/location/value table, grand total + date stamp, Print/PDF & CSV export).
 
 ### Phase 103: Reports Analytics & Cleanup — *Planned*
 - [ ] **Strategy & Category ROI Scorecard** tab (grouped by Game/Sport, Binder/Vault, and `buyThesis`).

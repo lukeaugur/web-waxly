@@ -11,6 +11,7 @@ import { syncSingleCardPrice } from "@/lib/priceSync";
 import {
   createCardSchema,
   extractPromotedCardColumns,
+  parseCardAttributes,
   resolveCostBasisSource,
 } from "@/lib/validation";
 
@@ -66,6 +67,26 @@ export const PATCH = withAuth(
 
     const data = parsed.data;
     const now = Date.now();
+    const mergedAttributes =
+      data.attributes !== undefined
+        ? (() => {
+            const existingAttrs = parseCardAttributes(existing.attributes);
+            const next: Record<string, unknown> = { ...data.attributes };
+            const existingImageUrl =
+              existing.imageUrl ||
+              (typeof existingAttrs.imageUrl === "string" ? existingAttrs.imageUrl : null);
+            if (!next.imageUrl && existingImageUrl) {
+              next.imageUrl = existingImageUrl;
+            }
+            if (!next.externalId && typeof existingAttrs.externalId === "string") {
+              next.externalId = existingAttrs.externalId;
+            }
+            if (!next.setCode && typeof existingAttrs.setCode === "string") {
+              next.setCode = existingAttrs.setCode;
+            }
+            return next;
+          })()
+        : undefined;
     const updatedValues = {
       ...(data.collectionId !== undefined ? { collectionId: data.collectionId } : {}),
       ...(data.category !== undefined ? { category: data.category } : {}),
@@ -92,10 +113,10 @@ export const PATCH = withAuth(
         : {}),
       ...(data.listedPriceCents !== undefined ? { listedPriceCents: data.listedPriceCents } : {}),
       ...(data.priceLocked !== undefined ? { priceLocked: data.priceLocked } : {}),
-      ...(data.attributes !== undefined
+      ...(mergedAttributes !== undefined
         ? {
-            attributes: JSON.stringify(data.attributes),
-            ...extractPromotedCardColumns(data.attributes),
+            attributes: JSON.stringify(mergedAttributes),
+            ...extractPromotedCardColumns(mergedAttributes),
           }
         : {}),
       ...(data.notes !== undefined ? { notes: data.notes } : {}),
