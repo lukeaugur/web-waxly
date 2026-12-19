@@ -470,7 +470,12 @@ export function TransactionsView({
                       </TableCell>
                       <TableCell className="px-3 py-2.5 text-end tabular-nums">{p.quantity}</TableCell>
                       <TableCell className="px-3 py-2.5 text-end font-medium tabular-nums">
-                        {formatCents(p.costBasisCents * p.quantity)}
+                        <div>{formatCents(p.costBasisCents * p.quantity)}</div>
+                        {p.quantity > 1 && (
+                          <div className="text-[11px] font-normal text-muted-foreground">
+                            {formatCents(p.costBasisCents)} ea
+                          </div>
+                        )}
                       </TableCell>
                       <TableCell className="px-4 py-2.5 text-end text-xs text-muted-foreground">
                         {new Date(p.createdAt).toLocaleDateString()}
@@ -553,7 +558,12 @@ export function TransactionsView({
                       {item.quantity}
                     </TableCell>
                     <TableCell className="px-3 py-2.5 text-end font-medium tabular-nums">
-                      {formatCents(item.amountCents)}
+                      <div>{formatCents(item.amountCents)}</div>
+                      {item.quantity > 1 && (
+                        <div className="text-[11px] font-normal text-muted-foreground">
+                          {formatCents(Math.round(item.amountCents / item.quantity))} ea
+                        </div>
+                      )}
                     </TableCell>
                     <TableCell
                       className={`px-3 py-2.5 text-end font-semibold tabular-nums ${

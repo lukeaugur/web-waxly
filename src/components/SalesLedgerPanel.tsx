@@ -162,7 +162,12 @@ export function SalesLedgerPanel({
                     {s.quantity}
                   </TableCell>
                   <TableCell className="text-end font-medium tabular-nums text-foreground">
-                    {formatCents(proceeds)}
+                    <div>{formatCents(proceeds)}</div>
+                    {s.quantity > 1 && (
+                      <p className="text-[11px] font-normal leading-tight text-muted-foreground">
+                        {formatCents(s.salePriceCents)} ea
+                      </p>
+                    )}
                     {feesAndShipping > 0 && (
                       <p className="text-[10px] font-normal leading-tight text-muted-foreground">
                         -{formatCents(feesAndShipping)} fees/ship
