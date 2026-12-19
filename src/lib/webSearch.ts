@@ -19,6 +19,10 @@ export interface SearchWebOptions {
   limit?: number;
   fetchFn?: typeof fetch;
   bypassCache?: boolean;
+  /** Serialize requests with a small jittered delay to avoid upstream rate limits/CAPTCHAs. */
+  paced?: boolean;
+  /** Optional callback triggered on HTTP 429 or empty responses caused by rate limits/timeouts. */
+  onRateLimit?: () => void;
 }
 
 interface SearxngJsonResult {
@@ -33,13 +37,35 @@ interface SearxngJsonResult {
 
 interface SearxngJsonResponse {
   results?: SearxngJsonResult[];
+  unresponsive_engines?: Array<[string, string]>;
 }
 
 const SEARCH_TIMEOUT_MS = 6_000;
 const SEARCH_CACHE_TTL_MS = 15 * 60 * 1000;
 const SEARCH_CACHE_MAX_ENTRIES = 200;
+const PACED_MIN_DELAY_MS = 800;
+const PACED_JITTER_MS = 700;
 
 const searchCache = new Map<string, { results: WebSearchResult[]; expiresAt: number }>();
+let searxngQueue: Promise<void> = Promise.resolve();
+let lastPacedRequestAt = 0;
+
+function runPaced<T>(fn: () => Promise<T>): Promise<T> {
+  const next = searxngQueue.then(async () => {
+    const targetGap = PACED_MIN_DELAY_MS + Math.floor(Math.random() * PACED_JITTER_MS);
+    const elapsed = Date.now() - lastPacedRequestAt;
+    if (lastPacedRequestAt > 0 && elapsed < targetGap) {
+      await new Promise<void>((resolve) => setTimeout(resolve, targetGap - elapsed));
+    }
+    lastPacedRequestAt = Date.now();
+    return fn();
+  });
+  searxngQueue = next.then(
+    () => undefined,
+    () => undefined
+  );
+  return next;
+}
 
 export function clearWebSearchCache(): void {
   searchCache.clear();
@@ -85,15 +111,33 @@ export async function searchWebWithSearxng(
   }
 
   const endpoint = `${baseUrl}/search?q=${encodeURIComponent(trimmedQuery)}&format=json&categories=${encodeURIComponent(category)}`;
-  const res = await fetchWithTimeout(endpoint, {
-    timeoutMs: SEARCH_TIMEOUT_MS,
-    headers: { Accept: "application/json" },
-    fetchFn: options.fetchFn,
-  });
+  const execute = async () =>
+    fetchWithTimeout(endpoint, {
+      timeoutMs: SEARCH_TIMEOUT_MS,
+      headers: { Accept: "application/json" },
+      fetchFn: options.fetchFn,
+    });
+  const res = options.paced ? await runPaced(execute) : await execute();
 
+  if (res.status === 429) {
+    options.onRateLimit?.();
+    return [];
+  }
   if (!res.ok) return [];
   const data = (await res.json()) as SearxngJsonResponse;
   const rawResults = Array.isArray(data.results) ? data.results : [];
+  if (
+    rawResults.length === 0 &&
+    Array.isArray(data.unresponsive_engines) &&
+    data.unresponsive_engines.some(
+      (entry) =>
+        Array.isArray(entry) &&
+        typeof entry[1] === "string" &&
+        /too many requests|captcha|suspended|timeout/i.test(entry[1])
+    )
+  ) {
+    options.onRateLimit?.();
+  }
 
   const normalized: WebSearchResult[] = [];
   for (const item of rawResults) {

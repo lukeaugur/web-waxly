@@ -57,6 +57,8 @@ export interface ResolveCardImagesResult {
 
 export interface ResolveCardImagesOptions {
   includeTier2?: boolean;
+  pacedTier2?: boolean;
+  onTier2RateLimit?: () => void;
   limit?: number;
   fetchFn?: typeof fetch;
   scryfallSearchFn?: (query: string) => Promise<ScryfallSearchMatch[]>;
@@ -338,7 +340,9 @@ async function searchSearxngImages(
   db: WaxlyDb,
   userId: string,
   card: CardImageLookupTarget,
-  fetchFn: typeof fetch
+  fetchFn: typeof fetch,
+  paced?: boolean,
+  onRateLimit?: () => void
 ): Promise<ImageCandidate[]> {
   const isGraded = card.condition?.toUpperCase() === "GRADED";
   const parallel = (card.parallel ?? "").trim();
@@ -371,6 +375,8 @@ async function searchSearxngImages(
       category: "images",
       limit: 16,
       fetchFn,
+      paced,
+      onRateLimit,
     });
     const out: ImageCandidate[] = [];
     for (const item of results) {
@@ -808,7 +814,14 @@ export async function resolveCardImageCandidates(
   const shouldQueryTier2 =
     allowTier2 && tier2Configured && (options.includeTier2 === true || tier1.length < 3);
   if (shouldQueryTier2) {
-    const tier2 = await searchSearxngImages(db, userId, card, fetchFn);
+    const tier2 = await searchSearxngImages(
+      db,
+      userId,
+      card,
+      fetchFn,
+      options.pacedTier2,
+      options.onTier2RateLimit
+    );
     combined.push(...tier2);
   }
 

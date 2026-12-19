@@ -157,6 +157,8 @@ export async function runMissingImagesBackfill(
   let processed = 0;
   let updated = 0;
   let skipped = 0;
+  let consecutiveRateLimits = 0;
+  let tier2Paused = false;
   const skippedCards: MissingImagesBackfillSkippedItem[] = [];
 
   function pushSkipped(cardId: string, name: string, reason: string) {
@@ -200,10 +202,23 @@ export async function runMissingImagesBackfill(
             isRookie: Boolean(attrs.isRookie),
             language: typeof attrs.language === "string" ? attrs.language : null,
           },
-          { includeTier2: includeTier2 ?? true, limit: 1 }
+          {
+            includeTier2: (includeTier2 ?? true) && !tier2Paused,
+            pacedTier2: true,
+            onTier2RateLimit: () => {
+              consecutiveRateLimits += 1;
+              if (consecutiveRateLimits >= 3) {
+                tier2Paused = true;
+              }
+            },
+            limit: 1,
+          }
         );
 
         const topCandidate = result.candidates[0];
+        if (topCandidate?.source === "searxng") {
+          consecutiveRateLimits = 0;
+        }
         const meetsThreshold =
           topCandidate &&
           (topCandidate.confidenceScore === undefined ||
@@ -245,11 +260,14 @@ export async function runMissingImagesBackfill(
             })
             .where(and(eq(cards.id, card.id), missingImageFilter(userId)))
             .run();
-          const reason = !topCandidate
-            ? "No matching image found"
-            : topCandidate.url && !isSafeExternalImageUrl(topCandidate.url)
-              ? "Rejected unsafe image URL"
-              : `Best match ${bestConfidence}% (< ${minConfidenceScore}%)`;
+          const reason =
+            !topCandidate && tier2Paused
+              ? "Search rate-limited — retry later"
+              : !topCandidate
+                ? "No matching image found"
+                : topCandidate.url && !isSafeExternalImageUrl(topCandidate.url)
+                  ? "Rejected unsafe image URL"
+                  : `Best match ${bestConfidence}% (< ${minConfidenceScore}%)`;
           pushSkipped(card.id, card.name, reason);
         }
       } catch {

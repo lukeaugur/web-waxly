@@ -344,7 +344,8 @@ export function SyncStatusIndicator({ onSyncCompleted }: SyncStatusIndicatorProp
                 <div className="min-w-0">
                   <p className="text-xs font-semibold text-foreground">Image Backfill</p>
                   <p className="text-[11px] text-muted-foreground">
-                    Auto-fills missing images (≥ 85% confidence). Never overwrites existing photos.
+                    Auto-fills missing images (≥ 85% confidence). Large batches are paced
+                    automatically to avoid rate limits and may take a few minutes.
                   </p>
                 </div>
                 <Button
