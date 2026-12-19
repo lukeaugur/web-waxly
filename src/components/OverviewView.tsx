@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { CardRow, CollectionRow } from "@/db/schema";
 import type { VaultHygieneReport } from "@/lib/hygiene";
+import type { MonthlyCashFlowSummary, PriceTierBucket } from "@/lib/dashboardAnalytics";
 import {
   calculatePortfolioSummary,
   formatCents,
@@ -26,8 +27,10 @@ const CardDetailDrawer = dynamic(
   { ssr: false }
 );
 import { PortfolioHistoryChart } from "./PortfolioHistoryChart";
+import { CashFlowChartCard } from "./overview/CashFlowChartCard";
 import { PortfolioInsightsTabs } from "./overview/PortfolioInsightsTabs";
 import { PortfolioKpiGrid } from "./overview/PortfolioKpiGrid";
+import { PriceTierChartCard } from "./overview/PriceTierChartCard";
 import { VaultTreemapCard } from "./overview/VaultTreemapCard";
 
 interface OverviewViewProps {
@@ -39,6 +42,8 @@ interface OverviewViewProps {
   initialSalesSummary?: SalesSummary | null;
   initialSellSignals?: SellSignal[];
   initialHygiene?: VaultHygieneReport | null;
+  initialCashFlow?: MonthlyCashFlowSummary | null;
+  initialPriceTiers?: PriceTierBucket[];
   needsCategoryOnboarding?: boolean;
   activeCategories?: string[];
   customCategories?: CustomCategoryDef[];
@@ -53,6 +58,8 @@ export function OverviewView({
   initialSalesSummary = null,
   initialSellSignals = [],
   initialHygiene = null,
+  initialCashFlow = null,
+  initialPriceTiers = [],
   needsCategoryOnboarding = false,
   activeCategories = [],
   customCategories = [],
@@ -255,6 +262,14 @@ export function OverviewView({
           </CardContent>
         </Card>
       </div>
+
+      {/* Cash Flow & Value by Price Tier */}
+      {(initialCashFlow || initialPriceTiers.length > 0) && (
+        <div className="mb-8 grid gap-6 lg:grid-cols-2 lg:items-stretch">
+          {initialCashFlow && <CashFlowChartCard cashFlow={initialCashFlow} />}
+          {initialPriceTiers.length > 0 && <PriceTierChartCard tiers={initialPriceTiers} />}
+        </div>
+      )}
 
       {/* Vault Concentration Heatmap */}
       <VaultTreemapCard

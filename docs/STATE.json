@@ -1,6 +1,6 @@
 {
   "project": "web-waxly",
-  "phase": "100-remove-offline-catalog-ui-complete",
+  "phase": "101-dashboard-visuals-complete",
   "last_security_check": "2026-12-18",
   "target_os": "macOS 27.2",
   "stack": {
@@ -21,5 +21,9 @@
     "views": ["Dashboard (/)", "Collection (/collection)", "Binders & Boxes (/binders)", "Transactions (/transactions)", "Data & Sync (/data)", "Notifications (/notifications)", "Configuration (/settings)"],
     "ingestion": "Manual entry, Scryfall/TCGdex/YGOPRODeck/Lorcast lookup, SearXNG Smart Identify, CSV import/export, Hybrid Webcam Scanner, eBay Sold Comps"
   },
-  "active_tasks": []
+  "active_tasks": [
+    "Phase 101: Dashboard Visuals (Cash Flow & Price Tiers)",
+    "Phase 102: Reports Page Core (/reports)",
+    "Phase 103: Reports Analytics & Cleanup"
+  ]
 }

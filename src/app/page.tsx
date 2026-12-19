@@ -5,6 +5,7 @@ import { getDb } from "@/db";
 import { cards, collections, sales } from "@/db/schema";
 import { getServerSession, isGoogleAuthConfigured } from "@/lib/betterAuth";
 import { auditVaultHygiene } from "@/lib/hygiene";
+import { buildMonthlyCashFlow, buildPriceTierBreakdown } from "@/lib/dashboardAnalytics";
 import { calculateSalesSummary } from "@/lib/portfolio";
 import { queryPortfolioSummarySql } from "@/lib/portfolioQuery";
 import { getOrBackfillPortfolioHistory } from "@/lib/portfolioHistory";
@@ -53,6 +54,7 @@ export default async function HomePage() {
       salePriceCents: sales.salePriceCents,
       feesCents: sales.feesCents,
       shippingCents: sales.shippingCents,
+      soldAt: sales.soldAt,
     })
     .from(sales)
     .where(eq(sales.userId, userId))
@@ -72,6 +74,8 @@ export default async function HomePage() {
   const initialSalesSummary = calculateSalesSummary(allSales);
   const initialSellSignals = detectSellSignals(allCards, recentSnapshots);
   const initialHygiene = auditVaultHygiene(allCards);
+  const initialCashFlow = buildMonthlyCashFlow(allCards, allSales);
+  const initialPriceTiers = buildPriceTierBreakdown(allCards);
 
   const slimCards = allCards.map((c) => ({ ...c, attributes: "{}", notes: "" }));
   const initialRecentCards = slimCards.slice(0, 5);
@@ -86,6 +90,8 @@ export default async function HomePage() {
       initialSalesSummary={initialSalesSummary}
       initialSellSignals={initialSellSignals}
       initialHygiene={initialHygiene}
+      initialCashFlow={initialCashFlow}
+      initialPriceTiers={initialPriceTiers}
       needsCategoryOnboarding={needsOnboarding}
       activeCategories={activeCategories}
       customCategories={customCategories}

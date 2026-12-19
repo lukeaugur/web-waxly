@@ -504,6 +504,21 @@
 - [x] Removed the manual **Catalog** tab from `SettingsView.tsx` and deleted orphaned offline-management components (`SetCatalogManager.tsx`, `CustomSetForm.tsx`, `SetChecklistPreview.tsx`, `SetCatalogManager.test.tsx`).
 - [x] Preserved backend `catalog_sets` / `catalog_cards` tables, `GET /api/catalog/sets` & `GET /api/catalog/sets/cards`, and automatic background learning (`learnCardIntoCatalog`) for Add Card autocomplete, scanning, and image lookup.
 
+### Phase 101: Dashboard Visuals (Cash Flow & Price Tiers) — *Completed*
+- [x] Add `buildDashboardAnalytics` helper (`src/lib/dashboardAnalytics.ts`) computing 12-month **Spent vs. Sold Cash Flow** and **Vault Value by Price Tier** (`$0–$10`, `$10–$50`, `$50–$100`, `$100–$500`, `$500+`).
+- [x] Add **Hobby Cash Flow** monthly SVG bar chart and **Value by Price Tier** horizontal bar chart side-by-side on Dashboard (`OverviewView`).
+- [x] Verified dashed **cost-basis line** is already rendered on `PortfolioHistoryChart`.
+
+### Phase 102: Reports Page Core (`/reports`) — *Planned*
+- [ ] Add **Reports** route (`/reports`, `ReportsView`) and left sidebar link (`FileBarChart2`) in `AppShell.tsx`.
+- [ ] **Annual Cash Flow & Tax Summary** report (year filter, purchased/proceeds/cost sold/realized P&L totals, itemized sales table, CSV export).
+- [ ] **Insurance / Replacement Value** report (threshold filter, card/set/condition/grade/cert/location/value table, grand total + date stamp, Print/PDF & CSV export).
+
+### Phase 103: Reports Analytics & Cleanup — *Planned*
+- [ ] **Strategy & Category ROI Scorecard** tab (grouped by Game/Sport, Binder/Vault, and `buyThesis`).
+- [ ] **Duplicates & Consolidation** tab (multiple copies/rows sorted by excess value with storage locations).
+- [ ] **Vault Health & Missing Data Audit** tab (missing artwork, unknown cost basis, `$0` market value, stale syncs >30d with direct links to fix).
+
 
 
 
