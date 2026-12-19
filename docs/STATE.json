@@ -21,5 +21,7 @@
     "views": ["Dashboard (/)", "Collection (/collection)", "Binders & Boxes (/binders)", "Transactions (/transactions)", "Data & Sync (/data)", "Notifications (/notifications)", "Configuration (/settings)"],
     "ingestion": "Manual entry, Scryfall/TCGdex/YGOPRODeck/Lorcast lookup, SearXNG Smart Identify, CSV import/export, Hybrid Webcam Scanner, eBay Sold Comps"
   },
-  "active_tasks": []
+  "active_tasks": [
+    "Phase 97: UI/UX Audit Fixes, IA Cleanup & Math Consistency (Phase A quick wins & bugs, Phase B Data & Sync / Set Catalogs IA cleanup, Phase C math sanity & polish)"
+  ]
 }

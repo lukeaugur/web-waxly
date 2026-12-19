@@ -476,6 +476,29 @@
 - [x] **Exact-Print Pricing & Cache Separation (`tcgSources.ts`, `engine.ts`):** Wired `externalId`, `setCode`, and `language` into Scryfall/TCGdex pricing lookups and added `variation`/`subset` + `serialNumber` to `buildCacheKey`.
 - [x] **UI Capture & Optional Sports Fields (`useCardForm.ts`, `AddEditCardModal.tsx`, `CardAttributesSection.tsx`):** Auto-captured `setCode` and `externalId` from set/card catalog suggestions and added optional `Variation / Insert` and `Serial #` inputs for Sports cards.
 
+### Phase 97: UI/UX Audit Fixes, IA Cleanup & Math Consistency — *Planned*
+- [ ] **Phase A — Quick Wins & Bugs:**
+  - [ ] Fix horizontal table overflow clipping `Actions` buttons at 1440px on `/binders` and `/notifications`.
+  - [ ] Fix native `<select>` vertical text alignment & caret spacing in shared `src/components/ui/select.tsx`.
+  - [ ] Rename misleading `"Sold Value"` / `"Sold value"` labels on owned cards in `CardDetailDrawer` and `NotificationsView` to **`Market Value`**.
+  - [ ] Default `Force refresh already-fresh cards` to **unchecked** in `SyncStatusIndicator` and align schedule/log wording (*daily* vs *hourly*, `Card Artwork` vs `Image Backfill`).
+  - [ ] Format large card/set counts with thousands separators (`2,000`, `8,127`) across Dashboard, Collection, Binders, Transactions, and Data & Sync.
+  - [ ] Rename Dashboard bottom tab `Alerts` (Sell Signals / Take Profit) to **`Sell Signals`** to avoid colliding with sidebar `Alerts`.
+- [ ] **Phase B — Navigation & IA (`Data & Sync` / `Set Catalogs`):**
+  - [ ] Rename `Data & Sync` → `Import & Backup` (or `Data`) since manual sync lives in the top-right `Sync & Activity Log` modal.
+  - [ ] Remove manual `+ Add Custom / Sports Set` form from `SetCatalogManager.tsx` and simplify its 3-row toolbar.
+  - [ ] Relocate Set Catalogs out of CSV/Backup into Add Card / Scanner autocomplete (or Configuration → Catalog) and hide `Preview Cards` / `Cache Checklist` on `0 cards` sets.
+  - [ ] Fix broken `"Run manual sync in Data & Sync →"` cross-reference on Configuration → Pricing tab.
+- [ ] **Phase C — Math Sanity, Polish & Performance:**
+  - [ ] Reconcile `Unrealized P&L` between Dashboard and Binders, and show `—` / `N/A` in `CardDetailDrawer` when cost basis is `Unknown`.
+  - [ ] Add Fees / Shipping breakdown to `/transactions` KPI strip so gross vs. net Realized P&L reconciles visually.
+  - [ ] Fix contradictory `→ Flat` badge vs. rising sparkline / `At All-Time High!` in `CardDetailDrawer`.
+  - [ ] Fix Configuration → Usage tab showing `0` across all 5 counters despite seeded cards, sales, and sync runs.
+  - [ ] Standardize `/binders` and `/transactions` KPI strips to match Dashboard's 4-column desktop row.
+  - [ ] Fix `/collection` wrapping toolbar/pills and excessive `CARD` column truncation despite unused whitespace.
+  - [ ] Fix `/collection` loading skeleton flashing lowercase `"overview"`, unify top unread-alerts banner preview text across pages, and sanity-check extreme outlier `price_pop` percentages (e.g., `+24574%`).
+  - [ ] Reduce minor tab-switch latency (`510–850ms`) on `/settings` and `/data` via client caching/prefetching.
+
 
 
 
