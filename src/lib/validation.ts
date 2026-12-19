@@ -223,7 +223,6 @@ export const NOTIFICATION_TYPES = [
   "ath_reached",
   "stale_sync",
   "missing_valuation",
-  "want_target_hit",
 ] as const;
 
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];

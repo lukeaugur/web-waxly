@@ -3,7 +3,7 @@ import { and, desc, eq, inArray, isNotNull, isNull, lte, notInArray } from "driz
 import type { WaxlyDb } from "@/db";
 import { cards, notifications, type NewNotificationRow, type NotificationRow } from "@/db/schema";
 import { buildWeeklyDigest, getIsoWeekKey } from "./digest";
-import { auditVaultHygiene, calculateCardMomentum } from "./hygiene";
+import { calculateCardMomentum } from "./hygiene";
 import { formatCents } from "./portfolio";
 import { getOrBackfillPortfolioHistory } from "./portfolioHistory";
 import { detectSellSignals } from "./sellSignals";
@@ -15,7 +15,59 @@ import { dispatchExternalNotifications } from "./externalNotifications";
 const DAY_MS = 86_400_000;
 export const DELETED_RETENTION_DAYS = 30;
 export const DELETED_RETENTION_MS = DELETED_RETENTION_DAYS * DAY_MS;
-const MAX_ALERTS_PER_TYPE = 10; // Cap per-type price alerts per week to prevent feed flooding
+export const AUTO_READ_DAYS = 14;
+export const AUTO_READ_MS = AUTO_READ_DAYS * DAY_MS;
+const MAX_ALERTS_PER_TYPE = 5;
+const MIN_STANDALONE_ATH_MARGIN_PCT = 5;
+
+const PRICE_MOVEMENT_TYPES: NotificationType[] = ["price_pop", "price_drop", "ath_reached"];
+
+function normalizeCardIdentityKey(card: {
+  name: string;
+  setName: string;
+  cardNumber?: string | null;
+}): string {
+  return [
+    card.name.trim().toLowerCase(),
+    card.setName.trim().toLowerCase(),
+    (card.cardNumber ?? "").trim().toLowerCase(),
+  ].join("|");
+}
+
+function getPriorPeakCents(
+  cardSnaps: Array<{ marketValueCents: number; recordedAt: number }>
+): number {
+  if (cardSnaps.length < 2) return 0;
+  const sorted = [...cardSnaps].sort((a, b) => a.recordedAt - b.recordedAt);
+  let peak = 0;
+  for (let i = 0; i < sorted.length - 1; i++) {
+    if (sorted[i].marketValueCents > peak) peak = sorted[i].marketValueCents;
+  }
+  return peak;
+}
+
+/** Auto-marks unread price-movement notifications older than 14 days as read. */
+export function autoReadExpiredPriceAlerts(
+  db: WaxlyDb,
+  userId: string,
+  nowMs: number = Date.now()
+): { updated: number } {
+  const cutoffMs = nowMs - AUTO_READ_MS;
+  const res = db
+    .update(notifications)
+    .set({ readAt: nowMs })
+    .where(
+      and(
+        eq(notifications.userId, userId),
+        inArray(notifications.type, PRICE_MOVEMENT_TYPES),
+        isNull(notifications.dismissedAt),
+        isNull(notifications.readAt),
+        lte(notifications.createdAt, cutoffMs)
+      )
+    )
+    .run();
+  return { updated: res.changes };
+}
 
 /** Permanently deletes notifications that have been in the Deleted state for 30+ days. */
 export function purgeExpiredDeletedNotifications(
@@ -55,6 +107,7 @@ function buildCardSignalNotifications(params: {
     id: string;
     name: string;
     setName: string;
+    cardNumber?: string | null;
     quantity: number;
     costBasisCents: number;
     marketValueCents: number;
@@ -68,6 +121,7 @@ function buildCardSignalNotifications(params: {
   const { userId, weekKey, nowMs, prefs, ownedCards, snapshots, athMap } = params;
   const rows: NewNotificationRow[] = [];
   const snapsByCard = groupSnapshotsByCard(snapshots);
+  const cardById = new Map(ownedCards.map((c) => [c.id, c]));
 
   const minValueCents = prefs.minCardValueCents;
   const isAlertEligible = (card: {
@@ -79,35 +133,105 @@ function buildCardSignalNotifications(params: {
     return card.marketValueCents >= minValueCents;
   };
 
-  const sellSignals = detectSellSignals(
+  // Count how many copies of each logical card exist so duplicate rows collapse into one alert
+  const identityCounts = new Map<string, number>();
+  for (const card of ownedCards) {
+    const key = normalizeCardIdentityKey(card);
+    identityCounts.set(key, (identityCounts.get(key) ?? 0) + 1);
+  }
+  const formatDisplayName = (card: {
+    name: string;
+    setName: string;
+    cardNumber?: string | null;
+  }) => {
+    const copies = identityCounts.get(normalizeCardIdentityKey(card)) ?? 1;
+    return copies > 1 ? `${card.name} (×${copies})` : card.name;
+  };
+
+  // Only fire price_pop on real 7D spikes (not permanent 2x cost basis holdings)
+  const rawPopSignals = detectSellSignals(
     ownedCards.filter(isAlertEligible),
     snapshots,
-    { min7dSpikePercent: prefs.pricePopPercent },
+    {
+      min7dSpikePercent: prefs.pricePopPercent,
+      includeCostMultiple: false,
+      limit: ownedCards.length,
+    },
     nowMs
-  )
-    .sort((a, b) => b.marketValueCents - a.marketValueCents)
+  );
+
+  // Dedupe by logical card identity and keep the strongest spike per identity
+  const bestPopByIdentity = new Map<string, (typeof rawPopSignals)[number]>();
+  for (const sig of rawPopSignals) {
+    const card = cardById.get(sig.cardId);
+    if (!card) continue;
+    const identityKey = normalizeCardIdentityKey(card);
+    const prev = bestPopByIdentity.get(identityKey);
+    if (!prev || (sig.spikePercent ?? 0) > (prev.spikePercent ?? 0)) {
+      bestPopByIdentity.set(identityKey, sig);
+    }
+  }
+
+  const claimedIdentities = new Set<string>();
+  const topPops = Array.from(bestPopByIdentity.entries())
+    .sort((a, b) => {
+      const pctDiff = (b[1].spikePercent ?? 0) - (a[1].spikePercent ?? 0);
+      return pctDiff !== 0 ? pctDiff : b[1].marketValueCents - a[1].marketValueCents;
+    })
     .slice(0, MAX_ALERTS_PER_TYPE);
 
-  for (const sig of sellSignals) {
+  for (const [identityKey, sig] of topPops) {
+    claimedIdentities.add(identityKey);
+    const card = cardById.get(sig.cardId);
+    const displayName = card ? formatDisplayName(card) : sig.name;
+    const isAlsoAth = Boolean(card && athMap[card.id]?.atAth);
+    const tags = isAlsoAth ? [...sig.reasons, "New ATH"] : sig.reasons;
     rows.push({
       id: randomUUID(),
       userId,
       cardId: sig.cardId,
       type: "price_pop",
       severity: "positive",
-      title: `${sig.name} popped (${sig.reasons.join(" • ")})`,
-      message: `Sold value ${formatCents(sig.marketValueCents)} (${sig.reasons.join(", ")}). Consider reviewing take-profit targets.`,
-      dedupeKey: `pop:${sig.cardId}:${weekKey}`,
+      title: `${displayName} popped (${tags.join(" • ")})`,
+      message: `Sold value ${formatCents(sig.marketValueCents)} (${tags.join(", ")}). Consider reviewing take-profit targets.`,
+      dedupeKey: `pop:${identityKey}:${weekKey}`,
       createdAt: nowMs,
     });
   }
 
-  const dropCandidates: Array<{ card: (typeof ownedCards)[number]; deltaPercent: number }> = [];
-  const athCandidates: Array<(typeof ownedCards)[number]> = [];
+  const bestAthByIdentity = new Map<
+    string,
+    { card: (typeof ownedCards)[number]; marginPct: number }
+  >();
+  const bestDropByIdentity = new Map<
+    string,
+    { card: (typeof ownedCards)[number]; deltaPercent: number }
+  >();
 
   for (const card of ownedCards) {
     if (card.priceConfidence === "low" && (card.priceSampleCount ?? 0) < 2) continue;
+    const identityKey = normalizeCardIdentityKey(card);
+    if (claimedIdentities.has(identityKey)) continue;
+
     const cardSnaps = snapsByCard.get(card.id) ?? [];
+    const ath = athMap[card.id];
+    if (
+      prefs.athAlertsEnabled &&
+      ath?.atAth &&
+      cardSnaps.length >= 2 &&
+      card.marketValueCents >= minValueCents
+    ) {
+      const priorPeak = getPriorPeakCents(cardSnaps);
+      const marginPct =
+        priorPeak > 0 ? ((card.marketValueCents - priorPeak) / priorPeak) * 100 : 0;
+      if (marginPct >= MIN_STANDALONE_ATH_MARGIN_PCT) {
+        const prev = bestAthByIdentity.get(identityKey);
+        if (!prev || marginPct > prev.marginPct) {
+          bestAthByIdentity.set(identityKey, { card, marginPct });
+        }
+      }
+    }
+
     const momentum = calculateCardMomentum(cardSnaps, nowMs);
     const maxRecentValue = Math.max(
       card.marketValueCents,
@@ -118,48 +242,50 @@ function buildCardSignalNotifications(params: {
       momentum.deltaPercent <= -prefs.priceDropPercent &&
       maxRecentValue >= minValueCents
     ) {
-      dropCandidates.push({ card, deltaPercent: momentum.deltaPercent });
-    }
-
-    const ath = athMap[card.id];
-    if (
-      prefs.athAlertsEnabled &&
-      ath?.atAth &&
-      cardSnaps.length >= 2 &&
-      card.marketValueCents >= minValueCents
-    ) {
-      athCandidates.push(card);
+      const prev = bestDropByIdentity.get(identityKey);
+      if (!prev || momentum.deltaPercent < prev.deltaPercent) {
+        bestDropByIdentity.set(identityKey, { card, deltaPercent: momentum.deltaPercent });
+      }
     }
   }
 
-  for (const { card, deltaPercent } of dropCandidates
-    .sort((a, b) => b.card.marketValueCents - a.card.marketValueCents)
-    .slice(0, MAX_ALERTS_PER_TYPE)) {
-    rows.push({
-      id: randomUUID(),
-      userId,
-      cardId: card.id,
-      type: "price_drop",
-      severity: "warning",
-      title: `${card.name} dropped ${deltaPercent}% (7D vs 30D)`,
-      message: `Sold value is ${formatCents(card.marketValueCents)}. Recent 7-day average is ${Math.abs(deltaPercent)}% below its 30-day average.`,
-      dedupeKey: `drop:${card.id}:${weekKey}`,
-      createdAt: nowMs,
-    });
-  }
+  // Emit ATH before price_drop so one card identity gets only one winning signal per week
+  const topAths = Array.from(bestAthByIdentity.entries())
+    .sort((a, b) => b[1].marginPct - a[1].marginPct)
+    .slice(0, MAX_ALERTS_PER_TYPE);
 
-  for (const card of athCandidates
-    .sort((a, b) => b.marketValueCents - a.marketValueCents)
-    .slice(0, MAX_ALERTS_PER_TYPE)) {
+  for (const [identityKey, { card, marginPct }] of topAths) {
+    claimedIdentities.add(identityKey);
+    const roundedMargin = Math.round(marginPct);
     rows.push({
       id: randomUUID(),
       userId,
       cardId: card.id,
       type: "ath_reached",
       severity: "positive",
-      title: `${card.name} hit a new All-Time High`,
-      message: `Reached ${formatCents(card.marketValueCents)}, matching its highest tracked sold valuation.`,
-      dedupeKey: `ath:${card.id}:${weekKey}`,
+      title: `${formatDisplayName(card)} hit a new All-Time High (+${roundedMargin}%)`,
+      message: `Reached ${formatCents(card.marketValueCents)}, beating its prior tracked peak by ${roundedMargin}%.`,
+      dedupeKey: `ath:${identityKey}:${weekKey}`,
+      createdAt: nowMs,
+    });
+  }
+
+  const topDrops = Array.from(bestDropByIdentity.entries())
+    .filter(([identityKey]) => !claimedIdentities.has(identityKey))
+    .sort((a, b) => a[1].deltaPercent - b[1].deltaPercent)
+    .slice(0, MAX_ALERTS_PER_TYPE);
+
+  for (const [identityKey, { card, deltaPercent }] of topDrops) {
+    claimedIdentities.add(identityKey);
+    rows.push({
+      id: randomUUID(),
+      userId,
+      cardId: card.id,
+      type: "price_drop",
+      severity: "warning",
+      title: `${formatDisplayName(card)} dropped ${deltaPercent}% (7D vs 30D)`,
+      message: `Sold value is ${formatCents(card.marketValueCents)}. Recent 7-day average is ${Math.abs(deltaPercent)}% below its 30-day average.`,
+      dedupeKey: `drop:${identityKey}:${weekKey}`,
       createdAt: nowMs,
     });
   }
@@ -168,15 +294,14 @@ function buildCardSignalNotifications(params: {
     return rows;
   }
 
-  // Hygiene alerts: consolidated into 1 summary notification per category per week (instead of 1 per card)
-  const hygiene = auditVaultHygiene(ownedCards, nowMs);
-  const zeroMarketItems = hygiene.items.filter((item) => item.issues.includes("zero_market"));
+  // Hygiene alerts: consolidated into 1 summary notification per category per week (untruncated count)
+  const zeroMarketItems = ownedCards.filter((c) => c.marketValueCents <= 0);
   if (zeroMarketItems.length === 1) {
     const only = zeroMarketItems[0];
     rows.push({
       id: randomUUID(),
       userId,
-      cardId: only.cardId,
+      cardId: only.id,
       type: "missing_valuation",
       severity: "warning",
       title: `${only.name} is missing a sold valuation`,
@@ -254,6 +379,7 @@ export function generateAndSyncUserNotifications(
   if (!userId) return { inserted: 0 };
 
   purgeExpiredDeletedNotifications(db, userId, nowMs);
+  autoReadExpiredPriceAlerts(db, userId, nowMs);
   const prefs = getNotificationPreferences(db, userId);
   const weekKey = getIsoWeekKey(nowMs);
 
@@ -262,6 +388,7 @@ export function generateAndSyncUserNotifications(
       id: cards.id,
       name: cards.name,
       setName: cards.setName,
+      cardNumber: cards.cardNumber,
       quantity: cards.quantity,
       costBasisCents: cards.costBasisCents,
       marketValueCents: cards.marketValueCents,

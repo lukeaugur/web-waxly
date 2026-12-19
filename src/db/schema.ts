@@ -395,7 +395,6 @@ export const notifications = sqliteTable(
         "ath_reached",
         "stale_sync",
         "missing_valuation",
-        "want_target_hit",
       ],
     }).notNull(),
     severity: text("severity", { enum: ["info", "positive", "warning"] })

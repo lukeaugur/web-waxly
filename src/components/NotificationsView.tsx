@@ -9,6 +9,8 @@ import {
   BookmarkCheck,
   Calendar,
   CheckCheck,
+  ChevronDown,
+  ChevronRight,
   RotateCcw,
   Trash2,
   TrendingDown,
@@ -47,8 +49,25 @@ const TYPE_LABELS: Record<NotificationRow["type"], string> = {
   ath_reached: "New ATH",
   stale_sync: "Stale Sync",
   missing_valuation: "Missing Value",
-  want_target_hit: "Want Target",
 };
+
+const GROUP_LABELS: Record<NotificationRow["type"], string> = {
+  weekly_digest: "Weekly Reports",
+  price_pop: "Price Pops",
+  price_drop: "Price Drops",
+  ath_reached: "New All-Time Highs",
+  stale_sync: "Stale Syncs",
+  missing_valuation: "Missing Valuations",
+};
+
+const GROUP_ORDER: NotificationRow["type"][] = [
+  "weekly_digest",
+  "price_pop",
+  "ath_reached",
+  "price_drop",
+  "missing_valuation",
+  "stale_sync",
+];
 
 function NotificationIcon({ type }: { type: NotificationRow["type"] }) {
   switch (type) {
@@ -81,6 +100,9 @@ export function NotificationsView({
   const [cardFilter, setCardFilter] = useState(initialCardId);
   const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>("all");
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
+  const [expandedGroups, setExpandedGroups] = useState<Set<NotificationRow["type"]>>(
+    () => new Set()
+  );
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -130,8 +152,7 @@ export function NotificationsView({
         if (
           item.type !== "price_pop" &&
           item.type !== "price_drop" &&
-          item.type !== "ath_reached" &&
-          item.type !== "want_target_hit"
+          item.type !== "ath_reached"
         ) {
           return false;
         }
@@ -148,6 +169,41 @@ export function NotificationsView({
       return true;
     });
   }, [items, activeTab, cardFilter, categoryFilter]);
+
+  const groupedItems = useMemo(() => {
+    const byType = new Map<NotificationRow["type"], NotificationRow[]>();
+    for (const item of filteredItems) {
+      const list = byType.get(item.type) ?? [];
+      list.push(item);
+      byType.set(item.type, list);
+    }
+    return GROUP_ORDER.filter((type) => byType.has(type)).map((type) => ({
+      type,
+      rows: byType.get(type) ?? [],
+    }));
+  }, [filteredItems]);
+
+  function toggleGroupExpanded(type: NotificationRow["type"]) {
+    setExpandedGroups((prev) => {
+      const next = new Set(prev);
+      if (next.has(type)) next.delete(type);
+      else next.add(type);
+      return next;
+    });
+  }
+
+  function toggleSelectGroup(rows: NotificationRow[]) {
+    const groupIds = rows.map((r) => r.id);
+    const allSelected = groupIds.every((id) => selectedIds.has(id));
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      for (const id of groupIds) {
+        if (allSelected) next.delete(id);
+        else next.add(id);
+      }
+      return next;
+    });
+  }
 
   const visibleSelectedIds = useMemo(() => {
     return filteredItems.filter((i) => selectedIds.has(i.id)).map((i) => i.id);
@@ -456,102 +512,258 @@ export function NotificationsView({
               </TableRow>
             </TableHeader>
             <TableBody>
-              {filteredItems.map((item) => {
-                const isUnread = item.readAt === null;
-                const isSaved = item.savedAt !== null;
-                const isDeleted = item.dismissedAt !== null;
-                const isSelected = selectedIds.has(item.id);
+              {groupedItems.flatMap(({ type, rows }) => {
+                const isGroup = rows.length > 1 && !cardFilter;
+                const isExpanded = expandedGroups.has(type);
+                const groupIds = rows.map((r) => r.id);
+                const groupAllSelected = groupIds.every((id) => selectedIds.has(id));
+                const groupHasUnread = rows.some((r) => r.readAt === null && r.dismissedAt === null);
+                const newestCreatedAt = Math.max(...rows.map((r) => r.createdAt));
 
-                return (
+                const renderAlertRow = (item: NotificationRow, indented: boolean) => {
+                  const isUnread = item.readAt === null;
+                  const isSaved = item.savedAt !== null;
+                  const isDeleted = item.dismissedAt !== null;
+                  const isSelected = selectedIds.has(item.id);
+
+                  return (
+                    <TableRow
+                      key={item.id}
+                      data-state={isSelected ? "selected" : undefined}
+                      className={
+                        isUnread && !isDeleted
+                          ? indented
+                            ? "bg-muted/20"
+                            : "bg-amber-500/[0.03]"
+                          : indented
+                            ? "bg-muted/10"
+                            : undefined
+                      }
+                    >
+                      <TableCell className="w-8">
+                        <input
+                          type="checkbox"
+                          checked={isSelected}
+                          onChange={() => toggleSelectOne(item.id)}
+                          aria-label={`Select ${item.title}`}
+                          className="h-4 w-4 rounded border-border accent-amber-500"
+                        />
+                      </TableCell>
+                      <TableCell className="max-w-[440px] whitespace-normal">
+                        <div className={`flex items-start gap-2.5 ${indented ? "ps-6" : ""}`}>
+                          <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-border bg-background">
+                            <NotificationIcon type={item.type} />
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span
+                                className={`text-sm ${
+                                  isUnread && !isDeleted
+                                    ? "font-semibold text-foreground"
+                                    : "font-medium text-foreground/90"
+                                }`}
+                              >
+                                {item.title}
+                              </span>
+                              {isSaved && !isDeleted && (
+                                <Badge className="bg-amber-500/15 text-[10px] text-amber-700 dark:text-amber-300">
+                                  Saved
+                                </Badge>
+                              )}
+                            </div>
+                            <p className="truncate text-xs leading-tight text-muted-foreground">
+                              {item.message}
+                            </p>
+                          </div>
+                        </div>
+                      </TableCell>
+                      <TableCell className="hidden md:table-cell">
+                        <Badge variant="outline" className="text-[11px]">
+                          {TYPE_LABELS[item.type]}
+                        </Badge>
+                      </TableCell>
+                      <TableCell
+                        className="hidden text-end text-xs tabular-nums text-muted-foreground sm:table-cell"
+                        suppressHydrationWarning
+                      >
+                        {formatRelativeSyncTime(item.createdAt)}
+                      </TableCell>
+                      <TableCell className="text-end">
+                        <div className="inline-flex items-center gap-1">
+                          {item.cardId && !isDeleted && (
+                            <Link
+                              href={`/collection?cardId=${encodeURIComponent(item.cardId)}`}
+                              className="inline-flex h-7 items-center rounded-md border border-border bg-background px-2 text-xs font-medium text-foreground transition-colors hover:border-amber-500/40 hover:text-amber-600 dark:hover:text-amber-300"
+                            >
+                              View Card
+                            </Link>
+                          )}
+                          {isDeleted ? (
+                            <>
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                disabled={busy}
+                                onClick={() => void runAction("restore", [item.id])}
+                                className="h-7 gap-1 px-2 text-xs"
+                              >
+                                <RotateCcw className="h-3 w-3" />
+                                Restore
+                              </Button>
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                disabled={busy}
+                                onClick={() => void runAction("purge", [item.id])}
+                                className="h-7 px-2 text-xs text-rose-600 hover:bg-rose-500/10 dark:text-rose-400"
+                              >
+                                Delete Forever
+                              </Button>
+                            </>
+                          ) : (
+                            <>
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                disabled={busy}
+                                onClick={() =>
+                                  void runAction(isUnread ? "read" : "unread", [item.id])
+                                }
+                                className="h-7 px-2 text-xs"
+                              >
+                                {isUnread ? "Mark read" : "Mark unread"}
+                              </Button>
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                disabled={busy}
+                                onClick={() =>
+                                  void runAction(isSaved ? "unsave" : "save", [item.id])
+                                }
+                                className="h-7 gap-1 px-2 text-xs"
+                              >
+                                {isSaved ? (
+                                  <>
+                                    <BookmarkCheck className="h-3.5 w-3.5 text-amber-500" />
+                                    Unsave
+                                  </>
+                                ) : (
+                                  <>
+                                    <Bookmark className="h-3.5 w-3.5" />
+                                    Save
+                                  </>
+                                )}
+                              </Button>
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                disabled={busy}
+                                aria-label={`Delete ${item.title}`}
+                                title="Delete notification"
+                                onClick={() => void runAction("delete", [item.id])}
+                                className="h-7 w-7 text-muted-foreground hover:bg-rose-500/10 hover:text-rose-500"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </Button>
+                            </>
+                          )}
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  );
+                };
+
+                if (!isGroup) {
+                  return rows.map((item) => renderAlertRow(item, false));
+                }
+
+                const previewNames = rows
+                  .slice(0, 2)
+                  .map((r) => r.title)
+                  .join(" • ");
+
+                const groupHeader = (
                   <TableRow
-                    key={item.id}
-                    data-state={isSelected ? "selected" : undefined}
-                    className={
-                      isUnread && !isDeleted ? "bg-amber-500/[0.03]" : undefined
-                    }
+                    key={`group:${type}`}
+                    className={groupHasUnread ? "bg-amber-500/[0.03]" : undefined}
                   >
                     <TableCell className="w-8">
                       <input
                         type="checkbox"
-                        checked={isSelected}
-                        onChange={() => toggleSelectOne(item.id)}
-                        aria-label={`Select ${item.title}`}
+                        checked={groupAllSelected}
+                        onChange={() => toggleSelectGroup(rows)}
+                        aria-label={`Select all ${GROUP_LABELS[type]}`}
                         className="h-4 w-4 rounded border-border accent-amber-500"
                       />
                     </TableCell>
                     <TableCell className="max-w-[440px] whitespace-normal">
-                      <div className="flex items-start gap-2.5">
-                        <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-border bg-background">
-                          <NotificationIcon type={item.type} />
+                      <button
+                        type="button"
+                        onClick={() => toggleGroupExpanded(type)}
+                        aria-expanded={isExpanded}
+                        className="flex w-full items-center gap-2.5 text-start"
+                      >
+                        <span className="flex h-5 w-5 shrink-0 items-center justify-center text-muted-foreground">
+                          {isExpanded ? (
+                            <ChevronDown className="h-4 w-4" />
+                          ) : (
+                            <ChevronRight className="h-4 w-4" />
+                          )}
+                        </span>
+                        <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-border bg-background">
+                          <NotificationIcon type={type} />
                         </div>
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-1.5">
                             <span
                               className={`text-sm ${
-                                isUnread && !isDeleted
+                                groupHasUnread
                                   ? "font-semibold text-foreground"
                                   : "font-medium text-foreground/90"
                               }`}
                             >
-                              {item.title}
+                              {GROUP_LABELS[type]}
                             </span>
-                            {isSaved && !isDeleted && (
-                              <Badge className="bg-amber-500/15 text-[10px] text-amber-700 dark:text-amber-300">
-                                Saved
-                              </Badge>
-                            )}
+                            <Badge variant="outline" className="px-1.5 py-0 text-[10px] tabular-nums">
+                              {rows.length}
+                            </Badge>
                           </div>
                           <p className="truncate text-xs leading-tight text-muted-foreground">
-                            {item.message}
+                            {isExpanded ? "Click to collapse" : previewNames}
                           </p>
                         </div>
-                      </div>
+                      </button>
                     </TableCell>
                     <TableCell className="hidden md:table-cell">
                       <Badge variant="outline" className="text-[11px]">
-                        {TYPE_LABELS[item.type]}
+                        {TYPE_LABELS[type]}
                       </Badge>
                     </TableCell>
                     <TableCell
                       className="hidden text-end text-xs tabular-nums text-muted-foreground sm:table-cell"
                       suppressHydrationWarning
                     >
-                      {formatRelativeSyncTime(item.createdAt)}
+                      {formatRelativeSyncTime(newestCreatedAt)}
                     </TableCell>
                     <TableCell className="text-end">
                       <div className="inline-flex items-center gap-1">
-                        {item.cardId && !isDeleted && (
-                          <Link
-                            href={`/collection?cardId=${encodeURIComponent(item.cardId)}`}
-                            className="inline-flex h-7 items-center rounded-md border border-border bg-background px-2 text-xs font-medium text-foreground transition-colors hover:border-amber-500/40 hover:text-amber-600 dark:hover:text-amber-300"
+                        {activeTab === "deleted" ? (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            disabled={busy}
+                            onClick={() => void runAction("restore", groupIds)}
+                            className="h-7 gap-1 px-2 text-xs"
                           >
-                            View Card
-                          </Link>
-                        )}
-                        {isDeleted ? (
-                          <>
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="sm"
-                              disabled={busy}
-                              onClick={() => void runAction("restore", [item.id])}
-                              className="h-7 gap-1 px-2 text-xs"
-                            >
-                              <RotateCcw className="h-3 w-3" />
-                              Restore
-                            </Button>
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="sm"
-                              disabled={busy}
-                              onClick={() => void runAction("purge", [item.id])}
-                              className="h-7 px-2 text-xs text-rose-600 hover:bg-rose-500/10 dark:text-rose-400"
-                            >
-                              Delete Forever
-                            </Button>
-                          </>
+                            <RotateCcw className="h-3 w-3" />
+                            Restore all
+                          </Button>
                         ) : (
                           <>
                             <Button
@@ -560,42 +772,20 @@ export function NotificationsView({
                               size="sm"
                               disabled={busy}
                               onClick={() =>
-                                void runAction(isUnread ? "read" : "unread", [item.id])
+                                void runAction(groupHasUnread ? "read" : "unread", groupIds)
                               }
                               className="h-7 px-2 text-xs"
                             >
-                              {isUnread ? "Mark read" : "Mark unread"}
-                            </Button>
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="sm"
-                              disabled={busy}
-                              onClick={() =>
-                                void runAction(isSaved ? "unsave" : "save", [item.id])
-                              }
-                              className="h-7 gap-1 px-2 text-xs"
-                            >
-                              {isSaved ? (
-                                <>
-                                  <BookmarkCheck className="h-3.5 w-3.5 text-amber-500" />
-                                  Unsave
-                                </>
-                              ) : (
-                                <>
-                                  <Bookmark className="h-3.5 w-3.5" />
-                                  Save
-                                </>
-                              )}
+                              {groupHasUnread ? "Mark read" : "Mark unread"}
                             </Button>
                             <Button
                               type="button"
                               variant="ghost"
                               size="icon"
                               disabled={busy}
-                              aria-label={`Delete ${item.title}`}
-                              title="Delete notification"
-                              onClick={() => void runAction("delete", [item.id])}
+                              aria-label={`Delete all ${GROUP_LABELS[type]}`}
+                              title={`Delete all ${GROUP_LABELS[type]}`}
+                              onClick={() => void runAction("delete", groupIds)}
                               className="h-7 w-7 text-muted-foreground hover:bg-rose-500/10 hover:text-rose-500"
                             >
                               <Trash2 className="h-3.5 w-3.5" />
@@ -606,6 +796,10 @@ export function NotificationsView({
                     </TableCell>
                   </TableRow>
                 );
+
+                return isExpanded
+                  ? [groupHeader, ...rows.map((item) => renderAlertRow(item, true))]
+                  : [groupHeader];
               })}
             </TableBody>
           </Table>

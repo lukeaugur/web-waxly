@@ -22,17 +22,24 @@ export interface SellSignal {
   setName: string;
   marketValueCents: number;
   totalGainCents: number;
+  spikePercent?: number | null;
   reasons: string[];
 }
 
 export function detectSellSignals(
   cards: SellSignalCardInput[],
   snapshots: SellSignalSnapshotInput[],
-  options: { min7dSpikePercent?: number; minCostMultiple?: number } = {},
+  options: {
+    min7dSpikePercent?: number;
+    minCostMultiple?: number;
+    includeCostMultiple?: boolean;
+    limit?: number;
+  } = {},
   nowMs: number = Date.now()
 ): SellSignal[] {
   const minSpikePct = options.min7dSpikePercent ?? 25;
   const minMultiple = options.minCostMultiple ?? 2;
+  const includeCostMultiple = options.includeCostMultiple ?? true;
   const sevenDaysAgo = nowMs - 7 * 86_400_000;
 
   const snapsByCard = groupSnapshotsByCard(snapshots);
@@ -42,8 +49,10 @@ export function detectSellSignals(
   for (const card of cards) {
     if (card.marketValueCents <= 0) continue;
     const reasons: string[] = [];
+    let spikePercent: number | null = null;
 
     if (
+      includeCostMultiple &&
       card.costBasisCents > 0 &&
       card.marketValueCents >= card.costBasisCents * minMultiple
     ) {
@@ -62,6 +71,7 @@ export function detectSellSignals(
           0
         );
         if (pct !== null && pct >= minSpikePct) {
+          spikePercent = pct;
           reasons.push(`+${pct}% 7D spike`);
         }
       }
@@ -75,10 +85,12 @@ export function detectSellSignals(
         marketValueCents: card.marketValueCents,
         totalGainCents:
           (card.marketValueCents - card.costBasisCents) * Math.max(0, card.quantity),
+        spikePercent,
         reasons,
       });
     }
   }
 
-  return signals.sort((a, b) => b.totalGainCents - a.totalGainCents).slice(0, 6);
+  const sorted = signals.sort((a, b) => b.totalGainCents - a.totalGainCents);
+  return options.limit === undefined ? sorted.slice(0, 6) : sorted.slice(0, options.limit);
 }

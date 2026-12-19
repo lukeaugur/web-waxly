@@ -65,6 +65,18 @@ describe("notifications engine", () => {
           updatedAt: now,
         },
         {
+          id: "c-ath",
+          userId: TEST_USER_ID,
+          category: "mtg",
+          name: "Steady Black Lotus",
+          setName: "Beta",
+          costBasisCents: 1000,
+          marketValueCents: 2200,
+          lastPriceSyncAt: now - 2 * day,
+          createdAt: now - 30 * day,
+          updatedAt: now,
+        },
+        {
           id: "c-zero",
           userId: TEST_USER_ID,
           category: "baseball",
@@ -86,6 +98,8 @@ describe("notifications engine", () => {
         { id: "s3", cardId: "c-drop", marketValueCents: 2500, source: "api", recordedAt: now - 20 * day },
         { id: "s4", cardId: "c-drop", marketValueCents: 2500, source: "api", recordedAt: now - 15 * day },
         { id: "s5", cardId: "c-drop", marketValueCents: 1200, source: "api", recordedAt: now - 2 * day },
+        { id: "s6", cardId: "c-ath", marketValueCents: 2000, source: "api", recordedAt: now - 10 * day },
+        { id: "s7", cardId: "c-ath", marketValueCents: 2200, source: "api", recordedAt: now - day },
       ])
       .run();
 
@@ -109,6 +123,7 @@ describe("notifications engine", () => {
 
     const popNotification = feed.notifications.find((n) => n.type === "price_pop");
     expect(popNotification).toBeDefined();
+    expect(popNotification?.title).toContain("New ATH");
 
     applyNotificationAction(
       db,
