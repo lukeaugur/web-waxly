@@ -32,7 +32,7 @@ export const POST = withAuth(async (request, userId) => {
       if (u.protocol !== "http:" && u.protocol !== "https:") {
         throw new Error("Invalid protocol");
       }
-      endpoint = `${u.origin}${u.pathname.replace(/\/+$/, "")}/search?q=pokemon&format=json`;
+      endpoint = `${u.origin}${u.pathname.replace(/\/+$/, "")}/search?q=pokemon+card&format=json&categories=images`;
     } catch {
       return NextResponse.json(
         { ok: false, error: "Enter a valid http(s) SearXNG URL." },
@@ -51,7 +51,10 @@ export const POST = withAuth(async (request, userId) => {
       );
     }
 
-    const data = (await res.json()) as { results?: unknown[] };
+    const data = (await res.json()) as {
+      results?: unknown[];
+      unresponsive_engines?: Array<[string, string]>;
+    };
     if (!Array.isArray(data.results)) {
       return NextResponse.json(
         { ok: false, error: "SearXNG response did not include a results array." },
@@ -59,9 +62,17 @@ export const POST = withAuth(async (request, userId) => {
       );
     }
 
+    const unresponsive = Array.isArray(data.unresponsive_engines)
+      ? data.unresponsive_engines
+          .filter((entry): entry is [string, string] => Array.isArray(entry) && entry.length >= 2)
+          .map(([engine, reason]) => `${engine} (${reason})`)
+      : [];
+    const engineNote =
+      unresponsive.length > 0 ? ` Unresponsive: ${unresponsive.join(", ")}.` : "";
+
     return NextResponse.json({
       ok: true,
-      message: `Connected to SearXNG (${data.results.length} sample results).`,
+      message: `Connected to SearXNG (${data.results.length} image results).${engineNote}`,
     });
   } catch (err) {
     return NextResponse.json(
