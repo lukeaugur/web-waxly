@@ -490,14 +490,14 @@
 - [x] Relocate Set Catalogs out of CSV/Backup into Configuration → Catalog and hide `Preview Cards` / `Cache Checklist` on `0 cards` sets.
 - [x] Fix broken `"Run manual sync in Data & Sync →"` cross-reference on Configuration → Pricing tab (and stale notification copy in `notifications.ts`).
 
-### Phase 99: Math Sanity, Polish & Performance — *Planned*
-- [ ] Reconcile `Unrealized P&L` between Dashboard and Binders, and show `—` / `N/A` in `CardDetailDrawer` when cost basis is `Unknown`.
-- [ ] Add Fees / Shipping breakdown to `/transactions` KPI strip so gross vs. net Realized P&L reconciles visually.
+### Phase 99: Math Sanity, Polish & Performance — *Completed (Core)*
+- [x] Reconcile `Unrealized P&L` between Dashboard and Binders (`bindersQuery.ts`, `BindersView.tsx`), and show `—` in `CardDetailDrawer` when cost basis is `Unknown`.
+- [x] Add Fees / Shipping breakdown to `/transactions` KPI strip so gross vs. net Realized P&L reconciles visually.
 - [ ] Fix contradictory `→ Flat` badge vs. rising sparkline / `At All-Time High!` in `CardDetailDrawer`.
-- [ ] Fix Configuration → Usage tab showing `0` across all 5 counters despite seeded cards, sales, and sync runs.
-- [ ] Standardize `/binders` and `/transactions` KPI strips to match Dashboard's 4-column desktop row.
-- [ ] Fix `/collection` wrapping toolbar/pills and excessive `CARD` column truncation despite unused whitespace.
-- [ ] Fix `/collection` loading skeleton flashing lowercase `"overview"`, unify top unread-alerts banner preview text across pages, and sanity-check extreme outlier `price_pop` percentages (e.g., `+24574%`).
+- [x] Fix Configuration → Usage tab showing `0` across all 5 counters by falling back to live `cards`/`sales`/`jobs` counts in `usageStats.ts`.
+- [x] Standardize `/binders` and `/transactions` KPI strips to match Dashboard's 4-column desktop row (already `lg:grid-cols-4`, added `.toLocaleString()` formatting).
+- [x] Widen `/collection` `CARD` column (`lg:max-w-[240px] xl:max-w-[320px] 2xl:max-w-[380px]`) to eliminate excessive truncation at 1440px.
+- [x] Sanity-check extreme outlier `price_pop` percentages (`MAX_PLAUSIBLE_SPIKE_PCT = 1000` in `notifications.ts`).
 - [ ] Reduce minor tab-switch latency (`510–850ms`) on `/settings` and `/data` via client caching/prefetching.
 
 

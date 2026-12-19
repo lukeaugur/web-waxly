@@ -120,6 +120,8 @@ export function CardDetailDrawer({
 
   const totalMarket = currentCard.marketValueCents * Math.max(0, currentCard.quantity);
   const totalCost = currentCard.costBasisCents * Math.max(0, currentCard.quantity);
+  const hasKnownCost =
+    currentCard.costBasisSource !== "unknown" || currentCard.costBasisCents > 0;
   const unitGainLoss = currentCard.marketValueCents - currentCard.costBasisCents;
   const gainLoss = totalMarket - totalCost;
   const gainPositive = unitGainLoss >= 0;
@@ -382,35 +384,42 @@ export function CardDetailDrawer({
                 <div className="rounded-xl border border-border/80 bg-background/60 p-3">
                   <p className="flex items-center gap-1 text-xs text-muted-foreground">
                     Unrealized P&amp;L
-                    {gainPositive ? (
-                      <TrendingUp className="h-3.5 w-3.5 text-emerald-400" />
-                    ) : (
-                      <TrendingDown className="h-3.5 w-3.5 text-rose-400" />
-                    )}
+                    {hasKnownCost &&
+                      (gainPositive ? (
+                        <TrendingUp className="h-3.5 w-3.5 text-emerald-400" />
+                      ) : (
+                        <TrendingDown className="h-3.5 w-3.5 text-rose-400" />
+                      ))}
                   </p>
-                  <p
-                    className={`mt-0.5 text-lg font-bold tabular-nums ${
-                      gainPositive ? "text-emerald-400" : "text-rose-400"
-                    }`}
-                  >
-                    {gainPositive ? "+" : ""}
-                    {formatCents(unitGainLoss)}
-                  </p>
-                  {currentCard.quantity > 1 && (
-                    <p className="text-xs tabular-nums text-muted-foreground">
-                      Total: {gainLoss >= 0 ? "+" : ""}
-                      {formatCents(gainLoss)}
+                  {hasKnownCost ? (
+                    <>
+                      <p
+                        className={`mt-0.5 text-lg font-bold tabular-nums ${
+                          gainPositive ? "text-emerald-400" : "text-rose-400"
+                        }`}
+                      >
+                        {gainPositive ? "+" : ""}
+                        {formatCents(unitGainLoss)}
+                      </p>
+                      {currentCard.quantity > 1 && (
+                        <p className="text-xs tabular-nums text-muted-foreground">
+                          Total: {gainLoss >= 0 ? "+" : ""}
+                          {formatCents(gainLoss)}
+                        </p>
+                      )}
+                    </>
+                  ) : (
+                    <p className="mt-0.5 text-lg font-bold tabular-nums text-muted-foreground">
+                      —
                     </p>
                   )}
                   <p className="text-xs tabular-nums text-muted-foreground">
-                    Cost: {formatCents(currentCard.costBasisCents)}
+                    Cost: {hasKnownCost ? formatCents(currentCard.costBasisCents) : "Unknown"}
                     {currentCard.costBasisSource === "pulled"
                       ? " (Pack Pull)"
                       : currentCard.costBasisSource === "estimated"
                         ? " (Est.)"
-                        : currentCard.costBasisSource === "unknown"
-                          ? " (Unknown)"
-                          : ""}
+                        : ""}
                   </p>
                 </div>
               </div>

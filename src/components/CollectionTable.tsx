@@ -107,7 +107,7 @@ const CollectionCardRow = memo(function CollectionCardRow({
           className="h-4 w-4 rounded border-input bg-background accent-amber-500"
         />
       </TableCell>
-      <TableCell className="max-w-[130px] px-2 py-3 lg:max-w-[180px] xl:max-w-[240px]">
+      <TableCell className="max-w-[160px] px-2 py-3 lg:max-w-[240px] xl:max-w-[320px] 2xl:max-w-[380px]">
         <div className="flex flex-wrap items-center gap-1.5">
           <button
             type="button"

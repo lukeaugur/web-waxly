@@ -7,6 +7,8 @@ export interface BinderCollectionStats {
   qty: number;
   marketCents: number;
   costCents: number;
+  trackedMarketCents?: number;
+  trackedCostCents?: number;
 }
 
 /** Aggregates active card quantity, market value, and cost basis per binder in SQL. */
@@ -22,6 +24,8 @@ export function queryBinderStats(
       qty: sql<number>`coalesce(sum(${cards.quantity}), 0)`,
       marketCents: sql<number>`coalesce(sum(${cards.marketValueCents} * ${cards.quantity}), 0)`,
       costCents: sql<number>`coalesce(sum(${cards.costBasisCents} * ${cards.quantity}), 0)`,
+      trackedMarketCents: sql<number>`coalesce(sum(case when ${cards.costBasisSource} != 'unknown' or ${cards.costBasisCents} > 0 then ${cards.marketValueCents} * ${cards.quantity} else 0 end), 0)`,
+      trackedCostCents: sql<number>`coalesce(sum(case when ${cards.costBasisSource} != 'unknown' or ${cards.costBasisCents} > 0 then ${cards.costBasisCents} * ${cards.quantity} else 0 end), 0)`,
     })
     .from(cards)
     .where(whereClause)
@@ -35,6 +39,8 @@ export function queryBinderStats(
       qty: Number(row.qty) || 0,
       marketCents: Number(row.marketCents) || 0,
       costCents: Number(row.costCents) || 0,
+      trackedMarketCents: Number(row.trackedMarketCents) || 0,
+      trackedCostCents: Number(row.trackedCostCents) || 0,
     };
   }
   return map;

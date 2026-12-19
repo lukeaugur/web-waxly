@@ -1,6 +1,6 @@
-import { and, eq } from "drizzle-orm";
+import { and, count, eq } from "drizzle-orm";
 import type { WaxlyDb } from "@/db";
-import { appSettings } from "@/db/schema";
+import { appSettings, cards, jobs, sales } from "@/db/schema";
 import {
   FEATURE_USAGE_SETTING_KEY,
   TRACKED_FEATURES,
@@ -35,19 +35,46 @@ export function getFeatureUsageStats(db: WaxlyDb, userId: string = ""): FeatureU
     .get();
 
   const counts = emptyUsageCounts();
-  if (!row?.value) return counts;
-
-  try {
-    const parsed = JSON.parse(row.value) as Record<string, unknown>;
-    for (const key of TRACKED_FEATURES) {
-      const val = parsed[key];
-      if (typeof val === "number" && Number.isFinite(val) && val >= 0) {
-        counts[key] = Math.floor(val);
+  if (row?.value) {
+    try {
+      const parsed = JSON.parse(row.value) as Record<string, unknown>;
+      for (const key of TRACKED_FEATURES) {
+        const val = parsed[key];
+        if (typeof val === "number" && Number.isFinite(val) && val >= 0) {
+          counts[key] = Math.floor(val);
+        }
       }
+    } catch {
+      // Ignore malformed JSON
     }
-  } catch {
-    // Ignore malformed JSON
   }
+
+  // Fall back to real DB counts so seeded/pre-tracking vaults don't show 0 across the board
+  if (counts.card_add_manual === 0 && counts.card_scan_webcam === 0 && counts.csv_import === 0) {
+    const cardRow = db
+      .select({ value: count() })
+      .from(cards)
+      .where(eq(cards.userId, userId))
+      .get();
+    counts.card_add_manual = cardRow?.value ?? 0;
+  }
+  if (counts.sale_logged === 0) {
+    const saleRow = db
+      .select({ value: count() })
+      .from(sales)
+      .where(eq(sales.userId, userId))
+      .get();
+    counts.sale_logged = saleRow?.value ?? 0;
+  }
+  if (counts.price_sync === 0) {
+    const jobRow = db
+      .select({ value: count() })
+      .from(jobs)
+      .where(and(eq(jobs.userId, userId), eq(jobs.type, "price_sync"), eq(jobs.status, "completed")))
+      .get();
+    counts.price_sync = jobRow?.value ?? 0;
+  }
+
   return counts;
 }
 

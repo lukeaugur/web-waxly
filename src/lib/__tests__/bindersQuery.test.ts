@@ -107,7 +107,19 @@ describe("queryBinderStats", () => {
       .run();
 
     const stats = queryBinderStats(db);
-    expect(stats.b1).toEqual({ qty: 2, marketCents: 2400, costCents: 1000 });
-    expect(stats.unassigned).toEqual({ qty: 1, marketCents: 700, costCents: 300 });
+    expect(stats.b1).toEqual({
+      qty: 2,
+      marketCents: 2400,
+      costCents: 1000,
+      trackedMarketCents: 2400,
+      trackedCostCents: 1000,
+    });
+    expect(stats.unassigned).toEqual({
+      qty: 1,
+      marketCents: 700,
+      costCents: 300,
+      trackedMarketCents: 700,
+      trackedCostCents: 300,
+    });
   });
 });

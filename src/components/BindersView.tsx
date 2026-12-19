@@ -69,10 +69,16 @@ export function BindersView({
     for (const c of cards) {
       if (c.status && !isOwnedCardStatus(c.status)) continue;
       const key = c.collectionId ?? "unassigned";
-      if (!map[key]) map[key] = { qty: 0, marketCents: 0, costCents: 0 };
+      if (!map[key]) {
+        map[key] = { qty: 0, marketCents: 0, costCents: 0, trackedMarketCents: 0, trackedCostCents: 0 };
+      }
       map[key].qty += c.quantity;
       map[key].marketCents += c.marketValueCents * c.quantity;
       map[key].costCents += c.costBasisCents * c.quantity;
+      if (c.costBasisSource !== "unknown" || c.costBasisCents > 0) {
+        map[key].trackedMarketCents = (map[key].trackedMarketCents ?? 0) + c.marketValueCents * c.quantity;
+        map[key].trackedCostCents = (map[key].trackedCostCents ?? 0) + c.costBasisCents * c.quantity;
+      }
     }
     return map;
   }, [cards, initialStatsByCollection]);
@@ -99,18 +105,20 @@ export function BindersView({
   const totals = useMemo(() => {
     let storedQty = 0;
     let storedMarketCents = 0;
-    let storedCostCents = 0;
+    let storedTrackedMarketCents = 0;
+    let storedTrackedCostCents = 0;
     for (const col of collections) {
       const stats = statsByCollection[col.id];
       if (!stats) continue;
       storedQty += stats.qty;
       storedMarketCents += stats.marketCents;
-      storedCostCents += stats.costCents;
+      storedTrackedMarketCents += stats.trackedMarketCents ?? stats.marketCents;
+      storedTrackedCostCents += stats.trackedCostCents ?? stats.costCents;
     }
     return {
       storedQty,
       storedMarketCents,
-      storedGainCents: storedMarketCents - storedCostCents,
+      storedGainCents: storedTrackedMarketCents - storedTrackedCostCents,
     };
   }, [collections, statsByCollection]);
 
@@ -164,7 +172,7 @@ export function BindersView({
               Stored Cards
             </p>
             <p className="mt-2 text-[length:var(--text-kpi)] font-bold tabular-nums text-foreground">
-              {totals.storedQty}
+              {totals.storedQty.toLocaleString()}
             </p>
           </CardContent>
         </Card>
@@ -204,7 +212,7 @@ export function BindersView({
               </Link>
             </div>
             <p className="mt-2 text-[length:var(--text-kpi)] font-bold tabular-nums text-foreground">
-              {unassigned.qty} cards
+              {unassigned.qty.toLocaleString()} cards
             </p>
             <p className="mt-1 text-xs tabular-nums text-muted-foreground">
               {formatCents(unassigned.marketCents)}
@@ -341,7 +349,9 @@ export function BindersView({
                   marketCents: 0,
                   costCents: 0,
                 };
-                const gain = stats.marketCents - stats.costCents;
+                const gain =
+                  (stats.trackedMarketCents ?? stats.marketCents) -
+                  (stats.trackedCostCents ?? stats.costCents);
                 return (
                   <TableRow key={col.id}>
                     <TableCell className="whitespace-normal">

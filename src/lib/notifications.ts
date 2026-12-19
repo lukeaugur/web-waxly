@@ -19,6 +19,7 @@ export const AUTO_READ_DAYS = 14;
 export const AUTO_READ_MS = AUTO_READ_DAYS * DAY_MS;
 const MAX_ALERTS_PER_TYPE = 5;
 const MIN_STANDALONE_ATH_MARGIN_PCT = 5;
+const MAX_PLAUSIBLE_SPIKE_PCT = 1000;
 
 const PRICE_MOVEMENT_TYPES: NotificationType[] = ["price_pop", "price_drop", "ath_reached"];
 
@@ -160,9 +161,10 @@ function buildCardSignalNotifications(params: {
     nowMs
   );
 
-  // Dedupe by logical card identity and keep the strongest spike per identity
+  // Dedupe by logical card identity and keep the strongest plausible spike per identity
   const bestPopByIdentity = new Map<string, (typeof rawPopSignals)[number]>();
   for (const sig of rawPopSignals) {
+    if ((sig.spikePercent ?? 0) > MAX_PLAUSIBLE_SPIKE_PCT) continue;
     const card = cardById.get(sig.cardId);
     if (!card) continue;
     const identityKey = normalizeCardIdentityKey(card);

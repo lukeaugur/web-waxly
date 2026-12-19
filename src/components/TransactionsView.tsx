@@ -318,7 +318,7 @@ export function TransactionsView({
         <Card className="py-3">
           <CardContent className="px-4">
             <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
-              Total Purchased ({totalPurchasedQty})
+              Total Purchased ({totalPurchasedQty.toLocaleString()})
             </p>
             <p className="mt-0.5 text-lg font-bold tabular-nums text-foreground">
               {formatCents(totalPurchasedCostCents)}
@@ -329,7 +329,7 @@ export function TransactionsView({
         <Card className="py-3">
           <CardContent className="px-4">
             <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
-              Sales Proceeds ({salesSummary.totalQuantitySold} sold)
+              Sales Proceeds ({salesSummary.totalQuantitySold.toLocaleString()} sold)
             </p>
             <p className="mt-0.5 text-lg font-bold tabular-nums text-foreground">
               {formatCents(salesSummary.totalProceedsCents)}
@@ -365,6 +365,11 @@ export function TransactionsView({
               {salesSummary.totalSalesCount > 0 && realizedPositive ? "+" : ""}
               {formatCents(salesSummary.realizedGainLossCents)}
             </p>
+            {salesSummary.totalFeesCents + salesSummary.totalShippingCents > 0 && (
+              <p className="text-[11px] tabular-nums text-muted-foreground">
+                Incl. -{formatCents(salesSummary.totalFeesCents + salesSummary.totalShippingCents)} fees/ship
+              </p>
+            )}
           </CardContent>
         </Card>
       </section>
@@ -378,9 +383,9 @@ export function TransactionsView({
           >
             {(
               [
-                { id: "all", label: `All Activity (${counts.all})` },
-                { id: "sales", label: `Sales (${counts.sales})` },
-                { id: "purchases", label: `Purchases (${counts.purchases})` },
+                { id: "all", label: `All Activity (${counts.all.toLocaleString()})` },
+                { id: "sales", label: `Sales (${counts.sales.toLocaleString()})` },
+                { id: "purchases", label: `Purchases (${counts.purchases.toLocaleString()})` },
               ] as const
             ).map((item) => (
               <button
