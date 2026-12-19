@@ -15,6 +15,7 @@ import { extractCompPricesFromHtml, lookupLocalSalesCents } from "../pricing/spo
 import {
   lookupTcgCsvBreakdown,
   lookupTcgdexMarketCents,
+  lookupYgoProDeckMarketCents,
   parseMtgjsonEntryCents,
 } from "../pricing/tcgSources";
 
@@ -533,5 +534,48 @@ describe("pricingEngine (Phase 73)", () => {
     const silverVal = await resolveCardValuation(db, silverCard, { fetchFn: mockFetch });
     expect(baseVal?.marketValueCents).toBe(1300);
     expect(silverVal?.marketValueCents).toBe(15500);
+  });
+
+  it("looks up Yu-Gi-Oh! market value from YGOPRODeck using externalId and matching set_code", async () => {
+    const fetchMock = vi.fn<typeof fetch>(async (url) => {
+      expect(String(url)).toContain("id=89631139");
+      return new Response(
+        JSON.stringify({
+          data: [
+            {
+              id: 89631139,
+              name: "Blue-Eyes White Dragon",
+              card_sets: [
+                {
+                  set_name: "Legend of Blue Eyes White Dragon",
+                  set_code: "LOB-001",
+                  set_price: "24.50",
+                },
+              ],
+              card_prices: [{ tcgplayer_price: "3.00", ebay_price: "4.00" }],
+            },
+          ],
+        }),
+        { status: 200 }
+      );
+    });
+
+    const cents = await lookupYgoProDeckMarketCents("Blue-Eyes White Dragon", {
+      externalId: "89631139",
+      cardNumber: "LOB-001",
+      fetchFn: fetchMock,
+    });
+    expect(cents).toBe(2450);
+  });
+
+  it("filters out art card, repack, case break, mystery, and accessory noise from comp HTML", () => {
+    const html = `<table>
+      <tr><td>Blue-Eyes White Dragon Art Card</td><td>$5.00</td></tr>
+      <tr><td>Prizm Case Break Pick Your Team</td><td>$45.00</td></tr>
+      <tr><td>Mystery Repack Graded Slab</td><td>$30.00</td></tr>
+      <tr><td>Magnetic Toploader Display Case</td><td>$12.00</td></tr>
+      <tr><td>2023 Prizm Victor Wembanyama #136 NM</td><td>$120.00</td></tr>
+    </table>`;
+    expect(extractCompPricesFromHtml(html)).toEqual([12000]);
   });
 });

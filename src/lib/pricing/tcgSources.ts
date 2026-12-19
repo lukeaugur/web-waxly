@@ -564,3 +564,86 @@ export async function lookupTcgCsvMarketCents(
   if (!breakdown) return null;
   return breakdown.marketCents ?? breakdown.listedCents;
 }
+
+interface YgoProDeckPriceRow {
+  tcgplayer_price?: string;
+  ebay_price?: string;
+  cardmarket_price?: string;
+}
+
+interface YgoProDeckSetRow {
+  set_name?: string;
+  set_code?: string;
+  set_price?: string;
+}
+
+interface YgoProDeckCardRow {
+  id?: number;
+  name?: string;
+  card_sets?: YgoProDeckSetRow[];
+  card_prices?: YgoProDeckPriceRow[];
+}
+
+function parseYgoPriceCents(raw: string | undefined): number | null {
+  if (!raw) return null;
+  const val = Number.parseFloat(raw);
+  if (!Number.isFinite(val) || val <= 0 || val > 100_000) return null;
+  return Math.round(val * 100);
+}
+
+/**
+ * Queries YGOPRODeck's free cardinfo API for Yu-Gi-Oh! market value (integer cents).
+ * Prefers exact `externalId` lookup when numeric, then set-code/name-matched `set_price`,
+ * then `tcgplayer_price` → `ebay_price` → `cardmarket_price`.
+ */
+export async function lookupYgoProDeckMarketCents(
+  name: string,
+  options: {
+    setName?: string;
+    setCode?: string;
+    cardNumber?: string;
+    externalId?: string;
+    fetchFn?: typeof fetch;
+  } = {}
+): Promise<number | null> {
+  const fetchFn = options.fetchFn ?? fetch;
+  const extId = (options.externalId ?? "").trim();
+  const url = /^\d+$/.test(extId)
+    ? `https://db.ygoprodeck.com/api/v7/cardinfo.php?id=${encodeURIComponent(extId)}`
+    : `https://db.ygoprodeck.com/api/v7/cardinfo.php?name=${encodeURIComponent(name.trim())}`;
+
+  try {
+    const res = await fetchWithTimeout(url, { timeoutMs: 8000, fetchFn });
+    if (!res.ok) return null;
+    const payload = (await res.json()) as { data?: YgoProDeckCardRow[] };
+    const card = payload.data?.[0];
+    if (!card) return null;
+
+    // 1. Prefer exact printing `set_price` when setCode / cardNumber / setName matches
+    const targetCode = (options.cardNumber || options.setCode || "").trim().toLowerCase();
+    const targetSet = (options.setName || "").trim().toLowerCase();
+    if (Array.isArray(card.card_sets) && (targetCode || targetSet)) {
+      const exactSet = card.card_sets.find((s) => {
+        const sCode = (s.set_code ?? "").trim().toLowerCase();
+        const sName = (s.set_name ?? "").trim().toLowerCase();
+        if (targetCode && sCode && (sCode === targetCode || sCode.startsWith(`${targetCode}-`))) {
+          return true;
+        }
+        return Boolean(targetSet && sName && (sName === targetSet || sName.includes(targetSet)));
+      });
+      const setPriceCents = parseYgoPriceCents(exactSet?.set_price);
+      if (setPriceCents !== null) return setPriceCents;
+    }
+
+    // 2. Fall back to card-level marketplace prices
+    const prices = card.card_prices?.[0];
+    if (!prices) return null;
+    return (
+      parseYgoPriceCents(prices.tcgplayer_price) ??
+      parseYgoPriceCents(prices.ebay_price) ??
+      parseYgoPriceCents(prices.cardmarket_price)
+    );
+  } catch {
+    return null;
+  }
+}

@@ -27,6 +27,8 @@ export interface ImageCandidate {
   subtitle?: string;
   confidenceScore?: number;
   confidenceTier?: ImageConfidenceTier;
+  externalId?: string;
+  setCode?: string;
 }
 
 export interface CardImageLookupTarget {
@@ -140,6 +142,8 @@ async function resolveDirectExternalIdCandidate(
       });
       if (!res.ok) return null;
       const data = (await res.json()) as {
+        id?: string;
+        set?: string;
         name?: string;
         set_name?: string;
         collector_number?: string;
@@ -161,6 +165,8 @@ async function resolveDirectExternalIdCandidate(
           .join(" "),
         confidenceScore: 100,
         confidenceTier: "high",
+        ...(data.id ? { externalId: data.id } : {}),
+        ...(data.set ? { setCode: data.set } : {}),
       };
     }
 
@@ -229,6 +235,7 @@ async function searchTcgdexImages(
         sourceLabel: "TCGdex",
         title: item.name || name,
         subtitle: item.localId ? `#${item.localId}` : undefined,
+        ...(item.id ? { externalId: item.id } : {}),
       });
       if (out.length >= 8) break;
     }
@@ -262,6 +269,7 @@ async function searchTcgdexImages(
               subtitle: [detail.set?.name, detail.localId ? `#${detail.localId}` : ""]
                 .filter(Boolean)
                 .join(" "),
+              ...(detail.id ? { externalId: detail.id } : {}),
             } satisfies ImageCandidate;
           } catch {
             return null;
@@ -403,10 +411,11 @@ async function searchLorcastImages(
     if (!res.ok) return [];
     const data = (await res.json()) as {
       results?: Array<{
+        id?: string;
         name?: string;
         version?: string;
         collector_number?: string;
-        set?: { name?: string };
+        set?: { name?: string; code?: string };
         image_uris?: { digital?: { normal?: string; large?: string } };
       }>;
     };
@@ -423,6 +432,8 @@ async function searchLorcastImages(
         subtitle: [item.set?.name, item.collector_number ? `#${item.collector_number}` : ""]
           .filter(Boolean)
           .join(" "),
+        ...(item.id ? { externalId: item.id } : {}),
+        ...(item.set?.code ? { setCode: item.set.code } : {}),
       });
       if (out.length >= 6) break;
     }
@@ -448,6 +459,7 @@ async function searchYgoprodeckImages(
     if (!res.ok) return [];
     const data = (await res.json()) as {
       data?: Array<{
+        id?: number;
         name?: string;
         card_images?: Array<{ image_url?: string; image_url_small?: string }>;
         card_sets?: Array<{ set_name?: string; set_code?: string }>;
@@ -479,6 +491,8 @@ async function searchYgoprodeckImages(
         subtitle: [matchingSet?.set_name, matchingSet?.set_code ? `#${matchingSet.set_code}` : ""]
           .filter(Boolean)
           .join(" "),
+        ...(typeof item.id === "number" ? { externalId: String(item.id) } : {}),
+        ...(matchingSet?.set_code ? { setCode: matchingSet.set_code } : {}),
       });
       if (out.length >= 6) break;
     }

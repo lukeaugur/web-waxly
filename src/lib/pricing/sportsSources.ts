@@ -10,7 +10,7 @@ const SCRAPER_HEADERS = {
 };
 
 const COMP_NOISE_RE =
-  /\b(subtotal|cart|checkout|promo\s+code|lot\s+of|random\s+lot|digital|break|hobby\s+box|blaster\s+box|sealed\s+box|empty\s+box|reprint|custom\s+card|proxy)\b/i;
+  /\b(subtotal|cart|checkout|promo\s+code|lot\s+of|random\s+lot|digital|break|case\s+break|pick\s+your|mystery|repack|hobby\s+box|blaster\s+box|sealed\s+box|empty\s+box|fat\s+pack|value\s+pack|booster\s+pack|reprint|custom\s+card|proxy|art\s+card|display\s+case|toploader|binder|sleeve|graded\s+guard|sticker)\b/i;
 
 function parseSingleUsdToCents(raw: string): number | null {
   const cleaned = raw.replace(/[,$\s]/g, "");

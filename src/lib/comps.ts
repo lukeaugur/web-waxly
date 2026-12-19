@@ -27,8 +27,18 @@ export function buildCardCompQuery(input: CompQueryInput): string {
       parts.push(String(attrs.finish));
     }
   } else {
+    if (typeof attrs.subset === "string" && attrs.subset.trim()) {
+      parts.push(attrs.subset.trim());
+    }
+    if (typeof attrs.variation === "string" && attrs.variation.trim()) {
+      parts.push(attrs.variation.trim());
+    }
     if (typeof attrs.parallel === "string" && attrs.parallel.trim()) {
       parts.push(attrs.parallel.trim());
+    }
+    if (typeof attrs.serialNumber === "string" && attrs.serialNumber.trim()) {
+      const sn = attrs.serialNumber.trim();
+      parts.push(sn.startsWith("/") ? sn : `/${sn}`);
     }
     if (attrs.isRookie) {
       parts.push("RC");

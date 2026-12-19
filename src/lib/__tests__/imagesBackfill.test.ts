@@ -225,4 +225,45 @@ describe("images/backfill", () => {
     expect(summary.updated).toBe(1);
     expect(summary.remainingMissing).toBe(2);
   });
+
+  it("enriches missing externalId and setCode from accepted Tier 1 matches without overwriting existing IDs", async () => {
+    const db = createTestDb();
+    insertCard(db, {
+      id: "c-enrich",
+      name: "Blue-Eyes White Dragon",
+      category: "yugioh",
+      setName: "Legend of Blue Eyes White Dragon",
+      cardNumber: "LOB-001",
+      imageUrl: null,
+    });
+
+    const resolveFn = vi.fn(async () => ({
+      candidates: [
+        {
+          url: "https://images.ygoprodeck.com/images/cards/89631139.jpg",
+          source: "ygoprodeck" as const,
+          sourceLabel: "YGOPRODeck",
+          title: "Blue-Eyes White Dragon",
+          confidenceScore: 98,
+          externalId: "89631139",
+          setCode: "LOB-001",
+        },
+      ],
+      tier2Configured: false,
+    }));
+
+    const summary = await runMissingImagesBackfill(db, {
+      userId: "user-1",
+      cardIds: ["c-enrich"],
+      resolveFn,
+    });
+
+    expect(summary.updated).toBe(1);
+    const row = db.select().from(cards).where(eq(cards.id, "c-enrich")).get();
+    expect(JSON.parse(row?.attributes ?? "{}")).toMatchObject({
+      imageUrl: "https://images.ygoprodeck.com/images/cards/89631139.jpg",
+      externalId: "89631139",
+      setCode: "LOB-001",
+    });
+  });
 });

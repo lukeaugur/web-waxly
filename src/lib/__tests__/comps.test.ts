@@ -20,6 +20,26 @@ describe("sold comps helpers", () => {
     expect(query).toBe("2017 Panini Donruss Optic Patrick Mahomes #177 Holo RC PSA 9");
   });
 
+  it("includes subset, variation, and serialNumber in sports comp queries", () => {
+    const query = buildCardCompQuery({
+      category: "basketball",
+      name: "Anthony Edwards",
+      setName: "Panini Prizm",
+      cardNumber: "258",
+      year: 2020,
+      attributes: {
+        subset: "Sensational",
+        variation: "Photo Variation",
+        parallel: "Silver",
+        serialNumber: "50",
+      },
+    });
+
+    expect(query).toBe(
+      "2020 Panini Prizm Anthony Edwards #258 Sensational Photo Variation Silver /50"
+    );
+  });
+
   it("builds an MTG comp query including foil finish when applicable", () => {
     const query = buildCardCompQuery({
       category: "mtg",

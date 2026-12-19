@@ -24,6 +24,7 @@ import {
   lookupScryfallMarketCents,
   lookupTcgCsvBreakdown,
   lookupTcgdexMarketCents,
+  lookupYgoProDeckMarketCents,
 } from "./tcgSources";
 
 const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
@@ -250,6 +251,24 @@ export async function resolveCardValuation(
         source: "api",
         sourceDetail: "tcgcsv-listed",
       };
+    }
+  }
+
+  // 1b. Yu-Gi-Oh! (YGOPRODeck direct API)
+  if (!resolved && card.category === "yugioh") {
+    const ygoCents = await lookupYgoProDeckMarketCents(card.name, {
+      setName: card.setName,
+      setCode,
+      cardNumber: card.cardNumber,
+      externalId,
+      fetchFn,
+    });
+    if (ygoCents && ygoCents > 0) {
+      const conditionAdjustedCents =
+        card.condition === "GRADED"
+          ? ygoCents
+          : applyConditionMultiplier(ygoCents, card.condition);
+      resolved = normalizeDirectFeedPrice(conditionAdjustedCents, "ygoprodeck", 5);
     }
   }
 

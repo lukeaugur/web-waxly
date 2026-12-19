@@ -212,6 +212,12 @@ export async function runMissingImagesBackfill(
 
         if (topUrl && isSafeExternalImageUrl(topUrl)) {
           attrs.imageUrl = topUrl;
+          if (!attrs.externalId && topCandidate.externalId) {
+            attrs.externalId = topCandidate.externalId;
+          }
+          if (!attrs.setCode && topCandidate.setCode) {
+            attrs.setCode = topCandidate.setCode;
+          }
           delete attrs.imageReviewNeeded;
           delete attrs.imageBestConfidence;
           const writeResult = db
