@@ -92,7 +92,7 @@ export function PortfolioKpiGrid({
                 {salesSummary.realizedGainLossCents >= 0 ? "+" : ""}
                 {formatCents(salesSummary.realizedGainLossCents)}
               </span>{" "}
-              ({salesSummary.totalQuantitySold} sold)
+              ({salesSummary.totalQuantitySold.toLocaleString()} sold)
             </p>
           )}
         </CardContent>
@@ -105,9 +105,9 @@ export function PortfolioKpiGrid({
             Total Cards
           </p>
           <p className="mt-2 text-[length:var(--text-kpi)] font-bold tabular-nums text-foreground">
-            {summary.totalQuantity}{" "}
+            {summary.totalQuantity.toLocaleString()}{" "}
             <span className="text-sm font-normal text-muted-foreground">
-              ({summary.uniqueCards} unique • {collectionsCount} binders)
+              ({summary.uniqueCards.toLocaleString()} unique • {collectionsCount.toLocaleString()} binders)
             </span>
           </p>
         </CardContent>

@@ -354,7 +354,7 @@ export function CardDetailDrawer({
               {/* Valuation */}
               <div className="grid grid-cols-2 gap-2.5">
                 <div className="rounded-xl border border-border/80 bg-background/60 p-3">
-                  <p className="text-xs text-muted-foreground">Sold Value (Qty {currentCard.quantity})</p>
+                  <p className="text-xs text-muted-foreground">Market Value (Qty {currentCard.quantity})</p>
                   <p className="mt-0.5 text-lg font-bold tabular-nums text-foreground">
                     {formatCents(totalMarket)}
                   </p>

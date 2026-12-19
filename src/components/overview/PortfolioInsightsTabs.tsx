@@ -115,7 +115,7 @@ export function PortfolioInsightsTabs({
         <TabsList className="flex-wrap">
           <TabsTrigger value="recent">Recently Updated</TabsTrigger>
           <TabsTrigger value="alerts" className="gap-1.5">
-            Alerts
+            Sell Signals
             {initialSellSignals.length > 0 && (
               <Badge variant="secondary" className="px-1.5 py-0 text-[10px]">
                 {initialSellSignals.length}

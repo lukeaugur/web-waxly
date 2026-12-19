@@ -193,7 +193,7 @@ function buildCardSignalNotifications(params: {
       type: "price_pop",
       severity: "positive",
       title: `${displayName} popped (${tags.join(" • ")})`,
-      message: `Sold value ${formatCents(sig.marketValueCents)} (${tags.join(", ")}). Consider reviewing take-profit targets.`,
+      message: `Market value ${formatCents(sig.marketValueCents)} (${tags.join(", ")}). Consider reviewing take-profit targets.`,
       dedupeKey: `pop:${identityKey}:${weekKey}`,
       createdAt: nowMs,
     });
@@ -284,7 +284,7 @@ function buildCardSignalNotifications(params: {
       type: "price_drop",
       severity: "warning",
       title: `${formatDisplayName(card)} dropped ${deltaPercent}% (7D vs 30D)`,
-      message: `Sold value is ${formatCents(card.marketValueCents)}. Recent 7-day average is ${Math.abs(deltaPercent)}% below its 30-day average.`,
+      message: `Market value is ${formatCents(card.marketValueCents)}. Recent 7-day average is ${Math.abs(deltaPercent)}% below its 30-day average.`,
       dedupeKey: `drop:${identityKey}:${weekKey}`,
       createdAt: nowMs,
     });
@@ -305,7 +305,7 @@ function buildCardSignalNotifications(params: {
       type: "missing_valuation",
       severity: "warning",
       title: `${only.name} is missing a sold valuation`,
-      message: `Sold value is $0.00. Run a price sync or enter a manual valuation.`,
+      message: `Market value is $0.00. Run a price sync or enter a manual valuation.`,
       dedupeKey: `missing_val:${weekKey}`,
       createdAt: nowMs,
     });

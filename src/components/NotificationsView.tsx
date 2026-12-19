@@ -506,7 +506,7 @@ export function NotificationsView({
                   />
                 </TableHead>
                 <TableHead>Alert</TableHead>
-                <TableHead className="hidden md:table-cell">Type</TableHead>
+                <TableHead className="hidden lg:table-cell">Type</TableHead>
                 <TableHead className="hidden text-end sm:table-cell">When</TableHead>
                 <TableHead className="text-end">Actions</TableHead>
               </TableRow>
@@ -549,7 +549,7 @@ export function NotificationsView({
                           className="h-4 w-4 rounded border-border accent-amber-500"
                         />
                       </TableCell>
-                      <TableCell className="max-w-[440px] whitespace-normal">
+                      <TableCell className="w-full max-w-0 whitespace-normal">
                         <div className={`flex items-start gap-2.5 ${indented ? "ps-6" : ""}`}>
                           <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-border bg-background">
                             <NotificationIcon type={item.type} />
@@ -577,7 +577,7 @@ export function NotificationsView({
                           </div>
                         </div>
                       </TableCell>
-                      <TableCell className="hidden md:table-cell">
+                      <TableCell className="hidden lg:table-cell">
                         <Badge variant="outline" className="text-[11px]">
                           {TYPE_LABELS[item.type]}
                         </Badge>
@@ -701,7 +701,7 @@ export function NotificationsView({
                         className="h-4 w-4 rounded border-border accent-amber-500"
                       />
                     </TableCell>
-                    <TableCell className="max-w-[440px] whitespace-normal">
+                    <TableCell className="w-full max-w-0 whitespace-normal">
                       <button
                         type="button"
                         onClick={() => toggleGroupExpanded(type)}
@@ -739,7 +739,7 @@ export function NotificationsView({
                         </div>
                       </button>
                     </TableCell>
-                    <TableCell className="hidden md:table-cell">
+                    <TableCell className="hidden lg:table-cell">
                       <Badge variant="outline" className="text-[11px]">
                         {TYPE_LABELS[type]}
                       </Badge>

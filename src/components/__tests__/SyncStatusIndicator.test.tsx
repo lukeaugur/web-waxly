@@ -74,7 +74,7 @@ describe("SyncStatusIndicator", () => {
         "/api/jobs",
         expect.objectContaining({
           method: "POST",
-          body: JSON.stringify({ type: "price_sync", force: true }),
+          body: JSON.stringify({ type: "price_sync", force: false }),
         })
       );
     });

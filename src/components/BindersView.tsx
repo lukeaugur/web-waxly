@@ -322,106 +322,106 @@ export function BindersView({
               : "No binders or boxes match your current filter."}
           </div>
         ) : viewMode === "table" ? (
-          <div className="overflow-x-auto">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Location</TableHead>
-                  <TableHead>Type</TableHead>
-                  <TableHead className="text-end">Cards</TableHead>
-                  <TableHead className="text-end">Cost Basis</TableHead>
-                  <TableHead className="text-end">Market Value</TableHead>
-                  <TableHead className="text-end">Unrealized P&amp;L</TableHead>
-                  <TableHead className="text-end">Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filteredCollections.map((col) => {
-                  const stats = statsByCollection[col.id] ?? {
-                    qty: 0,
-                    marketCents: 0,
-                    costCents: 0,
-                  };
-                  const gain = stats.marketCents - stats.costCents;
-                  return (
-                    <TableRow key={col.id}>
-                      <TableCell>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Location</TableHead>
+                <TableHead>Type</TableHead>
+                <TableHead className="text-end">Cards</TableHead>
+                <TableHead className="text-end">Cost Basis</TableHead>
+                <TableHead className="text-end">Market Value</TableHead>
+                <TableHead className="text-end">Unrealized P&amp;L</TableHead>
+                <TableHead className="text-end">Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {filteredCollections.map((col) => {
+                const stats = statsByCollection[col.id] ?? {
+                  qty: 0,
+                  marketCents: 0,
+                  costCents: 0,
+                };
+                const gain = stats.marketCents - stats.costCents;
+                return (
+                  <TableRow key={col.id}>
+                    <TableCell className="whitespace-normal">
+                      <Link
+                        href={`/collection?binder=${col.id}`}
+                        className="font-medium text-foreground hover:text-amber-600 hover:underline dark:hover:text-amber-300"
+                      >
+                        {col.name}
+                      </Link>
+                      {col.description && (
+                        <p className="text-xs leading-tight text-muted-foreground">
+                          {col.description}
+                        </p>
+                      )}
+                    </TableCell>
+                    <TableCell>
+                      <Badge
+                        variant="outline"
+                        className="border-amber-500/30 bg-amber-500/10 text-[11px] uppercase text-amber-700 dark:text-amber-300"
+                      >
+                        {col.type}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="text-end tabular-nums">
+                      {stats.qty.toLocaleString()}
+                    </TableCell>
+                    <TableCell className="text-end tabular-nums text-muted-foreground">
+                      {formatCents(stats.costCents)}
+                    </TableCell>
+                    <TableCell className="text-end font-semibold tabular-nums">
+                      {formatCents(stats.marketCents)}
+                    </TableCell>
+                    <TableCell
+                      className={`text-end font-medium tabular-nums ${
+                        gain >= 0
+                          ? "text-emerald-600 dark:text-emerald-400"
+                          : "text-rose-600 dark:text-rose-400"
+                      }`}
+                    >
+                      {gain >= 0 ? "+" : ""}
+                      {formatCents(gain)}
+                    </TableCell>
+                    <TableCell className="text-end">
+                      <div className="inline-flex items-center justify-end gap-1">
                         <Link
                           href={`/collection?binder=${col.id}`}
-                          className="font-medium text-foreground hover:text-amber-600 hover:underline dark:hover:text-amber-300"
+                          className="inline-flex items-center gap-1 whitespace-nowrap pe-1 text-xs font-medium text-amber-700 hover:text-amber-600 dark:text-amber-300 dark:hover:text-amber-200"
                         >
-                          {col.name}
+                          View Cards <ArrowRight className="h-3.5 w-3.5" />
                         </Link>
-                        {col.description && (
-                          <p className="text-xs leading-tight text-muted-foreground">
-                            {col.description}
-                          </p>
-                        )}
-                      </TableCell>
-                      <TableCell>
-                        <Badge
-                          variant="outline"
-                          className="border-amber-500/30 bg-amber-500/10 text-[11px] uppercase text-amber-700 dark:text-amber-300"
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => {
+                            setEditingCollection(col);
+                            setShowModal(true);
+                          }}
+                          aria-label={`Edit ${col.name}`}
+                          className="h-7 w-7 text-muted-foreground hover:text-foreground"
                         >
-                          {col.type}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="text-end tabular-nums">{stats.qty}</TableCell>
-                      <TableCell className="text-end tabular-nums text-muted-foreground">
-                        {formatCents(stats.costCents)}
-                      </TableCell>
-                      <TableCell className="text-end font-semibold tabular-nums">
-                        {formatCents(stats.marketCents)}
-                      </TableCell>
-                      <TableCell
-                        className={`text-end font-medium tabular-nums ${
-                          gain >= 0
-                            ? "text-emerald-600 dark:text-emerald-400"
-                            : "text-rose-600 dark:text-rose-400"
-                        }`}
-                      >
-                        {gain >= 0 ? "+" : ""}
-                        {formatCents(gain)}
-                      </TableCell>
-                      <TableCell className="text-end">
-                        <div className="inline-flex items-center justify-end gap-2">
-                          <Link
-                            href={`/collection?binder=${col.id}`}
-                            className="inline-flex items-center gap-1 text-xs font-medium text-amber-700 hover:text-amber-600 dark:text-amber-300 dark:hover:text-amber-200"
-                          >
-                            View Cards <ArrowRight className="h-3.5 w-3.5" />
-                          </Link>
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => {
-                              setEditingCollection(col);
-                              setShowModal(true);
-                            }}
-                            aria-label={`Edit ${col.name}`}
-                            className="h-7 w-7 text-muted-foreground hover:text-foreground"
-                          >
-                            <Pencil className="h-3.5 w-3.5" />
-                          </Button>
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => handleDelete(col.id)}
-                            aria-label={`Delete ${col.name}`}
-                            className="h-7 w-7 text-muted-foreground hover:bg-rose-500/10 hover:text-rose-600 dark:hover:text-rose-400"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </Button>
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
-          </div>
+                          <Pencil className="h-3.5 w-3.5" />
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => handleDelete(col.id)}
+                          aria-label={`Delete ${col.name}`}
+                          className="h-7 w-7 text-muted-foreground hover:bg-rose-500/10 hover:text-rose-600 dark:hover:text-rose-400"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
         ) : (
           <div className="grid gap-4 p-5 @md/main:grid-cols-2 @4xl/main:grid-cols-3">
             {filteredCollections.map((col) => {

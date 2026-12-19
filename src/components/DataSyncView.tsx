@@ -91,7 +91,7 @@ export function DataSyncView({ cards, collectionNamesById }: DataSyncViewProps) 
                 Export Vault to CSV
               </CardTitle>
               <CardDescription>
-                Export your {cards.length} owned cards to RFC-4180 CSV with customizable columns and
+                Export your {cards.length.toLocaleString()} owned cards to RFC-4180 CSV with customizable columns and
                 saved export presets.
               </CardDescription>
             </CardHeader>

@@ -117,7 +117,7 @@ export function SyncStatusIndicator({ onSyncCompleted }: SyncStatusIndicatorProp
   const [expandedJobId, setExpandedJobId] = useState<string | null>(null);
   const [startingSync, setStartingSync] = useState<"price_sync" | "images_backfill" | null>(null);
   const [cancellingJobId, setCancellingJobId] = useState<string | null>(null);
-  const [forceResync, setForceResync] = useState(true);
+  const [forceResync, setForceResync] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
 
   const wasActiveRef = useRef(false);
@@ -294,8 +294,8 @@ export function SyncStatusIndicator({ onSyncCompleted }: SyncStatusIndicatorProp
               Sync &amp; Activity Log
             </DialogTitle>
             <DialogDescription>
-              Daily price sync runs automatically every 24h. Trigger a full price resync or
-              missing-image auto-fill (≥ 85% confidence) anytime, or review recent runs below.
+              Price sync runs automatically in the background. Trigger a manual price resync or
+              image backfill (≥ 85% confidence) anytime, or review recent runs below.
             </DialogDescription>
           </DialogHeader>
 
@@ -307,7 +307,7 @@ export function SyncStatusIndicator({ onSyncCompleted }: SyncStatusIndicatorProp
                   <div>
                     <p className="text-xs font-semibold text-foreground">Price Sync</p>
                     <p className="text-[11px] text-muted-foreground">
-                      Daily automatic run; refreshes market values across your vault.
+                      Automatic background run; refreshes stale market values across your vault.
                     </p>
                   </div>
                   <label className="flex cursor-pointer items-center gap-2 text-xs text-foreground/90">
@@ -342,7 +342,7 @@ export function SyncStatusIndicator({ onSyncCompleted }: SyncStatusIndicatorProp
               {/* Card Artwork Row */}
               <div className="flex flex-col gap-2.5 rounded-xl border border-border bg-muted/30 p-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="min-w-0">
-                  <p className="text-xs font-semibold text-foreground">Card Artwork</p>
+                  <p className="text-xs font-semibold text-foreground">Image Backfill</p>
                   <p className="text-[11px] text-muted-foreground">
                     Auto-fills missing images (≥ 85% confidence). Never overwrites existing photos.
                   </p>

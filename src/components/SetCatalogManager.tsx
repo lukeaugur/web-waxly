@@ -288,7 +288,7 @@ export function SetCatalogManager() {
           </CardTitle>
           <CardDescription className="mt-1">
             Browse physical set directories and cache checklists locally for offline card-show
-            autofill ({installedCount} cached / {totalCount} sets indexed).
+            autofill ({installedCount.toLocaleString()} cached / {totalCount.toLocaleString()} sets indexed).
           </CardDescription>
         </div>
 
