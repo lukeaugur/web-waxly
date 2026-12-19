@@ -9,51 +9,26 @@ import {
   Download,
   Eye,
   Loader2,
-  Plus,
   RefreshCw,
   Trash2,
 } from "lucide-react";
 import type { CatalogSetRow } from "@/db/schema";
 import {
+  CATEGORIES,
   getCategoryLabel,
   type CustomCategoryDef,
 } from "@/lib/cardConstants";
 import { formatSetTypeBadge, groupCatalogSets } from "@/lib/setBrowser";
-import { CATEGORIES, type CardCategory } from "@/lib/cardConstants";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select } from "@/components/ui/select";
-import { CustomSetForm } from "./catalog/CustomSetForm";
 import { SetChecklistPreview } from "./catalog/SetChecklistPreview";
-
-function parseChecklistLines(raw: string): Array<{ cardNumber: string; name: string }> {
-  return raw
-    .split(/\r?\n/)
-    .map((line) => line.trim())
-    .filter(Boolean)
-    .map((line) => {
-      const commaIdx = line.indexOf(",");
-      if (commaIdx > 0) {
-        return {
-          cardNumber: line.slice(0, commaIdx).trim().replace(/^#/, ""),
-          name: line.slice(commaIdx + 1).trim(),
-        };
-      }
-      const hashMatch = line.match(/^#?([a-zA-Z0-9-]+)\s+(.+)$/);
-      if (hashMatch && line.startsWith("#")) {
-        return { cardNumber: hashMatch[1], name: hashMatch[2].trim() };
-      }
-      return { cardNumber: "", name: line };
-    })
-    .filter((item) => item.name.length > 0);
-}
 
 /** Configuration panel for syncing set directories and installing local card checklists. */
 export function SetCatalogManager() {
   const [sets, setSets] = useState<CatalogSetRow[]>([]);
   const [totalCount, setTotalCount] = useState(0);
   const [installedCount, setInstalledCount] = useState(0);
-  const [sportsDirectoryAvailable, setSportsDirectoryAvailable] = useState(false);
   const [activeCategories, setActiveCategories] = useState<string[]>([]);
   const [customCategories, setCustomCategories] = useState<CustomCategoryDef[]>([]);
   const [expandedParents, setExpandedParents] = useState<Record<string, boolean>>({});
@@ -65,13 +40,6 @@ export function SetCatalogManager() {
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-
-  // Custom / Sports set creator
-  const [showCustomForm, setShowCustomForm] = useState(false);
-  const [customCategory, setCustomCategory] = useState<CardCategory>("baseball");
-  const [customName, setCustomName] = useState("");
-  const [customYear, setCustomYear] = useState(String(new Date().getFullYear()));
-  const [customChecklist, setCustomChecklist] = useState("");
 
   const loadSets = useCallback(async () => {
     setLoading(true);
@@ -87,14 +55,12 @@ export function SetCatalogManager() {
           sets: CatalogSetRow[];
           totalCount: number;
           installedCount: number;
-          sportsDirectoryAvailable?: boolean;
           activeCategories?: string[];
           customCategories?: CustomCategoryDef[];
         };
         setSets(data.sets);
         setTotalCount(data.totalCount);
         setInstalledCount(data.installedCount);
-        setSportsDirectoryAvailable(Boolean(data.sportsDirectoryAvailable));
         if (Array.isArray(data.activeCategories)) {
           setActiveCategories(data.activeCategories);
         }
@@ -155,27 +121,6 @@ export function SetCatalogManager() {
     }
   }
 
-  async function handleCreateCustom(e: React.FormEvent) {
-    e.preventDefault();
-    if (!customName.trim()) return;
-    const yr = Number.parseInt(customYear, 10);
-    const cards = parseChecklistLines(customChecklist);
-    await runAction(
-      "create-custom",
-      {
-        action: "create-custom",
-        category: customCategory,
-        name: customName.trim(),
-        releaseYear: Number.isFinite(yr) ? yr : null,
-        cards,
-      },
-      (d) => `Saved custom set with ${String(d.cardCount ?? 0)} cards.`
-    );
-    setCustomName("");
-    setCustomChecklist("");
-    setShowCustomForm(false);
-  }
-
   const filterCategories = useMemo(() => {
     if (activeCategories.length > 0) return activeCategories;
     return [...CATEGORIES, ...customCategories.map((c) => c.id)];
@@ -221,16 +166,18 @@ export function SetCatalogManager() {
           </div>
 
           <div className="flex items-center gap-1.5">
-            <Button
-              type="button"
-              variant={isPreviewing ? "secondary" : "ghost"}
-              size="xs"
-              onClick={() => setPreviewSetId((prev) => (prev === s.id ? null : s.id))}
-            >
-              <Eye className="h-3 w-3" />
-              {isPreviewing ? "Hide Cards" : "Preview Cards"}
-            </Button>
-            {!s.isCustom && (
+            {(s.cardCount > 0 || s.installed) && (
+              <Button
+                type="button"
+                variant={isPreviewing ? "secondary" : "ghost"}
+                size="xs"
+                onClick={() => setPreviewSetId((prev) => (prev === s.id ? null : s.id))}
+              >
+                <Eye className="h-3 w-3" />
+                {isPreviewing ? "Hide Cards" : "Preview Cards"}
+              </Button>
+            )}
+            {!s.isCustom && (s.cardCount > 0 || s.installed) && (
               <Button
                 type="button"
                 variant="outline"
@@ -280,7 +227,7 @@ export function SetCatalogManager() {
 
   return (
     <Card>
-      <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3">
+      <CardHeader>
         <div>
           <CardTitle className="flex items-center gap-2">
             <Database className="h-4 w-4 text-amber-400" />
@@ -291,23 +238,12 @@ export function SetCatalogManager() {
             autofill ({installedCount.toLocaleString()} cached / {totalCount.toLocaleString()} sets indexed).
           </CardDescription>
         </div>
-
+      </CardHeader>
+      <CardContent>
         <div className="flex flex-wrap items-center gap-2">
           <Button
             type="button"
-            variant="outline"
-            onClick={() => setShowCustomForm((prev) => !prev)}
-          >
-            <Plus className="h-3.5 w-3.5" />
-            {showCustomForm ? "Close Custom Set" : "Add Custom / Sports Set"}
-          </Button>
-        </div>
-      </CardHeader>
-      <CardContent>
-        <div className="flex flex-wrap gap-2">
-          <Button
-            type="button"
-            size="lg"
+            size="sm"
             disabled={busyKey !== null}
             onClick={() =>
               void runAction(
@@ -322,15 +258,13 @@ export function SetCatalogManager() {
             ) : (
               <RefreshCw className="h-3.5 w-3.5" />
             )}
-            {sportsDirectoryAvailable
-              ? "Refresh Directory (TCG & Sports)"
-              : "Refresh Directory (MTG, Pokémon, Yu-Gi-Oh!, Lorcana)"}
+            Refresh Directory
           </Button>
 
           <Button
             type="button"
             variant="outline"
-            size="lg"
+            size="sm"
             disabled={busyKey !== null}
             onClick={() =>
               void runAction(
@@ -354,7 +288,7 @@ export function SetCatalogManager() {
           <Button
             type="button"
             variant="outline"
-            size="lg"
+            size="sm"
             disabled={busyKey !== null || installedCount === 0}
             onClick={() =>
               void runAction(
@@ -383,21 +317,6 @@ export function SetCatalogManager() {
         <div className="mt-3 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-700 dark:text-rose-300">
           {errorMsg}
         </div>
-      )}
-
-      {showCustomForm && (
-        <CustomSetForm
-          customCategory={customCategory}
-          onCategoryChange={setCustomCategory}
-          customName={customName}
-          onNameChange={setCustomName}
-          customYear={customYear}
-          onYearChange={setCustomYear}
-          customChecklist={customChecklist}
-          onChecklistChange={setCustomChecklist}
-          busy={busyKey !== null}
-          onSubmit={(e) => void handleCreateCustom(e)}
-        />
       )}
 
       <div className="mt-4 flex flex-wrap items-center gap-2.5">

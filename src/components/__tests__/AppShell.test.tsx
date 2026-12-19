@@ -32,7 +32,7 @@ describe("AppShell", () => {
     expect(screen.queryByAltText(/lizard/i)).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Dashboard" })).toHaveAttribute("aria-current", "page");
     expect(screen.getByRole("link", { name: "Collection" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Data & Sync" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Import & Backup" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Add Card" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Scan Card" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Switch to (light|dark) mode/i })).toBeInTheDocument();

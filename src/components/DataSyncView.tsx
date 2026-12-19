@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Download, FileSpreadsheet, HardDrive, Layers, Upload } from "lucide-react";
+import { Download, FileSpreadsheet, HardDrive, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -12,7 +12,6 @@ import { AppShell } from "./AppShell";
 import { BackupRestoreSection } from "./BackupRestoreSection";
 import { CsvExportModal } from "./CsvExportModal";
 import { CsvImportModal } from "./CsvImportModal";
-import { SetCatalogManager } from "./SetCatalogManager";
 
 interface DataSyncViewProps {
   cards: CardRow[];
@@ -40,9 +39,9 @@ export function DataSyncView({ cards, collectionNamesById }: DataSyncViewProps) 
 
   return (
     <AppShell
-      title="Data & Sync"
+      title="Import & Backup"
       needsSetup={false}
-      subtitle="CSV import/export, JSON vault backups, and offline set catalogs"
+      subtitle="CSV import/export and JSON vault backups"
     >
       <Tabs defaultValue="csv" className="space-y-4">
         <TabsList>
@@ -53,10 +52,6 @@ export function DataSyncView({ cards, collectionNamesById }: DataSyncViewProps) 
           <TabsTrigger value="backup" className="gap-1.5">
             <HardDrive className="h-4 w-4" />
             Vault Backup
-          </TabsTrigger>
-          <TabsTrigger value="catalogs" className="gap-1.5">
-            <Layers className="h-4 w-4" />
-            Set Catalogs
           </TabsTrigger>
         </TabsList>
 
@@ -112,10 +107,6 @@ export function DataSyncView({ cards, collectionNamesById }: DataSyncViewProps) 
 
         <TabsContent value="backup">
           <BackupRestoreSection />
-        </TabsContent>
-
-        <TabsContent value="catalogs">
-          <SetCatalogManager />
         </TabsContent>
       </Tabs>
 

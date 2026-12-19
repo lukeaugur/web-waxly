@@ -484,11 +484,11 @@
 - [x] Format large card/set counts with thousands separators (`2,000`, `8,127`) across Dashboard, Collection, Binders, Transactions, and Data & Sync.
 - [x] Rename Dashboard bottom tab `Alerts` (Sell Signals / Take Profit) to **`Sell Signals`** to avoid colliding with sidebar `Alerts`.
 
-### Phase 98: Navigation & IA Cleanup (`Data & Sync` / `Set Catalogs`) — *Planned*
-- [ ] Rename `Data & Sync` → `Import & Backup` (or `Data`) since manual sync lives in the top-right `Sync & Activity Log` modal.
-- [ ] Remove manual `+ Add Custom / Sports Set` form from `SetCatalogManager.tsx` and simplify its 3-row toolbar.
-- [ ] Relocate Set Catalogs out of CSV/Backup into Add Card / Scanner autocomplete (or Configuration → Catalog) and hide `Preview Cards` / `Cache Checklist` on `0 cards` sets.
-- [ ] Fix broken `"Run manual sync in Data & Sync →"` cross-reference on Configuration → Pricing tab.
+### Phase 98: Navigation & IA Cleanup (`Data & Sync` / `Set Catalogs`) — *Completed*
+- [x] Rename `Data & Sync` → `Import & Backup` since manual sync lives in the top-right `Sync & Activity Log` modal.
+- [x] Remove manual `+ Add Custom / Sports Set` form from `SetCatalogManager.tsx` and simplify its 3-row toolbar.
+- [x] Relocate Set Catalogs out of CSV/Backup into Configuration → Catalog and hide `Preview Cards` / `Cache Checklist` on `0 cards` sets.
+- [x] Fix broken `"Run manual sync in Data & Sync →"` cross-reference on Configuration → Pricing tab (and stale notification copy in `notifications.ts`).
 
 ### Phase 99: Math Sanity, Polish & Performance — *Planned*
 - [ ] Reconcile `Unrealized P&L` between Dashboard and Binders, and show `—` / `N/A` in `CardDetailDrawer` when cost basis is `Unknown`.

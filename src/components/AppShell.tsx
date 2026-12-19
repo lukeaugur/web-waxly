@@ -62,7 +62,7 @@ const NAV_ITEMS = [
   { href: "/binders", label: "Binders & Boxes", icon: FolderKanban },
   { href: "/transactions", label: "Transactions", icon: ArrowLeftRight },
   { href: "/notifications", label: "Alerts", icon: Bell },
-  { href: "/data", label: "Data & Sync", icon: Database },
+  { href: "/data", label: "Import & Backup", icon: Database },
   { href: "/settings", label: "Configuration", icon: Settings },
 ] as const;
 

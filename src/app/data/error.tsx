@@ -9,5 +9,5 @@ export default function ErrorPage({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
-  return <RouteErrorBoundary error={error} reset={reset} title="Unable to load Data & Sync" />;
+  return <RouteErrorBoundary error={error} reset={reset} title="Unable to load Import & Backup" />;
 }

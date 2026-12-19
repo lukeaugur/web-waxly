@@ -1,8 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
-import { ArrowRight, Globe, Loader2, Save, SlidersHorizontal } from "lucide-react";
+import { Globe, Loader2, Save, SlidersHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -174,12 +173,9 @@ export function PricingPreferencesSection({
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          <Link
-            href="/data"
-            className="inline-flex items-center gap-1 text-xs font-medium text-amber-700 hover:text-amber-600 dark:text-amber-300 dark:hover:text-amber-200"
-          >
-            Run manual sync in Data &amp; Sync <ArrowRight className="h-3.5 w-3.5" />
-          </Link>
+          <span className="text-xs text-muted-foreground">
+            Run manual sync anytime from the <strong>Sync Log</strong> button in the header.
+          </span>
 
           <Button
             type="button"

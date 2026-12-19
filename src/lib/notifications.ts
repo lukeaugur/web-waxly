@@ -358,7 +358,7 @@ function buildCardSignalNotifications(params: {
       type: "stale_sync",
       severity: "info",
       title: `${staleCards.length} cards have stale pricing (${prefs.staleDays}+ days)`,
-      message: `Not synced in ${prefs.staleDays}+ days: ${preview}${suffix}. Run a price sync in Data & Sync.`,
+      message: `Not synced in ${prefs.staleDays}+ days: ${preview}${suffix}. Run a price sync from the Sync Log.`,
       dedupeKey: `stale:${weekKey}`,
       createdAt: nowMs,
     });
