@@ -33,6 +33,12 @@ const ONE_DAY_MS = 24 * 60 * 60 * 1000;
 const SEALED_OR_NOISE_RE =
   /\b(booster|box|display|bundle|case|deck|tin|pack|sleeve|playmat|code card|lot of|mystery)\b/i;
 
+/** Strips parenthetical variant/finish tags (e.g. `(Foil)`, `(Alt Art)`, `(SIR)`) for API lookups. */
+export function stripCardNameSuffixes(name: string): string {
+  const cleaned = name.replace(/\s*\([^)]*\)\s*/g, " ").replace(/\s+/g, " ").trim();
+  return cleaned || name.trim();
+}
+
 function normalizeCardNumber(raw?: string | null): string {
   if (!raw) return "";
   return raw.trim().toLowerCase().replace(/^0+/, "").split("/")[0]?.trim() ?? "";
@@ -74,6 +80,7 @@ export async function lookupScryfallMarketCents(
   const externalId = typeof fetchFnOrOptions === "function" ? "" : (fetchFnOrOptions.externalId ?? "").trim();
   const cardNumber =
     typeof fetchFnOrOptions === "function" ? "" : normalizeCardNumber(fetchFnOrOptions.cardNumber);
+  const cleanName = stripCardNameSuffixes(name);
   const headers = { Accept: "application/json", "User-Agent": "Waxly/1.0" };
 
   try {
@@ -92,7 +99,7 @@ export async function lookupScryfallMarketCents(
 
     // 1. Try print-specific search when setCode, cardNumber, or setName is known
     if (setCode || cardNumber || setName) {
-      const escapedName = name.trim().replace(/"/g, "");
+      const escapedName = cleanName.replace(/"/g, "");
       const clauses = [`!"${escapedName}"`];
       if (setCode) clauses.push(`set:${setCode}`);
       if (cardNumber) clauses.push(`cn:${cardNumber}`);
@@ -129,7 +136,7 @@ export async function lookupScryfallMarketCents(
     }
 
     // 2. Fallback to fuzzy named lookup
-    const url = `https://api.scryfall.com/cards/named?fuzzy=${encodeURIComponent(name)}`;
+    const url = `https://api.scryfall.com/cards/named?fuzzy=${encodeURIComponent(cleanName)}`;
     const res = await fetchWithTimeout(url, { headers, timeoutMs: 8000, fetchFn });
     if (!res.ok) return null;
     const data = (await res.json()) as ScryfallCardPayload;
@@ -185,13 +192,14 @@ export async function lookupTcgdexMarketCents(
       ? (options.language ?? "en").trim().toLowerCase()
       : "en";
     const extId = (options.externalId ?? "").trim();
-    const targetName = name.trim().toLowerCase();
+    const cleanName = stripCardNameSuffixes(name);
+    const targetName = cleanName.toLowerCase();
     const targetSetLower = (options.setCode || options.setName || "").trim().toLowerCase();
     const targetNum = normalizeCardNumber(options.cardNumber);
 
     let bestId = extId && /^[a-z0-9-]+$/i.test(extId) && extId.includes("-") ? extId : "";
     if (!bestId) {
-      const searchUrl = `https://api.tcgdex.net/v2/${encodeURIComponent(lang)}/cards?name=${encodeURIComponent(name.trim())}`;
+      const searchUrl = `https://api.tcgdex.net/v2/${encodeURIComponent(lang)}/cards?name=${encodeURIComponent(cleanName)}`;
       const listRes = await fetchWithTimeout(searchUrl, {
         headers: { Accept: "application/json", "User-Agent": "Waxly/1.0" },
         timeoutMs: 8000,
@@ -519,7 +527,7 @@ export async function lookupTcgCsvBreakdown(
     }
   }
 
-  const targetNameLower = params.name.trim().toLowerCase();
+  const targetNameLower = stripCardNameSuffixes(params.name).toLowerCase();
   const nameTokens = targetNameLower.split(/\s+/).filter((t) => t.length >= 2);
   if (nameTokens.length === 0) return null;
   const targetNum = normalizeCardNumber(params.cardNumber);
@@ -608,9 +616,10 @@ export async function lookupYgoProDeckMarketCents(
 ): Promise<number | null> {
   const fetchFn = options.fetchFn ?? fetch;
   const extId = (options.externalId ?? "").trim();
+  const cleanName = stripCardNameSuffixes(name);
   const url = /^\d+$/.test(extId)
     ? `https://db.ygoprodeck.com/api/v7/cardinfo.php?id=${encodeURIComponent(extId)}`
-    : `https://db.ygoprodeck.com/api/v7/cardinfo.php?name=${encodeURIComponent(name.trim())}`;
+    : `https://db.ygoprodeck.com/api/v7/cardinfo.php?name=${encodeURIComponent(cleanName)}`;
 
   try {
     const res = await fetchWithTimeout(url, { timeoutMs: 8000, fetchFn });

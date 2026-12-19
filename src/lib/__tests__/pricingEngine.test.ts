@@ -17,6 +17,7 @@ import {
   lookupTcgdexMarketCents,
   lookupYgoProDeckMarketCents,
   parseMtgjsonEntryCents,
+  stripCardNameSuffixes,
 } from "../pricing/tcgSources";
 
 const USER_ID = "user-pricing-test";
@@ -577,5 +578,12 @@ describe("pricingEngine (Phase 73)", () => {
       <tr><td>2023 Prizm Victor Wembanyama #136 NM</td><td>$120.00</td></tr>
     </table>`;
     expect(extractCompPricesFromHtml(html)).toEqual([12000]);
+  });
+
+  it("strips parenthetical variant suffixes before TCG API lookups", () => {
+    expect(stripCardNameSuffixes("Umbreon VMAX (Alt Art)")).toBe("Umbreon VMAX");
+    expect(stripCardNameSuffixes("Dark Magician (Foil)")).toBe("Dark Magician");
+    expect(stripCardNameSuffixes("Charizard ex (SIR)")).toBe("Charizard ex");
+    expect(stripCardNameSuffixes("Blue-Eyes White Dragon")).toBe("Blue-Eyes White Dragon");
   });
 });
