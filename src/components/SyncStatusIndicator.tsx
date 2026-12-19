@@ -300,24 +300,32 @@ export function SyncStatusIndicator({ onSyncCompleted }: SyncStatusIndicatorProp
           </DialogHeader>
 
           <div className="space-y-3">
-            <div className="space-y-2.5 rounded-xl border border-border bg-muted/30 p-3">
-              <label className="flex cursor-pointer items-center gap-2 text-xs text-foreground">
-                <input
-                  type="checkbox"
-                  checked={forceResync}
-                  onChange={(e) => setForceResync(e.target.checked)}
-                  className="h-4 w-4 rounded border-input accent-amber-500"
-                />
-                <span>Force refresh already-fresh cards (price sync)</span>
-              </label>
-
-              <div className="flex flex-wrap items-center gap-2">
+            <div className="space-y-2.5">
+              {/* Price Sync Row */}
+              <div className="flex flex-col gap-2.5 rounded-xl border border-border bg-muted/30 p-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="min-w-0 space-y-1.5">
+                  <div>
+                    <p className="text-xs font-semibold text-foreground">Price Sync</p>
+                    <p className="text-[11px] text-muted-foreground">
+                      Daily automatic run; refreshes market values across your vault.
+                    </p>
+                  </div>
+                  <label className="flex cursor-pointer items-center gap-2 text-xs text-foreground/90">
+                    <input
+                      type="checkbox"
+                      checked={forceResync}
+                      onChange={(e) => setForceResync(e.target.checked)}
+                      className="h-3.5 w-3.5 rounded border-input accent-amber-500"
+                    />
+                    <span>Force refresh already-fresh cards</span>
+                  </label>
+                </div>
                 <Button
                   type="button"
                   size="sm"
                   disabled={startingSync !== null || isActive}
                   onClick={() => void handleStartJob("price_sync")}
-                  className="h-8 gap-1.5 text-xs font-semibold"
+                  className="h-8 shrink-0 gap-1.5 text-xs font-semibold"
                 >
                   {startingSync === "price_sync" ||
                   activeJob?.type === "price_sync" ? (
@@ -329,14 +337,23 @@ export function SyncStatusIndicator({ onSyncCompleted }: SyncStatusIndicatorProp
                     ? "Sync Running…"
                     : "Resync All Prices"}
                 </Button>
+              </div>
 
+              {/* Card Artwork Row */}
+              <div className="flex flex-col gap-2.5 rounded-xl border border-border bg-muted/30 p-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold text-foreground">Card Artwork</p>
+                  <p className="text-[11px] text-muted-foreground">
+                    Auto-fills missing images (≥ 85% confidence). Never overwrites existing photos.
+                  </p>
+                </div>
                 <Button
                   type="button"
                   variant="outline"
                   size="sm"
                   disabled={startingSync !== null || isActive}
                   onClick={() => void handleStartJob("images_backfill")}
-                  className="h-8 gap-1.5 text-xs font-medium"
+                  className="h-8 shrink-0 gap-1.5 text-xs font-medium"
                 >
                   {startingSync === "images_backfill" ||
                   activeJob?.type === "images_backfill" ? (
