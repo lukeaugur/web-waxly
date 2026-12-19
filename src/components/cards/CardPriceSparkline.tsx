@@ -72,6 +72,7 @@ export function CardPriceSparkline({
           <h3 className="text-sm font-semibold text-foreground">Price History</h3>
           {momentum && (
             <span
+              title="7-day average vs. 30-day baseline"
               className={`rounded-full px-2 py-0.5 text-[10px] font-medium tabular-nums ${
                 momentum.direction === "rising"
                   ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
@@ -84,7 +85,7 @@ export function CardPriceSparkline({
                 ? `↗ ${momentum.label} (+${momentum.deltaPercent}%)`
                 : momentum.direction === "cooling"
                   ? `↘ ${momentum.label} (${momentum.deltaPercent}%)`
-                  : `→ ${momentum.label}`}
+                  : `→ ${momentum.label} (${momentum.deltaPercent >= 0 ? "+" : ""}${momentum.deltaPercent}%)`}
             </span>
           )}
         </div>

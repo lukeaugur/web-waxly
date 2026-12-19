@@ -74,11 +74,12 @@ export function SetCatalogManager() {
   }, [category, query, installedOnly]);
 
   useEffect(() => {
+    const delayMs = query.trim() ? 150 : 0;
     const timer = setTimeout(() => {
       void loadSets();
-    }, 150);
+    }, delayMs);
     return () => clearTimeout(timer);
-  }, [loadSets]);
+  }, [loadSets, query]);
 
   async function runAction(key: string, payload: Record<string, unknown>, successText: (d: Record<string, unknown>) => string) {
     setBusyKey(key);
