@@ -514,10 +514,10 @@
 - [x] **Annual Cash Flow & Tax Summary** report (year filter, purchased/proceeds/cost sold/realized P&L totals, itemized sales table, CSV export).
 - [x] **Insurance / Replacement Value** report (threshold filter, card/set/condition/grade/cert/location/value table, grand total + date stamp, Print/PDF & CSV export).
 
-### Phase 103: Reports Analytics & Cleanup — *Planned*
-- [ ] **Strategy & Category ROI Scorecard** tab (grouped by Game/Sport, Binder/Vault, and `buyThesis`).
-- [ ] **Duplicates & Consolidation** tab (multiple copies/rows sorted by excess value with storage locations).
-- [ ] **Vault Health & Missing Data Audit** tab (missing artwork, unknown cost basis, `$0` market value, stale syncs >30d with direct links to fix).
+### Phase 103: Reports Analytics & Cleanup — *Completed*
+- [x] **Strategy & Category ROI Scorecard** tab (grouped by Game/Sport, Binder/Vault, and `buyThesis`).
+- [x] **Duplicates & Consolidation** tab (multiple copies/rows sorted by excess value with storage locations).
+- [x] **Vault Health & Missing Data Audit** tab (missing artwork, unknown cost basis, `$0` market value, stale syncs >30d with direct links to fix).
 
 
 

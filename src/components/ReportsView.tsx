@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { Download, Printer, Receipt, ShieldCheck } from "lucide-react";
+import { Copy, Download, HeartPulse, Printer, Receipt, ShieldCheck, TrendingUp } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -20,6 +20,7 @@ import type { CardRow, SaleRow } from "@/db/schema";
 import { getCategoryLabel, parseCardAttributes } from "@/lib/cardConstants";
 import { formatCents } from "@/lib/portfolio";
 import { AppShell } from "./AppShell";
+import { ReportsAnalyticsTabs } from "./reports/ReportsAnalyticsTabs";
 
 interface ReportsViewProps {
   cards: CardRow[];
@@ -189,7 +190,7 @@ export function ReportsView({ cards, sales, collectionNamesById }: ReportsViewPr
       needsSetup={false}
     >
       <Tabs defaultValue="cashflow" className="space-y-4">
-        <TabsList>
+        <TabsList className="flex-wrap">
           <TabsTrigger value="cashflow" className="gap-1.5">
             <Receipt className="h-4 w-4" />
             Cash Flow &amp; Tax
@@ -197,6 +198,18 @@ export function ReportsView({ cards, sales, collectionNamesById }: ReportsViewPr
           <TabsTrigger value="insurance" className="gap-1.5">
             <ShieldCheck className="h-4 w-4" />
             Insurance Report
+          </TabsTrigger>
+          <TabsTrigger value="roi" className="gap-1.5">
+            <TrendingUp className="h-4 w-4" />
+            ROI Scorecard
+          </TabsTrigger>
+          <TabsTrigger value="duplicates" className="gap-1.5">
+            <Copy className="h-4 w-4" />
+            Duplicates
+          </TabsTrigger>
+          <TabsTrigger value="health" className="gap-1.5">
+            <HeartPulse className="h-4 w-4" />
+            Vault Health
           </TabsTrigger>
         </TabsList>
 
@@ -487,6 +500,12 @@ export function ReportsView({ cards, sales, collectionNamesById }: ReportsViewPr
             )}
           </Card>
         </TabsContent>
+
+        <ReportsAnalyticsTabs
+          cards={cards}
+          sales={sales}
+          collectionNamesById={collectionNamesById}
+        />
       </Tabs>
     </AppShell>
   );

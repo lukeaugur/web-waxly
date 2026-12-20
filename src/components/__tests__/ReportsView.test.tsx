@@ -77,5 +77,15 @@ describe("ReportsView", () => {
     expect(screen.getByText("Umbreon VMAX")).toBeInTheDocument();
     expect(screen.getByText("12345678")).toBeInTheDocument();
     expect(screen.getByText("PSA Vault")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("tab", { name: /ROI Scorecard/i }));
+    expect(screen.getByText("By Game / Sport")).toBeInTheDocument();
+    expect(screen.getByText("By Buy Thesis")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("tab", { name: /Duplicates/i }));
+    expect(screen.getByText(/duplicate card group/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("tab", { name: /Vault Health/i }));
+    expect(screen.getByRole("button", { name: /Missing Art/i })).toBeInTheDocument();
   });
 });
