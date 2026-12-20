@@ -307,7 +307,8 @@ export function SyncStatusIndicator({ onSyncCompleted }: SyncStatusIndicatorProp
                   <div>
                     <p className="text-xs font-semibold text-foreground">Price Sync</p>
                     <p className="text-[11px] text-muted-foreground">
-                      Automatic background run; refreshes stale market values across your vault.
+                      Automatic background run; refreshes stale market values. Large batches are
+                      paced automatically to avoid rate limits.
                     </p>
                   </div>
                   <label className="flex cursor-pointer items-center gap-2 text-xs text-foreground/90">

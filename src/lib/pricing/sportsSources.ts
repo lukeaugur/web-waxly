@@ -9,6 +9,62 @@ const SCRAPER_HEADERS = {
   Accept: "text/html,application/json",
 };
 
+const COMP_PACED_MIN_DELAY_MS = 600;
+const COMP_PACED_JITTER_MS = 500;
+const HOST_COOLDOWN_MS = 10 * 60 * 1000;
+const HOST_RATE_LIMIT_THRESHOLD = 3;
+
+let compQueue: Promise<void> = Promise.resolve();
+let lastCompRequestAt = 0;
+const hostRateLimitState = new Map<string, { consecutive: number; pausedUntil: number }>();
+
+function runPacedComp<T>(fn: () => Promise<T>): Promise<T> {
+  const next = compQueue.then(async () => {
+    const targetGap = COMP_PACED_MIN_DELAY_MS + Math.floor(Math.random() * COMP_PACED_JITTER_MS);
+    const elapsed = Date.now() - lastCompRequestAt;
+    if (lastCompRequestAt > 0 && elapsed < targetGap) {
+      await new Promise<void>((resolve) => setTimeout(resolve, targetGap - elapsed));
+    }
+    lastCompRequestAt = Date.now();
+    return fn();
+  });
+  compQueue = next.then(
+    () => undefined,
+    () => undefined
+  );
+  return next;
+}
+
+function getHostKey(url: string): string {
+  try {
+    return new URL(url).host.toLowerCase();
+  } catch {
+    return url;
+  }
+}
+
+function isHostCoolingDown(host: string): boolean {
+  const state = hostRateLimitState.get(host);
+  if (!state) return false;
+  if (state.pausedUntil > Date.now()) return true;
+  if (state.pausedUntil > 0) {
+    hostRateLimitState.delete(host);
+  }
+  return false;
+}
+
+function recordHostOutcome(host: string, rateLimited: boolean): void {
+  if (!rateLimited) {
+    hostRateLimitState.delete(host);
+    return;
+  }
+  const prev = hostRateLimitState.get(host) ?? { consecutive: 0, pausedUntil: 0 };
+  const consecutive = prev.consecutive + 1;
+  const pausedUntil =
+    consecutive >= HOST_RATE_LIMIT_THRESHOLD ? Date.now() + HOST_COOLDOWN_MS : 0;
+  hostRateLimitState.set(host, { consecutive, pausedUntil });
+}
+
 const COMP_NOISE_RE =
   /\b(subtotal|cart|checkout|promo\s+code|lot\s+of|random\s+lot|digital|break|case\s+break|pick\s+your|mystery|repack|hobby\s+box|blaster\s+box|sealed\s+box|empty\s+box|fat\s+pack|value\s+pack|booster\s+pack|reprint|custom\s+card|proxy|art\s+card|display\s+case|toploader|binder|sleeve|graded\s+guard|sticker)\b/i;
 
@@ -105,16 +161,34 @@ async function fetchHtmlCompCents(
     fetchFn?: typeof fetch;
   } = {}
 ): Promise<number[]> {
-  try {
-    const res = await fetchWithTimeout(url, {
+  const isRealFetch = !options.fetchFn || options.fetchFn === fetch;
+  const host = getHostKey(url);
+  if (isRealFetch && isHostCoolingDown(host)) {
+    return [];
+  }
+
+  const execute = async () =>
+    fetchWithTimeout(url, {
       method: options.method ?? "GET",
       headers: { ...SCRAPER_HEADERS, ...(options.headers ?? {}) },
       body: options.body,
       timeoutMs: 8000,
       fetchFn: options.fetchFn ?? fetch,
     });
+
+  try {
+    const res = isRealFetch ? await runPacedComp(execute) : await execute();
+    if (res.status === 429 || res.status === 403) {
+      if (isRealFetch) recordHostOutcome(host, true);
+      return [];
+    }
     if (!res.ok) return [];
     const html = await res.text();
+    if (isRealFetch) {
+      const challenged = /cf-browser-verification|captcha|too many requests/i.test(html);
+      recordHostOutcome(host, challenged);
+      if (challenged) return [];
+    }
     return extractCompPricesFromHtml(html, options.limit ?? 10);
   } catch {
     return [];
