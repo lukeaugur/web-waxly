@@ -519,6 +519,19 @@
 - [x] **Duplicates & Consolidation** tab (multiple copies/rows sorted by excess value with storage locations).
 - [x] **Vault Health & Missing Data Audit** tab (missing artwork, unknown cost basis, `$0` market value, stale syncs >30d with direct links to fix).
 
+### Phase 104: Audit Cleanup, Status Rationalization & Scale Polish
+- [ ] **Remove `wanted` ("Want List") Status:** Drop `wanted` from `CARD_STATUSES`, `NON_OWNED_STATUSES`, `schema.ts`, UI selectors/filters, and MCP tool schema (migrating any existing `wanted` rows cleanly, similar to `in_deck` removal); rebuild full Want List feature later if desired.
+- [ ] **First-Run Setup Gate on `/reports`:** Add `getUserOnboardingState()` check in `src/app/reports/page.tsx` matching `/data` and other primary routes.
+- [ ] **Annual Cash Flow / Tax Summary Sold-Card Purchases:** Verify whether `/reports` Annual Cash Flow & Tax Summary should include purchase dates/cost basis of cards later sold (`status = "sold"`), instead of only `ownedCards`.
+- [ ] **CSV Export Scope Toggle:** Allow exporting `sold` (archived) cards in addition to owned cards on `/data`.
+- [ ] **Remove Retired CLIP Remnants:** Remove `catalog_card_embeddings` table (`src/db/schema.ts`) and `clip_preindex` job type from `src/db/schema.ts`, `src/lib/jobQueue.ts`, `src/lib/pollJob.ts`, `src/components/SyncStatusIndicator.tsx`, and their unit tests (`pollJob.test.ts`, `jobQueue.test.ts`).
+- [ ] **Image Confidence Threshold Doc Alignment (`85%` vs `90%`):** Confirm whether `85%` (current code/UI/tests) or `90%` (Phase 92 backlog note) is the intended default and align docs/code accordingly.
+- [ ] **Sync `docs/ARCHITECTURE.md`:** Remove stale references (`Net Liquidation toggle`, `SetCompletionPanel`, `Sales Ledger` on `/collection`, `SetCatalogManager` / `Price Sync` on `/data`, `catalog_card_embeddings`, `decks`) and add `/reports` and `/transactions` to the UI Routes table.
+- [ ] **Align Sidebar/Route/Component Naming:** Optionally align `/data` (`DataSyncView`) ↔ **Import & Backup** and `/notifications` (`NotificationsView`) ↔ **Alerts** naming.
+- [ ] **Server-Side CSV Export & `/reports` Aggregates:** Replace full-table `cards` RSC serialization in `src/app/data/page.tsx` (with streaming `GET /api/export/csv` + `COUNT(*)`) and `src/app/reports/page.tsx` so both stay fast at 5,000+ cards.
+- [ ] **Decompose Largest Source Files:** Split `src/lib/images/resolver.ts` (883 lines), `src/components/NotificationsView.tsx` (810 lines), `src/lib/pricing/tcgSources.ts` (658 lines), and `src/lib/notifications.ts` (632 lines).
+- [ ] **Review All Card Statuses & Card Flows:** Audit every status (`vaulted`, `for_trade`, `listed`, `sold`, `wanted`) and related flows end-to-end — remove unused statuses (starting with `wanted`), clarify or build out tag-only statuses (`for_trade` has MCP `build_trade_bundle` tool with no UI builder; `listed` has no personal listing fields and is easily confused with market `listedPriceCents`), and check `deck_play` buy thesis (left over after `in_deck`/`deck` removal) plus legacy `gemini_api_key`/`openai_api_key` fallback settings; monitor `@esbuild-kit/*` deprecation until `drizzle-kit` upgrades.
+
 
 
 
