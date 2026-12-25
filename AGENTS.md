@@ -36,14 +36,14 @@ Read this file and `docs/STATE.json` first (plus `docs/HANDOFF.md` if it exists)
 - `docs/BACKLOG.md` | `docs/DECISIONS.md` | `docs/IDEAS.md` — Plan, ADRs, parking lot
 - `.agents/rules/waxly-conventions.md` — Repo-specific guardrails (UI primitives, Better Auth checks, `jobs.userId` FK, sandbox/pnpm)
 - `.agents/skills/new-api-route/` | `.agents/skills/release-check/` — Reusable checklists for API routes and pre-commit verification
-- `src/db/schema.ts` — Drizzle SQLite tables (`user`, `session`, `account`, `verification`, `collections`, `cards`, `price_snapshots`, `sales`, `portfolio_daily_snapshots`, `app_settings`, `catalog_sets`, `catalog_cards`, `catalog_card_embeddings`, `jobs`) & indexes
+- `src/db/schema.ts` — Drizzle SQLite tables (`user`, `session`, `account`, `verification`, `collections`, `cards`, `price_snapshots`, `sales`, `portfolio_daily_snapshots`, `app_settings`, `catalog_sets`, `catalog_cards`, `jobs`) & indexes
 - `src/db/index.ts` — `createDb()` / `getDb()` + legacy DB migration bootstrap + `cards_fts` FTS5 triggers
 - `src/lib/validation.ts` — Zod schemas (`createCardSchema`, `createCollectionSchema`, `updateSettingsSchema`) & `extractPromotedCardColumns`
 - `src/lib/authContext.ts` — `withAuth` route wrapper (`getRequestUserId` + `401` + `userId` scoping) & `src/lib/betterAuth.ts`
 - `src/lib/portfolio.ts` — Integer-cent math (`parseDollarsToCents`, `formatCents`, `calculatePortfolioSummary`)
 - `src/lib/csv.ts` — RFC-4180 `parseCardsCsv` & `cardsToCsv`
 - `src/lib/scryfall.ts` — Scryfall API client & `mapScryfallCardToMatch`
-- `src/app/api/` — `auth/`, `backup/`, `cards/`, `catalog/`, `collections/`, `health/`, `images/`, `import/csv/`, `jobs/`, `mcp/`, `notifications/`, `portfolio/`, `pricing/`, `sales/`, `scan/`, `sets/`, `settings/`, `transactions/`
+- `src/app/api/` — `auth/`, `backup/`, `cards/`, `catalog/`, `collections/`, `export/`, `health/`, `images/`, `import/csv/`, `jobs/`, `mcp/`, `notifications/`, `portfolio/`, `pricing/`, `sales/`, `scan/`, `sets/`, `settings/`, `transactions/`
 - `src/components/` — `AppShell.tsx`, `OverviewView.tsx`, `CollectionView.tsx`, `BindersView.tsx`, `TransactionsView.tsx`, `DataSyncView.tsx`, `NotificationsView.tsx`, `SettingsView.tsx`, `LoginView.tsx`, `AddEditCardModal.tsx`, `CsvImportModal.tsx`, `CollectionModal.tsx`, `WebcamScannerModal.tsx`
 
 ---

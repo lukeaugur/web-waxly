@@ -53,6 +53,31 @@ export default async function ReportsPage() {
     .orderBy(desc(sales.soldAt))
     .all();
 
+  const cardCreatedAtRows = db
+    .select({ id: cards.id, createdAt: cards.createdAt })
+    .from(cards)
+    .where(eq(cards.userId, userId))
+    .all();
+
+  const cardCreatedAtById = new Map<string, number>();
+  for (const row of cardCreatedAtRows) {
+    cardCreatedAtById.set(row.id, row.createdAt);
+  }
+
+  // Attribute remaining owned inventory cost basis + sold units' cost basis to purchase year
+  const purchasesByYear: Record<number, number> = {};
+  for (const card of ownedCards) {
+    const year = new Date(card.createdAt).getUTCFullYear();
+    const cost = Math.max(0, card.costBasisCents) * Math.max(0, card.quantity);
+    purchasesByYear[year] = (purchasesByYear[year] ?? 0) + cost;
+  }
+  for (const sale of userSales) {
+    const purchaseTs = (sale.cardId ? cardCreatedAtById.get(sale.cardId) : undefined) ?? sale.soldAt;
+    const year = new Date(purchaseTs).getUTCFullYear();
+    const cost = Math.max(0, sale.costBasisCents) * Math.max(0, sale.quantity);
+    purchasesByYear[year] = (purchasesByYear[year] ?? 0) + cost;
+  }
+
   const collectionNamesById: Record<string, string> = {};
   for (const col of userCollections) {
     collectionNamesById[col.id] = col.name;
@@ -63,6 +88,7 @@ export default async function ReportsPage() {
       cards={ownedCards}
       sales={userSales}
       collectionNamesById={collectionNamesById}
+      purchasesByYear={purchasesByYear}
     />
   );
 }

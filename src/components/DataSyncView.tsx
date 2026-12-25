@@ -6,34 +6,43 @@ import { Download, FileSpreadsheet, HardDrive, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import type { CardRow } from "@/db/schema";
-import { cardsToCsv, type CsvExportColumn } from "@/lib/csv";
+import type { CsvExportColumn } from "@/lib/csv";
 import { AppShell } from "./AppShell";
 import { BackupRestoreSection } from "./BackupRestoreSection";
 import { CsvExportModal } from "./CsvExportModal";
 import { CsvImportModal } from "./CsvImportModal";
 
 interface DataSyncViewProps {
-  cards: CardRow[];
-  collectionNamesById: Record<string, string>;
+  ownedCardCount: number;
+  soldCardCount: number;
 }
 
-export function DataSyncView({ cards, collectionNamesById }: DataSyncViewProps) {
+export function DataSyncView({ ownedCardCount, soldCardCount }: DataSyncViewProps) {
   const router = useRouter();
   const [showCsvImport, setShowCsvImport] = useState(false);
   const [showCsvExport, setShowCsvExport] = useState(false);
+  const [includeSoldInExport, setIncludeSoldInExport] = useState(false);
+
+  const exportCardCount = includeSoldInExport
+    ? ownedCardCount + soldCardCount
+    : ownedCardCount;
 
   function handleExportCsv(columns?: CsvExportColumn[]) {
-    const csv = cardsToCsv(cards, collectionNamesById, columns);
-    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
+    const params = new URLSearchParams();
+    if (includeSoldInExport) {
+      params.set("includeSold", "true");
+    }
+    if (columns && columns.length > 0) {
+      params.set("columns", JSON.stringify(columns));
+    }
+    const qs = params.toString();
+    const url = qs ? `/api/export/csv?${qs}` : "/api/export/csv";
     const a = document.createElement("a");
     a.href = url;
-    a.download = `waxly-collection-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.download = "";
     document.body.appendChild(a);
     a.click();
     a.remove();
-    URL.revokeObjectURL(url);
     setShowCsvExport(false);
   }
 
@@ -86,15 +95,27 @@ export function DataSyncView({ cards, collectionNamesById }: DataSyncViewProps) 
                 Export Vault to CSV
               </CardTitle>
               <CardDescription>
-                Export your {cards.length.toLocaleString()} owned cards to RFC-4180 CSV with customizable columns and
-                saved export presets.
+                Export your {ownedCardCount.toLocaleString()} owned cards
+                {soldCardCount > 0 ? ` (plus ${soldCardCount.toLocaleString()} sold)` : ""} to
+                RFC-4180 CSV with customizable columns and saved export presets.
               </CardDescription>
             </CardHeader>
-            <CardContent>
+            <CardContent className="space-y-3">
+              {soldCardCount > 0 && (
+                <label className="flex cursor-pointer items-center gap-2 text-xs text-foreground/90">
+                  <input
+                    type="checkbox"
+                    checked={includeSoldInExport}
+                    onChange={(e) => setIncludeSoldInExport(e.target.checked)}
+                    className="h-3.5 w-3.5 rounded border-input accent-amber-500"
+                  />
+                  <span>Include sold (archived) cards ({soldCardCount.toLocaleString()})</span>
+                </label>
+              )}
               <Button
                 type="button"
                 variant="outline"
-                disabled={cards.length === 0}
+                disabled={exportCardCount === 0}
                 onClick={() => setShowCsvExport(true)}
                 className="h-9 gap-1.5"
               >
@@ -122,7 +143,7 @@ export function DataSyncView({ cards, collectionNamesById }: DataSyncViewProps) 
 
       {showCsvExport && (
         <CsvExportModal
-          cardCount={cards.length}
+          cardCount={exportCardCount}
           onClose={() => setShowCsvExport(false)}
           onExport={handleExportCsv}
         />

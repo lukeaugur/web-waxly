@@ -1,13 +1,13 @@
-import { and, asc, desc, eq, notInArray } from "drizzle-orm";
+import { and, count, eq, notInArray } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { AppShell } from "@/components/AppShell";
 import { DataSyncView } from "@/components/DataSyncView";
 import { SetupRequiredView } from "@/components/settings/SetupRequiredView";
 import { getDb } from "@/db";
-import { cards, collections } from "@/db/schema";
+import { cards } from "@/db/schema";
 import { getServerSession } from "@/lib/betterAuth";
+import { NON_OWNED_STATUSES } from "@/lib/cardConstants";
 import { getUserOnboardingState } from "@/lib/onboarding";
-import { NON_OWNED_STATUSES } from "@/lib/validation";
 
 export const dynamic = "force-dynamic";
 
@@ -32,24 +32,22 @@ export default async function DataSyncPage() {
     );
   }
 
-  const userCards = db
-    .select()
+  const ownedRow = db
+    .select({ value: count() })
     .from(cards)
     .where(and(eq(cards.userId, userId), notInArray(cards.status, [...NON_OWNED_STATUSES])))
-    .orderBy(desc(cards.updatedAt))
-    .all();
+    .get();
 
-  const userCollections = db
-    .select()
-    .from(collections)
-    .where(eq(collections.userId, userId))
-    .orderBy(asc(collections.name))
-    .all();
+  const soldRow = db
+    .select({ value: count() })
+    .from(cards)
+    .where(and(eq(cards.userId, userId), eq(cards.status, "sold")))
+    .get();
 
-  const collectionNamesById: Record<string, string> = {};
-  for (const col of userCollections) {
-    collectionNamesById[col.id] = col.name;
-  }
-
-  return <DataSyncView cards={userCards} collectionNamesById={collectionNamesById} />;
+  return (
+    <DataSyncView
+      ownedCardCount={ownedRow?.value ?? 0}
+      soldCardCount={soldRow?.value ?? 0}
+    />
+  );
 }

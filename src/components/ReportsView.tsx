@@ -26,6 +26,7 @@ interface ReportsViewProps {
   cards: CardRow[];
   sales: SaleRow[];
   collectionNamesById: Record<string, string>;
+  purchasesByYear?: Record<number, number>;
 }
 
 function escapeCsvCell(value: string | number): string {
@@ -60,7 +61,12 @@ const INSURANCE_THRESHOLDS = [
   { value: "50000", label: "$500+ per card" },
 ] as const;
 
-export function ReportsView({ cards, sales, collectionNamesById }: ReportsViewProps) {
+export function ReportsView({
+  cards,
+  sales,
+  collectionNamesById,
+  purchasesByYear,
+}: ReportsViewProps) {
   const currentYear = new Date().getUTCFullYear();
   const [selectedYear, setSelectedYear] = useState<string>(String(currentYear));
   const [insuranceMinCents, setInsuranceMinCents] = useState<string>("0");
@@ -69,8 +75,14 @@ export function ReportsView({ cards, sales, collectionNamesById }: ReportsViewPr
     const years = new Set<number>([currentYear]);
     for (const s of sales) years.add(new Date(s.soldAt).getUTCFullYear());
     for (const c of cards) years.add(new Date(c.createdAt).getUTCFullYear());
+    if (purchasesByYear) {
+      for (const y of Object.keys(purchasesByYear)) {
+        const parsed = Number.parseInt(y, 10);
+        if (Number.isFinite(parsed)) years.add(parsed);
+      }
+    }
     return Array.from(years).sort((a, b) => b - a);
-  }, [cards, sales, currentYear]);
+  }, [cards, sales, purchasesByYear, currentYear]);
 
   const cashFlowReport = useMemo(() => {
     const isAll = selectedYear === "all";
@@ -80,14 +92,17 @@ export function ReportsView({ cards, sales, collectionNamesById }: ReportsViewPr
       ? sales
       : sales.filter((s) => new Date(s.soldAt).getUTCFullYear() === yearNum);
 
-    const matchingPurchases = isAll
-      ? cards
-      : cards.filter((c) => new Date(c.createdAt).getUTCFullYear() === yearNum);
-
-    const purchasedCents = matchingPurchases.reduce(
-      (sum, c) => sum + Math.max(0, c.costBasisCents) * Math.max(0, c.quantity),
-      0
-    );
+    const purchasedCents = purchasesByYear
+      ? isAll
+        ? Object.values(purchasesByYear).reduce((sum, v) => sum + v, 0)
+        : (purchasesByYear[yearNum] ?? 0)
+      : (isAll
+          ? cards
+          : cards.filter((c) => new Date(c.createdAt).getUTCFullYear() === yearNum)
+        ).reduce(
+          (sum, c) => sum + Math.max(0, c.costBasisCents) * Math.max(0, c.quantity),
+          0
+        );
     const proceedsCents = matchingSales.reduce(
       (sum, s) => sum + Math.max(0, s.salePriceCents) * Math.max(0, s.quantity),
       0
@@ -110,7 +125,7 @@ export function ReportsView({ cards, sales, collectionNamesById }: ReportsViewPr
       feesAndShipCents,
       realizedPnlCents,
     };
-  }, [cards, sales, selectedYear]);
+  }, [cards, sales, purchasesByYear, selectedYear]);
 
   const insuranceRows = useMemo(() => {
     const minCents = Number.parseInt(insuranceMinCents, 10) || 0;

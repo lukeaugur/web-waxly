@@ -16,10 +16,10 @@ vi.mock("@/lib/authClient", () => ({
 }));
 
 describe("DataSyncView", () => {
-  it("renders CSV Import/Export, Vault Backup, and Set Catalogs tabs", () => {
+  it("renders CSV Import/Export and Vault Backup tabs with sold export toggle", () => {
     render(
       <ThemeProvider>
-        <DataSyncView cards={[]} collectionNamesById={{}} />
+        <DataSyncView ownedCardCount={12} soldCardCount={3} />
       </ThemeProvider>,
     );
 
@@ -28,6 +28,7 @@ describe("DataSyncView", () => {
     expect(screen.queryByRole("tab", { name: /Set Catalogs/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("tab", { name: /Sync & Images|Price Sync/i })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Open CSV Importer/i })).toBeInTheDocument();
+    expect(screen.getByLabelText(/Include sold \(archived\) cards \(3\)/i)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("tab", { name: /Vault Backup/i }));
     expect(screen.getByText(/Vault Backup & Restore/i)).toBeInTheDocument();
