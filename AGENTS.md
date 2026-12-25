@@ -13,7 +13,7 @@ Read this file and `docs/STATE.json` first (plus `docs/HANDOFF.md` if it exists)
    - For non-trivial features, schema/migration changes, or architectural/route changes, output a concise step-by-step plan and wait for confirmation before writing code. Small, unambiguous multi-file fixes and their tests can proceed directly.
 3. **Verify & Sync Before Finishing:**
    - Run `pnpm check` and confirm zero errors without suppressions.
-   - Update `docs/BACKLOG.md`, `docs/STATE.json`, and any affected docs (`docs/ARCHITECTURE.md`, `docs/wiki/*`, `README.md`), then commit changes at the end of the task.
+   - Update `docs/BACKLOG.md`, `docs/STATE.json`, and any affected docs (`docs/ARCHITECTURE.md`, `docs/wiki/*`, `README.md`), then commit changes **and push to `origin/main`** so GitHub stays in sync with local.
 4. **Session Handoff Protocol:**
    - Whenever asked to *"prepare a handoff"* or *"wrap up this session"* (or if context is getting full before a feature is complete), write/update `docs/HANDOFF.md` with: **Goal**, **Completed vs. Remaining Checklist**, **Modified Files**, **Key Decisions/Constraints**, and **Next Immediate Action** so a fresh chat can resume without prior history. Delete `docs/HANDOFF.md` once the feature is complete and committed.
 
@@ -66,7 +66,7 @@ Read this file and `docs/STATE.json` first (plus `docs/HANDOFF.md` if it exists)
 - **Library Docs & Health Checks:** Use Context7 MCP (when available) to validate up-to-date library APIs. Periodically step outside the immediate feature to spot duplication, outdated patterns, or dead code across the codebase.
 
 ### State, Docs & Git Sync
-- **State & Backlog:** Track all work (features, fixes, refactors, and identified follow-up/to-do items) in `docs/BACKLOG.md` and `docs/STATE.json`, and commit changes at the end of every phase or task.
+- **State, Backlog & GitHub Sync:** Track all work (features, fixes, refactors, and identified follow-up/to-do items) in `docs/BACKLOG.md` and `docs/STATE.json`. Commit and push changes to `origin/main` at the end of every phase or task (syncing/merging with `origin/main` via pull/rebase first if needed) so GitHub stays updated with local.
 - **Docs & Wiki Sync:** Keep `docs/ARCHITECTURE.md`, `README.md`, `docs/wiki/Installation-and-Docker.md`, `docs/wiki/Architecture-and-Development.md`, and relevant `docs/wiki/` pages (synced via `.github/workflows/sync-wiki.yml`) updated whenever features, routes, schema, backend rules, or env vars change.
 
 ---
