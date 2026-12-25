@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import type { WaxlyDb } from "@/db";
 import { catalogPriceCache } from "@/db/schema";
 import { buildCardCompQuery } from "@/lib/comps";
+import { safeJsonParse } from "@/lib/format";
 import { parseCardAttributes, type CardCategory, type CardCondition } from "@/lib/validation";
 import {
   applyConditionMultiplier,
@@ -115,6 +116,227 @@ function writeCatalogCache(
  * - Sports/Graded: local sales -> 130point / COMC / PSA APR
  *   -> cross-grade multiplier -> base-card anchor
  */
+interface PricingLookupContext {
+  attrs: Record<string, unknown>;
+  finish: string;
+  parallel: string;
+  variation: string;
+  serialNumber: string;
+  setCode: string | undefined;
+  externalId: string | undefined;
+  language: string | undefined;
+  isRookie: boolean;
+  gradeCompany: string | null;
+  gradeValue: string | null;
+}
+
+function readCachedValuation(
+  db: WaxlyDb,
+  cacheKey: string,
+  nowMs: number
+): NormalizedValuation | null {
+  const cached = db
+    .select()
+    .from(catalogPriceCache)
+    .where(eq(catalogPriceCache.cacheKey, cacheKey))
+    .get();
+  if (!cached || nowMs - cached.fetchedAt >= CACHE_TTL_MS) {
+    return null;
+  }
+  const parsed = safeJsonParse<{ listedPriceCents?: unknown }>(cached.payloadJson, {});
+  const cachedListedCents =
+    typeof parsed.listedPriceCents === "number" && parsed.listedPriceCents > 0
+      ? parsed.listedPriceCents
+      : undefined;
+  if (cached.marketValueCents <= 0 && !cachedListedCents) {
+    return null;
+  }
+  return {
+    marketValueCents: cached.marketValueCents,
+    ...(cachedListedCents ? { listedPriceCents: cachedListedCents } : {}),
+    sampleCount: cached.sampleCount,
+    confidence: cached.confidence,
+    source: "api",
+    sourceDetail: cached.source,
+  };
+}
+
+async function resolveTcgValuation(
+  db: WaxlyDb,
+  card: PricingCardInput & { category: "mtg" | "pokemon" },
+  ctx: PricingLookupContext,
+  fetchFn: typeof fetch
+): Promise<NormalizedValuation | null> {
+  const [primaryCents, tcgCsvBreakdown] = await Promise.all([
+    card.category === "mtg"
+      ? lookupScryfallMarketCents(card.name, ctx.finish, {
+          setName: card.setName,
+          setCode: ctx.setCode,
+          cardNumber: card.cardNumber,
+          externalId: ctx.externalId,
+          fetchFn,
+        })
+      : lookupTcgdexMarketCents(card.name, {
+          setName: card.setName,
+          setCode: ctx.setCode,
+          cardNumber: card.cardNumber,
+          externalId: ctx.externalId,
+          language: ctx.language,
+          finish: ctx.finish,
+          fetchFn,
+        }),
+    lookupTcgCsvBreakdown(
+      db,
+      {
+        category: card.category,
+        name: card.name,
+        setName: card.setName,
+        cardNumber: card.cardNumber,
+        finish: ctx.finish,
+      },
+      fetchFn
+    ),
+  ]);
+
+  const tcgCsvCents = tcgCsvBreakdown?.marketCents ?? null;
+  const tcgCsvListedCents = tcgCsvBreakdown?.listedCents ?? null;
+  const mtgjsonCents =
+    card.category === "mtg" ? lookupMtgjsonCachedCents(db, card.name, ctx.finish) : null;
+
+  const feedPrices = [primaryCents, tcgCsvCents, mtgjsonCents]
+    .filter((c): c is number => typeof c === "number" && c > 0)
+    .sort((a, b) => a - b);
+
+  if (feedPrices.length > 0) {
+    const medianCents = computeMedian(feedPrices);
+    const conditionAdjustedCents =
+      card.condition === "GRADED"
+        ? medianCents
+        : applyConditionMultiplier(medianCents, card.condition);
+    const detail =
+      card.category === "mtg"
+        ? [
+            primaryCents ? "scryfall" : "",
+            tcgCsvCents ? "tcgcsv" : "",
+            mtgjsonCents ? "mtgjson" : "",
+          ]
+            .filter(Boolean)
+            .join("+") || "scryfall"
+        : tcgCsvCents
+          ? "tcgdex+tcgcsv"
+          : "tcgdex";
+    const resolved = normalizeDirectFeedPrice(
+      conditionAdjustedCents,
+      detail,
+      feedPrices.length >= 2 ? 6 : 5
+    );
+    if (resolved && tcgCsvListedCents && tcgCsvListedCents > 0) {
+      resolved.listedPriceCents = tcgCsvListedCents;
+    }
+    return resolved;
+  }
+
+  if (tcgCsvListedCents && tcgCsvListedCents > 0) {
+    return {
+      marketValueCents: 0,
+      listedPriceCents: tcgCsvListedCents,
+      sampleCount: 1,
+      confidence: "low",
+      source: "api",
+      sourceDetail: "tcgcsv-listed",
+    };
+  }
+  return null;
+}
+
+async function resolveSportsValuation(
+  db: WaxlyDb,
+  card: PricingCardInput,
+  ctx: PricingLookupContext,
+  nowMs: number,
+  fetchFn: typeof fetch
+): Promise<NormalizedValuation | null> {
+  const queryParts = buildCardCompQuery({
+    category: card.category,
+    name: card.name,
+    setName: card.setName,
+    cardNumber: card.cardNumber,
+    year: card.year,
+    attributes: {
+      ...ctx.attrs,
+      ...(ctx.gradeCompany ? { gradeCompany: ctx.gradeCompany } : {}),
+      ...(ctx.gradeValue ? { gradeValue: ctx.gradeValue } : {}),
+    },
+  });
+
+  const freshLocalSales = lookupLocalSalesCents(db, {
+    userId: card.userId,
+    category: card.category,
+    cardName: card.name,
+    setName: card.setName,
+    maxAgeMs: LOCAL_SALES_FRESH_MS,
+    nowMs,
+  });
+  if (freshLocalSales.length >= 2) {
+    return normalizeCompObservations(freshLocalSales, {
+      priorBaselineCents: card.marketValueCents,
+      source: "sale",
+      sourceDetail: "local-sales",
+    });
+  }
+
+  const anyLocalSales =
+    freshLocalSales.length > 0
+      ? freshLocalSales
+      : lookupLocalSalesCents(db, {
+          userId: card.userId,
+          category: card.category,
+          cardName: card.name,
+        });
+
+  const soldPromises: Array<Promise<number[]>> = [fetch130PointSoldCents(queryParts, fetchFn)];
+  if (card.condition === "GRADED") {
+    soldPromises.push(fetchPsaAprCents(queryParts, fetchFn));
+  }
+
+  const [soldBatches, listedRaw] = await Promise.all([
+    Promise.all(soldPromises),
+    fetchComcListedCents(queryParts, fetchFn),
+  ]);
+  const listedPriceCents = normalizeListedObservations(listedRaw);
+  const soldCombined = [...freshLocalSales, ...soldBatches.flat()];
+
+  if (soldCombined.length > 0) {
+    const resolved = normalizeCompObservations(soldCombined, {
+      priorBaselineCents: card.marketValueCents,
+      source: "api",
+      sourceDetail: "multi-source",
+    });
+    if (resolved && listedPriceCents > 0) {
+      resolved.listedPriceCents = listedPriceCents;
+    }
+    return resolved;
+  }
+  if (anyLocalSales.length > 0) {
+    return normalizeCompObservations(anyLocalSales, {
+      priorBaselineCents: card.marketValueCents,
+      source: "sale",
+      sourceDetail: "local-sales-historical",
+    });
+  }
+  if (listedPriceCents > 0) {
+    return {
+      marketValueCents: 0,
+      listedPriceCents,
+      sampleCount: listedRaw.length,
+      confidence: "low",
+      source: "api",
+      sourceDetail: "comc-listed",
+    };
+  }
+  return null;
+}
+
 export async function resolveCardValuation(
   db: WaxlyDb,
   card: PricingCardInput,
@@ -122,145 +344,57 @@ export async function resolveCardValuation(
 ): Promise<NormalizedValuation | null> {
   const fetchFn = config.fetchFn ?? fetch;
   const attrs = parseCardAttributes(card.attributes);
-  const finish = typeof attrs.finish === "string" ? attrs.finish : "nonfoil";
-  const parallel = typeof attrs.parallel === "string" ? attrs.parallel : "";
-  const variation =
-    typeof attrs.variation === "string"
-      ? attrs.variation
-      : typeof attrs.subset === "string"
-        ? attrs.subset
-        : "";
-  const serialNumber = typeof attrs.serialNumber === "string" ? attrs.serialNumber : "";
-  const setCode = typeof attrs.setCode === "string" ? attrs.setCode : undefined;
-  const externalId = typeof attrs.externalId === "string" ? attrs.externalId : undefined;
-  const language = typeof attrs.language === "string" ? attrs.language : undefined;
-  const isRookie = Boolean(attrs.isRookie);
-  const gradeCompany =
-    card.gradeCompany ?? (typeof attrs.gradeCompany === "string" ? attrs.gradeCompany : null);
-  const gradeValue =
-    card.gradeValue ?? (typeof attrs.gradeValue === "string" ? attrs.gradeValue : null);
+  const ctx: PricingLookupContext = {
+    attrs,
+    finish: typeof attrs.finish === "string" ? attrs.finish : "nonfoil",
+    parallel: typeof attrs.parallel === "string" ? attrs.parallel : "",
+    variation:
+      typeof attrs.variation === "string"
+        ? attrs.variation
+        : typeof attrs.subset === "string"
+          ? attrs.subset
+          : "",
+    serialNumber: typeof attrs.serialNumber === "string" ? attrs.serialNumber : "",
+    setCode: typeof attrs.setCode === "string" ? attrs.setCode : undefined,
+    externalId: typeof attrs.externalId === "string" ? attrs.externalId : undefined,
+    language: typeof attrs.language === "string" ? attrs.language : undefined,
+    isRookie: Boolean(attrs.isRookie),
+    gradeCompany:
+      card.gradeCompany ?? (typeof attrs.gradeCompany === "string" ? attrs.gradeCompany : null),
+    gradeValue:
+      card.gradeValue ?? (typeof attrs.gradeValue === "string" ? attrs.gradeValue : null),
+  };
 
-  const cacheKey = buildCacheKey(card, finish, parallel, variation, serialNumber, isRookie);
+  const cacheKey = buildCacheKey(
+    card,
+    ctx.finish,
+    ctx.parallel,
+    ctx.variation,
+    ctx.serialNumber,
+    ctx.isRookie
+  );
   const nowMs = Date.now();
 
   if (!config.force) {
-    const cached = db
-      .select()
-      .from(catalogPriceCache)
-      .where(eq(catalogPriceCache.cacheKey, cacheKey))
-      .get();
-    if (cached && nowMs - cached.fetchedAt < CACHE_TTL_MS) {
-      let cachedListedCents: number | undefined;
-      try {
-        const parsed = JSON.parse(cached.payloadJson) as { listedPriceCents?: unknown };
-        if (typeof parsed.listedPriceCents === "number" && parsed.listedPriceCents > 0) {
-          cachedListedCents = parsed.listedPriceCents;
-        }
-      } catch {
-        // Ignore malformed cache payloadJson
-      }
-      if (cached.marketValueCents > 0 || (cachedListedCents ?? 0) > 0) {
-        return {
-          marketValueCents: cached.marketValueCents,
-          ...(cachedListedCents ? { listedPriceCents: cachedListedCents } : {}),
-          sampleCount: cached.sampleCount,
-          confidence: cached.confidence,
-          source: "api",
-          sourceDetail: cached.source,
-        };
-      }
-    }
+    const cached = readCachedValuation(db, cacheKey, nowMs);
+    if (cached) return cached;
   }
 
   let resolved: NormalizedValuation | null = null;
 
-  // 1. TCG (MTG & Pokémon)
   if (card.category === "mtg" || card.category === "pokemon") {
-    const [primaryCents, tcgCsvBreakdown] = await Promise.all([
-      card.category === "mtg"
-        ? lookupScryfallMarketCents(card.name, finish, {
-            setName: card.setName,
-            setCode,
-            cardNumber: card.cardNumber,
-            externalId,
-            fetchFn,
-          })
-        : lookupTcgdexMarketCents(card.name, {
-            setName: card.setName,
-            setCode,
-            cardNumber: card.cardNumber,
-            externalId,
-            language,
-            finish,
-            fetchFn,
-          }),
-      lookupTcgCsvBreakdown(
-        db,
-        {
-          category: card.category,
-          name: card.name,
-          setName: card.setName,
-          cardNumber: card.cardNumber,
-          finish,
-        },
-        fetchFn
-      ),
-    ]);
-
-    const tcgCsvCents = tcgCsvBreakdown?.marketCents ?? null;
-    const tcgCsvListedCents = tcgCsvBreakdown?.listedCents ?? null;
-
-    const mtgjsonCents =
-      card.category === "mtg" ? lookupMtgjsonCachedCents(db, card.name, finish) : null;
-
-    const feedPrices = [primaryCents, tcgCsvCents, mtgjsonCents]
-      .filter((c): c is number => typeof c === "number" && c > 0)
-      .sort((a, b) => a - b);
-    if (feedPrices.length > 0) {
-      const medianCents = computeMedian(feedPrices);
-      const conditionAdjustedCents =
-        card.condition === "GRADED"
-          ? medianCents
-          : applyConditionMultiplier(medianCents, card.condition);
-      const detail =
-        card.category === "mtg"
-          ? [
-              primaryCents ? "scryfall" : "",
-              tcgCsvCents ? "tcgcsv" : "",
-              mtgjsonCents ? "mtgjson" : "",
-            ]
-              .filter(Boolean)
-              .join("+") || "scryfall"
-          : tcgCsvCents
-            ? "tcgdex+tcgcsv"
-            : "tcgdex";
-      resolved = normalizeDirectFeedPrice(
-        conditionAdjustedCents,
-        detail,
-        feedPrices.length >= 2 ? 6 : 5
-      );
-      if (resolved && tcgCsvListedCents && tcgCsvListedCents > 0) {
-        resolved.listedPriceCents = tcgCsvListedCents;
-      }
-    } else if (tcgCsvListedCents && tcgCsvListedCents > 0) {
-      resolved = {
-        marketValueCents: 0,
-        listedPriceCents: tcgCsvListedCents,
-        sampleCount: 1,
-        confidence: "low",
-        source: "api",
-        sourceDetail: "tcgcsv-listed",
-      };
-    }
-  }
-
-  // 1b. Yu-Gi-Oh! (YGOPRODeck direct API)
-  if (!resolved && card.category === "yugioh") {
+    resolved = await resolveTcgValuation(
+      db,
+      { ...card, category: card.category },
+      ctx,
+      fetchFn
+    );
+  } else if (card.category === "yugioh") {
     const ygoCents = await lookupYgoProDeckMarketCents(card.name, {
       setName: card.setName,
-      setCode,
+      setCode: ctx.setCode,
       cardNumber: card.cardNumber,
-      externalId,
+      externalId: ctx.externalId,
       fetchFn,
     });
     if (ygoCents && ygoCents > 0) {
@@ -272,87 +406,10 @@ export async function resolveCardValuation(
     }
   }
 
-  // 2. Sports & Graded fallback / primary pipeline
   if (!resolved) {
-    const queryParts = buildCardCompQuery({
-      category: card.category,
-      name: card.name,
-      setName: card.setName,
-      cardNumber: card.cardNumber,
-      year: card.year,
-      attributes: {
-        ...attrs,
-        ...(gradeCompany ? { gradeCompany } : {}),
-        ...(gradeValue ? { gradeValue } : {}),
-      },
-    });
-
-    const freshLocalSales = lookupLocalSalesCents(db, {
-      userId: card.userId,
-      category: card.category,
-      cardName: card.name,
-      setName: card.setName,
-      maxAgeMs: LOCAL_SALES_FRESH_MS,
-      nowMs,
-    });
-    if (freshLocalSales.length >= 2) {
-      resolved = normalizeCompObservations(freshLocalSales, {
-        priorBaselineCents: card.marketValueCents,
-        source: "sale",
-        sourceDetail: "local-sales",
-      });
-    }
-
-    if (!resolved) {
-      const anyLocalSales =
-        freshLocalSales.length > 0
-          ? freshLocalSales
-          : lookupLocalSalesCents(db, {
-              userId: card.userId,
-              category: card.category,
-              cardName: card.name,
-            });
-      // Free public sold comps vs. active asking listings (COMC)
-      const soldPromises: Array<Promise<number[]>> = [fetch130PointSoldCents(queryParts, fetchFn)];
-      if (card.condition === "GRADED") {
-        soldPromises.push(fetchPsaAprCents(queryParts, fetchFn));
-      }
-
-      const [soldBatches, listedRaw] = await Promise.all([
-        Promise.all(soldPromises),
-        fetchComcListedCents(queryParts, fetchFn),
-      ]);
-      const listedPriceCents = normalizeListedObservations(listedRaw);
-      const soldCombined = [...freshLocalSales, ...soldBatches.flat()];
-      if (soldCombined.length > 0) {
-        resolved = normalizeCompObservations(soldCombined, {
-          priorBaselineCents: card.marketValueCents,
-          source: "api",
-          sourceDetail: "multi-source",
-        });
-        if (resolved && listedPriceCents > 0) {
-          resolved.listedPriceCents = listedPriceCents;
-        }
-      } else if (anyLocalSales.length > 0) {
-        resolved = normalizeCompObservations(anyLocalSales, {
-          priorBaselineCents: card.marketValueCents,
-          source: "sale",
-          sourceDetail: "local-sales-historical",
-        });
-      } else if (listedPriceCents > 0) {
-        resolved = {
-          marketValueCents: 0,
-          listedPriceCents,
-          sampleCount: listedRaw.length,
-          confidence: "low",
-          source: "api",
-          sourceDetail: "comc-listed",
-        };
-      }
-    }
+    resolved = await resolveSportsValuation(db, card, ctx, nowMs, fetchFn);
   }
 
-  // 3. Local Inference Fallbacks (Cross-Grade Multiplier / Base-Card Anchor)
   if (!resolved) {
     const anchor = lookupBaseCardAnchorCents(db, {
       userId: card.userId,
@@ -364,7 +421,7 @@ export async function resolveCardValuation(
     if (anchor) {
       resolved =
         card.condition === "GRADED"
-          ? estimateCrossGradePrice(anchor, gradeValue)
+          ? estimateCrossGradePrice(anchor, ctx.gradeValue)
           : {
               marketValueCents: anchor,
               sampleCount: 1,

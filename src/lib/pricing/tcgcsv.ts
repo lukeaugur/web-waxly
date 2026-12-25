@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import type { WaxlyDb } from "@/db";
 import { catalogPriceCache } from "@/db/schema";
 import { fetchWithTimeout } from "@/lib/http";
+import { safeJsonParse } from "@/lib/format";
 
 interface TcgCsvGroup {
   groupId: number;
@@ -55,11 +56,8 @@ async function getTcgCsvGroupsCached(
     .get();
 
   if (cached && now - cached.fetchedAt < ONE_DAY_MS) {
-    try {
-      return JSON.parse(cached.payloadJson) as TcgCsvGroup[];
-    } catch {
-      // Fall through and refresh
-    }
+    const parsed = safeJsonParse<TcgCsvGroup[] | null>(cached.payloadJson, null);
+    if (parsed) return parsed;
   }
 
   try {
@@ -115,11 +113,8 @@ async function getTcgCsvSetDataCached(
     .get();
 
   if (cached && now - cached.fetchedAt < ONE_DAY_MS) {
-    try {
-      return JSON.parse(cached.payloadJson) as TcgCsvSetCachePayload;
-    } catch {
-      // Fall through and refresh
-    }
+    const parsed = safeJsonParse<TcgCsvSetCachePayload | null>(cached.payloadJson, null);
+    if (parsed) return parsed;
   }
 
   try {

@@ -96,69 +96,137 @@ export function purgeExpiredDeletedNotifications(
   return { purged: res.changes };
 }
 
-function buildCardSignalNotifications(params: {
+type SignalCard = {
+  id: string;
+  name: string;
+  setName: string;
+  cardNumber?: string | null;
+  quantity: number;
+  costBasisCents: number;
+  marketValueCents: number;
+  priceConfidence?: string | null;
+  priceSampleCount?: number;
+  lastPriceSyncAt: number | null;
+};
+
+function buildHygieneAlerts(params: {
   userId: string;
   weekKey: string;
   nowMs: number;
-  prefs: ReturnType<typeof getNotificationPreferences>;
-  ownedCards: Array<{
-    id: string;
-    name: string;
-    setName: string;
-    cardNumber?: string | null;
-    quantity: number;
-    costBasisCents: number;
-    marketValueCents: number;
-    priceConfidence?: string | null;
-    priceSampleCount?: number;
-    lastPriceSyncAt: number | null;
-  }>;
+  staleDays: number;
+  ownedCards: SignalCard[];
+}): NewNotificationRow[] {
+  const { userId, weekKey, nowMs, staleDays, ownedCards } = params;
+  const rows: NewNotificationRow[] = [];
+
+  const zeroMarketItems = ownedCards.filter((c) => c.marketValueCents <= 0);
+  if (zeroMarketItems.length === 1) {
+    const only = zeroMarketItems[0];
+    rows.push({
+      id: randomUUID(),
+      userId,
+      cardId: only.id,
+      type: "missing_valuation",
+      severity: "warning",
+      title: `${only.name} is missing a sold valuation`,
+      message: `Market value is $0.00. Run a price sync or enter a manual valuation.`,
+      dedupeKey: `missing_val:${weekKey}`,
+      createdAt: nowMs,
+    });
+  } else if (zeroMarketItems.length > 1) {
+    const preview = zeroMarketItems
+      .slice(0, 3)
+      .map((i) => i.name)
+      .join(", ");
+    const suffix = zeroMarketItems.length > 3 ? `, +${zeroMarketItems.length - 3} more` : "";
+    rows.push({
+      id: randomUUID(),
+      userId,
+      cardId: null,
+      type: "missing_valuation",
+      severity: "warning",
+      title: `${zeroMarketItems.length} cards are missing a sold valuation`,
+      message: `Cards at $0.00 sold value: ${preview}${suffix}. Run a price sync or enter manual valuations.`,
+      dedupeKey: `missing_val:${weekKey}`,
+      createdAt: nowMs,
+    });
+  }
+
+  const staleCutoffMs = nowMs - staleDays * DAY_MS;
+  const staleCards = ownedCards.filter(
+    (c) => c.lastPriceSyncAt !== null && c.lastPriceSyncAt < staleCutoffMs
+  );
+  if (staleCards.length === 1) {
+    const only = staleCards[0];
+    rows.push({
+      id: randomUUID(),
+      userId,
+      cardId: only.id,
+      type: "stale_sync",
+      severity: "info",
+      title: `${only.name} price sync is stale (${staleDays}+ days)`,
+      message: `Last synced more than ${staleDays} days ago. Sync pricing to keep valuations current.`,
+      dedupeKey: `stale:${weekKey}`,
+      createdAt: nowMs,
+    });
+  } else if (staleCards.length > 1) {
+    const preview = staleCards
+      .slice(0, 3)
+      .map((c) => c.name)
+      .join(", ");
+    const suffix = staleCards.length > 3 ? `, +${staleCards.length - 3} more` : "";
+    rows.push({
+      id: randomUUID(),
+      userId,
+      cardId: null,
+      type: "stale_sync",
+      severity: "info",
+      title: `${staleCards.length} cards have stale pricing (${staleDays}+ days)`,
+      message: `Not synced in ${staleDays}+ days: ${preview}${suffix}. Run a price sync from the Sync Log.`,
+      dedupeKey: `stale:${weekKey}`,
+      createdAt: nowMs,
+    });
+  }
+
+  return rows;
+}
+
+function buildPricePopAlerts(params: {
+  userId: string;
+  weekKey: string;
+  nowMs: number;
+  pricePopPercent: number;
+  eligibleCards: SignalCard[];
+  cardById: Map<string, SignalCard>;
+  formatDisplayName: (card: Pick<SignalCard, "name" | "setName" | "cardNumber">) => string;
   snapshots: ReturnType<typeof getRecentSnapshotsDays>;
   athMap: ReturnType<typeof getCardAthMapFromDb>;
+  claimedIdentities: Set<string>;
 }): NewNotificationRow[] {
-  const { userId, weekKey, nowMs, prefs, ownedCards, snapshots, athMap } = params;
-  const rows: NewNotificationRow[] = [];
-  const snapsByCard = groupSnapshotsByCard(snapshots);
-  const cardById = new Map(ownedCards.map((c) => [c.id, c]));
+  const {
+    userId,
+    weekKey,
+    nowMs,
+    pricePopPercent,
+    eligibleCards,
+    cardById,
+    formatDisplayName,
+    snapshots,
+    athMap,
+    claimedIdentities,
+  } = params;
 
-  const minValueCents = prefs.minCardValueCents;
-  const isAlertEligible = (card: {
-    marketValueCents: number;
-    priceConfidence?: string | null;
-    priceSampleCount?: number;
-  }) => {
-    if (card.priceConfidence === "low" && (card.priceSampleCount ?? 0) < 2) return false;
-    return card.marketValueCents >= minValueCents;
-  };
-
-  // Count how many copies of each logical card exist so duplicate rows collapse into one alert
-  const identityCounts = new Map<string, number>();
-  for (const card of ownedCards) {
-    const key = normalizeCardIdentityKey(card);
-    identityCounts.set(key, (identityCounts.get(key) ?? 0) + 1);
-  }
-  const formatDisplayName = (card: {
-    name: string;
-    setName: string;
-    cardNumber?: string | null;
-  }) => {
-    const copies = identityCounts.get(normalizeCardIdentityKey(card)) ?? 1;
-    return copies > 1 ? `${card.name} (×${copies})` : card.name;
-  };
-
-  // Only fire price_pop on real 7D spikes (not permanent 2x cost basis holdings)
   const rawPopSignals = detectSellSignals(
-    ownedCards.filter(isAlertEligible),
+    eligibleCards,
     snapshots,
     {
-      min7dSpikePercent: prefs.pricePopPercent,
+      min7dSpikePercent: pricePopPercent,
       includeCostMultiple: false,
-      limit: ownedCards.length,
+      limit: eligibleCards.length,
     },
     nowMs
   );
 
-  // Dedupe by logical card identity and keep the strongest plausible spike per identity
   const bestPopByIdentity = new Map<string, (typeof rawPopSignals)[number]>();
   for (const sig of rawPopSignals) {
     if ((sig.spikePercent ?? 0) > MAX_PLAUSIBLE_SPIKE_PCT) continue;
@@ -171,7 +239,6 @@ function buildCardSignalNotifications(params: {
     }
   }
 
-  const claimedIdentities = new Set<string>();
   const topPops = Array.from(bestPopByIdentity.entries())
     .sort((a, b) => {
       const pctDiff = (b[1].spikePercent ?? 0) - (a[1].spikePercent ?? 0);
@@ -179,13 +246,13 @@ function buildCardSignalNotifications(params: {
     })
     .slice(0, MAX_ALERTS_PER_TYPE);
 
-  for (const [identityKey, sig] of topPops) {
+  return topPops.map(([identityKey, sig]) => {
     claimedIdentities.add(identityKey);
     const card = cardById.get(sig.cardId);
     const displayName = card ? formatDisplayName(card) : sig.name;
     const isAlsoAth = Boolean(card && athMap[card.id]?.atAth);
     const tags = isAlsoAth ? [...sig.reasons, "New ATH"] : sig.reasons;
-    rows.push({
+    return {
       id: randomUUID(),
       userId,
       cardId: sig.cardId,
@@ -195,17 +262,27 @@ function buildCardSignalNotifications(params: {
       message: `Market value ${formatCents(sig.marketValueCents)} (${tags.join(", ")}). Consider reviewing take-profit targets.`,
       dedupeKey: `pop:${identityKey}:${weekKey}`,
       createdAt: nowMs,
-    });
-  }
+    };
+  });
+}
 
-  const bestAthByIdentity = new Map<
-    string,
-    { card: (typeof ownedCards)[number]; marginPct: number }
-  >();
-  const bestDropByIdentity = new Map<
-    string,
-    { card: (typeof ownedCards)[number]; deltaPercent: number }
-  >();
+function buildAthAndDropAlerts(params: {
+  userId: string;
+  weekKey: string;
+  nowMs: number;
+  prefs: ReturnType<typeof getNotificationPreferences>;
+  ownedCards: SignalCard[];
+  formatDisplayName: (card: Pick<SignalCard, "name" | "setName" | "cardNumber">) => string;
+  snapsByCard: Map<string, ReturnType<typeof getRecentSnapshotsDays>>;
+  athMap: ReturnType<typeof getCardAthMapFromDb>;
+  claimedIdentities: Set<string>;
+}): NewNotificationRow[] {
+  const { userId, weekKey, nowMs, prefs, ownedCards, formatDisplayName, snapsByCard, athMap, claimedIdentities } =
+    params;
+  const rows: NewNotificationRow[] = [];
+  const minValueCents = prefs.minCardValueCents;
+  const bestAthByIdentity = new Map<string, { card: SignalCard; marginPct: number }>();
+  const bestDropByIdentity = new Map<string, { card: SignalCard; deltaPercent: number }>();
 
   for (const card of ownedCards) {
     if (card.priceConfidence === "low" && (card.priceSampleCount ?? 0) < 2) continue;
@@ -289,78 +366,77 @@ function buildCardSignalNotifications(params: {
     });
   }
 
-  if (!prefs.hygieneAlertsEnabled) {
-    return rows;
-  }
+  return rows;
+}
 
-  // Hygiene alerts: consolidated into 1 summary notification per category per week (untruncated count)
-  const zeroMarketItems = ownedCards.filter((c) => c.marketValueCents <= 0);
-  if (zeroMarketItems.length === 1) {
-    const only = zeroMarketItems[0];
-    rows.push({
-      id: randomUUID(),
-      userId,
-      cardId: only.id,
-      type: "missing_valuation",
-      severity: "warning",
-      title: `${only.name} is missing a sold valuation`,
-      message: `Market value is $0.00. Run a price sync or enter a manual valuation.`,
-      dedupeKey: `missing_val:${weekKey}`,
-      createdAt: nowMs,
-    });
-  } else if (zeroMarketItems.length > 1) {
-    const preview = zeroMarketItems
-      .slice(0, 3)
-      .map((i) => i.name)
-      .join(", ");
-    const suffix = zeroMarketItems.length > 3 ? `, +${zeroMarketItems.length - 3} more` : "";
-    rows.push({
-      id: randomUUID(),
-      userId,
-      cardId: null,
-      type: "missing_valuation",
-      severity: "warning",
-      title: `${zeroMarketItems.length} cards are missing a sold valuation`,
-      message: `Cards at $0.00 sold value: ${preview}${suffix}. Run a price sync or enter manual valuations.`,
-      dedupeKey: `missing_val:${weekKey}`,
-      createdAt: nowMs,
-    });
-  }
+function buildCardSignalNotifications(params: {
+  userId: string;
+  weekKey: string;
+  nowMs: number;
+  prefs: ReturnType<typeof getNotificationPreferences>;
+  ownedCards: SignalCard[];
+  snapshots: ReturnType<typeof getRecentSnapshotsDays>;
+  athMap: ReturnType<typeof getCardAthMapFromDb>;
+}): NewNotificationRow[] {
+  const { userId, weekKey, nowMs, prefs, ownedCards, snapshots, athMap } = params;
+  const snapsByCard = groupSnapshotsByCard(snapshots);
+  const cardById = new Map(ownedCards.map((c) => [c.id, c]));
 
-  const staleCutoffMs = nowMs - prefs.staleDays * DAY_MS;
-  const staleCards = ownedCards.filter(
-    (c) => c.lastPriceSyncAt !== null && c.lastPriceSyncAt < staleCutoffMs
+  const minValueCents = prefs.minCardValueCents;
+  const eligibleCards = ownedCards.filter(
+    (card) =>
+      !(card.priceConfidence === "low" && (card.priceSampleCount ?? 0) < 2) &&
+      card.marketValueCents >= minValueCents
   );
-  if (staleCards.length === 1) {
-    const only = staleCards[0];
-    rows.push({
-      id: randomUUID(),
+
+  // Count how many copies of each logical card exist so duplicate rows collapse into one alert
+  const identityCounts = new Map<string, number>();
+  for (const card of ownedCards) {
+    const key = normalizeCardIdentityKey(card);
+    identityCounts.set(key, (identityCounts.get(key) ?? 0) + 1);
+  }
+  const formatDisplayName = (card: Pick<SignalCard, "name" | "setName" | "cardNumber">) => {
+    const copies = identityCounts.get(normalizeCardIdentityKey(card)) ?? 1;
+    return copies > 1 ? `${card.name} (×${copies})` : card.name;
+  };
+
+  const claimedIdentities = new Set<string>();
+  const rows: NewNotificationRow[] = [
+    ...buildPricePopAlerts({
       userId,
-      cardId: only.id,
-      type: "stale_sync",
-      severity: "info",
-      title: `${only.name} price sync is stale (${prefs.staleDays}+ days)`,
-      message: `Last synced more than ${prefs.staleDays} days ago. Sync pricing to keep valuations current.`,
-      dedupeKey: `stale:${weekKey}`,
-      createdAt: nowMs,
-    });
-  } else if (staleCards.length > 1) {
-    const preview = staleCards
-      .slice(0, 3)
-      .map((c) => c.name)
-      .join(", ");
-    const suffix = staleCards.length > 3 ? `, +${staleCards.length - 3} more` : "";
-    rows.push({
-      id: randomUUID(),
+      weekKey,
+      nowMs,
+      pricePopPercent: prefs.pricePopPercent,
+      eligibleCards,
+      cardById,
+      formatDisplayName,
+      snapshots,
+      athMap,
+      claimedIdentities,
+    }),
+    ...buildAthAndDropAlerts({
       userId,
-      cardId: null,
-      type: "stale_sync",
-      severity: "info",
-      title: `${staleCards.length} cards have stale pricing (${prefs.staleDays}+ days)`,
-      message: `Not synced in ${prefs.staleDays}+ days: ${preview}${suffix}. Run a price sync from the Sync Log.`,
-      dedupeKey: `stale:${weekKey}`,
-      createdAt: nowMs,
-    });
+      weekKey,
+      nowMs,
+      prefs,
+      ownedCards,
+      formatDisplayName,
+      snapsByCard,
+      athMap,
+      claimedIdentities,
+    }),
+  ];
+
+  if (prefs.hygieneAlertsEnabled) {
+    rows.push(
+      ...buildHygieneAlerts({
+        userId,
+        weekKey,
+        nowMs,
+        staleDays: prefs.staleDays,
+        ownedCards,
+      })
+    );
   }
 
   return rows;
