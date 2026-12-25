@@ -3,6 +3,7 @@ import { z } from "zod";
 import { getDb } from "@/db";
 import { withAuth } from "@/lib/authContext";
 import { exportVaultBackup, restoreVaultBackup, vaultBackupSchema } from "@/lib/backup";
+import { toUtcDateKey } from "@/lib/format";
 import { logger } from "@/lib/logger";
 
 export const dynamic = "force-dynamic";
@@ -15,7 +16,7 @@ const restoreRequestSchema = z.object({
 export const GET = withAuth(async (_request, userId) => {
   const db = getDb();
   const backup = exportVaultBackup(db, userId);
-  const dateStr = new Date().toISOString().slice(0, 10);
+  const dateStr = toUtcDateKey();
 
   return new NextResponse(JSON.stringify(backup, null, 2), {
     status: 200,

@@ -1,6 +1,6 @@
 {
   "project": "web-waxly",
-  "phase": "104-audit-cleanup-complete",
+  "phase": "105-refactor-and-deduplication-complete",
   "last_security_check": "2026-12-25",
   "target_os": "macOS 27.2",
   "stack": {

@@ -6,6 +6,7 @@ import { SetupRequiredView } from "@/components/settings/SetupRequiredView";
 import { getDb } from "@/db";
 import { cards, collections, sales } from "@/db/schema";
 import { getServerSession } from "@/lib/betterAuth";
+import { buildCollectionNameMap } from "@/lib/format";
 import { getUserOnboardingState } from "@/lib/onboarding";
 import { NON_OWNED_STATUSES } from "@/lib/validation";
 
@@ -78,10 +79,7 @@ export default async function ReportsPage() {
     purchasesByYear[year] = (purchasesByYear[year] ?? 0) + cost;
   }
 
-  const collectionNamesById: Record<string, string> = {};
-  for (const col of userCollections) {
-    collectionNamesById[col.id] = col.name;
-  }
+  const collectionNamesById = buildCollectionNameMap(userCollections);
 
   return (
     <ReportsView

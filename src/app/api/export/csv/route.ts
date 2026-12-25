@@ -6,6 +6,7 @@ import { cards, collections } from "@/db/schema";
 import { withAuth } from "@/lib/authContext";
 import { NON_OWNED_STATUSES } from "@/lib/cardConstants";
 import { CSV_FIELDS, cardsToCsv, type CsvExportColumn } from "@/lib/csv";
+import { buildCollectionNameMap, toUtcDateKey } from "@/lib/format";
 
 const validFieldKeys = new Set(CSV_FIELDS.map((f) => f.key));
 
@@ -60,13 +61,10 @@ export const GET = withAuth(async (request, userId) => {
     .orderBy(asc(collections.name))
     .all();
 
-  const collectionNamesById: Record<string, string> = {};
-  for (const col of userCollections) {
-    collectionNamesById[col.id] = col.name;
-  }
+  const collectionNamesById = buildCollectionNameMap(userCollections);
 
   const csv = cardsToCsv(cardRows, collectionNamesById, customColumns);
-  const dateStamp = new Date().toISOString().slice(0, 10);
+  const dateStamp = toUtcDateKey();
   const suffix = includeSold ? "-with-sold" : "";
 
   return new NextResponse(csv, {

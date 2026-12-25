@@ -18,6 +18,8 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { CardRow, SaleRow } from "@/db/schema";
 import { getCategoryLabel, parseCardAttributes } from "@/lib/cardConstants";
+import { rowsToCsv } from "@/lib/csv";
+import { toUtcDateKey } from "@/lib/format";
 import { formatCents } from "@/lib/portfolio";
 import { AppShell } from "./AppShell";
 import { ReportsAnalyticsTabs } from "./reports/ReportsAnalyticsTabs";
@@ -29,20 +31,9 @@ interface ReportsViewProps {
   purchasesByYear?: Record<number, number>;
 }
 
-function escapeCsvCell(value: string | number): string {
-  const str = String(value);
-  if (/[",\n\r]/.test(str)) {
-    return `"${str.replace(/"/g, '""')}"`;
-  }
-  return str;
-}
-
 function downloadCsvFile(filename: string, headers: string[], rows: Array<Array<string | number>>) {
-  const lines = [
-    headers.map(escapeCsvCell).join(","),
-    ...rows.map((row) => row.map(escapeCsvCell).join(",")),
-  ];
-  const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+  const csv = rowsToCsv(headers, rows);
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
@@ -163,7 +154,7 @@ export function ReportsView({
         const cost = s.costBasisCents * s.quantity;
         const fees = (s.feesCents ?? 0) + (s.shippingCents ?? 0);
         return [
-          new Date(s.soldAt).toISOString().slice(0, 10),
+          toUtcDateKey(s.soldAt),
           s.cardName,
           s.setName,
           s.platform,
@@ -180,7 +171,7 @@ export function ReportsView({
 
   function handleExportInsuranceCsv() {
     downloadCsvFile(
-      `waxly-insurance-${new Date().toISOString().slice(0, 10)}.csv`,
+      `waxly-insurance-${toUtcDateKey()}.csv`,
       ["Card", "Category", "Set", "Card #", "Condition", "Grade", "Cert #", "Location", "Qty", "Unit Value", "Total Value"],
       insuranceRows.map((r) => [
         r.card.name,

@@ -375,13 +375,25 @@ export function parseCardsCsv(
   return { rows, errors };
 }
 
-function escapeCsvCell(val: string | number | null | undefined): string {
+/** Escapes a single cell value according to RFC-4180 CSV rules. */
+export function escapeCsvCell(val: string | number | null | undefined): string {
   if (val === null || val === undefined) return "";
   const str = String(val);
-  if (str.includes(",") || str.includes('"') || str.includes("\n")) {
+  if (/[",\n\r]/.test(str)) {
     return `"${str.replace(/"/g, '""')}"`;
   }
   return str;
+}
+
+/** Serializes a header row and data rows into an RFC-4180 CSV string. */
+export function rowsToCsv(
+  headers: ReadonlyArray<string>,
+  rows: ReadonlyArray<ReadonlyArray<string | number | null | undefined>>
+): string {
+  return [
+    headers.map(escapeCsvCell).join(","),
+    ...rows.map((row) => row.map(escapeCsvCell).join(",")),
+  ].join("\n");
 }
 
 export type CsvExportCardRow = {
