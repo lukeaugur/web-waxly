@@ -148,7 +148,7 @@ describe("images/backfill", () => {
     expect(resolveFn).toHaveBeenCalledTimes(1);
   });
 
-  it("skips candidates below 85% default confidence and records imageReviewNeeded", async () => {
+  it("skips candidates below 80% default confidence and records imageReviewNeeded", async () => {
     const db = createTestDb();
     insertCard(db, {
       id: "c1",
@@ -167,7 +167,7 @@ describe("images/backfill", () => {
           source: "searxng" as const,
           sourceLabel: "SearXNG",
           title: "C.J. Stroud Prizm",
-          confidenceScore: 82,
+          confidenceScore: 76,
           confidenceTier: "high" as const,
         },
       ],
@@ -186,7 +186,7 @@ describe("images/backfill", () => {
     expect(row?.imageUrl).toBeNull();
     expect(JSON.parse(row?.attributes ?? "{}")).toMatchObject({
       imageReviewNeeded: true,
-      imageBestConfidence: 82,
+      imageBestConfidence: 76,
     });
   });
 

@@ -26,7 +26,7 @@ export function upsertOwnedCard(
 ): UpsertOwnedCardResult {
   const now = Date.now();
 
-  if (data.status !== "wanted" && data.status !== "sold") {
+  if (data.status !== "sold") {
     const existingCandidates = db
       .select()
       .from(cards)

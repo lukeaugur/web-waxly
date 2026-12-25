@@ -204,18 +204,18 @@ export type UniversalSetType = (typeof UNIVERSAL_SET_TYPES)[number];
 export const CONDITIONS = ["NM", "LP", "MP", "HP", "DMG", "GRADED"] as const;
 export type CardCondition = (typeof CONDITIONS)[number];
 
-export const CARD_STATUSES = ["vaulted", "for_trade", "listed", "sold", "wanted"] as const;
+export const CARD_STATUSES = ["vaulted", "for_trade", "listed", "sold"] as const;
 export type CardStatus = (typeof CARD_STATUSES)[number];
 
 export const COST_BASIS_SOURCES = ["manual", "estimated", "pulled", "unknown"] as const;
 export type CostBasisSource = (typeof COST_BASIS_SOURCES)[number];
 
-/** Statuses excluded from owned portfolio totals, cost basis, and set completion. */
-export const NON_OWNED_STATUSES: readonly CardStatus[] = ["sold", "wanted"];
+/** Statuses excluded from owned portfolio totals, cost basis, and reports. */
+export const NON_OWNED_STATUSES: readonly CardStatus[] = ["sold"];
 
-/** Returns true when a card status represents owned/active inventory (excludes sold & wanted). */
+/** Returns true when a card status represents owned/active inventory (excludes sold). */
 export function isOwnedCardStatus(status: string): boolean {
-  return status !== "sold" && status !== "wanted";
+  return status !== "sold";
 }
 
 export const CARD_STATUS_LABELS: Record<CardStatus, string> = {
@@ -223,7 +223,6 @@ export const CARD_STATUS_LABELS: Record<CardStatus, string> = {
   for_trade: "For Trade",
   listed: "Listed",
   sold: "Sold",
-  wanted: "Want List",
 };
 
 export const BUY_THESES = [
@@ -267,6 +266,8 @@ export const SETTING_KEYS = [
   "searxng_url",
   "auto_price_snapshot",
   "daily_price_sync_enabled",
+  "image_confidence_threshold",
+  "pricing_min_confidence",
   "notify_weekly_digest_enabled",
   "notify_hygiene_alerts_enabled",
   "notify_ath_alerts_enabled",

@@ -6,7 +6,7 @@ import { generateAndSyncUserNotifications } from "./notifications";
 import { resolveCardValuation } from "./pricing/engine";
 import type { NormalizedValuation } from "./pricing/normalize";
 import { compactHistoricalSnapshots, recordCardValuation } from "./pricing/rollup";
-import { getEffectiveSetting, upsertSettings } from "./settings";
+import { getEffectiveSetting, getPricingMinConfidence, upsertSettings } from "./settings";
 import { parseCardAttributes } from "./validation";
 
 const ONE_DAY_MS = 24 * 60 * 60 * 1000;
@@ -43,7 +43,8 @@ export interface DailySyncSummary {
 function getPricingKeys(db: WaxlyDb, userId?: string) {
   const recordSnapshot =
     getEffectiveSetting(db, "auto_price_snapshot", userId).value !== "false";
-  return { recordSnapshot };
+  const minConfidence = getPricingMinConfidence(db, userId);
+  return { recordSnapshot, minConfidence };
 }
 
 export async function syncSingleCardPrice(
@@ -74,6 +75,7 @@ export async function syncSingleCardPrice(
       recordCardValuation(db, card.id, valuation, {
         nowMs: now,
         recordSnapshot: keys.recordSnapshot,
+        minConfidence: keys.minConfidence,
       });
       return { status: "updated", marketValueCents: valuation.marketValueCents };
     }
@@ -256,18 +258,19 @@ export async function runDailyPriceSync(
 
       const valuation = cached?.valuation ?? null;
       if (valuation && (valuation.marketValueCents > 0 || (valuation.listedPriceCents ?? 0) > 0)) {
-        if (
-          valuation.confidence === "low" &&
-          (valuation.sampleCount ?? 0) <= 1 &&
-          card.marketValueCents > 0
-        ) {
-          skipReasons.lowConfidencePreserved++;
-          pushSkippedCard(card.id, card.name, "Low-confidence comp (kept baseline)");
-        }
-        recordCardValuation(db, card.id, valuation, {
+        const result = recordCardValuation(db, card.id, valuation, {
           nowMs: now,
           recordSnapshot: keys.recordSnapshot,
+          minConfidence: keys.minConfidence,
         });
+        if (result.preserved) {
+          skipReasons.lowConfidencePreserved++;
+          pushSkippedCard(
+            card.id,
+            card.name,
+            `Below ${keys.minConfidence} confidence (kept baseline)`
+          );
+        }
         updated++;
       } else {
         db.update(cards)

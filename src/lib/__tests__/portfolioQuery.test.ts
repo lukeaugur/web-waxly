@@ -48,18 +48,6 @@ describe("queryPortfolioSummarySql", () => {
             createdAt: now,
             updatedAt: now,
           },
-          {
-            id: "c4",
-            userId: TEST_USER_ID,
-            category: "pokemon",
-            name: "Wanted Charizard",
-            status: "wanted",
-            quantity: 1,
-            costBasisCents: 0,
-            marketValueCents: 50000,
-            createdAt: now,
-            updatedAt: now,
-          },
         ])
         .run();
 

@@ -1,6 +1,6 @@
 export interface BackgroundJobRecord {
   id: string;
-  type: "price_sync" | "clip_preindex" | "images_backfill";
+  type: "price_sync" | "images_backfill";
   status: "pending" | "running" | "completed" | "failed" | "cancelled";
   progress: number;
   total: number;
@@ -13,7 +13,7 @@ export interface BackgroundJobRecord {
  * until it completes or fails, returning the parsed JSON result.
  */
 export async function runBackgroundJob<TResult = Record<string, unknown>>(
-  type: "price_sync" | "clip_preindex" | "images_backfill",
+  type: "price_sync" | "images_backfill",
   payload: Record<string, unknown> = {},
   options: {
     pollIntervalMs?: number;

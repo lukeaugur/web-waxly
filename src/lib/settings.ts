@@ -19,6 +19,8 @@ export interface PublicSettingsSnapshot {
   searxng_url: string;
   auto_price_snapshot: "true" | "false";
   daily_price_sync_enabled: "true" | "false";
+  image_confidence_threshold: string;
+  pricing_min_confidence: "low" | "medium" | "high";
   notify_weekly_digest_enabled: "true" | "false";
   notify_hygiene_alerts_enabled?: "true" | "false";
   notify_ath_alerts_enabled?: "true" | "false";
@@ -52,6 +54,8 @@ const SETTING_META: Record<SettingKey, SettingMeta> = {
   searxng_url: { secret: false, envVar: "WAXLY_SEARXNG_URL", defaultValue: "" },
   auto_price_snapshot: { secret: false, defaultValue: "true" },
   daily_price_sync_enabled: { secret: false, defaultValue: "true" },
+  image_confidence_threshold: { secret: false, defaultValue: "80" },
+  pricing_min_confidence: { secret: false, defaultValue: "medium" },
   notify_weekly_digest_enabled: { secret: false, defaultValue: "true" },
   notify_hygiene_alerts_enabled: { secret: false, defaultValue: "true" },
   notify_ath_alerts_enabled: { secret: false, defaultValue: "true" },
@@ -139,6 +143,12 @@ export function getPublicSettingsSnapshot(
   const dailySync = byKey.get("daily_price_sync_enabled");
   const validDailySync = dailySync === "false" ? "false" : "true";
 
+  const rawPricingConfidence = byKey.get("pricing_min_confidence");
+  const validPricingConfidence: "low" | "medium" | "high" =
+    rawPricingConfidence === "low" || rawPricingConfidence === "high"
+      ? rawPricingConfidence
+      : "medium";
+
   const weeklyDigest = byKey.get("notify_weekly_digest_enabled");
   const validWeeklyDigest = weeklyDigest === "false" ? "false" : "true";
 
@@ -153,6 +163,8 @@ export function getPublicSettingsSnapshot(
       byKey.get("searxng_url")?.trim() || process.env.WAXLY_SEARXNG_URL?.trim() || "",
     auto_price_snapshot: validAutoSnapshot,
     daily_price_sync_enabled: validDailySync,
+    image_confidence_threshold: byKey.get("image_confidence_threshold") ?? "80",
+    pricing_min_confidence: validPricingConfidence,
     notify_weekly_digest_enabled: validWeeklyDigest,
     notify_hygiene_alerts_enabled:
       byKey.get("notify_hygiene_alerts_enabled") === "false" ? "false" : "true",
@@ -245,4 +257,24 @@ export function getNotificationPreferences(
     priceDropPercent: Number.isFinite(dropRaw) && dropRaw >= 1 ? dropRaw : 15,
     staleDays: Number.isFinite(staleRaw) && staleRaw >= 1 ? staleRaw : 30,
   };
+}
+
+/** Reads the user's configured image auto-fill confidence threshold (default 80%). */
+export function getImageConfidenceThreshold(db: WaxlyDb, userId: string = ""): number {
+  const raw = Number.parseInt(
+    getEffectiveSetting(db, "image_confidence_threshold", userId).value,
+    10
+  );
+  if (!Number.isFinite(raw)) return 80;
+  return Math.max(50, Math.min(100, raw));
+}
+
+/** Reads the user's configured minimum pricing confidence required to auto-update values. */
+export function getPricingMinConfidence(
+  db: WaxlyDb,
+  userId: string = ""
+): "low" | "medium" | "high" {
+  const raw = getEffectiveSetting(db, "pricing_min_confidence", userId).value;
+  if (raw === "low" || raw === "high") return raw;
+  return "medium";
 }

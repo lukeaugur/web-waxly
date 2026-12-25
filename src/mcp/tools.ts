@@ -66,7 +66,7 @@ export function createWaxlyMcpServer(db: WaxlyDb, auth: McpServerAuthContext): M
         q: z.string().optional().describe("Search query across card name, set, notes, attributes"),
         category: z.string().optional().describe("Category slug (e.g. mtg, pokemon, baseball)"),
         condition: z.enum(CONDITIONS).optional().describe("Card condition"),
-        status: z.enum(CARD_STATUSES).optional().describe("Card status (vaulted, for_trade, listed, wanted, sold)"),
+        status: z.enum(CARD_STATUSES).optional().describe("Card status (vaulted, for_trade, listed, sold)"),
         collectionId: z.string().optional().describe("Binder/Box ID, or 'unassigned'"),
         sort: z.enum(["recent", "value", "gain", "name"]).optional().default("value"),
         limit: z.number().int().min(1).max(100).optional().default(25),

@@ -60,6 +60,12 @@ export function SettingsView({
   const [dailySyncEnabled, setDailySyncEnabled] = useState<"true" | "false">(
     initialSettings.daily_price_sync_enabled
   );
+  const [imageConfidenceThreshold, setImageConfidenceThreshold] = useState(
+    initialSettings.image_confidence_threshold ?? "80"
+  );
+  const [pricingMinConfidence, setPricingMinConfidence] = useState<"low" | "medium" | "high">(
+    initialSettings.pricing_min_confidence ?? "medium"
+  );
   const [notifyWeeklyDigest, setNotifyWeeklyDigest] = useState<"true" | "false">(
     initialSettings.notify_weekly_digest_enabled ?? "true"
   );
@@ -173,16 +179,22 @@ export function SettingsView({
             searxngUrl={searxngUrl}
             autoSnapshot={autoSnapshot}
             dailySyncEnabled={dailySyncEnabled}
+            imageConfidenceThreshold={imageConfidenceThreshold}
+            pricingMinConfidence={pricingMinConfidence}
             savingKey={savingKey}
             onSearxngUrlChange={setSearxngUrl}
             onAutoSnapshotChange={setAutoSnapshot}
             onDailySyncChange={setDailySyncEnabled}
+            onImageConfidenceChange={setImageConfidenceThreshold}
+            onPricingMinConfidenceChange={setPricingMinConfidence}
             onSavePreferences={() =>
               savePatch(
                 {
                   searxng_url: searxngUrl,
                   auto_price_snapshot: autoSnapshot,
                   daily_price_sync_enabled: dailySyncEnabled,
+                  image_confidence_threshold: imageConfidenceThreshold.trim() || "80",
+                  pricing_min_confidence: pricingMinConfidence,
                 },
                 "Preferences"
               )

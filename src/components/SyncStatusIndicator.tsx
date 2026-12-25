@@ -24,7 +24,7 @@ import {
 
 export interface SyncJobItem {
   id: string;
-  type: "price_sync" | "clip_preindex" | "images_backfill";
+  type: "price_sync" | "images_backfill";
   status: "pending" | "running" | "completed" | "failed" | "cancelled";
   progress: number;
   total: number;
@@ -84,7 +84,6 @@ function formatRelativeAge(tsMs?: number): string {
 
 function formatJobTitle(type: SyncJobItem["type"]): string {
   if (type === "images_backfill") return "Image Backfill";
-  if (type === "clip_preindex") return "CLIP Index";
   return "Price Sync";
 }
 
@@ -295,7 +294,7 @@ export function SyncStatusIndicator({ onSyncCompleted }: SyncStatusIndicatorProp
             </DialogTitle>
             <DialogDescription>
               Price sync runs automatically in the background. Trigger a manual price resync or
-              image backfill (≥ 85% confidence) anytime, or review recent runs below.
+              image backfill (configurable confidence threshold, default 80%) anytime, or review recent runs below.
             </DialogDescription>
           </DialogHeader>
 
@@ -345,8 +344,9 @@ export function SyncStatusIndicator({ onSyncCompleted }: SyncStatusIndicatorProp
                 <div className="min-w-0">
                   <p className="text-xs font-semibold text-foreground">Image Backfill</p>
                   <p className="text-[11px] text-muted-foreground">
-                    Auto-fills missing images (≥ 85% confidence). Large batches are paced
-                    automatically to avoid rate limits and may take a few minutes.
+                    Auto-fills missing images above your configured confidence threshold (default
+                    80%). Large batches are paced automatically to avoid rate limits and may take a
+                    few minutes.
                   </p>
                 </div>
                 <Button

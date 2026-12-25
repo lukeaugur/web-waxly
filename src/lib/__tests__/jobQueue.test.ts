@@ -22,7 +22,7 @@ describe("jobQueue", () => {
       updateJobProgress(db, job1.id, 5, 10);
       completeJob(db, job1.id, { updated: 5 });
 
-      const job2 = createJob(db, "clip_preindex", 20);
+      const job2 = createJob(db, "images_backfill", 20);
       failJob(db, job2.id, new Error("Network timeout"));
 
       const list = listRecentJobs(db, 10);

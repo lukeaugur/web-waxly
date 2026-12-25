@@ -144,7 +144,7 @@ describe("Cards API routes (/api/cards, /api/cards/[id], /api/cards/bulk)", () =
         body: JSON.stringify({
           cardIds: [card.id],
           action: "status",
-          status: "wanted",
+          status: "listed",
         }),
       })
     );

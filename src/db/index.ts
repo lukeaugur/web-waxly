@@ -90,7 +90,7 @@ export function createDb(dbPath: string): { db: WaxlyDb; sqlite: Database.Databa
     bootstrapLegacyDbIfNeeded(sqlite, migrationsFolder);
     migrate(db, { migrationsFolder });
   }
-  sqlite.exec("UPDATE cards SET status = 'vaulted' WHERE status = 'in_deck'");
+  sqlite.exec("UPDATE cards SET status = 'vaulted' WHERE status IN ('in_deck', 'wanted')");
   sqlite.exec("UPDATE collections SET type = 'box' WHERE type = 'deck'");
   sqlite.exec(
     "UPDATE cards SET cost_basis_source = 'manual' WHERE cost_basis_cents > 0 AND cost_basis_source = 'unknown'"

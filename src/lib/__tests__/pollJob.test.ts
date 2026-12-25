@@ -10,7 +10,7 @@ describe("runBackgroundJob", () => {
           JSON.stringify({
             job: {
               id: "job-1",
-              type: "clip_preindex",
+              type: "images_backfill",
               status: "pending",
               progress: 0,
               total: 0,
@@ -27,7 +27,7 @@ describe("runBackgroundJob", () => {
             jobs: [
               {
                 id: "job-1",
-                type: "clip_preindex",
+                type: "images_backfill",
                 status: "running",
                 progress: 1,
                 total: 2,
@@ -45,7 +45,7 @@ describe("runBackgroundJob", () => {
             jobs: [
               {
                 id: "job-1",
-                type: "clip_preindex",
+                type: "images_backfill",
                 status: "completed",
                 progress: 2,
                 total: 2,
@@ -60,7 +60,7 @@ describe("runBackgroundJob", () => {
 
     vi.stubGlobal("fetch", fetchMock);
     const result = await runBackgroundJob<{ indexed: number; remaining: number }>(
-      "clip_preindex",
+      "images_backfill",
       { limit: 10 },
       { pollIntervalMs: 5 }
     );

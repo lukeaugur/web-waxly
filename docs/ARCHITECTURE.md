@@ -10,12 +10,14 @@ Every primary route ships with `loading.tsx` (`RouteLoadingSkeleton`) and `error
 
 | Route | View Component | Purpose |
 |---|---|---|
-| `/` | `OverviewView` | Portfolio KPIs, Net Liquidation toggle, 45D/90D/1Y/All history chart, 7D/30D Movers, Take-Profit Sell Signals, Vault Hygiene, Weekly Digest |
-| `/collection` | `CollectionView` | Server-paginated inventory (`cards_fts` search, filters), bulk actions, Card Detail Drawer (local photo upload, ATH/momentum), Want List, Sales Ledger |
-| `/binders` | `BindersView` | Binder/Vault cards, valuation breakdown, and `SetCompletionPanel` (1-click Vault / Want / eBay Comps on missing master-set cards) |
-| `/notifications` | `NotificationsView` | Per-user **Notifications Center** (Weekly Reports, Price Pops/Drops, New ATH, Stale Sync, Missing Valuation) with `?cardId=` deep-links |
-| `/data` | `DataSyncView` | Full-vault JSON Backup/Restore, `SetCatalogManager` (custom/Pricer set imports), **Price Sync** (`Sync Prices Now`), and CSV Import/Export |
-| `/settings` | `SettingsView` | Optional Vision AI keys (`Gemini`, `OpenAI`, or custom provider), Self-Hosted SearXNG URL, snapshot/daily sync preferences, alert channels, MCP tokens, connection tests |
+| `/` | `OverviewView` | Portfolio KPIs, 45D/90D/1Y/All history chart, Hobby Cash Flow & Price Tiers, 7D/30D Movers, Sell Signals, Vault Hygiene |
+| `/collection` | `CollectionView` | Server-paginated inventory (`cards_fts` search, filters, triage chips), bulk actions, Card Detail Drawer (artwork picker, local photo upload, ATH/momentum, Grading EV) |
+| `/binders` | `BindersView` | Binder/Vault/Box cards, search/filter/sort, valuation breakdown |
+| `/transactions` | `TransactionsView` | Server-paginated Purchases, Sales Ledger, and net-of-fees Realized P&L |
+| `/reports` | `ReportsView` | Annual Cash Flow & Tax Summary, Insurance / Replacement Value, Strategy & Category ROI Scorecard, Duplicates & Consolidation, Vault Health Audit |
+| `/notifications` | `NotificationsView` | Per-user **Alerts** center (Weekly Reports, Price Pops/Drops, New ATH, Stale Sync, Missing Valuation) with `?cardId=` deep-links |
+| `/data` | `DataSyncView` | **Import & Backup** — CSV Import/Export and full-vault JSON Backup/Restore |
+| `/settings` | `SettingsView` | Active games, pricing/image confidence thresholds, optional Vision AI keys, Self-Hosted SearXNG URL, snapshot/daily sync preferences, alert channels, MCP tokens, account linking, usage stats |
 | `/login` | `LoginView` | Better Auth email/password sign-in/sign-up + optional Google OAuth |
 
 ---
@@ -29,7 +31,7 @@ All protected routes wrap handlers with `withAuth(handler, routeLabel)` (`src/li
 | **Auth & Health** | `GET/POST /api/auth/[...all]`, `GET /api/health` | Public (`betterAuth` catch-all; `/api/health` runs lightweight SQLite `SELECT 1` for Docker/Unraid healthcheck) |
 | **Cards & Photos** | `GET/POST /api/cards`, `GET/PATCH/DELETE /api/cards/[id]`, `POST /api/cards/bulk`, `GET/PATCH /api/cards/[id]/image`, `POST /api/images/backfill`, `POST/GET/DELETE /api/cards/[id]/photo` | `withAuth` + `userId`-scoped; Zod-validated; `bulk` runs in `db.transaction`; `image`/`images/backfill` resolve Tier 1 (catalog/Scryfall/Pokémon/TCGdex) & optional Tier 2 SearXNG `https://` URLs (`src/lib/images/resolver.ts`, `backfill.ts`); `photo` stores opt-in local uploads under `data/uploads/` (5 MB cap) |
 | **Sales & Sync** | `POST /api/cards/[id]/sell`, `POST /api/cards/[id]/sync`, `GET /api/sales`, `DELETE /api/sales/[id]`, `GET /api/transactions` | `withAuth` + `userId`-scoped; `sell` atomically inserts `sales` row and archives/decrements owned card; `transactions` serves paginated/filtered sales + purchases |
-| **Collections** | `GET/POST /api/collections`, `PATCH/DELETE /api/collections/[id]` | `withAuth` + `userId`-scoped binders, vaults, and decks |
+| **Collections** | `GET/POST /api/collections`, `PATCH/DELETE /api/collections/[id]` | `withAuth` + `userId`-scoped binders, vaults, and boxes |
 | **Portfolio** | `GET /api/portfolio/history`, `GET /api/portfolio/ticker` | `withAuth` + `userId`-scoped historical snapshots & ticker movers |
 | **Import & Backup** | `POST /api/import/csv`, `GET/POST /api/import/csv/presets`, `GET/POST /api/backup` | `withAuth` + `userId`-scoped; `import/csv` & `backup` restore (`replace`/`merge`) run inside `db.transaction` |
 | **Catalogs & Sets** | `GET /api/catalog/scryfall`, `GET /api/catalog/pokemon`, `GET /api/catalog/cert`, `GET/POST/DELETE /api/catalog/sets`, `GET /api/catalog/sets/cards` | `withAuth`; Scryfall, Pokémon TCG, PSA/BGS/CGC cert lookup, and local set catalog |
@@ -46,17 +48,16 @@ All protected routes wrap handlers with `withAuth(handler, routeLabel)` (`src/li
 | Table | Purpose & Key Columns |
 |---|---|
 | `user`, `session`, `account`, `verification` | Better Auth identity tables (`emailVerified`, `token`, OAuth `providerId`, `expiresAt`) |
-| `collections` | Per-user binders, vaults, and decks (`userId` `NOT NULL`, `name`, `type`, `description`) |
+| `collections` | Per-user binders, boxes, and vaults (`userId` `NOT NULL`, `name`, `type`, `description`) |
 | `cards` | Inventory rows (`userId` `NOT NULL`, `collectionId`, `category`, `status`, `condition`, `quantity`, integer `costBasisCents`, `costBasisSource` (`manual`/`estimated`/`pulled`/`unknown`), sold `marketValueCents`, active `listedPriceCents`, `priceLocked`, JSON `attributes`, plus promoted indexed columns: `image_url`, `grade_company`, `grade_value`, `cert_number`, `buy_thesis`, and compound `(user_id, status, updated_at)` / `(user_id, category)` indexes) |
 | `cards_fts` | SQLite FTS5 virtual table kept in sync via `INSERT`/`UPDATE`/`DELETE` triggers (`src/db/index.ts`) for fast full-text card search |
 | `price_snapshots` | Append-only per-card market value history (`cardId`, `marketValueCents`, `source`, `recordedAt`) |
 | `sales` | Realized P&L ledger (`userId` `NOT NULL`, `cardId`, `quantity`, `salePriceCents`, `feesCents`, `shippingCents`, `buyThesis`, `platform`) |
 | `portfolio_daily_snapshots` | Daily aggregated portfolio value snapshots per user |
-| `app_settings` | Per-user key-value store for API keys, liquidation fee config, and sync/alert preferences |
+| `app_settings` | Per-user key-value store for optional Vision AI keys, SearXNG URL, pricing/image confidence thresholds, and sync/alert preferences |
 | `catalog_sets` | Local set directory (`installed`, `isCustom`, `sourceUrl`, `lastSyncedAt`) |
 | `catalog_cards` | Local card index per set (`name`, `cardNumber`, `imageUrl`, `marketValueCents`) |
-| `catalog_card_embeddings` | Per-card CLIP vector embeddings (`cardId`, `modelId`, raw `Float32Array` `BLOB`) for fast visual matching |
-| `jobs` | Background job tracking (`userId` `NOT NULL`, `type`, `status`, `payloadJson`, `resultJson`, `error`) |
+| `jobs` | Background job tracking (`userId` `NOT NULL`, `type`: `price_sync` / `images_backfill`, `status`, `progress`, `total`, `resultJson`, `error`) |
 | `notifications` | Persistent per-user alerts (`userId` `NOT NULL`, optional `cardId`, `type`, `severity`, `dedupeKey`, `readAt`, `savedAt`, `dismissedAt`) with unique `(userId, dedupeKey)` index |
 | `mcp_tokens` | Scoped Bearer API tokens (`userId` `NOT NULL`, `name`, `tokenPrefix`, unique `tokenHash` SHA-256, `scope` `read`/`write`, `lastUsedAt`, `revokedAt`) |
 
@@ -66,7 +67,7 @@ All protected routes wrap handlers with `withAuth(handler, routeLabel)` (`src/li
 
 1. **Integer Cents Only & Sold vs. Listed Separation:** All money values (`costBasisCents`, `marketValueCents`, `listedPriceCents`, `salePriceCents`, `feesCents`, `shippingCents`) are stored and computed in integer cents (`src/lib/portfolio.ts`). Completed/sold comps drive `marketValueCents` (with minimum-sample gating against 1-comp spikes), while active asks populate `listedPriceCents` separately. Never store floats in SQLite.
 2. **Multi-User Isolation:** Every protected API route uses `withAuth` (`src/lib/authContext.ts`), and every query/mutation/export/sync scopes reads and writes by `userId`. `collections.userId`, `cards.userId`, `sales.userId`, and `jobs.userId` are `NOT NULL`.
-3. **Owned vs. Non-Owned Statuses:** `NON_OWNED_STATUSES = ["sold", "wanted"]` and `isOwnedCardStatus()` (`src/lib/validation.ts`) exclude `sold` (archived) and `wanted` (Want List) cards from owned portfolio totals, cost basis, binder stats, and set completion while keeping them queryable and price-tracked.
+3. **Owned vs. Non-Owned Statuses:** `NON_OWNED_STATUSES = ["sold"]` and `isOwnedCardStatus()` (`src/lib/cardConstants.ts`) exclude archived `sold` cards from owned portfolio totals, cost basis, binder stats, and reports while keeping them queryable in `/transactions` and `/collection?status=sold`.
 4. **Zod + Promoted Columns + Transactions:** Every API route validates input with Zod (`src/lib/validation.ts`), syncs promoted columns via `extractPromotedCardColumns()`, and wraps multi-row writes (`bulk`, `sell`, `import/csv`, `backup` restore) in `db.transaction(...)`.
 5. **Auth Origins & Secret Persistence:** `src/lib/betterAuth.ts` accepts same-host `Host`/`X-Forwarded-Host` origins (for dynamic Docker/Unraid ports) plus `BETTER_AUTH_TRUSTED_ORIGINS`, and auto-persists `.auth-secret` in the DB directory when `BETTER_AUTH_SECRET` is omitted.
 6. **SSRF & Upstream Guards:** All `src/lib/` external HTTP clients route through `fetchWithTimeout` (`src/lib/http.ts`, `DEFAULT_UPSTREAM_TIMEOUT_MS = 8_000`), and `src/lib/pricing/` validates external feeds with bounded timeouts and safe fallback handling.

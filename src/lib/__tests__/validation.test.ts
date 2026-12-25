@@ -99,7 +99,6 @@ describe("validation schemas", () => {
     expect(isOwnedCardStatus("vaulted")).toBe(true);
     expect(isOwnedCardStatus("for_trade")).toBe(true);
     expect(isOwnedCardStatus("sold")).toBe(false);
-    expect(isOwnedCardStatus("wanted")).toBe(false);
 
     expect(
       buildCardAttributes("mtg", {

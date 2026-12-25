@@ -60,22 +60,10 @@ describe("Server-side cards pagination & filtering", () => {
             createdAt: now,
             updatedAt: now + 4,
           },
-          {
-            id: "c5",
-            userId: TEST_USER_ID,
-            category: "mtg",
-            name: "Wanted Card",
-            status: "wanted",
-            quantity: 1,
-            costBasisCents: 0,
-            marketValueCents: 8888,
-            createdAt: now,
-            updatedAt: now + 5,
-          },
         ])
         .run();
 
-      // Default status="all" excludes sold & wanted (total=3), sorted by value desc
+      // Default status="all" excludes sold (total=3), sorted by value desc
       const page1 = queryCardsPage(db, { sort: "value", limit: 2, offset: 0 });
       expect(page1.total).toBe(3);
       expect(page1.cards.map((c) => c.id)).toEqual(["c2", "c3"]);
@@ -88,11 +76,6 @@ describe("Server-side cards pagination & filtering", () => {
       const soldOnly = queryCardsPage(db, { status: "sold" });
       expect(soldOnly.total).toBe(1);
       expect(soldOnly.cards[0]?.id).toBe("c4");
-
-      // Explicit status="wanted" returns want list card
-      const wantedOnly = queryCardsPage(db, { status: "wanted" });
-      expect(wantedOnly.total).toBe(1);
-      expect(wantedOnly.cards[0]?.id).toBe("c5");
 
       // FTS5 prefix search across name
       const ftsMatch = queryCardsPage(db, { q: "Char" });

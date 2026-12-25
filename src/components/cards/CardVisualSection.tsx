@@ -75,7 +75,7 @@ export function CardVisualSection({
               role="status"
               className="rounded-lg border border-amber-500/35 bg-amber-500/10 px-2.5 py-1.5 text-xs text-amber-700 dark:text-amber-300"
             >
-              No match ≥ 85%
+              No match ≥ 80%
               {imageBestConfidence !== null && imageBestConfidence > 0
                 ? ` (best: ${imageBestConfidence}%)`
                 : ""}

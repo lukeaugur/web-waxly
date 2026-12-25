@@ -1,6 +1,5 @@
 import { relations, sql } from "drizzle-orm";
 import {
-  blob,
   index,
   integer,
   primaryKey,
@@ -146,7 +145,7 @@ export const cards = sqliteTable(
       .notNull()
       .default("NM"),
     status: text("status", {
-      enum: ["vaulted", "for_trade", "listed", "sold", "wanted"],
+      enum: ["vaulted", "for_trade", "listed", "sold"],
     })
       .notNull()
       .default("vaulted"),
@@ -341,20 +340,6 @@ export const catalogCards = sqliteTable(
   ]
 );
 
-export const catalogCardEmbeddings = sqliteTable(
-  "catalog_card_embeddings",
-  {
-    cardId: text("card_id")
-      .primaryKey()
-      .references(() => catalogCards.id, { onDelete: "cascade" }),
-    modelId: text("model_id").notNull(),
-    embeddingJson: text("embedding_json").notNull().default(""),
-    embeddingBlob: blob("embedding_blob", { mode: "buffer" }),
-    updatedAt: integer("updated_at", { mode: "number" }).notNull(),
-  },
-  (table) => [index("catalog_card_embeddings_model_idx").on(table.modelId)]
-);
-
 export const jobs = sqliteTable(
   "jobs",
   {
@@ -362,7 +347,7 @@ export const jobs = sqliteTable(
     userId: text("user_id")
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
-    type: text("type", { enum: ["price_sync", "clip_preindex", "images_backfill"] }).notNull(),
+    type: text("type", { enum: ["price_sync", "images_backfill"] }).notNull(),
     status: text("status", { enum: ["pending", "running", "completed", "failed", "cancelled"] })
       .notNull()
       .default("pending"),

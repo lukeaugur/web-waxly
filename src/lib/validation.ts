@@ -158,6 +158,16 @@ export const updateSettingsSchema = z
       .optional(),
     auto_price_snapshot: z.enum(["true", "false"]).optional(),
     daily_price_sync_enabled: z.enum(["true", "false"]).optional(),
+    image_confidence_threshold: z
+      .string()
+      .trim()
+      .regex(/^\d{2,3}$/, "Enter a confidence percentage between 50 and 100")
+      .refine((v) => {
+        const n = Number.parseInt(v, 10);
+        return n >= 50 && n <= 100;
+      }, "Image confidence threshold must be between 50% and 100%")
+      .optional(),
+    pricing_min_confidence: z.enum(["low", "medium", "high"]).optional(),
     notify_weekly_digest_enabled: z.enum(["true", "false"]).optional(),
     notify_hygiene_alerts_enabled: z.enum(["true", "false"]).optional(),
     notify_ath_alerts_enabled: z.enum(["true", "false"]).optional(),

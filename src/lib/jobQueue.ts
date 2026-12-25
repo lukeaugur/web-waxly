@@ -3,7 +3,7 @@ import { and, desc, eq, inArray } from "drizzle-orm";
 import type { WaxlyDb } from "@/db";
 import { jobs } from "@/db/schema";
 
-export type JobType = "price_sync" | "clip_preindex" | "images_backfill";
+export type JobType = "price_sync" | "images_backfill";
 export type JobStatus = "pending" | "running" | "completed" | "failed" | "cancelled";
 
 /** Creates a new background job row in SQLite. */

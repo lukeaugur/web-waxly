@@ -13,23 +13,31 @@ interface PricingPreferencesSectionProps {
   searxngUrl: string;
   autoSnapshot: "true" | "false";
   dailySyncEnabled: "true" | "false";
+  imageConfidenceThreshold: string;
+  pricingMinConfidence: "low" | "medium" | "high";
   savingKey: string | null;
   onSearxngUrlChange: (value: string) => void;
   onAutoSnapshotChange: (value: "true" | "false") => void;
   onDailySyncChange: (value: "true" | "false") => void;
+  onImageConfidenceChange: (value: string) => void;
+  onPricingMinConfidenceChange: (value: "low" | "medium" | "high") => void;
   onSavePreferences: () => void;
 }
 
-/** SearXNG web-search, snapshot, and daily sync preference controls. */
+/** SearXNG web-search, snapshot, confidence threshold, and daily sync preference controls. */
 export function PricingPreferencesSection({
   settings,
   searxngUrl,
   autoSnapshot,
   dailySyncEnabled,
+  imageConfidenceThreshold,
+  pricingMinConfidence,
   savingKey,
   onSearxngUrlChange,
   onAutoSnapshotChange,
   onDailySyncChange,
+  onImageConfidenceChange,
+  onPricingMinConfidenceChange,
   onSavePreferences,
 }: PricingPreferencesSectionProps) {
   const [testingSearxng, setTestingSearxng] = useState(false);
@@ -150,6 +158,53 @@ export function PricingPreferencesSection({
             <option value="true">Enabled (Every 24h)</option>
             <option value="false">Disabled (Manual only)</option>
           </Select>
+        </div>
+      </div>
+
+      <div className="mt-5 grid items-start gap-5 border-t border-border/60 pt-5 md:grid-cols-2">
+        <div className="min-w-0">
+          <label
+            htmlFor="pricing-min-confidence"
+            className="mb-1.5 block truncate text-xs font-medium text-foreground/90"
+          >
+            Pricing Min Confidence
+          </label>
+          <Select
+            id="pricing-min-confidence"
+            value={pricingMinConfidence}
+            onChange={(e) =>
+              onPricingMinConfidenceChange(e.target.value as "low" | "medium" | "high")
+            }
+          >
+            <option value="low">Low (Accept any 1+ sold comp)</option>
+            <option value="medium">Medium (Recommended — require 2+ comps)</option>
+            <option value="high">High (Strict — require high confidence / 5+ comps)</option>
+          </Select>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Lower-confidence sync probes preserve the card&apos;s existing market value baseline.
+          </p>
+        </div>
+
+        <div className="min-w-0">
+          <label
+            htmlFor="image-confidence-threshold"
+            className="mb-1.5 block truncate text-xs font-medium text-foreground/90"
+          >
+            Image Auto-Fill Confidence (%)
+          </label>
+          <Input
+            id="image-confidence-threshold"
+            type="number"
+            min={50}
+            max={100}
+            step={1}
+            value={imageConfidenceThreshold}
+            onChange={(e) => onImageConfidenceChange(e.target.value)}
+            className="h-9 text-sm"
+          />
+          <p className="mt-1 text-xs text-muted-foreground">
+            Minimum match score (50–100%, default 80%) for automatic artwork backfill.
+          </p>
         </div>
       </div>
 

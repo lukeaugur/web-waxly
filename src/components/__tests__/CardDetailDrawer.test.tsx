@@ -134,7 +134,7 @@ describe("CardDetailDrawer", () => {
     vi.unstubAllGlobals();
   });
 
-  it("shows the below-85% image review notice when imageReviewNeeded is set and no image is attached", () => {
+  it("shows the below-80% image review notice when imageReviewNeeded is set and no image is attached", () => {
     const fetchMock = vi.fn(async () => new Response(JSON.stringify({ snapshots: [] }), { status: 200 }));
     vi.stubGlobal("fetch", fetchMock);
 
@@ -153,7 +153,7 @@ describe("CardDetailDrawer", () => {
     );
 
     expect(
-      screen.getByText(/No match ≥ 85% \(best: 76%\)/i)
+      screen.getByText(/No match ≥ 80% \(best: 76%\)/i)
     ).toBeInTheDocument();
 
     vi.unstubAllGlobals();

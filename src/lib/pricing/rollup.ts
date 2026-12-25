@@ -31,11 +31,17 @@ export function recordCardValuation(
   db: WaxlyDb,
   cardId: string,
   valuation: NormalizedValuation,
-  options: { nowMs?: number; recordSnapshot?: boolean } = {}
-): { snapshotRecorded: boolean } {
+  options: {
+    nowMs?: number;
+    recordSnapshot?: boolean;
+    minConfidence?: "low" | "medium" | "high";
+  } = {}
+): { snapshotRecorded: boolean; preserved: boolean } {
   const nowMs = options.nowMs ?? Date.now();
   const recordSnapshot = options.recordSnapshot !== false;
+  const minConfidence = options.minConfidence ?? "medium";
   let snapshotRecorded = false;
+  let preserved = false;
 
   db.transaction((tx) => {
     const existing = tx
@@ -63,24 +69,37 @@ export function recordCardValuation(
 
     const hasSoldValue = valuation.marketValueCents > 0;
     const isUnvalidatedSingleApiComp =
+      minConfidence !== "low" &&
       valuation.source === "api" &&
       valuation.confidence === "low" &&
       valuation.sampleCount < 2;
     const isLowSampleOverBaseline =
+      minConfidence !== "low" &&
       existing.marketValueCents > 0 &&
       valuation.confidence === "low" &&
       valuation.sampleCount < 2 &&
       valuation.source !== "sale";
+    const isBelowHighConfidence =
+      minConfidence === "high" &&
+      valuation.source !== "sale" &&
+      valuation.confidence !== "high";
 
-    if (!hasSoldValue || isUnvalidatedSingleApiComp || isLowSampleOverBaseline) {
+    if (
+      !hasSoldValue ||
+      isUnvalidatedSingleApiComp ||
+      isLowSampleOverBaseline ||
+      isBelowHighConfidence
+    ) {
+      const shouldPreserve =
+        isLowSampleOverBaseline || isUnvalidatedSingleApiComp || isBelowHighConfidence;
+      if (shouldPreserve) preserved = true;
       tx.update(cards)
         .set({
           ...(valuation.listedPriceCents && valuation.listedPriceCents > 0
             ? { listedPriceCents: valuation.listedPriceCents }
             : {}),
           lastPriceSyncAt: nowMs,
-          lastPriceSyncStatus:
-            isLowSampleOverBaseline || isUnvalidatedSingleApiComp ? "preserved" : "no_data",
+          lastPriceSyncStatus: shouldPreserve ? "preserved" : "no_data",
           updatedAt: nowMs,
         })
         .where(eq(cards.id, cardId))
@@ -152,7 +171,7 @@ export function recordCardValuation(
     }
   });
 
-  return { snapshotRecorded };
+  return { snapshotRecorded, preserved };
 }
 
 /**

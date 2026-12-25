@@ -1,4 +1,4 @@
-import { and, desc, eq, like, ne, or, sql, type SQL } from "drizzle-orm";
+import { and, desc, eq, like, or, sql, type SQL } from "drizzle-orm";
 import type { WaxlyDb } from "@/db";
 import { buildFts5MatchQuery } from "@/db/fts";
 import { cards, sales, type SaleRow } from "@/db/schema";
@@ -104,7 +104,7 @@ export function queryTransactionsSummary(
       activeQty: sql<number>`coalesce(sum(case when ${cards.status} != 'sold' then ${cards.quantity} else 0 end), 0)`,
     })
     .from(cards)
-    .where(and(eq(cards.userId, userId), ne(cards.status, "wanted")))
+    .where(eq(cards.userId, userId))
     .get();
 
   const totalPurchasedCostCents = Number(purchaseAgg?.activeCostCents ?? 0) + totalSoldCostBasisCents;
@@ -118,7 +118,7 @@ export function queryTransactionsSummary(
 }
 
 function buildPurchaseWhere(userId: string, q: string): SQL {
-  const filters: SQL[] = [eq(cards.userId, userId), ne(cards.status, "wanted")];
+  const filters: SQL[] = [eq(cards.userId, userId)];
   if (q) {
     const ftsQuery = buildFts5MatchQuery(q);
     const pattern = `%${q}%`;

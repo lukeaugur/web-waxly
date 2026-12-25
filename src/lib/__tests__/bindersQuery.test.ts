@@ -94,7 +94,7 @@ describe("queryBinderStats", () => {
           setName: "Alpha",
           cardNumber: "3",
           condition: "NM",
-          status: "wanted",
+          status: "sold",
           quantity: 2,
           costBasisCents: 200,
           marketValueCents: 1500,

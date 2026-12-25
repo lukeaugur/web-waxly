@@ -162,9 +162,9 @@ export function upsertTodayPortfolioSnapshot(
 ): PortfolioHistoryPoint {
   const aggBase = db
     .select({
-      marketValueCents: sql<number>`COALESCE(SUM(CASE WHEN ${cards.status} NOT IN ('sold', 'wanted') THEN ${cards.marketValueCents} * MAX(0, ${cards.quantity}) ELSE 0 END), 0)`,
-      costBasisCents: sql<number>`COALESCE(SUM(CASE WHEN ${cards.status} NOT IN ('sold', 'wanted') THEN ${cards.costBasisCents} * MAX(0, ${cards.quantity}) ELSE 0 END), 0)`,
-      cardCount: sql<number>`COALESCE(SUM(CASE WHEN ${cards.status} NOT IN ('sold', 'wanted') THEN 1 ELSE 0 END), 0)`,
+      marketValueCents: sql<number>`COALESCE(SUM(CASE WHEN ${cards.status} != 'sold' THEN ${cards.marketValueCents} * MAX(0, ${cards.quantity}) ELSE 0 END), 0)`,
+      costBasisCents: sql<number>`COALESCE(SUM(CASE WHEN ${cards.status} != 'sold' THEN ${cards.costBasisCents} * MAX(0, ${cards.quantity}) ELSE 0 END), 0)`,
+      cardCount: sql<number>`COALESCE(SUM(CASE WHEN ${cards.status} != 'sold' THEN 1 ELSE 0 END), 0)`,
     })
     .from(cards);
   const agg =
@@ -231,7 +231,7 @@ export function getOrBackfillPortfolioHistory(
     .all();
 
   if (existing.length === 0) {
-    const statusFilter = sql`${cards.status} NOT IN ('sold', 'wanted')`;
+    const statusFilter = sql`${cards.status} != 'sold'`;
     const allCards = db
       .select({
         id: cards.id,

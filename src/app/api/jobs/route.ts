@@ -14,6 +14,7 @@ import {
 } from "@/lib/jobQueue";
 import { runDailyPriceSync } from "@/lib/priceSync";
 import { upsertTodayPortfolioSnapshot } from "@/lib/portfolioHistory";
+import { getImageConfidenceThreshold } from "@/lib/settings";
 import { incrementFeatureUsage } from "@/lib/usageStats";
 
 const enqueueJobSchema = z.object({
@@ -55,6 +56,7 @@ export const POST = withAuth(async (request, userId) => {
                 userId,
                 batchSize: parsed.data.batchSize ?? 0,
                 cardIds: parsed.data.cardIds,
+                minConfidenceScore: getImageConfidenceThreshold(db, userId),
                 shouldCancel,
                 onProgress: (processed, total) => {
                   updateJobProgress(db, job.id, processed, total);

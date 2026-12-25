@@ -21,6 +21,8 @@ describe("SettingsView", () => {
           searxng_url: "",
           auto_price_snapshot: "true",
           daily_price_sync_enabled: "true",
+          image_confidence_threshold: "80",
+          pricing_min_confidence: "medium",
           notify_weekly_digest_enabled: "true",
           notify_price_pop_percent: "25",
           notify_price_drop_percent: "15",
@@ -43,6 +45,8 @@ describe("SettingsView", () => {
     expect(screen.getByRole("tab", { name: "Alerts" })).toBeInTheDocument();
     expect(screen.queryByLabelText("Net Liquidation Fee Percent")).not.toBeInTheDocument();
     expect(screen.getByLabelText("Self-Hosted SearXNG URL (Optional)")).toBeInTheDocument();
+    expect(screen.getByLabelText("Pricing Min Confidence")).toBeInTheDocument();
+    expect(screen.getByLabelText("Image Auto-Fill Confidence (%)")).toHaveValue(80);
     expect(screen.getByRole("button", { name: "Test" })).toBeInTheDocument();
   });
 
@@ -60,6 +64,8 @@ describe("SettingsView", () => {
           searxng_url: "",
           auto_price_snapshot: "true",
           daily_price_sync_enabled: "true",
+          image_confidence_threshold: "80",
+          pricing_min_confidence: "medium",
           notify_weekly_digest_enabled: "true",
           notify_price_pop_percent: "25",
           notify_price_drop_percent: "15",

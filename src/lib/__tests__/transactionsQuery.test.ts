@@ -30,19 +30,6 @@ describe("Server-side transactions pagination & summary", () => {
             updatedAt: now + 100,
           },
           {
-            id: "card-2",
-            userId: TEST_USER_ID,
-            category: "mtg",
-            name: "Black Lotus",
-            setName: "Alpha",
-            status: "wanted",
-            quantity: 1,
-            costBasisCents: 99999,
-            marketValueCents: 99999,
-            createdAt: now + 200,
-            updatedAt: now + 200,
-          },
-          {
             id: "card-3",
             userId: TEST_USER_ID,
             category: "mtg",
@@ -78,7 +65,7 @@ describe("Server-side transactions pagination & summary", () => {
         .run();
 
       const summary = queryTransactionsSummary(db, TEST_USER_ID);
-      expect(summary.totalPurchasedQty).toBe(4); // 2 + 1 active + 1 sold (wanted excluded)
+      expect(summary.totalPurchasedQty).toBe(4); // 2 + 1 active + 1 sold
       expect(summary.totalPurchasedCostCents).toBe(9000); // (1500*2 + 5000) + 1000
       expect(summary.salesSummary.totalSalesCount).toBe(1);
       expect(summary.salesSummary.realizedGainLossCents).toBe(900); // 2200 - 300 - 1000
