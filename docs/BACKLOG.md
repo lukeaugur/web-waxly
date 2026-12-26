@@ -607,6 +607,11 @@
 - [x] **No Silent `500`s (`src/lib/authContext.ts`):** Defaulted missing `logTag` in `withAuth()` to `"api/untagged"` so unexpected errors always log.
 - [x] **Safe Timeout Bounds (`src/lib/http.ts`):** Clamped `0`/negative/`NaN` `timeoutMs` values to `DEFAULT_UPSTREAM_TIMEOUT_MS` before calling `AbortSignal.timeout`.
 
+### Phase 121: Config Cleanup, Global Error Boundary & Single-Scan Reports — *Completed*
+- [x] **Remove Retired Native Packages (`next.config.ts`):** Dropped dead `@huggingface/transformers` and `onnxruntime-node` entries from `serverExternalPackages`.
+- [x] **Root Error Boundary (`src/app/global-error.tsx`, `globalError.test.tsx`):** Added root-level fallback showing optional error digest and a recovery button.
+- [x] **Single-Scan `/reports` Query (`src/app/reports/page.tsx`):** Loaded user cards once and partitioned owned cards in memory via `Set(NON_OWNED_STATUSES)` instead of querying `cards` twice.
+
 
 
 

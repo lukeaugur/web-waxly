@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { and, asc, desc, eq, notInArray } from "drizzle-orm";
+import { asc, desc, eq } from "drizzle-orm";
 import { AppShell } from "@/components/AppShell";
 import { ReportsView } from "@/components/ReportsView";
 import { SetupRequiredView } from "@/components/settings/SetupRequiredView";
@@ -33,12 +33,16 @@ export default async function ReportsPage() {
     );
   }
 
-  const ownedCards = db
+  // Single pass over user's cards instead of querying `cards` twice.
+  const allUserCards = db
     .select()
     .from(cards)
-    .where(and(eq(cards.userId, userId), notInArray(cards.status, [...NON_OWNED_STATUSES])))
+    .where(eq(cards.userId, userId))
     .orderBy(desc(cards.marketValueCents))
     .all();
+
+  const nonOwnedSet = new Set<string>(NON_OWNED_STATUSES);
+  const ownedCards = allUserCards.filter((c) => !nonOwnedSet.has(c.status));
 
   const userCollections = db
     .select()
@@ -54,14 +58,8 @@ export default async function ReportsPage() {
     .orderBy(desc(sales.soldAt))
     .all();
 
-  const cardCreatedAtRows = db
-    .select({ id: cards.id, createdAt: cards.createdAt })
-    .from(cards)
-    .where(eq(cards.userId, userId))
-    .all();
-
   const cardCreatedAtById = new Map<string, number>();
-  for (const row of cardCreatedAtRows) {
+  for (const row of allUserCards) {
     cardCreatedAtById.set(row.id, row.createdAt);
   }
 

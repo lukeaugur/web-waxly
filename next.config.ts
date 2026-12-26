@@ -2,7 +2,8 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   output: "standalone",
-  serverExternalPackages: ["better-sqlite3", "@huggingface/transformers", "onnxruntime-node"],
+  // Removed retired CLIP packages (@huggingface/transformers, onnxruntime-node).
+  serverExternalPackages: ["better-sqlite3"],
   logging: {
     browserToTerminal: "error",
   },

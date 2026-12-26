@@ -1,6 +1,6 @@
 {
   "project": "web-waxly",
-  "phase": "120-csv-auth-http-hardening-complete",
+  "phase": "121-config-global-error-reports-complete",
   "last_security_check": "2026-12-26",
   "target_os": "macOS 27.2",
   "stack": {
