@@ -580,6 +580,10 @@
 - [x] **Tenant Isolation, SQL Filtering & Clean Cancellation:** Enforced `userId` scoping on `syncSingleCardPrice` and all `UPDATE` clauses, filtered `ne(cards.status, "sold")` in SQL, skipped compaction/notifications on cancelled jobs (prefixing summary with `"Cancelled: "`), and truncated/normalized upstream error strings.
 - [x] **5 Critical Regression Tests (`src/lib/__tests__/priceSync.test.ts`):** Covered variant key separation, cross-tenant `userId` rejection, cancellation behavior, cross-chunk deduplication, and error sanitization.
 
+### Phase 115: Vault Backup & Restore Security/Integrity Hardening — *Completed*
+- [x] **Mandatory Tenant Scoping (`src/lib/backup.ts`):** Required `userId` in `exportVaultBackup` and `restoreVaultBackup`, scoped restored `portfolioDailySnapshots` and `appSettings` to `userId`, validated `searxng_url` (`http(s)`), and dropped cross-tenant `priceSnapshots`.
+- [x] **Promoted Columns, Dangling FKs & Round-Trip Fidelity (`src/lib/backup.ts`, `backup.test.ts`):** Populated promoted `cards` columns via `extractPromotedCardColumns()`, nulled missing `collectionId`/`cardId` references instead of failing FK constraints, migrated legacy `"wanted"` status to `"vaulted"`, preserved `sales.buyThesis`, and returned actual inserted `res.changes` counts.
+
 
 
 

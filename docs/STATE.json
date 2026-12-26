@@ -1,6 +1,6 @@
 {
   "project": "web-waxly",
-  "phase": "114-price-sync-production-refactor-complete",
+  "phase": "115-backup-restore-hardening-complete",
   "last_security_check": "2026-12-26",
   "target_os": "macOS 27.2",
   "stack": {
