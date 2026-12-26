@@ -100,7 +100,7 @@ export const GET = withAuth(async (request) => {
       }
     }
 
-    if (candidates.length < 5 && category === "pokemon") {
+    if (candidates.length < 5 && (!category || category === "pokemon")) {
       try {
         const pokemon = await searchPokemonCards(query);
         for (const item of pokemon.slice(0, 5 - candidates.length)) {

@@ -43,11 +43,12 @@ export function buildCardCompQuery(input: CompQueryInput): string {
     if (attrs.isRookie) {
       parts.push("RC");
     }
-    if (typeof attrs.gradeCompany === "string" && attrs.gradeCompany.trim()) {
-      parts.push(
-        `${attrs.gradeCompany.trim()} ${typeof attrs.gradeValue === "string" ? attrs.gradeValue.trim() : ""}`.trim()
-      );
-    }
+  }
+
+  if (typeof attrs.gradeCompany === "string" && attrs.gradeCompany.trim()) {
+    parts.push(
+      `${attrs.gradeCompany.trim()} ${typeof attrs.gradeValue === "string" ? attrs.gradeValue.trim() : ""}`.trim()
+    );
   }
 
   return parts.join(" ").trim();

@@ -706,6 +706,17 @@
 - [x] **Prefer Priced TCGCSV SubTypes (`pricing/tcgcsv.ts`):** Prevented unpriced `$0` subtypes from overwriting priced subtypes during `pricesByProduct` ranking.
 - [x] **Enforce 25 MB Backup Byte Limit (`api/backup/route.ts`):** Checked decoded UTF-8 byte length after reading body so chunked uploads without `Content-Length` cannot bypass the limit.
 
+### Phase 134: Fourth-Pass P3–P1 Edge-Case Polish — *Completed*
+- [x] **Cost-Basis SVG Gap Handling (`PortfolioHistoryChart.tsx`):** Skipped `costBasisCents <= 0` points when building `costPath` so the dashed line never overflows below the chart.
+- [x] **Custom Category Badge Fallback (`CollectionTable.tsx`):** Added `?? card.category` fallback on `xl+` Category column badge.
+- [x] **Key `CatalogSearchBox` by Category (`AddEditCardModal.tsx`):** Keyed `<CatalogSearchBox key={form.category} />` so MTG ↔ Pokémon switches cancel in-flight fetches and clear stale results.
+- [x] **Graded MTG eBay Comp Query (`comps.ts`):** Moved `gradeCompany`/`gradeValue` handling outside the non-MTG branch so graded MTG slabs include their grade.
+- [x] **Bounded Scryfall `404` Cache (`scryfall.ts`):** Shared `setBoundedScryfallCache()` so `404` misses respect `SCRYFALL_CACHE_MAX_ENTRIES`.
+- [x] **Uncategorized Pokémon Scan Fallback (`api/scan/matches/route.ts`):** Enabled `searchPokemonCards` when `!category || category === "pokemon"`.
+- [x] **Resilient Job Polling (`pollJob.ts`):** Continued polling until `deadline` on transient network timeouts or non-JSON responses.
+- [x] **Safe Upstream Price Parsing (`scryfall.ts`, `pokemonCatalog.ts`):** Switched to `tryParseDollarsToCents` so one malformed price degrades to `null` instead of returning `502`.
+- [x] **Multipart Form Error Status (`api/cards/[id]/photo/route.ts`):** Returned `400` instead of `500` when `request.formData()` fails.
+
 
 
 

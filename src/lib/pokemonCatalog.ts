@@ -1,5 +1,4 @@
 import { fetchWithTimeout, readJsonSafe } from "./http";
-import { parseDollarsToCents } from "./portfolio";
 
 export interface PokemonApiCard {
   id: string;
@@ -51,12 +50,12 @@ export function mapPokemonCardToMatch(card: PokemonApiCard): PokemonSearchMatch 
     year: year && Number.isFinite(year) ? year : null,
     imageUrl,
     usdCents:
-      typeof normalPrice === "number" && Number.isFinite(normalPrice)
-        ? parseDollarsToCents(normalPrice)
+      typeof normalPrice === "number" && Number.isFinite(normalPrice) && normalPrice >= 0
+        ? Math.round(normalPrice * 100)
         : null,
     usdFoilCents:
-      typeof foilPrice === "number" && Number.isFinite(foilPrice)
-        ? parseDollarsToCents(foilPrice)
+      typeof foilPrice === "number" && Number.isFinite(foilPrice) && foilPrice >= 0
+        ? Math.round(foilPrice * 100)
         : null,
   };
 }

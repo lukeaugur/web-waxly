@@ -1,5 +1,5 @@
 import { fetchWithTimeout, readJsonSafe } from "./http";
-import { parseDollarsToCents } from "./portfolio";
+import { tryParseDollarsToCents } from "./portfolio";
 
 export interface ScryfallApiCard {
   id: string;
@@ -44,8 +44,8 @@ export function mapScryfallCardToMatch(card: ScryfallApiCard): ScryfallSearchMat
     card.card_faces?.[0]?.image_uris?.small ??
     null;
 
-  const usdCents = card.prices?.usd ? parseDollarsToCents(card.prices.usd) : null;
-  const usdFoilCents = card.prices?.usd_foil ? parseDollarsToCents(card.prices.usd_foil) : null;
+  const usdCents = card.prices?.usd ? tryParseDollarsToCents(card.prices.usd) : null;
+  const usdFoilCents = card.prices?.usd_foil ? tryParseDollarsToCents(card.prices.usd_foil) : null;
 
   return {
     scryfallId: card.id,
@@ -73,6 +73,17 @@ const scryfallSearchCache = new Map<
   { expiresAt: number; results: ScryfallSearchMatch[] }
 >();
 
+function setBoundedScryfallCache(cacheKey: string, results: ScryfallSearchMatch[]) {
+  if (scryfallSearchCache.size >= SCRYFALL_CACHE_MAX_ENTRIES) {
+    const oldestKey = scryfallSearchCache.keys().next().value;
+    if (oldestKey !== undefined) scryfallSearchCache.delete(oldestKey);
+  }
+  scryfallSearchCache.set(cacheKey, {
+    expiresAt: Date.now() + SCRYFALL_CACHE_TTL_MS,
+    results,
+  });
+}
+
 export async function searchScryfallCards(query: string): Promise<ScryfallSearchMatch[]> {
   const trimmed = query.trim();
   if (!trimmed) return [];
@@ -91,7 +102,7 @@ export async function searchScryfallCards(query: string): Promise<ScryfallSearch
   });
 
   if (res.status === 404) {
-    scryfallSearchCache.set(cacheKey, { expiresAt: Date.now() + SCRYFALL_CACHE_TTL_MS, results: [] });
+    setBoundedScryfallCache(cacheKey, []);
     return [];
   }
   if (!res.ok) {
@@ -102,14 +113,7 @@ export async function searchScryfallCards(query: string): Promise<ScryfallSearch
   const rawList = Array.isArray(data?.data) ? data.data : [];
   const results = rawList.slice(0, 8).map(mapScryfallCardToMatch);
 
-  if (scryfallSearchCache.size >= SCRYFALL_CACHE_MAX_ENTRIES) {
-    const oldestKey = scryfallSearchCache.keys().next().value;
-    if (oldestKey !== undefined) scryfallSearchCache.delete(oldestKey);
-  }
-  scryfallSearchCache.set(cacheKey, {
-    expiresAt: Date.now() + SCRYFALL_CACHE_TTL_MS,
-    results,
-  });
+  setBoundedScryfallCache(cacheKey, results);
 
   return results;
 }

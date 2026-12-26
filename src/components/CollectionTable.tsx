@@ -227,7 +227,7 @@ const CollectionCardRow = memo(function CollectionCardRow({
       </TableCell>
       <TableCell className="hidden px-2.5 py-3 xl:table-cell">
         <Badge variant="secondary" className="text-xs font-medium">
-          {CATEGORY_LABELS[card.category]}
+          {CATEGORY_LABELS[card.category] ?? card.category}
         </Badge>
       </TableCell>
       <TableCell className="hidden max-w-[160px] truncate px-2.5 py-3 text-muted-foreground 2xl:table-cell">

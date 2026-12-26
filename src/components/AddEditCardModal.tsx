@@ -173,6 +173,7 @@ export function AddEditCardModal({
             </div>
 
             <CatalogSearchBox
+              key={form.category}
               category={form.category}
               finish={form.finish}
               onSelectMatch={form.applyCatalogMatch}

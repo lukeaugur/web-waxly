@@ -70,7 +70,12 @@ export const POST = withAuth(
       return NextResponse.json({ error: "Card not found" }, { status: 404 });
     }
 
-    const formData = await request.formData();
+    let formData: FormData;
+    try {
+      formData = await request.formData();
+    } catch {
+      return NextResponse.json({ error: "Invalid multipart form data" }, { status: 400 });
+    }
     const file = formData.get("file");
     if (!(file instanceof File)) {
       return NextResponse.json({ error: "Missing image file" }, { status: 400 });

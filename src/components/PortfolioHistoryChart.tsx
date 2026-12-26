@@ -94,9 +94,21 @@ export function PortfolioHistoryChart({ history }: PortfolioHistoryChartProps) {
     ).toFixed(1)} L ${coords[0].x.toFixed(1)} ${(PAD.top + PLOT_H).toFixed(1)} Z`;
 
     const hasCostBasis = visiblePoints.some((p) => p.costBasisCents > 0);
+    let costPathStarted = false;
     const costPath = hasCostBasis
       ? coords
-          .map((c, i) => `${i === 0 ? "M" : "L"} ${c.x.toFixed(1)} ${c.costY.toFixed(1)}`)
+          .filter((c) => {
+            if (c.point.costBasisCents <= 0) {
+              costPathStarted = false;
+              return false;
+            }
+            return true;
+          })
+          .map((c) => {
+            const cmd = costPathStarted ? "L" : "M";
+            costPathStarted = true;
+            return `${cmd} ${c.x.toFixed(1)} ${c.costY.toFixed(1)}`;
+          })
           .join(" ")
       : null;
 
