@@ -70,9 +70,9 @@ export function withAuth<TReq extends Request = Request, TArgs extends unknown[]
     try {
       return await handler(request, userId, ...args);
     } catch (error) {
-      if (logTag) {
-        logger.error(logTag, `${request?.method ?? "REQUEST"} failed`, error);
-      }
+      // Never swallow unexpected 500s silently when logTag is omitted.
+      const resolvedTag = logTag ?? "api/untagged";
+      logger.error(resolvedTag, `${request?.method ?? "REQUEST"} failed`, error);
       return NextResponse.json({ error: "Internal server error" }, { status: 500 });
     }
   };

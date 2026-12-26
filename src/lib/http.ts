@@ -21,7 +21,11 @@ export function fetchWithTimeout(
     ...rest
   } = options;
 
-  const timeoutSignal = AbortSignal.timeout(timeoutMs);
+  const safeTimeoutMs =
+    Number.isFinite(timeoutMs) && timeoutMs > 0
+      ? Math.floor(timeoutMs)
+      : DEFAULT_UPSTREAM_TIMEOUT_MS;
+  const timeoutSignal = AbortSignal.timeout(safeTimeoutMs);
   const combinedSignal = signal ? AbortSignal.any([signal, timeoutSignal]) : timeoutSignal;
 
   return fetchFn(url, {

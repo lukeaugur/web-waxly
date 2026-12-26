@@ -376,14 +376,22 @@ export function parseCardsCsv(
   return { rows, errors };
 }
 
-/** Escapes a single cell value according to RFC-4180 CSV rules. */
+const FORMULA_PREFIX_RE = /^[=+\-@\t\r]/;
+const PLAIN_NUMBER_RE = /^[+-]?\d+(?:\.\d+)?$/;
+
+/** Escapes a single cell value according to RFC-4180 rules and neutralizes spreadsheet formulas. */
 export function escapeCsvCell(val: string | number | null | undefined): string {
   if (val === null || val === undefined) return "";
-  const str = String(val);
-  if (/[",\n\r]/.test(str)) {
-    return `"${str.replace(/"/g, '""')}"`;
+  const raw = String(val);
+  // Prefix formula-leading strings with "'" unless the value is a plain numeric literal (e.g. "-12.50").
+  const safe =
+    typeof val === "string" && FORMULA_PREFIX_RE.test(raw) && !PLAIN_NUMBER_RE.test(raw)
+      ? `'${raw}`
+      : raw;
+  if (/[",\n\r]/.test(safe)) {
+    return `"${safe.replace(/"/g, '""')}"`;
   }
-  return str;
+  return safe;
 }
 
 /** Serializes a header row and data rows into an RFC-4180 CSV string. */

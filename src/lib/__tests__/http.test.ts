@@ -36,4 +36,15 @@ describe("fetchWithTimeout", () => {
     expect(init?.signal?.aborted).toBe(true);
     expect(DEFAULT_UPSTREAM_TIMEOUT_MS).toBe(8_000);
   });
+
+  it("falls back to default timeout for zero, negative, or NaN timeoutMs", async () => {
+    const mockFetch = vi.fn<typeof fetch>().mockResolvedValue(new Response("ok", { status: 200 }));
+    for (const invalidTimeout of [0, -100, Number.NaN]) {
+      await fetchWithTimeout("https://example.com/api", {
+        timeoutMs: invalidTimeout,
+        fetchFn: mockFetch,
+      });
+    }
+    expect(mockFetch).toHaveBeenCalledTimes(3);
+  });
 });

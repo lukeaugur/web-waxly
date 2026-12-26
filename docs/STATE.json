@@ -1,6 +1,6 @@
 {
   "project": "web-waxly",
-  "phase": "119-logger-mcp-photo-hardening-complete",
+  "phase": "120-csv-auth-http-hardening-complete",
   "last_security_check": "2026-12-26",
   "target_os": "macOS 27.2",
   "stack": {

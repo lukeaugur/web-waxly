@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   cardsToCsv,
+  escapeCsvCell,
   inspectCsvPreview,
   parseCardsCsv,
   suggestCsvColumnMappings,
@@ -171,5 +172,13 @@ describe("parseCardsCsv", () => {
     expect(result.errors).toHaveLength(2);
     expect(result.errors[0].line).toBe(4);
     expect(result.errors[1].line).toBe(5);
+  });
+
+  it("neutralizes spreadsheet formula prefixes in strings without altering negative numbers", () => {
+    expect(escapeCsvCell("=SUM(A1:A2)")).toBe("'=SUM(A1:A2)");
+    expect(escapeCsvCell("+cmd|calc")).toBe("'+cmd|calc");
+    expect(escapeCsvCell("@HYPERLINK")).toBe("'@HYPERLINK");
+    expect(escapeCsvCell("-12.50")).toBe("-12.50");
+    expect(escapeCsvCell(-12.5)).toBe("-12.5");
   });
 });

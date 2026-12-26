@@ -602,6 +602,11 @@
 - [x] **Throttled MCP `lastUsedAt` Writes (`src/lib/mcpAuth.ts`):** Skipped SQLite `UPDATE` when `lastUsedAt` was updated within the last 60s to avoid write-lock contention on read-only tool bursts.
 - [x] **Hardened Photo `GET` (`src/app/api/cards/[id]/photo/route.ts`):** Wrapped `readFileSync` in `try/catch` (returning `404` on race) and added `X-Content-Type-Options: nosniff`.
 
+### Phase 120: CSV Formula Neutralization, `withAuth` Logging & `http` Timeout Guard — *Completed*
+- [x] **CSV Formula Injection Protection (`src/lib/csv.ts`, `csv.test.ts`):** Neutralized leading `[=+\-@\t\r]` formula strings in `escapeCsvCell()` while preserving plain numeric literals (e.g., `"-12.50"`).
+- [x] **No Silent `500`s (`src/lib/authContext.ts`):** Defaulted missing `logTag` in `withAuth()` to `"api/untagged"` so unexpected errors always log.
+- [x] **Safe Timeout Bounds (`src/lib/http.ts`):** Clamped `0`/negative/`NaN` `timeoutMs` values to `DEFAULT_UPSTREAM_TIMEOUT_MS` before calling `AbortSignal.timeout`.
+
 
 
 
