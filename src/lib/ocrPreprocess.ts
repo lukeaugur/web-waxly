@@ -16,8 +16,31 @@ function toPngDataUrl(buf: Buffer): string {
 }
 
 /**
- * Normalizes, grayscales, sharpens, and extracts high-contrast title and collector-number
- * zones from a card image to improve local Tesseract OCR accuracy.
+ * Converts a cropped grayscale band into high-contrast dark-text-on-light-background PNG
+ * without introducing synthetic border edges or sharpening ringing artifacts.
+ */
+async function binarizeBandForOcr(bandBuffer: Buffer, targetWidth: number): Promise<Buffer> {
+  const gray = await sharp(bandBuffer)
+    .resize({ width: targetWidth })
+    .grayscale()
+    .toBuffer();
+
+  const stats = await sharp(gray).stats();
+  const meanLuma = stats.channels[0]?.mean ?? 200;
+  // Dark-background cards (e.g., black MTG frames) invert so Tesseract always sees dark ink on white.
+  // Materialize the negate buffer first because sharp reorders negate() after threshold() in one pipeline.
+  const isDark = meanLuma < 120;
+  const orientedBuf = isDark
+    ? await sharp(gray).negate({ alpha: false }).toBuffer()
+    : gray;
+  const effectiveMean = isDark ? 255 - meanLuma : meanLuma;
+  const threshold = Math.round(Math.max(96, Math.min(185, effectiveMean - 35)));
+  return sharp(orientedBuf).threshold(threshold).png().toBuffer();
+}
+
+/**
+ * Normalizes, grayscales, auto-orients polarity (for dark frames), and extracts crisp
+ * title and collector-number zones to maximize local Tesseract OCR accuracy.
  */
 export async function preprocessCardImageForOcr(
   inputBuffer: Buffer
@@ -27,12 +50,10 @@ export async function preprocessCardImageForOcr(
   const width = meta.width ?? 0;
   const height = meta.height ?? 0;
 
-  const fullBuf = await sharp(rotated)
-    .resize({ width: Math.min(Math.max(width, 1000), 1400) })
-    .grayscale()
-    .normalise()
-    .png()
-    .toBuffer();
+  const fullBuf = await binarizeBandForOcr(
+    rotated,
+    Math.min(Math.max(width, 1000), 1400)
+  );
 
   if (width < 40 || height < 40) {
     const fullUrl = toPngDataUrl(fullBuf);
@@ -51,23 +72,18 @@ export async function preprocessCardImageForOcr(
   const numberHeight = Math.max(20, Math.round(height * 0.2));
   const numberTop = Math.max(0, height - numberHeight);
 
-  const [titleBuf, numberBuf] = await Promise.all([
+  const [rawTitle, rawNumber] = await Promise.all([
     sharp(rotated)
       .extract({ left: titleLeft, top: titleTop, width: titleWidth, height: titleHeight })
-      .resize({ width: Math.min(titleWidth * 2, 1800) })
-      .grayscale()
-      .normalise()
-      .extend({ top: 16, bottom: 16, left: 16, right: 16, background: "#ffffff" })
-      .png()
       .toBuffer(),
     sharp(rotated)
       .extract({ left: 0, top: numberTop, width, height: numberHeight })
-      .resize({ width: Math.min(width * 2, 1800) })
-      .grayscale()
-      .normalise()
-      .extend({ top: 16, bottom: 16, left: 16, right: 16, background: "#ffffff" })
-      .png()
       .toBuffer(),
+  ]);
+
+  const [titleBuf, numberBuf] = await Promise.all([
+    binarizeBandForOcr(rawTitle, Math.min(titleWidth * 2, 1800)),
+    binarizeBandForOcr(rawNumber, Math.min(width * 2, 1800)),
   ]);
 
   return {
