@@ -285,13 +285,9 @@ export function getOrBackfillPortfolioHistory(
   const todayPoint = upsertTodayPortfolioSnapshot(db, nowMs, userId);
   if (todayPoint.cardCount === 0) {
     if (existing.length > 0) {
-      if (userId) {
-        db.delete(portfolioDailySnapshots)
-          .where(eq(portfolioDailySnapshots.userId, userId))
-          .run();
-      } else {
-        db.delete(portfolioDailySnapshots).run();
-      }
+      db.delete(portfolioDailySnapshots)
+        .where(eq(portfolioDailySnapshots.userId, userId ?? ""))
+        .run();
     }
     return [];
   }

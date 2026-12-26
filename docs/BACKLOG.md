@@ -561,6 +561,11 @@
 - [x] **Rate-Limit UX, Label Cleanup & `safeJsonParse` (`useCardForm.ts`, `useScannerPipeline.ts`, `WebcamScannerModal.tsx`, `usageStats.ts`, `cardConstants.ts`, `csv.ts`, `pollJob.ts`):** Typed `/api/pricing/identify` with `DisambiguateCardResponse`, surfaced SearXNG cooldown seconds in `AddEditCardModal`, updated `"Use/Match Sold Value"` → `"Market Value"`, and migrated remaining raw `JSON.parse` helpers to `safeJsonParse`.
 - [x] **Guardrail Test & E2E Spec (`src/lib/__tests__/uiSafetyGuardrails.test.ts`, `e2e/inline-edit-and-sell.spec.ts`):** Automated checks blocking raw `parseDollarsToCents()` calls, `quantitySold`, and stale `"Sold Value"` button labels in `src/components/`, plus Playwright E2E coverage for inline editing and the edit-modal sell flow.
 
+### Phase 111: Backend Data Integrity & Multi-User Isolation Hardening — *Completed*
+- [x] **Scoped Snapshot Delete (`portfolioHistory.ts`):** Eliminated unscoped `DELETE` on `portfolio_daily_snapshots` when `userId` is empty.
+- [x] **Block `status: "sold"` Bypass (`POST /api/cards/bulk`, `PATCH /api/cards/[id]`):** Reject direct transitions to `"sold"` with `400` so all sales flow through `POST /api/cards/[id]/sell` (`cards.route.test.ts`).
+- [x] **Defense-in-Depth & Fee Clamping (`cards/[id]/route.ts`, `cards/[id]/photo/route.ts`, `reportsAnalytics.ts`):** Added `userId` scoping directly on `UPDATE ... WHERE` clauses and clamped `feesCents`/`shippingCents` with `Math.max(0, ...)`.
+
 
 
 

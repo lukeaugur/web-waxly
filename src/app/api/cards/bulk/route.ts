@@ -36,6 +36,12 @@ export const POST = withAuth(async (request, userId) => {
     }
 
     const { cardIds, action, collectionId, condition, status } = parsed.data;
+    if (status === "sold") {
+      return NextResponse.json(
+        { error: "Use POST /api/cards/[id]/sell to mark cards as sold." },
+        { status: 400 }
+      );
+    }
     const db = getDb();
     const now = Date.now();
 

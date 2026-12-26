@@ -151,6 +151,29 @@ describe("Cards API routes (/api/cards, /api/cards/[id], /api/cards/bulk)", () =
     expect(bulkRes.status).toBe(200);
     expect(((await bulkRes.json()) as { affected: number }).affected).toBe(1);
 
+    const patchSoldRes = await patchCard(
+      new Request(`http://localhost/api/cards/${card.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: "sold" }),
+      }),
+      { params: Promise.resolve({ id: card.id }) }
+    );
+    expect(patchSoldRes.status).toBe(400);
+
+    const bulkSoldRes = await bulkCards(
+      new Request("http://localhost/api/cards/bulk", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          cardIds: [card.id],
+          action: "status",
+          status: "sold",
+        }),
+      })
+    );
+    expect(bulkSoldRes.status).toBe(400);
+
     const delRes = await deleteCard(new Request(`http://localhost/api/cards/${card.id}`), {
       params: Promise.resolve({ id: card.id }),
     });

@@ -107,7 +107,7 @@ function buildGroupedRoi(
       const row = ensure(key, label);
       const proceeds = sale.salePriceCents * sale.quantity;
       const cost = sale.costBasisCents * sale.quantity;
-      const fees = (sale.feesCents ?? 0) + (sale.shippingCents ?? 0);
+      const fees = Math.max(0, sale.feesCents ?? 0) + Math.max(0, sale.shippingCents ?? 0);
       row.realizedPnlCents += proceeds - cost - fees;
     }
   }

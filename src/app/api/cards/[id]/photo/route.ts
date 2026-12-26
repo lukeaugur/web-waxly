@@ -107,10 +107,14 @@ export const POST = withAuth(
         ...extractPromotedCardColumns(nextAttrs),
         updatedAt: Date.now(),
       })
-      .where(eq(cards.id, id))
+      .where(and(eq(cards.id, id), eq(cards.userId, userId)))
       .run();
 
-    const updated = db.select().from(cards).where(eq(cards.id, id)).get();
+    const updated = db
+      .select()
+      .from(cards)
+      .where(and(eq(cards.id, id), eq(cards.userId, userId)))
+      .get();
     return NextResponse.json({ imageUrl, card: updated });
   } catch (error) {
     logger.error("api/cards/[id]/photo", "POST failed", error);

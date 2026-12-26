@@ -67,6 +67,12 @@ export const PATCH = withAuth(
     }
 
     const data = parsed.data;
+    if (data.status === "sold" && existing.status !== "sold") {
+      return NextResponse.json(
+        { error: "Use POST /api/cards/[id]/sell to mark cards as sold." },
+        { status: 400 }
+      );
+    }
     const now = Date.now();
     const mergedAttributes =
       data.attributes !== undefined
@@ -125,7 +131,10 @@ export const PATCH = withAuth(
     };
 
     db.transaction((tx) => {
-      tx.update(cards).set(updatedValues).where(eq(cards.id, id)).run();
+      tx.update(cards)
+        .set(updatedValues)
+        .where(and(eq(cards.id, id), eq(cards.userId, userId)))
+        .run();
 
       if (
         data.marketValueCents !== undefined &&

@@ -1,6 +1,6 @@
 {
   "project": "web-waxly",
-  "phase": "110-bug-hunt-guardrails-complete",
+  "phase": "111-backend-integrity-hardening-complete",
   "last_security_check": "2026-12-26",
   "target_os": "macOS 27.2",
   "stack": {
