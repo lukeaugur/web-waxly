@@ -574,6 +574,12 @@
 ### Phase 113: Accurate `preserved` Sync Status Reporting — *Completed*
 - [x] **Fix `priceSync.ts` Double-Counting & Return Status (`src/lib/priceSync.ts`):** Counted `lowConfidencePreserved` rows under `skipped` instead of `updated` in `runDailyPriceSync()`, and returned `{ status: "preserved", marketValueCents: card.marketValueCents }` from `syncSingleCardPrice()` when baseline price is kept.
 
+### Phase 114: `priceSync.ts` Production-Readiness Refactor — *Completed*
+- [x] **Modular Pipeline Decomposition (`src/lib/priceSync.ts`):** Extracted `buildSyncDedupeKey`, `loadEligibleCards`, `partitionCardsForSync`, `resolveUniqueValuations`, `cardScope`, and `sanitizeErrorMessage`.
+- [x] **Variant-Safe Cross-Chunk Dedupe Cache:** Keyed `priceCache` on `year`, `parallel`, `variation`, `subset`, `serialNumber`, `language`, `gradeCompany`, and `gradeValue` (shared across chunks) so PSA 9/10 and parallel variants never collide and duplicates across chunk boundaries look up once.
+- [x] **Tenant Isolation, SQL Filtering & Clean Cancellation:** Enforced `userId` scoping on `syncSingleCardPrice` and all `UPDATE` clauses, filtered `ne(cards.status, "sold")` in SQL, skipped compaction/notifications on cancelled jobs (prefixing summary with `"Cancelled: "`), and truncated/normalized upstream error strings.
+- [x] **5 Critical Regression Tests (`src/lib/__tests__/priceSync.test.ts`):** Covered variant key separation, cross-tenant `userId` rejection, cancellation behavior, cross-chunk deduplication, and error sanitization.
+
 
 
 

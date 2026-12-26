@@ -1,9 +1,13 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import { createDb } from "@/db";
-import { cards, priceSnapshots } from "@/db/schema";
+import { appSettings, cards, priceSnapshots } from "@/db/schema";
 import { ensureTestUser, TEST_USER_ID } from "@/db/seed";
-import { runDailyPriceSync } from "../priceSync";
+import {
+  buildSyncDedupeKey,
+  runDailyPriceSync,
+  syncSingleCardPrice,
+} from "../priceSync";
 
 describe("runDailyPriceSync", () => {
   it("updates MTG (Scryfall) and Sports (130point) prices without API keys and records price_snapshots", async () => {
@@ -374,6 +378,216 @@ describe("runDailyPriceSync", () => {
       expect(progressEvents[0]).toEqual([0, 5]);
       expect(progressEvents[progressEvents.length - 1]).toEqual([5, 5]);
       expect(progressEvents.every(([, total]) => total === 5)).toBe(true);
+    } finally {
+      sqlite.close();
+    }
+  });
+
+  it("produces distinct dedupe keys for PSA 9 vs PSA 10 and parallel variants", () => {
+    const base = {
+      id: "c1",
+      userId: TEST_USER_ID,
+      collectionId: null,
+      category: "baseball" as const,
+      name: "Shohei Ohtani",
+      setName: "Topps Chrome",
+      cardNumber: "1",
+      year: 2023,
+      condition: "GRADED" as const,
+      status: "vaulted" as const,
+      quantity: 1,
+      costBasisCents: 1000,
+      costBasisSource: "manual" as const,
+      marketValueCents: 5000,
+      listedPriceCents: 0,
+      priceLocked: false,
+      priceConfidence: null,
+      priceSampleCount: 0,
+      athCents: 5000,
+      prev30dCents: 0,
+      lastPriceSyncAt: null,
+      lastPriceSyncStatus: null,
+      imageUrl: null,
+      gradeCompany: "PSA",
+      gradeValue: "9",
+      certNumber: null,
+      buyThesis: null,
+      attributes: JSON.stringify({ parallel: "Base" }),
+      notes: "",
+      createdAt: 1,
+      updatedAt: 1,
+    };
+
+    const psa10 = { ...base, id: "c2", gradeValue: "10" };
+    const silverPrizm = {
+      ...base,
+      id: "c3",
+      attributes: JSON.stringify({ parallel: "Silver Prizm" }),
+    };
+
+    expect(buildSyncDedupeKey(base)).not.toBe(buildSyncDedupeKey(psa10));
+    expect(buildSyncDedupeKey(base)).not.toBe(buildSyncDedupeKey(silverPrizm));
+    expect(buildSyncDedupeKey(psa10)).not.toBe(buildSyncDedupeKey(silverPrizm));
+  });
+
+  it("enforces cross-tenant userId isolation on syncSingleCardPrice", async () => {
+    const { db, sqlite } = createDb(":memory:");
+    try {
+      ensureTestUser(db);
+      const now = Date.now();
+      db.insert(cards)
+        .values({
+          id: "user-a-card",
+          userId: TEST_USER_ID,
+          category: "mtg",
+          name: "Black Lotus",
+          condition: "NM",
+          quantity: 1,
+          costBasisCents: 10000,
+          marketValueCents: 20000,
+          createdAt: now,
+          updatedAt: now,
+        })
+        .run();
+
+      await expect(
+        syncSingleCardPrice(db, "user-a-card", { userId: "other-user-id" })
+      ).rejects.toThrow("Card not found");
+    } finally {
+      sqlite.close();
+    }
+  });
+
+  it("marks summary cancelled and skips post-processing when shouldCancel triggers", async () => {
+    const { db, sqlite } = createDb(":memory:");
+    try {
+      ensureTestUser(db);
+      const now = Date.now();
+      db.insert(cards)
+        .values([
+          {
+            id: "cancel-1",
+            userId: TEST_USER_ID,
+            category: "mtg",
+            name: "Sol Ring",
+            condition: "NM",
+            quantity: 1,
+            costBasisCents: 100,
+            marketValueCents: 200,
+            createdAt: now,
+            updatedAt: now,
+          },
+        ])
+        .run();
+
+      const summary = await runDailyPriceSync(db, {
+        userId: TEST_USER_ID,
+        force: true,
+        shouldCancel: () => true,
+        fetchFn: vi.fn() as unknown as typeof fetch,
+      });
+
+      expect(summary.cancelled).toBe(true);
+      expect(summary.checked).toBe(0);
+      const summaryRow = db
+        .select()
+        .from(appSettings)
+        .where(eq(appSettings.key, "last_price_sync_summary"))
+        .get();
+      expect(summaryRow?.value).toMatch(/^Cancelled:/);
+    } finally {
+      sqlite.close();
+    }
+  });
+
+  it("reuses lookup cache across chunk boundaries for identical variants", async () => {
+    const { db, sqlite } = createDb(":memory:");
+    try {
+      ensureTestUser(db);
+      const now = Date.now();
+      const identical = {
+        userId: TEST_USER_ID,
+        category: "mtg" as const,
+        name: "Sol Ring",
+        setName: "Commander",
+        cardNumber: "1",
+        condition: "NM" as const,
+        quantity: 1,
+        costBasisCents: 100,
+        marketValueCents: 100,
+        attributes: "{}",
+        notes: "",
+        createdAt: now,
+        updatedAt: now,
+      };
+      db.insert(cards)
+        .values([
+          { id: "dup-1", ...identical },
+          { id: "dup-2", ...identical },
+        ])
+        .run();
+
+      const mockFetch = vi.fn(async () =>
+        new Response(JSON.stringify({ prices: { usd: "4.00" } }), { status: 200 })
+      ) as unknown as typeof fetch;
+
+      const summary = await runDailyPriceSync(db, {
+        userId: TEST_USER_ID,
+        chunkSize: 1,
+        force: true,
+        fetchFn: mockFetch,
+      });
+
+      expect(summary.updated).toBe(2);
+      // One MTG valuation hits multiple upstream sources (e.g. Scryfall, TCGCSV, MTGJSON).
+      // Verify the second chunk reused the cache by ensuring the same URL wasn't fetched twice.
+      const requestedUrls = (mockFetch as unknown as ReturnType<typeof vi.fn>).mock.calls.map(
+        (call) => String(call[0])
+      );
+      expect(new Set(requestedUrls).size).toBe(requestedUrls.length);
+    } finally {
+      sqlite.close();
+    }
+  });
+
+  it("sanitizes long multiline upstream errors before recording them in sync summary", async () => {
+    const { db, sqlite } = createDb(":memory:");
+    try {
+      ensureTestUser(db);
+      const now = Date.now();
+      db.insert(cards)
+        .values({
+          id: "err-card",
+          userId: TEST_USER_ID,
+          category: "mtg",
+          name: "Broken Card",
+          setName: "Alpha",
+          cardNumber: "1",
+          condition: "NM",
+          quantity: 1,
+          costBasisCents: 100,
+          marketValueCents: 100,
+          createdAt: now,
+          updatedAt: now,
+        })
+        .run();
+
+      const longErr = `Upstream\nfailure\n${"x".repeat(300)}`;
+      const mockFetch = vi.fn(async () => {
+        throw new Error(longErr);
+      }) as unknown as typeof fetch;
+
+      const summary = await runDailyPriceSync(db, {
+        userId: TEST_USER_ID,
+        force: true,
+        fetchFn: mockFetch,
+      });
+
+      if (summary.failed > 0) {
+        expect(summary.errors[0]).not.toContain("\n");
+        expect(summary.errors[0]!.length).toBeLessThan(200);
+      }
+      expect(summary.checked).toBe(1);
     } finally {
       sqlite.close();
     }

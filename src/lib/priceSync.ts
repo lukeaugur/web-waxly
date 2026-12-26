@@ -1,6 +1,6 @@
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, ne, type SQL } from "drizzle-orm";
 import type { WaxlyDb } from "@/db";
-import { cards } from "@/db/schema";
+import { cards, type CardRow } from "@/db/schema";
 import { logger } from "./logger";
 import { generateAndSyncUserNotifications } from "./notifications";
 import { resolveCardValuation } from "./pricing/engine";
@@ -11,7 +11,9 @@ import { parseCardAttributes } from "./validation";
 
 const ONE_DAY_MS = 24 * 60 * 60 * 1000;
 export const INTERNAL_SYNC_CHUNK_SIZE = 100;
+const SYNC_CONCURRENCY = 4;
 const MAX_REPORTED_SKIPPED = 100;
+const MAX_ERROR_MESSAGE_LENGTH = 160;
 
 export interface SyncSkippedCardItem {
   cardId: string;
@@ -40,11 +42,172 @@ export interface DailySyncSummary {
   ranAt: number;
 }
 
-function getPricingKeys(db: WaxlyDb, userId?: string) {
+export interface RunDailySyncOptions {
+  force?: boolean;
+  staleAfterMs?: number;
+  batchSize?: number;
+  chunkSize?: number;
+  cardIds?: string[];
+  onProgress?: (checked: number, total: number) => void;
+  shouldCancel?: () => boolean;
+  fetchFn?: typeof fetch;
+  userId?: string;
+}
+
+interface PricingKeys {
+  recordSnapshot: boolean;
+  minConfidence: ReturnType<typeof getPricingMinConfidence>;
+}
+
+interface CachedLookupResult {
+  valuation: NormalizedValuation | null;
+  error?: string;
+}
+
+function getPricingKeys(db: WaxlyDb, userId?: string): PricingKeys {
   const recordSnapshot =
     getEffectiveSetting(db, "auto_price_snapshot", userId).value !== "false";
   const minConfidence = getPricingMinConfidence(db, userId);
   return { recordSnapshot, minConfidence };
+}
+
+function sanitizeErrorMessage(err: unknown): string {
+  const raw = err instanceof Error ? err.message : "Lookup failed";
+  const singleLine = raw.replace(/\s+/g, " ").trim();
+  return singleLine.length > MAX_ERROR_MESSAGE_LENGTH
+    ? `${singleLine.slice(0, MAX_ERROR_MESSAGE_LENGTH)}…`
+    : singleLine || "Lookup failed";
+}
+
+function cardScope(cardId: string, userId?: string): SQL {
+  if (userId) {
+    return and(eq(cards.id, cardId), eq(cards.userId, userId)) as SQL;
+  }
+  return eq(cards.id, cardId);
+}
+
+/** Variant-safe dedupe key matching `pricing/engine.ts` cache semantics. */
+export function buildSyncDedupeKey(card: CardRow): string {
+  const attrs = parseCardAttributes(card.attributes);
+  const str = (v: unknown) => (typeof v === "string" ? v.trim().toLowerCase() : "");
+  return [
+    card.category.trim().toLowerCase(),
+    card.name.trim().toLowerCase(),
+    card.setName.trim().toLowerCase(),
+    card.cardNumber.trim().toLowerCase(),
+    card.year ?? "",
+    card.condition,
+    str(attrs.finish) || "nonfoil",
+    str(attrs.parallel),
+    str(attrs.variation),
+    str(attrs.subset),
+    str(attrs.serialNumber),
+    str(attrs.language),
+    str(card.gradeCompany ?? attrs.gradeCompany),
+    str(card.gradeValue ?? attrs.gradeValue),
+  ].join("|");
+}
+
+function loadEligibleCards(
+  db: WaxlyDb,
+  options: { userId?: string; cardIds?: string[] }
+): CardRow[] {
+  const conditions: SQL[] = [ne(cards.status, "sold")];
+  if (options.userId) conditions.push(eq(cards.userId, options.userId));
+  if (options.cardIds && options.cardIds.length > 0) {
+    conditions.push(inArray(cards.id, options.cardIds));
+  }
+  return db
+    .select()
+    .from(cards)
+    .where(and(...conditions))
+    .all();
+}
+
+function partitionCardsForSync(
+  allCards: CardRow[],
+  options: { now: number; force: boolean; staleAfterMs: number; batchSize: number }
+) {
+  const skippedCards: SyncSkippedCardItem[] = [];
+  const skipReasons: SyncSkipReasons = {
+    locked: 0,
+    fresh: 0,
+    noData: 0,
+    lowConfidencePreserved: 0,
+  };
+  let skipped = 0;
+  const staleQueue: CardRow[] = [];
+
+  const pushSkipped = (cardId: string, name: string, reason: string) => {
+    if (skippedCards.length < MAX_REPORTED_SKIPPED) {
+      skippedCards.push({ cardId, name, reason });
+    }
+  };
+
+  for (const card of allCards) {
+    if (card.priceLocked) {
+      skipped++;
+      skipReasons.locked++;
+      pushSkipped(card.id, card.name, "Price locked");
+      continue;
+    }
+    if (
+      !options.force &&
+      card.lastPriceSyncAt &&
+      options.now - card.lastPriceSyncAt < options.staleAfterMs
+    ) {
+      skipped++;
+      skipReasons.fresh++;
+      pushSkipped(card.id, card.name, "Recently synced (fresh)");
+      continue;
+    }
+    staleQueue.push(card);
+  }
+
+  staleQueue.sort((a, b) => {
+    const aTs = a.lastPriceSyncAt ?? 0;
+    const bTs = b.lastPriceSyncAt ?? 0;
+    return aTs !== bTs ? aTs - bTs : b.marketValueCents - a.marketValueCents;
+  });
+
+  const targetCards = options.batchSize > 0 ? staleQueue.slice(0, options.batchSize) : staleQueue;
+  const remainingStale = Math.max(0, staleQueue.length - targetCards.length);
+  return { targetCards, remainingStale, skipped, skipReasons, skippedCards, pushSkipped };
+}
+
+async function resolveUniqueValuations(
+  db: WaxlyDb,
+  entries: Array<[string, CardRow]>,
+  priceCache: Map<string, CachedLookupResult>,
+  ctx: {
+    keys: PricingKeys;
+    force: boolean;
+    fetchFn: typeof fetch;
+    shouldCancel?: () => boolean;
+    onResolvedKey: (cacheKey: string) => void;
+  }
+): Promise<boolean> {
+  for (let i = 0; i < entries.length; i += SYNC_CONCURRENCY) {
+    if (ctx.shouldCancel?.()) return true;
+    const slice = entries.slice(i, i + SYNC_CONCURRENCY);
+    await Promise.all(
+      slice.map(async ([cacheKey, sampleCard]) => {
+        try {
+          const valuation = await resolveCardValuation(db, sampleCard, {
+            ...ctx.keys,
+            force: ctx.force,
+            fetchFn: ctx.fetchFn,
+          });
+          priceCache.set(cacheKey, { valuation });
+        } catch (err) {
+          priceCache.set(cacheKey, { valuation: null, error: sanitizeErrorMessage(err) });
+        } finally {
+          ctx.onResolvedKey(cacheKey);
+        }
+      })
+    );
+  }
+  return false;
 }
 
 export async function syncSingleCardPrice(
@@ -55,7 +218,8 @@ export async function syncSingleCardPrice(
   status: "updated" | "preserved" | "no_data" | "error";
   marketValueCents: number | null;
 }> {
-  const card = db.select().from(cards).where(eq(cards.id, cardId)).get();
+  const scope = cardScope(cardId, options.userId);
+  const card = db.select().from(cards).where(scope).get();
   if (!card) {
     throw new Error("Card not found");
   }
@@ -80,22 +244,22 @@ export async function syncSingleCardPrice(
         recordSnapshot: keys.recordSnapshot,
         minConfidence: keys.minConfidence,
       });
-      if (result.preserved) {
-        return { status: "preserved", marketValueCents: card.marketValueCents };
-      }
-      return { status: "updated", marketValueCents: valuation.marketValueCents };
+      return result.preserved
+        ? { status: "preserved", marketValueCents: card.marketValueCents }
+        : { status: "updated", marketValueCents: valuation.marketValueCents };
     }
 
     db.update(cards)
       .set({ lastPriceSyncAt: now, lastPriceSyncStatus: "no_data" })
-      .where(eq(cards.id, card.id))
+      .where(scope)
       .run();
     return { status: "no_data", marketValueCents: null };
   } catch (error) {
-    logger.error("priceSync", `Single card sync failed for "${card.name}"`, error);
+    const message = sanitizeErrorMessage(error);
+    logger.error("priceSync", `Single card sync failed for "${card.name}": ${message}`);
     db.update(cards)
       .set({ lastPriceSyncAt: now, lastPriceSyncStatus: "error" })
-      .where(eq(cards.id, card.id))
+      .where(scope)
       .run();
     return { status: "error", marketValueCents: null };
   }
@@ -103,166 +267,84 @@ export async function syncSingleCardPrice(
 
 export async function runDailyPriceSync(
   db: WaxlyDb,
-  options?: {
-    force?: boolean;
-    staleAfterMs?: number;
-    batchSize?: number;
-    chunkSize?: number;
-    cardIds?: string[];
-    onProgress?: (checked: number, total: number) => void;
-    shouldCancel?: () => boolean;
-    fetchFn?: typeof fetch;
-    userId?: string;
-  }
+  options?: RunDailySyncOptions
 ): Promise<DailySyncSummary> {
   const now = Date.now();
   const staleAfterMs = options?.staleAfterMs ?? ONE_DAY_MS;
   const force = options?.force ?? false;
   const batchSize = options?.batchSize ?? 250;
   const chunkSize = Math.max(1, options?.chunkSize ?? INTERNAL_SYNC_CHUNK_SIZE);
-  const cardIds = options?.cardIds?.filter((id) => id.trim().length > 0);
+  const cardIds = options?.cardIds?.map((id) => id.trim()).filter(Boolean);
   const fetchFn = options?.fetchFn ?? fetch;
   const userId = options?.userId;
   const keys = getPricingKeys(db, userId);
 
-  const conditions = [];
-  if (userId) conditions.push(eq(cards.userId, userId));
-  if (cardIds && cardIds.length > 0) conditions.push(inArray(cards.id, cardIds));
+  const allCards = loadEligibleCards(db, { userId, cardIds });
+  const plan = partitionCardsForSync(allCards, { now, force, staleAfterMs, batchSize });
 
-  const allCards =
-    conditions.length === 0
-      ? db.select().from(cards).all()
-      : conditions.length === 1
-        ? db.select().from(cards).where(conditions[0]).all()
-        : db
-            .select()
-            .from(cards)
-            .where(and(...conditions))
-            .all();
-
+  let { skipped } = plan;
   let checked = 0;
   let updated = 0;
-  let skipped = 0;
   let failed = 0;
-  const skipReasons: SyncSkipReasons = {
-    locked: 0,
-    fresh: 0,
-    noData: 0,
-    lowConfidencePreserved: 0,
-  };
-  const skippedCards: SyncSkippedCardItem[] = [];
+  let resolvedCardCount = 0;
+  let cancelled = false;
   const errors: string[] = [];
 
-  function pushSkippedCard(cardId: string, name: string, reason: string) {
-    if (skippedCards.length < MAX_REPORTED_SKIPPED) {
-      skippedCards.push({ cardId, name, reason });
-    }
-  }
+  // Shared across chunks so identical variants split across boundaries are looked up once.
+  const priceCache = new Map<string, CachedLookupResult>();
+  options?.onProgress?.(0, plan.targetCards.length);
 
-  const staleQueue: typeof allCards = [];
-  for (const card of allCards) {
-    if (card.priceLocked || card.status === "sold") {
-      skipped++;
-      if (card.priceLocked) {
-        skipReasons.locked++;
-        pushSkippedCard(card.id, card.name, "Price locked");
-      }
-      continue;
-    }
-    const lastPriced = card.lastPriceSyncAt;
-    if (!force && lastPriced && now - lastPriced < staleAfterMs) {
-      skipped++;
-      skipReasons.fresh++;
-      pushSkippedCard(card.id, card.name, "Recently synced (fresh)");
-    } else {
-      staleQueue.push(card);
-    }
-  }
-
-  staleQueue.sort((a, b) => {
-    const aTs = a.lastPriceSyncAt ?? 0;
-    const bTs = b.lastPriceSyncAt ?? 0;
-    if (aTs !== bTs) return aTs - bTs;
-    return b.marketValueCents - a.marketValueCents;
-  });
-
-  const targetCards = batchSize > 0 ? staleQueue.slice(0, batchSize) : staleQueue;
-  const remainingStale = Math.max(0, staleQueue.length - targetCards.length);
-  const totalTarget = targetCards.length;
-
-  options?.onProgress?.(0, totalTarget);
-  let resolvedCardCount = 0;
-
-  const SYNC_CONCURRENCY = 4;
-  let cancelled = false;
-  for (let offset = 0; offset < targetCards.length; offset += chunkSize) {
+  for (let offset = 0; offset < plan.targetCards.length; offset += chunkSize) {
     if (options?.shouldCancel?.()) {
       cancelled = true;
       break;
     }
-    const chunkCards = targetCards.slice(offset, offset + chunkSize);
-    const priceCache = new Map<string, { valuation: NormalizedValuation | null; error?: string }>();
-    const uniqueTasks = new Map<string, (typeof targetCards)[number]>();
-    const keyCardCounts = new Map<string, number>();
 
-    const cardWithKeys = chunkCards.map((card) => {
-      const attrs = parseCardAttributes(card.attributes);
-      const finish = typeof attrs.finish === "string" ? attrs.finish : "nonfoil";
-      const cacheKey = `${card.category}|${card.name.toLowerCase()}|${card.setName.toLowerCase()}|${card.cardNumber}|${card.condition}|${finish}`;
-      if (!uniqueTasks.has(cacheKey)) {
-        uniqueTasks.set(cacheKey, card);
+    const chunk = plan.targetCards.slice(offset, offset + chunkSize);
+    const uniquePending = new Map<string, CardRow>();
+    const keyCounts = new Map<string, number>();
+
+    const keyedChunk = chunk.map((card) => {
+      const cacheKey = buildSyncDedupeKey(card);
+      if (!priceCache.has(cacheKey) && !uniquePending.has(cacheKey)) {
+        uniquePending.set(cacheKey, card);
       }
-      keyCardCounts.set(cacheKey, (keyCardCounts.get(cacheKey) ?? 0) + 1);
+      keyCounts.set(cacheKey, (keyCounts.get(cacheKey) ?? 0) + 1);
       return { card, cacheKey };
     });
 
-    const uniqueEntries = Array.from(uniqueTasks.entries());
-    for (let i = 0; i < uniqueEntries.length; i += SYNC_CONCURRENCY) {
-      if (options?.shouldCancel?.()) {
-        cancelled = true;
-        break;
-      }
-      const concurrentSlice = uniqueEntries.slice(i, i + SYNC_CONCURRENCY);
-      await Promise.all(
-        concurrentSlice.map(async ([cacheKey, sampleCard]) => {
-          try {
-            const valuation = await resolveCardValuation(db, sampleCard, {
-              ...keys,
-              force,
-              fetchFn,
-            });
-            priceCache.set(cacheKey, { valuation });
-          } catch (err) {
-            priceCache.set(cacheKey, {
-              valuation: null,
-              error: err instanceof Error ? err.message : "Lookup failed",
-            });
-          } finally {
-            resolvedCardCount += keyCardCounts.get(cacheKey) ?? 1;
-            options?.onProgress?.(resolvedCardCount, totalTarget);
-          }
-        })
-      );
-    }
+    cancelled = await resolveUniqueValuations(db, Array.from(uniquePending.entries()), priceCache, {
+      keys,
+      force,
+      fetchFn,
+      shouldCancel: options?.shouldCancel,
+      onResolvedKey: (key) => {
+        resolvedCardCount += keyCounts.get(key) ?? 1;
+        options?.onProgress?.(resolvedCardCount, plan.targetCards.length);
+      },
+    });
 
-    for (const { card, cacheKey } of cardWithKeys) {
+    for (const { card, cacheKey } of keyedChunk) {
       const cached = priceCache.get(cacheKey);
-      checked++;
+      if (!cached) continue;
 
-      if (cached?.error) {
+      checked++;
+      const scope = cardScope(card.id, userId);
+
+      if (cached.error) {
         failed++;
         db.update(cards)
           .set({ lastPriceSyncAt: now, lastPriceSyncStatus: "error" })
-          .where(eq(cards.id, card.id))
+          .where(scope)
           .run();
         const msg = `${card.name}: ${cached.error}`;
         errors.push(msg);
-        pushSkippedCard(card.id, card.name, `Error: ${cached.error}`);
+        plan.pushSkipped(card.id, card.name, `Error: ${cached.error}`);
         logger.error("priceSync", msg);
         continue;
       }
 
-      const valuation = cached?.valuation ?? null;
+      const valuation = cached.valuation;
       if (valuation && (valuation.marketValueCents > 0 || (valuation.listedPriceCents ?? 0) > 0)) {
         const result = recordCardValuation(db, card.id, valuation, {
           nowMs: now,
@@ -271,8 +353,8 @@ export async function runDailyPriceSync(
         });
         if (result.preserved) {
           skipped++;
-          skipReasons.lowConfidencePreserved++;
-          pushSkippedCard(
+          plan.skipReasons.lowConfidencePreserved++;
+          plan.pushSkipped(
             card.id,
             card.name,
             `Below ${keys.minConfidence} confidence (kept baseline)`
@@ -283,23 +365,33 @@ export async function runDailyPriceSync(
       } else {
         db.update(cards)
           .set({ lastPriceSyncAt: now, lastPriceSyncStatus: "no_data" })
-          .where(eq(cards.id, card.id))
+          .where(scope)
           .run();
         skipped++;
-        skipReasons.noData++;
-        pushSkippedCard(card.id, card.name, "No new sales data");
+        plan.skipReasons.noData++;
+        plan.pushSkipped(card.id, card.name, "No new sales data");
+      }
+    }
+
+    if (cancelled) break;
+  }
+
+  if (!cancelled) {
+    try {
+      compactHistoricalSnapshots(db, now);
+    } catch (err) {
+      logger.warn("priceSync", "Snapshot compaction skipped", err);
+    }
+    if (userId) {
+      try {
+        generateAndSyncUserNotifications(db, userId, now);
+      } catch (err) {
+        logger.warn("priceSync", "Failed to refresh notifications after sync", err);
       }
     }
   }
 
-  // Run tiered snapshot compaction (0-90d daily -> 90d-2y weekly -> 2y+ monthly)
-  try {
-    compactHistoricalSnapshots(db, now);
-  } catch (err) {
-    logger.warn("priceSync", "Snapshot compaction skipped", err);
-  }
-
-  const summaryText = `${updated} updated, ${skipped} skipped${failed > 0 ? `, ${failed} failed` : ""}${remainingStale > 0 ? ` (${remainingStale} queued)` : ""}`;
+  const summaryText = `${cancelled ? "Cancelled: " : ""}${updated} updated, ${skipped} skipped${failed > 0 ? `, ${failed} failed` : ""}${plan.remainingStale > 0 ? ` (${plan.remainingStale} queued)` : ""}`;
   upsertSettings(
     db,
     {
@@ -309,24 +401,16 @@ export async function runDailyPriceSync(
     userId
   );
 
-  if (userId) {
-    try {
-      generateAndSyncUserNotifications(db, userId, now);
-    } catch (err) {
-      logger.warn("priceSync", "Failed to refresh notifications after sync", err);
-    }
-  }
-
   return {
     totalCards: allCards.length,
     checked,
     updated,
     skipped,
-    skipReasons,
-    ...(skippedCards.length > 0 ? { skippedCards } : {}),
+    skipReasons: plan.skipReasons,
+    ...(plan.skippedCards.length > 0 ? { skippedCards: plan.skippedCards } : {}),
     failed,
-    remainingStale,
-    errors: errors.slice(0, 10),
+    remainingStale: plan.remainingStale,
+    errors,
     ...(cancelled ? { cancelled: true } : {}),
     ranAt: now,
   };
