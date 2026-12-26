@@ -550,6 +550,11 @@
 - [ ] **Lazy Indexing:** Compute & persist `image_dhash` when cards receive artwork or local photos, plus an optional background job for existing `catalog_cards` thumbnails.
 - [ ] **Scanner Integration (`POST /api/scan/phash`):** Match the gold-frame crop alongside OCR (Hamming distance `<= 8` auto-capture match; `<= 16` feeds Top Matches picker; falls back cleanly to OCR / SearXNG / manual Vision AI).
 
+### Phase 109: Inline Collection Qty & Cost Editing with Undo — *Completed*
+- [x] **Staged Inline Qty & Cost Editing (`CollectionTable.tsx`):** Made quantity keyboard-editable (`− [ input ] +`) and cost click-to-edit (`$`), staging both `−`/`+` clicks and typed edits behind compact inline `✓` / `✕` icon buttons (`Enter` saves, `Escape` cancels, amber dirty ring).
+- [x] **8-Second One-Click Undo Toast (`useCollectionState.ts`, `CollectionView.tsx`):** Restores exact prior `quantity`, `costBasisCents`, and `costBasisSource` via `PATCH /api/cards/[id]`.
+- [x] **Usage Telemetry (`usageConstants.ts`, `usageStats.ts`, `PATCH /api/cards/[id]`):** Added `inline_qty_edit` and `inline_cost_edit` counters via `X-Waxly-Edit-Source` header so adoption shows up in Configuration → Usage (`CollectionView.test.tsx`).
+
 
 
 

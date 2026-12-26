@@ -138,16 +138,19 @@ describe("CollectionView", () => {
     vi.unstubAllGlobals();
   });
 
-  it("displays quantity-adjusted totals and supports inline quantity stepping", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async () =>
-        new Response(
-          JSON.stringify({ card: { ...sampleCards[1], quantity: 3 } }),
+  it("displays quantity-adjusted totals and stages inline quantity & cost edits with save/cancel and undo", async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url === "/api/cards/2" && init?.method === "PATCH") {
+        const body = JSON.parse(String(init.body ?? "{}")) as Record<string, unknown>;
+        return new Response(
+          JSON.stringify({ card: { ...sampleCards[1], ...body } }),
           { status: 200 }
-        )
-      )
-    );
+        );
+      }
+      return new Response(JSON.stringify({ unreadCardIds: [] }), { status: 200 });
+    });
+    vi.stubGlobal("fetch", fetchMock);
 
     render(<CollectionView initialCards={sampleCards} collections={sampleCollections} />);
 
@@ -155,8 +158,49 @@ describe("CollectionView", () => {
     expect(screen.getByText("$200.00")).toBeInTheDocument();
     expect(screen.getByText("Total $400.00")).toBeInTheDocument();
 
+    // Stepping "+" stages behind Save / Cancel (no PATCH yet)
     fireEvent.click(screen.getByRole("button", { name: "Increase quantity for Shohei Ohtani" }));
+    expect(screen.getByRole("button", { name: "Save quantity for Shohei Ohtani" })).toBeInTheDocument();
+    expect(fetchMock).not.toHaveBeenCalledWith("/api/cards/2", expect.anything());
+
+    // Cancel reverts without saving
+    fireEvent.click(screen.getByRole("button", { name: "Cancel quantity edit for Shohei Ohtani" }));
+    expect(screen.getByLabelText("Quantity for Shohei Ohtani")).toHaveValue("2");
+
+    // Keyboard entry + Save commits with inline-qty header and shows Undo toast
+    fireEvent.change(screen.getByLabelText("Quantity for Shohei Ohtani"), {
+      target: { value: "3" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save quantity for Shohei Ohtani" }));
     expect(await screen.findByText("Total $600.00")).toBeInTheDocument();
+    expect(await screen.findByRole("status")).toHaveTextContent(/qty 2 → 3/i);
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/cards/2",
+      expect.objectContaining({
+        method: "PATCH",
+        headers: expect.objectContaining({ "X-Waxly-Edit-Source": "inline-qty" }),
+      })
+    );
+
+    // Undo restores previous quantity
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    expect(await screen.findByText("Total $400.00")).toBeInTheDocument();
+
+    // Inline cost edit saves with inline-cost header and shows Undo toast
+    fireEvent.click(screen.getByRole("button", { name: "Edit cost for Shohei Ohtani" }));
+    fireEvent.change(screen.getByLabelText("Cost basis for Shohei Ohtani"), {
+      target: { value: "125.50" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save cost for Shohei Ohtani" }));
+    expect(await screen.findByRole("status")).toHaveTextContent(/\$100\.00 → \$125\.50/);
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/cards/2",
+      expect.objectContaining({
+        method: "PATCH",
+        headers: expect.objectContaining({ "X-Waxly-Edit-Source": "inline-cost" }),
+        body: JSON.stringify({ costBasisCents: 12550 }),
+      })
+    );
 
     vi.unstubAllGlobals();
   });

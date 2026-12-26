@@ -1,8 +1,8 @@
 "use client";
 
-import { memo } from "react";
+import { memo, useState } from "react";
 import Link from "next/link";
-import { Bell, ExternalLink, Image as ImageIcon, Pencil, Trash2 } from "lucide-react";
+import { Bell, Check, ExternalLink, Image as ImageIcon, Pencil, Trash2, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
@@ -15,7 +15,7 @@ import {
 } from "@/components/ui/table";
 import type { CardRow } from "@/db/schema";
 import { buildCardCompQuery, getEbaySoldUrl } from "@/lib/comps";
-import { formatCents } from "@/lib/portfolio";
+import { formatCents, parseDollarsToCents } from "@/lib/portfolio";
 import { computeAskSpreadPercent } from "@/lib/pricing/normalize";
 import { getPriceSyncDisplay } from "@/lib/syncStatus";
 import {
@@ -47,6 +47,11 @@ function formatCardSubtitle(card: CardRow): string {
   return parts.join(" • ");
 }
 
+export interface InlineCardPatch {
+  quantity?: number;
+  costBasisCents?: number;
+}
+
 interface CollectionTableProps {
   cards: CardRow[];
   selectedIds: Set<string>;
@@ -54,7 +59,7 @@ interface CollectionTableProps {
   onToggleSelectCard: (cardId: string, checked: boolean) => void;
   collectionNamesById: Record<string, string>;
   onSelectCard: (card: CardRow) => void;
-  onQuantityStep: (card: CardRow, delta: number) => void;
+  onInlineSave: (card: CardRow, patch: InlineCardPatch) => Promise<void> | void;
   onEditCard: (card: CardRow) => void;
   onDeleteCard: (cardId: string) => void;
   alertCardIds?: Set<string>;
@@ -67,7 +72,7 @@ interface CollectionCardRowProps {
   collectionName: string | null;
   onToggleSelect: (cardId: string, checked: boolean) => void;
   onSelectCard: (card: CardRow) => void;
-  onQuantityStep: (card: CardRow, delta: number) => void;
+  onInlineSave: (card: CardRow, patch: InlineCardPatch) => Promise<void> | void;
   onEditCard: (card: CardRow) => void;
   onDeleteCard: (cardId: string) => void;
 }
@@ -85,16 +90,62 @@ const CollectionCardRow = memo(function CollectionCardRow({
   collectionName,
   onToggleSelect,
   onSelectCard,
-  onQuantityStep,
+  onInlineSave,
   onEditCard,
   onDeleteCard,
 }: CollectionCardRowProps) {
+  const [qtyDraft, setQtyDraft] = useState<string | null>(null);
+  const [costDraft, setCostDraft] = useState<string | null>(null);
+  const [savingInline, setSavingInline] = useState(false);
+
   const subtitle = formatCardSubtitle(card);
   const condStyle =
     CONDITION_BADGE_STYLES[card.condition] ?? "border-border bg-muted text-muted-foreground";
   const syncInfo = getPriceSyncDisplay(card.lastPriceSyncAt, card.lastPriceSyncStatus);
   const syncToneClass = SYNC_TONE_CLASSES[syncInfo.tone] ?? "text-muted-foreground";
   const displayMarketCents = card.marketValueCents * card.quantity;
+
+  const displayedQtyString = qtyDraft ?? String(card.quantity);
+  const parsedQty = Number.parseInt(displayedQtyString, 10);
+  const isQtyValid = Number.isInteger(parsedQty) && parsedQty >= 1;
+  const isQtyDirty = qtyDraft !== null && isQtyValid && parsedQty !== card.quantity;
+
+  const isCostEditing = costDraft !== null;
+  const parsedCostCents = isCostEditing ? parseDollarsToCents(costDraft) : card.costBasisCents;
+  const isCostValid = isCostEditing && /^\s*\$?\d*(?:\.\d{0,2})?\s*$/.test(costDraft) && parsedCostCents >= 0;
+  const isCostDirty = isCostEditing && isCostValid && parsedCostCents !== card.costBasisCents;
+
+  function stepDraftQty(delta: number) {
+    const base = isQtyValid ? parsedQty : card.quantity;
+    const next = Math.max(1, base + delta);
+    setQtyDraft(next === card.quantity ? null : String(next));
+  }
+
+  async function commitInlineQty() {
+    if (!isQtyDirty || savingInline) return;
+    setSavingInline(true);
+    try {
+      await onInlineSave(card, { quantity: parsedQty });
+      setQtyDraft(null);
+    } finally {
+      setSavingInline(false);
+    }
+  }
+
+  async function commitInlineCost() {
+    if (!isCostEditing || savingInline) return;
+    if (!isCostDirty) {
+      setCostDraft(null);
+      return;
+    }
+    setSavingInline(true);
+    try {
+      await onInlineSave(card, { costBasisCents: parsedCostCents });
+      setCostDraft(null);
+    } finally {
+      setSavingInline(false);
+    }
+  }
 
   return (
     <TableRow className="[content-visibility:auto] [contain-intrinsic-size:auto_56px]">
@@ -180,35 +231,154 @@ const CollectionCardRow = memo(function CollectionCardRow({
         </Badge>
       </TableCell>
       <TableCell className="px-2 py-3 text-right tabular-nums">
-        <div className="inline-flex items-center gap-0.5 rounded-md border border-border bg-background px-1 py-0.5">
-          <button
-            type="button"
-            disabled={card.quantity <= 1}
-            onClick={() => onQuantityStep(card, -1)}
-            aria-label={`Decrease quantity for ${card.name}`}
-            className="rounded px-1.5 py-0.5 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-30"
+        <div className="inline-flex items-center justify-end gap-1">
+          <div
+            className={`inline-flex items-center gap-0.5 rounded-md border bg-background px-1 py-0.5 transition-colors ${
+              isQtyDirty
+                ? "border-amber-500/70 ring-1 ring-amber-500/25"
+                : "border-border"
+            }`}
           >
-            −
-          </button>
-          <span className="min-w-[1.5rem] text-center font-medium text-foreground">
-            {card.quantity}
-          </span>
-          <button
-            type="button"
-            onClick={() => onQuantityStep(card, 1)}
-            aria-label={`Increase quantity for ${card.name}`}
-            className="rounded px-1.5 py-0.5 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-amber-600 dark:text-amber-300 dark:hover:text-amber-200"
-          >
-            +
-          </button>
+            <button
+              type="button"
+              disabled={savingInline || (isQtyValid ? parsedQty : card.quantity) <= 1}
+              onClick={() => stepDraftQty(-1)}
+              aria-label={`Decrease quantity for ${card.name}`}
+              className="rounded px-1.5 py-0.5 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-30"
+            >
+              −
+            </button>
+            <input
+              type="text"
+              inputMode="numeric"
+              pattern="[0-9]*"
+              aria-label={`Quantity for ${card.name}`}
+              value={displayedQtyString}
+              disabled={savingInline}
+              onChange={(e) => {
+                const digits = e.target.value.replace(/[^\d]/g, "");
+                setQtyDraft(digits);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  void commitInlineQty();
+                } else if (e.key === "Escape") {
+                  e.preventDefault();
+                  setQtyDraft(null);
+                } else if (e.key === "ArrowUp") {
+                  e.preventDefault();
+                  stepDraftQty(1);
+                } else if (e.key === "ArrowDown") {
+                  e.preventDefault();
+                  stepDraftQty(-1);
+                }
+              }}
+              className="w-10 bg-transparent text-center font-medium text-foreground outline-none"
+            />
+            <button
+              type="button"
+              disabled={savingInline}
+              onClick={() => stepDraftQty(1)}
+              aria-label={`Increase quantity for ${card.name}`}
+              className="rounded px-1.5 py-0.5 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-amber-600 dark:text-amber-300 dark:hover:text-amber-200 disabled:opacity-30"
+            >
+              +
+            </button>
+          </div>
+          {qtyDraft !== null && (isQtyDirty || !isQtyValid) && (
+            <div className="inline-flex items-center gap-0.5">
+              <button
+                type="button"
+                disabled={!isQtyDirty || savingInline}
+                onClick={() => void commitInlineQty()}
+                title="Save quantity"
+                aria-label={`Save quantity for ${card.name}`}
+                className="inline-flex h-6 w-6 items-center justify-center rounded border border-emerald-500/40 bg-emerald-500/15 text-emerald-700 transition-colors hover:bg-emerald-500/25 disabled:opacity-40 dark:text-emerald-300"
+              >
+                <Check className="h-3.5 w-3.5" />
+              </button>
+              <button
+                type="button"
+                disabled={savingInline}
+                onClick={() => setQtyDraft(null)}
+                title="Cancel quantity edit"
+                aria-label={`Cancel quantity edit for ${card.name}`}
+                className="inline-flex h-6 w-6 items-center justify-center rounded border border-border bg-background text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-40"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          )}
         </div>
       </TableCell>
       <TableCell className="hidden px-2.5 py-3 text-right tabular-nums text-muted-foreground xl:table-cell">
-        <div>{formatCents(card.costBasisCents)}</div>
-        {card.quantity > 1 && (
-          <div className="text-[11px] text-muted-foreground/80">
-            Total {formatCents(card.costBasisCents * card.quantity)}
+        {isCostEditing ? (
+          <div className="inline-flex items-center justify-end gap-1">
+            <div
+              className={`inline-flex items-center rounded-md border bg-background px-1.5 py-0.5 ${
+                isCostDirty
+                  ? "border-amber-500/70 ring-1 ring-amber-500/25"
+                  : "border-border"
+              }`}
+            >
+              <span className="mr-0.5 text-xs text-muted-foreground">$</span>
+              <input
+                type="text"
+                inputMode="decimal"
+                autoFocus
+                aria-label={`Cost basis for ${card.name}`}
+                value={costDraft}
+                disabled={savingInline}
+                onChange={(e) => setCostDraft(e.target.value.replace(/[^\d.]/g, ""))}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    void commitInlineCost();
+                  } else if (e.key === "Escape") {
+                    e.preventDefault();
+                    setCostDraft(null);
+                  }
+                }}
+                className="w-16 bg-transparent text-right text-sm font-medium text-foreground outline-none"
+              />
+            </div>
+            <button
+              type="button"
+              disabled={!isCostValid || savingInline}
+              onClick={() => void commitInlineCost()}
+              title="Save cost"
+              aria-label={`Save cost for ${card.name}`}
+              className="inline-flex h-6 w-6 items-center justify-center rounded border border-emerald-500/40 bg-emerald-500/15 text-emerald-700 transition-colors hover:bg-emerald-500/25 disabled:opacity-40 dark:text-emerald-300"
+            >
+              <Check className="h-3.5 w-3.5" />
+            </button>
+            <button
+              type="button"
+              disabled={savingInline}
+              onClick={() => setCostDraft(null)}
+              title="Cancel cost edit"
+              aria-label={`Cancel cost edit for ${card.name}`}
+              className="inline-flex h-6 w-6 items-center justify-center rounded border border-border bg-background text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-40"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
           </div>
+        ) : (
+          <button
+            type="button"
+            title="Click to edit purchase price"
+            aria-label={`Edit cost for ${card.name}`}
+            onClick={() => setCostDraft((card.costBasisCents / 100).toFixed(2))}
+            className="rounded px-1 py-0.5 text-right underline-offset-4 transition-colors hover:bg-muted/60 hover:text-foreground hover:underline hover:decoration-dashed"
+          >
+            <div>{formatCents(card.costBasisCents)}</div>
+            {card.quantity > 1 && (
+              <div className="text-[11px] text-muted-foreground/80">
+                Total {formatCents(card.costBasisCents * card.quantity)}
+              </div>
+            )}
+          </button>
         )}
       </TableCell>
       <TableCell className="px-2 py-3 text-right tabular-nums">
@@ -304,7 +474,7 @@ export function CollectionTable({
   onToggleSelectCard,
   collectionNamesById,
   onSelectCard,
-  onQuantityStep,
+  onInlineSave,
   onEditCard,
   onDeleteCard,
   alertCardIds,
@@ -342,7 +512,7 @@ export function CollectionTable({
             collectionName={card.collectionId ? (collectionNamesById[card.collectionId] ?? null) : null}
             onToggleSelect={onToggleSelectCard}
             onSelectCard={onSelectCard}
-            onQuantityStep={onQuantityStep}
+            onInlineSave={onInlineSave}
             onEditCard={onEditCard}
             onDeleteCard={onDeleteCard}
           />

@@ -24,6 +24,8 @@ function emptyUsageCounts(): FeatureUsageCounts {
     csv_import: 0,
     price_sync: 0,
     sale_logged: 0,
+    inline_qty_edit: 0,
+    inline_cost_edit: 0,
   };
 }
 

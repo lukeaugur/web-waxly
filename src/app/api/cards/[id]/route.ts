@@ -8,6 +8,7 @@ import { withAuth } from "@/lib/authContext";
 import { logger } from "@/lib/logger";
 import { removeCardPhotoFiles } from "@/lib/photos";
 import { syncSingleCardPrice } from "@/lib/priceSync";
+import { incrementFeatureUsage } from "@/lib/usageStats";
 import {
   createCardSchema,
   extractPromotedCardColumns,
@@ -143,6 +144,21 @@ export const PATCH = withAuth(
     });
 
     const updated = db.select().from(cards).where(eq(cards.id, id)).get();
+    const editSource = request.headers.get("x-waxly-edit-source");
+    if (
+      (editSource === "inline-qty" || editSource === "inline-both") &&
+      data.quantity !== undefined &&
+      data.quantity !== existing.quantity
+    ) {
+      incrementFeatureUsage(db, "inline_qty_edit", userId);
+    }
+    if (
+      (editSource === "inline-cost" || editSource === "inline-both") &&
+      data.costBasisCents !== undefined &&
+      data.costBasisCents !== existing.costBasisCents
+    ) {
+      incrementFeatureUsage(db, "inline_cost_edit", userId);
+    }
     const identityChanged =
       (data.name !== undefined && data.name !== existing.name) ||
       (data.setName !== undefined && data.setName !== existing.setName) ||

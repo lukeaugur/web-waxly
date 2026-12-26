@@ -12,15 +12,21 @@ describe("Local feature usage stats", () => {
         csv_import: 0,
         price_sync: 0,
         sale_logged: 0,
+        inline_qty_edit: 0,
+        inline_cost_edit: 0,
       });
 
       incrementFeatureUsage(db, "card_add_manual");
       incrementFeatureUsage(db, "card_add_manual");
       incrementFeatureUsage(db, "sale_logged");
+      incrementFeatureUsage(db, "inline_qty_edit");
+      incrementFeatureUsage(db, "inline_cost_edit");
 
       const stats = getFeatureUsageStats(db);
       expect(stats.card_add_manual).toBe(2);
       expect(stats.sale_logged).toBe(1);
+      expect(stats.inline_qty_edit).toBe(1);
+      expect(stats.inline_cost_edit).toBe(1);
       expect(stats.card_scan_webcam).toBe(0);
     } finally {
       sqlite.close();

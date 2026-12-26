@@ -7,7 +7,18 @@ import { isOwnedCardStatus, matchesTriageFilter } from "@/lib/cardConstants";
 import { fetchNotificationsOnce } from "@/lib/notificationsClient";
 import { runBackgroundJob } from "@/lib/pollJob";
 import type { DailySyncSummary } from "@/lib/priceSync";
+import { formatCents } from "@/lib/portfolio";
 import type { BatchEditOptions, BatchEditPatch } from "../BulkActionsBar";
+import type { InlineCardPatch } from "../CollectionTable";
+
+export interface InlineUndoEntry {
+  cardId: string;
+  cardName: string;
+  summary: string;
+  prevQuantity: number;
+  prevCostBasisCents: number;
+  prevCostBasisSource: CardRow["costBasisSource"];
+}
 
 export interface UseCollectionStateOptions {
   initialCards: CardRow[];
@@ -55,6 +66,15 @@ export function useCollectionState({
   const [showBulkDeleteConfirm, setShowBulkDeleteConfirm] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [alertCardIds, setAlertCardIds] = useState<Set<string>>(new Set());
+  const [inlineUndo, setInlineUndo] = useState<InlineUndoEntry | null>(null);
+  const [undoBusy, setUndoBusy] = useState(false);
+  const undoTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
+    };
+  }, []);
 
   useEffect(() => {
     let ignore = false;
@@ -343,24 +363,114 @@ export function useCollectionState({
     await runBulkRequest({ cardIds: Array.from(selectedIds), action: "delete" });
   }
 
-  async function handleQuantityStep(card: CardRow, delta: number) {
-    const nextQty = Math.max(1, card.quantity + delta);
-    if (nextQty === card.quantity) return;
+  function dismissInlineUndo() {
+    if (undoTimerRef.current) {
+      clearTimeout(undoTimerRef.current);
+      undoTimerRef.current = null;
+    }
+    setInlineUndo(null);
+  }
 
-    setCards((prev) => prev.map((c) => (c.id === card.id ? { ...c, quantity: nextQty } : c)));
-    const res = await fetch(`/api/cards/${card.id}`, {
+  async function handleInlineSave(card: CardRow, patch: InlineCardPatch) {
+    const qtyChanged = patch.quantity !== undefined && patch.quantity !== card.quantity;
+    const costChanged =
+      patch.costBasisCents !== undefined && patch.costBasisCents !== card.costBasisCents;
+    if (!qtyChanged && !costChanged) return;
+
+    const editSource =
+      qtyChanged && costChanged
+        ? "inline-both"
+        : qtyChanged
+          ? "inline-qty"
+          : "inline-cost";
+
+    const payload: Record<string, unknown> = {};
+    if (qtyChanged) payload.quantity = patch.quantity;
+    if (costChanged) payload.costBasisCents = patch.costBasisCents;
+
+    const parts: string[] = [];
+    if (qtyChanged && patch.quantity !== undefined) {
+      parts.push(`qty ${card.quantity} → ${patch.quantity}`);
+    }
+    if (costChanged && patch.costBasisCents !== undefined) {
+      parts.push(`cost ${formatCents(card.costBasisCents)} → ${formatCents(patch.costBasisCents)}`);
+    }
+
+    const prevSnapshot: InlineUndoEntry = {
+      cardId: card.id,
+      cardName: card.name,
+      summary: `Updated "${card.name}": ${parts.join(", ")}`,
+      prevQuantity: card.quantity,
+      prevCostBasisCents: card.costBasisCents,
+      prevCostBasisSource: card.costBasisSource,
+    };
+
+    setCards((prev) =>
+      prev.map((c) =>
+        c.id === card.id
+          ? {
+              ...c,
+              ...(qtyChanged && patch.quantity !== undefined ? { quantity: patch.quantity } : {}),
+              ...(costChanged && patch.costBasisCents !== undefined
+                ? { costBasisCents: patch.costBasisCents }
+                : {}),
+            }
+          : c
+      )
+    );
+
+    const res = await fetch(`/api/cards/${encodeURIComponent(card.id)}`, {
       method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ quantity: nextQty }),
+      headers: {
+        "Content-Type": "application/json",
+        "X-Waxly-Edit-Source": editSource,
+      },
+      body: JSON.stringify(payload),
     });
+
     if (res.ok) {
       const data = (await res.json()) as { card?: CardRow };
       if (data.card) {
         setCards((prev) => prev.map((c) => (c.id === card.id ? data.card! : c)));
       }
+      if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
+      setInlineUndo(prevSnapshot);
+      undoTimerRef.current = setTimeout(() => {
+        setInlineUndo(null);
+        undoTimerRef.current = null;
+      }, 8_000);
       router.refresh();
     } else {
       await refreshCards();
+    }
+  }
+
+  async function handleUndoInlineEdit() {
+    if (!inlineUndo || undoBusy) return;
+    const entry = inlineUndo;
+    setUndoBusy(true);
+    dismissInlineUndo();
+    try {
+      const res = await fetch(`/api/cards/${encodeURIComponent(entry.cardId)}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          quantity: entry.prevQuantity,
+          costBasisCents: entry.prevCostBasisCents,
+          costBasisSource: entry.prevCostBasisSource,
+        }),
+      });
+      if (res.ok) {
+        const data = (await res.json()) as { card?: CardRow };
+        if (data.card) {
+          setCards((prev) => prev.map((c) => (c.id === entry.cardId ? data.card! : c)));
+        }
+        router.refresh();
+      } else {
+        await refreshCards();
+      }
+    } finally {
+      setUndoBusy(false);
     }
   }
 
@@ -473,7 +583,11 @@ export function useCollectionState({
     handleBatchEdit,
     handleBulkAction,
     confirmBulkDelete,
-    handleQuantityStep,
+    handleInlineSave,
+    inlineUndo,
+    undoBusy,
+    dismissInlineUndo,
+    handleUndoInlineEdit,
     requestDelete,
     confirmSingleDelete,
     handleCategoryFilterChange,
