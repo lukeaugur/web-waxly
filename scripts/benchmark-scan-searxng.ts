@@ -182,7 +182,7 @@ function saveManifest(items: DownloadedCard[]) {
 
 async function main() {
   const targetTotal = Math.max(1, Number.parseInt(process.env.SCAN_BENCH_LIMIT || "200", 10) || 200);
-  let downloaded: DownloadedCard[] = REFRESH ? [] : loadCachedFixtures();
+  const downloaded: DownloadedCard[] = REFRESH ? [] : loadCachedFixtures();
 
   if (downloaded.length === 0) {
     const seenUrls = new Set<string>();

@@ -21,8 +21,8 @@ export interface SearchWebOptions {
   bypassCache?: boolean;
   /** Serialize requests with a small jittered delay to avoid upstream rate limits/CAPTCHAs. */
   paced?: boolean;
-  /** Optional callback triggered on HTTP 429 or empty responses caused by rate limits/timeouts. */
-  onRateLimit?: () => void;
+  /** Optional callback triggered on HTTP 429, cooldown skip, or empty responses caused by rate limits/timeouts. */
+  onRateLimit?: (retryAfterSeconds?: number) => void;
 }
 
 interface SearxngJsonResult {
@@ -45,10 +45,30 @@ const SEARCH_CACHE_TTL_MS = 15 * 60 * 1000;
 const SEARCH_CACHE_MAX_ENTRIES = 200;
 const PACED_MIN_DELAY_MS = 800;
 const PACED_JITTER_MS = 700;
+const COOLDOWN_BASE_MS = 30_000;
+const COOLDOWN_MAX_MS = 5 * 60 * 1000;
 
 const searchCache = new Map<string, { results: WebSearchResult[]; expiresAt: number }>();
+const cooldownByHost = new Map<string, { untilMs: number; strikeCount: number }>();
 let searxngQueue: Promise<void> = Promise.resolve();
 let lastPacedRequestAt = 0;
+
+function recordRateLimitCooldown(baseUrl: string, nowMs: number = Date.now()): number {
+  const prev = cooldownByHost.get(baseUrl);
+  const strikeCount = (prev?.strikeCount ?? 0) + 1;
+  const durationMs = Math.min(COOLDOWN_MAX_MS, COOLDOWN_BASE_MS * 2 ** (strikeCount - 1));
+  cooldownByHost.set(baseUrl, { untilMs: nowMs + durationMs, strikeCount });
+  return Math.ceil(durationMs / 1000);
+}
+
+/** Returns remaining SearXNG cooldown seconds for a host, or 0 if not cooling down. */
+export function getSearxngCooldownSeconds(baseUrl: string, nowMs: number = Date.now()): number {
+  const entry = cooldownByHost.get(baseUrl);
+  if (!entry) return 0;
+  const remainingMs = entry.untilMs - nowMs;
+  if (remainingMs <= 0) return 0;
+  return Math.ceil(remainingMs / 1000);
+}
 
 function runPaced<T>(fn: () => Promise<T>): Promise<T> {
   const next = searxngQueue.then(async () => {
@@ -69,6 +89,7 @@ function runPaced<T>(fn: () => Promise<T>): Promise<T> {
 
 export function clearWebSearchCache(): void {
   searchCache.clear();
+  cooldownByHost.clear();
 }
 
 export function getConfiguredSearxngUrl(db: WaxlyDb, userId: string = ""): string {
@@ -110,6 +131,12 @@ export async function searchWebWithSearxng(
     if (cached) searchCache.delete(cacheKey);
   }
 
+  const activeCooldownSec = getSearxngCooldownSeconds(baseUrl, now);
+  if (activeCooldownSec > 0) {
+    options.onRateLimit?.(activeCooldownSec);
+    return [];
+  }
+
   const endpoint = `${baseUrl}/search?q=${encodeURIComponent(trimmedQuery)}&format=json&categories=${encodeURIComponent(category)}`;
   const execute = async () =>
     fetchWithTimeout(endpoint, {
@@ -120,7 +147,8 @@ export async function searchWebWithSearxng(
   const res = options.paced ? await runPaced(execute) : await execute();
 
   if (res.status === 429) {
-    options.onRateLimit?.();
+    const retryAfterSec = recordRateLimitCooldown(baseUrl);
+    options.onRateLimit?.(retryAfterSec);
     return [];
   }
   if (!res.ok) return [];
@@ -136,7 +164,13 @@ export async function searchWebWithSearxng(
         /too many requests|captcha|suspended|timeout/i.test(entry[1])
     )
   ) {
-    options.onRateLimit?.();
+    const retryAfterSec = recordRateLimitCooldown(baseUrl);
+    options.onRateLimit?.(retryAfterSec);
+    return [];
+  }
+
+  if (rawResults.length > 0) {
+    cooldownByHost.delete(baseUrl);
   }
 
   const normalized: WebSearchResult[] = [];

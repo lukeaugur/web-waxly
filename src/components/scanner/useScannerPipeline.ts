@@ -1,13 +1,12 @@
 "use client";
 
-import { useEffect, useState, type RefObject } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import {
   extractOcrCandidateQueries,
   parseOcrTextToCardDraft,
   parseSlabBarcode,
   type ScannedCardDraft,
 } from "@/lib/scanner";
-import type { ScryfallSearchMatch } from "@/lib/scryfall";
 import { buildCardAttributes, type CardCategory } from "@/lib/cardConstants";
 import type { ScanMatchCandidate } from "@/app/api/scan/matches/route";
 import type { StagedScanItem, StagedScanPreview } from "../BatchScanStagingTray";
@@ -99,6 +98,8 @@ export function useScannerPipeline({
     draft: ScannedCardDraft;
     matches: ScanMatchCandidate[];
   } | null>(null);
+  const failedIdentifyCacheRef = useRef<Map<string, number>>(new Map());
+  const searxngCooldownUntilRef = useRef(0);
 
   useEffect(() => {
     if (scanQueue.length === 0) return;
@@ -258,24 +259,6 @@ export function useScannerPipeline({
       }
     }
 
-    if (categoryHint === "mtg" && draft.name.length >= 2) {
-      onStatus(`Looking up "${draft.name}" on Scryfall...`);
-      const res = await fetch(
-        `/api/catalog/scryfall?q=${encodeURIComponent(draft.name)}`
-      ).catch(() => null);
-      if (res?.ok) {
-        const data = (await res.json()) as { results?: ScryfallSearchMatch[] };
-        const top = data.results?.[0];
-        if (top) {
-          draft.name = top.name;
-          draft.setName = top.setName;
-          draft.cardNumber = top.cardNumber;
-          draft.year = top.year;
-          draft.marketValueCents = top.usdCents ?? top.usdFoilCents ?? 0;
-        }
-      }
-    }
-
     return Object.assign(draft, { _candidateQueries: candidateQueries });
   }
 
@@ -311,9 +294,12 @@ export function useScannerPipeline({
     const cleanQuery = queries[0];
     onStatus(`Searching matches for "${cleanQuery}"...`);
     for (const q of queries.slice(0, 4)) {
-      const matchRes = await fetch(
-        `/api/scan/matches?q=${encodeURIComponent(q)}&category=${encodeURIComponent(categoryHint)}`
-      ).catch(() => null);
+      const matchParams = new URLSearchParams({ q, category: categoryHint });
+      if (draft.year) matchParams.set("year", String(draft.year));
+      if (draft.setName?.trim()) matchParams.set("setName", draft.setName.trim());
+      if (draft.cardNumber?.trim()) matchParams.set("cardNumber", draft.cardNumber.trim());
+
+      const matchRes = await fetch(`/api/scan/matches?${matchParams.toString()}`).catch(() => null);
 
       if (matchRes?.ok) {
         const matchData = (await matchRes.json()) as { matches?: ScanMatchCandidate[] };
@@ -339,6 +325,18 @@ export function useScannerPipeline({
     }
 
     // Fallback: free self-hosted SearXNG identification via /api/pricing/identify
+    const nowMs = Date.now();
+    const normalizedKey = `${categoryHint}|${cleanQuery.toLowerCase()}|${draft.cardNumber?.toLowerCase() ?? ""}`;
+    const cachedFailUntil = failedIdentifyCacheRef.current.get(normalizedKey) ?? 0;
+    if (cachedFailUntil > nowMs) {
+      return { kind: "none", draft };
+    }
+    if (searxngCooldownUntilRef.current > nowMs) {
+      const waitSec = Math.ceil((searxngCooldownUntilRef.current - nowMs) / 1000);
+      onStatus(`SearXNG rate-limited — pausing web lookup for ${waitSec}s.`);
+      return { kind: "none", draft };
+    }
+
     onStatus(`Checking SearXNG for "${cleanQuery}"...`);
     const identifyRes = await fetch("/api/pricing/identify", {
       method: "POST",
@@ -355,15 +353,46 @@ export function useScannerPipeline({
     if (identifyRes?.ok) {
       const identifyData = (await identifyRes.json()) as {
         configured?: boolean;
+        rateLimited?: boolean;
+        retryAfterSeconds?: number;
         candidates?: Array<{
           name: string;
           setName: string;
           cardNumber: string;
           year: number | null;
           parallel?: string;
+          estimatedCents?: number | null;
         }>;
+        match?: {
+          year: number | null;
+          setName: string | null;
+          cardNumber: string | null;
+          estimatedCents: number | null;
+        } | null;
       };
-      const candidates = identifyData.candidates ?? [];
+
+      if (identifyData.rateLimited) {
+        const retrySec = Math.max(5, identifyData.retryAfterSeconds ?? 30);
+        searxngCooldownUntilRef.current = Date.now() + retrySec * 1000;
+        onStatus(`SearXNG rate-limited — pausing web lookup for ${retrySec}s.`);
+        return { kind: "none", draft };
+      }
+
+      const candidates =
+        identifyData.candidates && identifyData.candidates.length > 0
+          ? identifyData.candidates
+          : identifyData.match
+            ? [
+                {
+                  name: cleanQuery,
+                  setName: identifyData.match.setName ?? "",
+                  cardNumber: identifyData.match.cardNumber ?? "",
+                  year: identifyData.match.year,
+                  estimatedCents: identifyData.match.estimatedCents,
+                },
+              ]
+            : [];
+
       if (identifyData.configured && candidates.length === 1) {
         const c = candidates[0];
         return {
@@ -375,6 +404,7 @@ export function useScannerPipeline({
             cardNumber: c.cardNumber || draft.cardNumber,
             year: c.year ?? draft.year,
             parallel: c.parallel || draft.parallel,
+            marketValueCents: c.estimatedCents ?? draft.marketValueCents,
           },
         };
       }
@@ -389,12 +419,15 @@ export function useScannerPipeline({
             setName: c.setName,
             cardNumber: c.cardNumber,
             year: c.year,
-            marketValueCents: 0,
+            marketValueCents: c.estimatedCents ?? 0,
             imageUrl: null,
             source: "catalog",
           })),
         };
       }
+
+      // Avoid spamming SearXNG with identical unrecognized OCR text while adjusting the card
+      failedIdentifyCacheRef.current.set(normalizedKey, Date.now() + 60_000);
     }
 
     return { kind: "none", draft };

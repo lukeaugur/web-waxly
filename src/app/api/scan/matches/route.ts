@@ -20,6 +20,31 @@ export interface ScanMatchCandidate {
   source: "catalog" | "scryfall" | "pokemon";
 }
 
+function scoreCandidateHintMatch(
+  candidate: ScanMatchCandidate,
+  hints: { year?: number; setName?: string; cardNumber?: string }
+): number {
+  let score = 0;
+  if (hints.cardNumber) {
+    const targetNum = hints.cardNumber.trim().toLowerCase().replace(/^#/, "");
+    const candNum = candidate.cardNumber.trim().toLowerCase().replace(/^#/, "");
+    if (candNum && (candNum === targetNum || candNum.split("/")[0] === targetNum.split("/")[0])) {
+      score += 4;
+    }
+  }
+  if (hints.year && candidate.year === hints.year) {
+    score += 2;
+  }
+  if (hints.setName) {
+    const targetSet = hints.setName.trim().toLowerCase();
+    const candSet = candidate.setName.trim().toLowerCase();
+    if (candSet && (candSet.includes(targetSet) || targetSet.includes(candSet))) {
+      score += 3;
+    }
+  }
+  return score;
+}
+
 export const GET = withAuth(async (request) => {
   const { searchParams } = new URL(request.url);
   const query = searchParams.get("q")?.trim() ?? "";
@@ -30,6 +55,13 @@ export const GET = withAuth(async (request) => {
   const rawCategory = searchParams.get("category")?.trim() ?? "";
   const parsedCat = categorySlugSchema.safeParse(rawCategory);
   const category = parsedCat.success ? (parsedCat.data as CardCategory) : undefined;
+
+  const rawYear = Number(searchParams.get("year") ?? "");
+  const yearHint = Number.isInteger(rawYear) && rawYear >= 1880 && rawYear <= 2100 ? rawYear : undefined;
+  const setNameHint = searchParams.get("setName")?.trim() || undefined;
+  const cardNumberHint = searchParams.get("cardNumber")?.trim() || undefined;
+  const hints = { year: yearHint, setName: setNameHint, cardNumber: cardNumberHint };
+  const hasHints = Boolean(yearHint || setNameHint || cardNumberHint);
 
   const db = getDb();
   const localRows = searchCatalogCards(db, { query, category, limit: 5 });
@@ -90,5 +122,11 @@ export const GET = withAuth(async (request) => {
     }
   }
 
-  return NextResponse.json({ matches: candidates.slice(0, 5) });
+  const finalCandidates = hasHints
+    ? [...candidates].sort(
+        (a, b) => scoreCandidateHintMatch(b, hints) - scoreCandidateHintMatch(a, hints)
+      )
+    : candidates;
+
+  return NextResponse.json({ matches: finalCandidates.slice(0, 5) });
 }, "api/scan/matches");

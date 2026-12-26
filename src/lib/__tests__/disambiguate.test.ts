@@ -60,6 +60,85 @@ describe("pricing/disambiguate", () => {
         sourceUrl:
           "https://www.sportscardspro.com/game/baseball/2000-fleer-showcase/ken-griffey-jr-30",
       });
+      expect(res.candidates.length).toBeGreaterThanOrEqual(1);
+      expect(res.candidates[0]).toMatchObject({
+        name: "Ken Griffey Jr",
+        setName: "Fleer Showcase",
+        cardNumber: "30",
+        year: 2000,
+      });
+    } finally {
+      sqlite.close();
+    }
+  });
+
+  it("retries unquoted when the quoted query returns no results", async () => {
+    const { db, sqlite } = createDb(":memory:");
+    try {
+      ensureTestUser(db);
+      upsertSettings(db, { searxng_url: "http://localhost:8080" }, TEST_USER_ID);
+
+      const fetchFn = vi
+        .fn()
+        .mockResolvedValueOnce(
+          new Response(JSON.stringify({ results: [] }), {
+            status: 200,
+            headers: { "Content-Type": "application/json" },
+          })
+        )
+        .mockResolvedValueOnce(
+          new Response(
+            JSON.stringify({
+              results: [
+                {
+                  title: "2023 Topps Chrome Shohei Ohtani #17 | SportsCardsPro",
+                  url: "https://www.sportscardspro.com/game/baseball/2023-topps-chrome/shohei-ohtani-17",
+                  content: "Ungraded $8.00",
+                },
+              ],
+            }),
+            { status: 200, headers: { "Content-Type": "application/json" } }
+          )
+        ) as unknown as typeof fetch;
+
+      const res = await disambiguateCardFromWeb(
+        db,
+        TEST_USER_ID,
+        { category: "baseball", name: "Shohei Ohtani" },
+        { fetchFn, paced: false }
+      );
+
+      expect(fetchFn).toHaveBeenCalledTimes(2);
+      expect(res.candidates).toHaveLength(1);
+      expect(res.candidates[0]?.setName).toBe("Topps Chrome");
+      expect(res.candidates[0]?.cardNumber).toBe("17");
+    } finally {
+      sqlite.close();
+    }
+  });
+
+  it("returns rateLimited=true without retrying unquoted on HTTP 429", async () => {
+    const { db, sqlite } = createDb(":memory:");
+    try {
+      ensureTestUser(db);
+      upsertSettings(db, { searxng_url: "http://localhost:8080" }, TEST_USER_ID);
+
+      const fetchFn = vi.fn(
+        async () => new Response("Too Many Requests", { status: 429 })
+      ) as unknown as typeof fetch;
+
+      const res = await disambiguateCardFromWeb(
+        db,
+        TEST_USER_ID,
+        { category: "pokemon", name: "Pikachu" },
+        { fetchFn, paced: false }
+      );
+
+      expect(fetchFn).toHaveBeenCalledTimes(1);
+      expect(res.configured).toBe(true);
+      expect(res.rateLimited).toBe(true);
+      expect(res.retryAfterSeconds).toBe(30);
+      expect(res.candidates).toEqual([]);
     } finally {
       sqlite.close();
     }

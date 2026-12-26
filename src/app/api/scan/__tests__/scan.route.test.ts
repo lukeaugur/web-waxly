@@ -119,4 +119,80 @@ describe("Scanner API routes (/api/scan/*)", () => {
     );
     expect(badPre.status).toBe(400);
   });
+
+  it("ranks reprint matches higher when year and cardNumber hints match", async () => {
+    const { db, sqlite } = createDb(":memory:");
+    activeDb = db;
+    activeSqlite = sqlite;
+    const now = Date.now();
+
+    db.insert(catalogSets)
+      .values([
+        {
+          id: "mtg:lea",
+          category: "mtg",
+          setCode: "lea",
+          name: "Limited Edition Alpha",
+          releaseYear: 1993,
+          cardCount: 295,
+          installed: true,
+          updatedAt: now,
+        },
+        {
+          id: "mtg:m11",
+          category: "mtg",
+          setCode: "m11",
+          name: "Magic 2011",
+          releaseYear: 2010,
+          cardCount: 249,
+          installed: true,
+          updatedAt: now,
+        },
+      ])
+      .run();
+
+    db.insert(catalogCards)
+      .values([
+        {
+          id: "mtg:bolt-lea",
+          setId: "mtg:lea",
+          category: "mtg",
+          name: "Lightning Bolt",
+          cardNumber: "161",
+          year: 1993,
+          rarity: "Common",
+          finishOptions: '["nonfoil"]',
+          imageUrl: "https://example.com/bolt-lea.jpg",
+          marketValueCents: 35000,
+          externalId: "bolt-lea",
+        },
+        {
+          id: "mtg:bolt-m11",
+          setId: "mtg:m11",
+          category: "mtg",
+          name: "Lightning Bolt",
+          cardNumber: "149",
+          year: 2010,
+          rarity: "Common",
+          finishOptions: '["nonfoil"]',
+          imageUrl: "https://example.com/bolt-m11.jpg",
+          marketValueCents: 200,
+          externalId: "bolt-m11",
+        },
+      ])
+      .run();
+
+    const matchRes = await getScanMatches(
+      new Request(
+        "http://localhost/api/scan/matches?q=Lightning%20Bolt&category=mtg&year=2010&cardNumber=149"
+      )
+    );
+    expect(matchRes.status).toBe(200);
+    const matchJson = (await matchRes.json()) as {
+      matches: Array<{ id: string; year: number | null; cardNumber: string }>;
+    };
+    expect(matchJson.matches[0]?.id).toBe("cat:mtg:bolt-m11");
+    expect(matchJson.matches[0]?.year).toBe(2010);
+    expect(matchJson.matches[0]?.cardNumber).toBe("149");
+  });
 });
