@@ -54,10 +54,13 @@ function appendToLogFile(entry: string) {
       fs.mkdirSync(dir, { recursive: true });
     }
     // Simple single-backup rotation prevents unbounded disk growth.
-    if (fs.existsSync(logPath) && fs.statSync(logPath).size >= MAX_LOG_BYTES) {
-      fs.renameSync(logPath, `${logPath}.1`);
+    if (
+      fs.existsSync(/*turbopackIgnore: true*/ logPath) &&
+      fs.statSync(/*turbopackIgnore: true*/ logPath).size >= MAX_LOG_BYTES
+    ) {
+      fs.renameSync(/*turbopackIgnore: true*/ logPath, /*turbopackIgnore: true*/ `${logPath}.1`);
     }
-    fs.appendFileSync(logPath, `${entry}\n`, "utf8");
+    fs.appendFileSync(/*turbopackIgnore: true*/ logPath, `${entry}\n`, "utf8");
   } catch {
     // Never throw from logger
   }
