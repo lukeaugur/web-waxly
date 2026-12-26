@@ -717,6 +717,10 @@
 - [x] **Safe Upstream Price Parsing (`scryfall.ts`, `pokemonCatalog.ts`):** Switched to `tryParseDollarsToCents` so one malformed price degrades to `null` instead of returning `502`.
 - [x] **Multipart Form Error Status (`api/cards/[id]/photo/route.ts`):** Returned `400` instead of `500` when `request.formData()` fails.
 
+### Phase 135: Fifth-Pass P1/P0 Polish — *Completed*
+- [x] **Eliminate Delete Empty-Page Flash (`useCollectionState.ts`):** Decremented `page` directly when deleting the last card on page `> 1` instead of calling `refreshCards()` with the stale `safePage`.
+- [x] **Unify `stale_sync` Semantics (`reportsAnalytics.ts`):** Included never-synced cards (`!card.lastPriceSyncAt`) in Vault Health audit to match `hygiene.ts`, `notifications.ts`, and `cardsQuery.ts`.
+
 
 
 

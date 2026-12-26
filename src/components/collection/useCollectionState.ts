@@ -533,8 +533,15 @@ export function useCollectionState({
       if (detailCard?.id === target.id) setDetailCard(null);
       setCards((prev) => prev.filter((c) => c.id !== target.id));
       setServerTotal((prev) => Math.max(0, prev - 1));
-      if (serverPaginated) await refreshCards();
-      else router.refresh();
+      if (serverPaginated) {
+        if (cards.length === 1 && safePage > 1) {
+          setPage(safePage - 1);
+        } else {
+          await refreshCards();
+        }
+      } else {
+        router.refresh();
+      }
     } catch {
       setBulkMessage("Network error deleting card.");
     } finally {

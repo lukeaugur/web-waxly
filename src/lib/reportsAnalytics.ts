@@ -286,7 +286,7 @@ export function buildVaultHealthAudit(
       issues.push("zero_market");
       counts.zero_market += 1;
     }
-    if (card.lastPriceSyncAt !== null && card.lastPriceSyncAt < staleCutoffMs) {
+    if (!card.lastPriceSyncAt || card.lastPriceSyncAt < staleCutoffMs) {
       issues.push("stale_sync");
       counts.stale_sync += 1;
     }
