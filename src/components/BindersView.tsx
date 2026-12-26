@@ -92,11 +92,21 @@ export function BindersView({
     router.refresh();
   }
 
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+
   async function handleDelete(id: string) {
-    const res = await fetch(`/api/collections/${id}`, { method: "DELETE" });
-    if (res.ok) {
+    setDeleteError(null);
+    try {
+      const res = await fetch(`/api/collections/${id}`, { method: "DELETE" });
+      if (!res.ok) {
+        const data = (await res.json().catch(() => ({}))) as { error?: string };
+        setDeleteError(data.error || "Failed to delete binder/box.");
+        return;
+      }
       setCollections((prev) => prev.filter((c) => c.id !== id));
       router.refresh();
+    } catch {
+      setDeleteError("Network error while deleting binder/box.");
     }
   }
 
@@ -135,10 +145,9 @@ export function BindersView({
       const sb = statsByCollection[b.id] ?? { qty: 0, marketCents: 0, costCents: 0 };
       if (sortBy === "qty") return sb.qty - sa.qty || a.name.localeCompare(b.name);
       if (sortBy === "gain") {
-        return (
-          sb.marketCents - sb.costCents - (sa.marketCents - sa.costCents) ||
-          a.name.localeCompare(b.name)
-        );
+        const gainA = (sa.trackedMarketCents ?? sa.marketCents) - (sa.trackedCostCents ?? sa.costCents);
+        const gainB = (sb.trackedMarketCents ?? sb.marketCents) - (sb.trackedCostCents ?? sb.costCents);
+        return gainB - gainA || a.name.localeCompare(b.name);
       }
       if (sortBy === "name") return a.name.localeCompare(b.name);
       return sb.marketCents - sa.marketCents || a.name.localeCompare(b.name);
@@ -151,6 +160,11 @@ export function BindersView({
       subtitle="Organize binders, storage boxes, and graded vaults"
       needsSetup={false}
     >
+      {deleteError && (
+        <p role="alert" className="mb-3 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-700 dark:text-rose-300">
+          {deleteError}
+        </p>
+      )}
       <section
         aria-label="Storage summary"
         className="grid grid-cols-2 gap-4 lg:grid-cols-4"
@@ -436,7 +450,9 @@ export function BindersView({
           <div className="grid gap-4 p-5 @md/main:grid-cols-2 @4xl/main:grid-cols-3">
             {filteredCollections.map((col) => {
               const stats = statsByCollection[col.id] ?? { qty: 0, marketCents: 0, costCents: 0 };
-              const gain = stats.marketCents - stats.costCents;
+              const gain =
+                (stats.trackedMarketCents ?? stats.marketCents) -
+                (stats.trackedCostCents ?? stats.costCents);
               return (
                 <Card key={col.id} className="flex flex-col justify-between rounded-lg py-4">
                   <CardContent className="flex h-full flex-col justify-between px-4">

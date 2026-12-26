@@ -465,9 +465,15 @@ export async function cacheCatalogSet(
   }
 
   const now = Date.now();
+  const seenIds = new Set<string>();
+  const dedupedCards = mappedCards.filter((card) => {
+    if (seenIds.has(card.id)) return false;
+    seenIds.add(card.id);
+    return true;
+  });
   db.transaction((tx) => {
     tx.delete(catalogCards).where(eq(catalogCards.setId, targetSet.id)).run();
-    for (const card of mappedCards) {
+    for (const card of dedupedCards) {
       tx.insert(catalogCards).values(card).run();
     }
     tx.update(catalogSets)

@@ -9,7 +9,8 @@ import { customSetInputSchema, slugifySetCode, type CatalogCardWithSet } from ".
 /** Creates or updates a custom/sports catalog set and its optional card checklist. */
 export function upsertCustomCatalogSet(
   db: WaxlyDb,
-  input: z.input<typeof customSetInputSchema>
+  input: z.input<typeof customSetInputSchema>,
+  userId?: string
 ): { set: CatalogSetRow; cardCount: number } {
   const parsed = customSetInputSchema.parse(input);
   const now = Date.now();
@@ -17,6 +18,12 @@ export function upsertCustomCatalogSet(
     parsed.setCode?.trim() || slugifySetCode(parsed.name, parsed.releaseYear)
   ).toLowerCase();
   const id = `${parsed.category}:${code}`;
+  const ownerTag = userId ? `waxly-user:${userId}` : null;
+
+  const existing = db.select().from(catalogSets).where(eq(catalogSets.id, id)).get();
+  if (existing?.isCustom && existing.sourceUrl && ownerTag && existing.sourceUrl !== ownerTag) {
+    throw new Error("A custom set with this code already exists for another user.");
+  }
 
   db.transaction((tx) => {
     tx.insert(catalogSets)
@@ -29,6 +36,7 @@ export function upsertCustomCatalogSet(
         cardCount: parsed.cards.length,
         installed: true,
         isCustom: true,
+        sourceUrl: ownerTag,
         lastSyncedAt: now,
         updatedAt: now,
       })
@@ -39,6 +47,7 @@ export function upsertCustomCatalogSet(
           releaseYear: parsed.releaseYear ?? null,
           cardCount: parsed.cards.length,
           installed: true,
+          sourceUrl: existing?.sourceUrl ?? ownerTag,
           lastSyncedAt: now,
           updatedAt: now,
         },
@@ -70,9 +79,13 @@ export function upsertCustomCatalogSet(
 }
 
 /** Clears a cached set's cards (or deletes a custom set entirely). */
-export function clearCachedCatalogSet(db: WaxlyDb, setId: string): void {
+export function clearCachedCatalogSet(db: WaxlyDb, setId: string, userId?: string): void {
   const existing = db.select().from(catalogSets).where(eq(catalogSets.id, setId)).get();
   if (!existing) return;
+  const ownerTag = userId ? `waxly-user:${userId}` : null;
+  if (existing.isCustom && existing.sourceUrl && ownerTag && existing.sourceUrl !== ownerTag) {
+    throw new Error("You do not have permission to delete this custom set.");
+  }
 
   db.transaction((tx) => {
     tx.delete(catalogCards).where(eq(catalogCards.setId, setId)).run();

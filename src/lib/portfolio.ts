@@ -178,7 +178,9 @@ export function calculatePortfolioSummary(
     bucket.totalQuantity += qty;
     bucket.costBasisCents += cost;
     bucket.marketValueCents += market;
-    bucket.gainLossCents = bucket.marketValueCents - bucket.costBasisCents;
+    if (isTrackedCost) {
+      bucket.gainLossCents += market - cost;
+    }
   }
 
   const trackedGainLossCents = trackedMarketValueCents - trackedCostBasisCents;

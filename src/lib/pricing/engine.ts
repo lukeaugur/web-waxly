@@ -57,7 +57,10 @@ function buildCacheKey(
   parallel: string,
   variation: string,
   serialNumber: string,
-  isRookie: boolean
+  isRookie: boolean,
+  language: string = "",
+  setCode: string = "",
+  externalId: string = ""
 ): string {
   const gradePart =
     card.condition === "GRADED"
@@ -67,8 +70,11 @@ function buildCacheKey(
     card.category,
     card.name.trim().toLowerCase(),
     card.setName.trim().toLowerCase(),
+    setCode.trim().toLowerCase(),
     card.cardNumber.trim().toLowerCase(),
     card.year ? String(card.year) : "",
+    externalId.trim().toLowerCase(),
+    language.trim().toLowerCase(),
     parallel.trim().toLowerCase(),
     variation.trim().toLowerCase(),
     serialNumber.trim().toLowerCase(),
@@ -209,10 +215,7 @@ async function resolveTcgValuation(
 
   if (feedPrices.length > 0) {
     const medianCents = computeMedian(feedPrices);
-    const conditionAdjustedCents =
-      card.condition === "GRADED"
-        ? medianCents
-        : applyConditionMultiplier(medianCents, card.condition);
+    const conditionAdjustedCents = applyConditionMultiplier(medianCents, card.condition);
     const detail =
       card.category === "mtg"
         ? [
@@ -371,7 +374,10 @@ export async function resolveCardValuation(
     ctx.parallel,
     ctx.variation,
     ctx.serialNumber,
-    ctx.isRookie
+    ctx.isRookie,
+    ctx.language,
+    ctx.setCode,
+    ctx.externalId
   );
   const nowMs = Date.now();
 
@@ -382,27 +388,27 @@ export async function resolveCardValuation(
 
   let resolved: NormalizedValuation | null = null;
 
-  if (card.category === "mtg" || card.category === "pokemon") {
-    resolved = await resolveTcgValuation(
-      db,
-      { ...card, category: card.category },
-      ctx,
-      fetchFn
-    );
-  } else if (card.category === "yugioh") {
-    const ygoCents = await lookupYgoProDeckMarketCents(card.name, {
-      setName: card.setName,
-      setCode: ctx.setCode,
-      cardNumber: card.cardNumber,
-      externalId: ctx.externalId,
-      fetchFn,
-    });
-    if (ygoCents && ygoCents > 0) {
-      const conditionAdjustedCents =
-        card.condition === "GRADED"
-          ? ygoCents
-          : applyConditionMultiplier(ygoCents, card.condition);
-      resolved = normalizeDirectFeedPrice(conditionAdjustedCents, "ygoprodeck", 5);
+  // Graded TCG slabs should resolve via sold comps / cross-grade estimation rather than raw NM feed prices.
+  if (card.condition !== "GRADED") {
+    if (card.category === "mtg" || card.category === "pokemon") {
+      resolved = await resolveTcgValuation(
+        db,
+        { ...card, category: card.category },
+        ctx,
+        fetchFn
+      );
+    } else if (card.category === "yugioh") {
+      const ygoCents = await lookupYgoProDeckMarketCents(card.name, {
+        setName: card.setName,
+        setCode: ctx.setCode,
+        cardNumber: card.cardNumber,
+        externalId: ctx.externalId,
+        fetchFn,
+      });
+      if (ygoCents && ygoCents > 0) {
+        const conditionAdjustedCents = applyConditionMultiplier(ygoCents, card.condition);
+        resolved = normalizeDirectFeedPrice(conditionAdjustedCents, "ygoprodeck", 5);
+      }
     }
   }
 

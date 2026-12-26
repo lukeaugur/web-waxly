@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getDb } from "@/db";
 import { parseValidatedBody, withAuth } from "@/lib/authContext";
-import { upsertOwnedCard } from "@/lib/cardMutations";
+import { InvalidCollectionError, upsertOwnedCard } from "@/lib/cardMutations";
 import { queryCardsPage } from "@/lib/cardsQuery";
 import { learnCardIntoCatalog } from "@/lib/setCatalog";
 import { syncSingleCardPrice } from "@/lib/priceSync";
@@ -37,7 +37,16 @@ export const POST = withAuth(async (request, userId) => {
 
   const data = bodyResult.data;
   const db = getDb();
-  const { card, merged } = upsertOwnedCard(db, userId, data);
+  let result: ReturnType<typeof upsertOwnedCard>;
+  try {
+    result = upsertOwnedCard(db, userId, data);
+  } catch (err) {
+    if (err instanceof InvalidCollectionError) {
+      return NextResponse.json({ error: err.message }, { status: 400 });
+    }
+    throw err;
+  }
+  const { card, merged } = result;
 
   if (merged) {
     return NextResponse.json({ card, merged: true }, { status: 200 });

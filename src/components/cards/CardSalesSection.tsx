@@ -36,7 +36,10 @@ export function CardSalesSection({
     e.preventDefault();
     setSelling(true);
     try {
-      const qty = Math.max(1, Number(sellQty) || 1);
+      const qty = Number(sellQty);
+      if (!Number.isInteger(qty) || qty < 1 || qty > card.quantity) {
+        throw new Error(`Enter a whole quantity between 1 and ${card.quantity}.`);
+      }
       const salePriceCents = tryParseDollarsToCents(sellPrice);
       const feesCents = tryParseDollarsToCents(sellFees);
       const shippingCents = tryParseDollarsToCents(sellShipping);

@@ -184,7 +184,7 @@ export function SalesLedgerPanel({
                     {pnl >= 0 ? "+" : ""}
                     {formatCents(pnl)}
                   </TableCell>
-                  <TableCell className="text-end text-xs text-muted-foreground">
+                  <TableCell className="text-end text-xs text-muted-foreground" suppressHydrationWarning>
                     {new Date(s.soldAt).toLocaleDateString()}
                   </TableCell>
                   <TableCell className="text-end">

@@ -115,8 +115,14 @@ const TRUSTED_CARD_HOSTS = [
 ];
 
 function isTrustedCardHost(url: string): boolean {
-  const lower = url.toLowerCase();
-  return TRUSTED_CARD_HOSTS.some((host) => lower.includes(host));
+  try {
+    const hostname = new URL(url).hostname.toLowerCase();
+    return TRUSTED_CARD_HOSTS.some(
+      (host) => hostname === host || hostname.endsWith(`.${host}`)
+    );
+  } catch {
+    return false;
+  }
 }
 
 function buildDisambiguationQuery(input: DisambiguateCardInput, quoted: boolean): string {

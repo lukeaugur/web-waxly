@@ -3,6 +3,7 @@ import { z } from "zod";
 import { getDb } from "@/db";
 import { withAuth } from "@/lib/authContext";
 import { fetchWithTimeout, readJsonSafe } from "@/lib/http";
+import { logger } from "@/lib/logger";
 import { getConfiguredSearxngUrl } from "@/lib/webSearch";
 import { testApiKeySchema } from "@/lib/validation";
 
@@ -32,6 +33,19 @@ export const POST = withAuth(async (request, userId) => {
       if (u.protocol !== "http:" && u.protocol !== "https:") {
         throw new Error("Invalid protocol");
       }
+      const host = u.hostname.toLowerCase().replace(/^\[|\]$/g, "");
+      if (
+        host === "0.0.0.0" ||
+        host === "metadata.google.internal" ||
+        host === "169.254.169.254" ||
+        host.startsWith("169.254.") ||
+        host.startsWith("fe80:")
+      ) {
+        return NextResponse.json(
+          { ok: false, error: "Blocked SearXNG URL host." },
+          { status: 400 }
+        );
+      }
       endpoint = `${u.origin}${u.pathname.replace(/\/+$/, "")}/search?q=pokemon+card&format=json&categories=images`;
     } catch {
       return NextResponse.json(
@@ -42,6 +56,7 @@ export const POST = withAuth(async (request, userId) => {
 
     const res = await fetchWithTimeout(endpoint, {
       timeoutMs: 6_000,
+      redirect: "error",
       headers: { Accept: "application/json" },
     });
     if (!res.ok) {
@@ -75,8 +90,9 @@ export const POST = withAuth(async (request, userId) => {
       message: `Connected to SearXNG (${data.results.length} image results).${engineNote}`,
     });
   } catch (err) {
+    logger.error("api/settings/test", "SearXNG connection test failed", err);
     return NextResponse.json(
-      { ok: false, error: err instanceof Error ? err.message : "Failed to reach SearXNG." },
+      { ok: false, error: "Failed to reach SearXNG. Check the URL and network access." },
       { status: 502 }
     );
   }

@@ -129,10 +129,16 @@ export function resolveVisionProviderConfig(
   db: WaxlyDb,
   userId: string = ""
 ): ResolvedVisionConfig | null {
-  const selectedId = getEffectiveSetting(db, "vision_ai_provider", userId).value;
+  const selectedSetting = getEffectiveSetting(db, "vision_ai_provider", userId);
+  const selectedId = selectedSetting.value;
   const configuredKey = getEffectiveSetting(db, "vision_ai_api_key", userId).value;
   const customModel = getEffectiveSetting(db, "vision_ai_model", userId).value;
   const customBaseUrl = getEffectiveSetting(db, "vision_ai_base_url", userId).value;
+
+  // Respect an explicit user choice of "none" even if env/legacy keys exist.
+  if (selectedSetting.source === "db" && selectedId === "none") {
+    return null;
+  }
 
   if (selectedId && selectedId !== "none") {
     const spec = VISION_PROVIDER_MAP.get(selectedId);

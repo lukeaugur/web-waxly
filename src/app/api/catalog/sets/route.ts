@@ -71,7 +71,7 @@ export const GET = withAuth(async (req: NextRequest, userId) => {
   });
 }, "api/catalog/sets");
 
-export const POST = withAuth(async (req: NextRequest) => {
+export const POST = withAuth(async (req: NextRequest, userId) => {
   try {
     const jsonResult = await parseJsonRequest(req);
     if (!jsonResult.ok) return jsonResult.response;
@@ -131,13 +131,17 @@ export const POST = withAuth(async (req: NextRequest) => {
     }
 
     // action === "create-custom"
-    const result = upsertCustomCatalogSet(db, {
-      category: data.category,
-      setCode: data.setCode,
-      name: data.name,
-      releaseYear: data.releaseYear,
-      cards: data.cards,
-    });
+    const result = upsertCustomCatalogSet(
+      db,
+      {
+        category: data.category,
+        setCode: data.setCode,
+        name: data.name,
+        releaseYear: data.releaseYear,
+        cards: data.cards,
+      },
+      userId
+    );
     return NextResponse.json({ ok: true, ...result }, { status: 201 });
   } catch (err) {
     return NextResponse.json(
@@ -147,12 +151,19 @@ export const POST = withAuth(async (req: NextRequest) => {
   }
 }, "api/catalog/sets");
 
-export const DELETE = withAuth(async (req: NextRequest) => {
+export const DELETE = withAuth(async (req: NextRequest, userId) => {
   const id = req.nextUrl.searchParams.get("id");
   if (!id || !id.trim()) {
     return NextResponse.json({ error: "Set id is required" }, { status: 400 });
   }
   const db = getDb();
-  clearCachedCatalogSet(db, id.trim());
-  return NextResponse.json({ ok: true });
+  try {
+    clearCachedCatalogSet(db, id.trim(), userId);
+    return NextResponse.json({ ok: true });
+  } catch (err) {
+    return NextResponse.json(
+      { error: err instanceof Error ? err.message : "Forbidden" },
+      { status: 403 }
+    );
+  }
 }, "api/catalog/sets");

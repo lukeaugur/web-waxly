@@ -205,7 +205,17 @@ export function compactHistoricalSnapshots(
       .orderBy(desc(priceSnapshots.recordedAt))
       .all();
 
-    const keptWeeklyKeys = new Set<string>();
+    const existingWeekly = tx
+      .select({
+        cardId: priceSnapshots.cardId,
+        recordedAt: priceSnapshots.recordedAt,
+      })
+      .from(priceSnapshots)
+      .where(eq(priceSnapshots.granularity, "weekly"))
+      .all();
+    const keptWeeklyKeys = new Set<string>(
+      existingWeekly.map((r) => `${r.cardId}::${getIsoWeekKey(r.recordedAt)}`)
+    );
     const promoteToWeeklyIds: string[] = [];
     const deleteDailyIds: string[] = [];
     for (const row of oldDaily) {
@@ -242,7 +252,17 @@ export function compactHistoricalSnapshots(
       .orderBy(desc(priceSnapshots.recordedAt))
       .all();
 
-    const keptMonthlyKeys = new Set<string>();
+    const existingMonthly = tx
+      .select({
+        cardId: priceSnapshots.cardId,
+        recordedAt: priceSnapshots.recordedAt,
+      })
+      .from(priceSnapshots)
+      .where(eq(priceSnapshots.granularity, "monthly"))
+      .all();
+    const keptMonthlyKeys = new Set<string>(
+      existingMonthly.map((r) => `${r.cardId}::${getMonthKey(r.recordedAt)}`)
+    );
     const promoteToMonthlyIds: string[] = [];
     const deleteWeeklyIds: string[] = [];
     for (const row of oldWeekly) {

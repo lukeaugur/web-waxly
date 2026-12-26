@@ -5,6 +5,7 @@ import { z } from "zod";
 import { getDb } from "@/db";
 import { cards, priceSnapshots } from "@/db/schema";
 import { withAuth } from "@/lib/authContext";
+import { assertOwnedCollectionId, InvalidCollectionError } from "@/lib/cardMutations";
 import { logger } from "@/lib/logger";
 import { removeCardPhotoFiles } from "@/lib/photos";
 import { syncSingleCardPrice } from "@/lib/priceSync";
@@ -67,6 +68,16 @@ export const PATCH = withAuth(
     }
 
     const data = parsed.data;
+    if (data.collectionId !== undefined) {
+      try {
+        assertOwnedCollectionId(db, userId, data.collectionId);
+      } catch (err) {
+        if (err instanceof InvalidCollectionError) {
+          return NextResponse.json({ error: err.message }, { status: 400 });
+        }
+        throw err;
+      }
+    }
     if (data.status === "sold" && existing.status !== "sold") {
       return NextResponse.json(
         { error: "Use POST /api/cards/[id]/sell to mark cards as sold." },
@@ -107,7 +118,12 @@ export const PATCH = withAuth(
       ...(data.costBasisCents !== undefined
         ? {
             costBasisCents: data.costBasisCents,
-            costBasisSource: resolveCostBasisSource(data.costBasisCents, data.costBasisSource),
+            costBasisSource:
+              data.costBasisSource === undefined &&
+              data.costBasisCents === 0 &&
+              existing.costBasisSource === "pulled"
+                ? "pulled"
+                : resolveCostBasisSource(data.costBasisCents, data.costBasisSource),
           }
         : data.costBasisSource !== undefined
           ? { costBasisSource: data.costBasisSource }

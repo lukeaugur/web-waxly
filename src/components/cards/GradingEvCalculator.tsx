@@ -29,10 +29,6 @@ function centsToInput(cents: number): string {
   return (Math.max(0, cents) / 100).toFixed(2);
 }
 
-function safeParseDollars(raw: string): number {
-  return tryParseDollarsToCents(raw) ?? 0;
-}
-
 export function GradingEvCalculator({
   cardId,
   cardName,
@@ -69,18 +65,36 @@ export function GradingEvCalculator({
     "Using baseline multipliers — fetch live comps or enter sold prices."
   );
 
+  const parsedInputs = useMemo(() => {
+    const raw = tryParseDollarsToCents(rawInput);
+    const psa9 = tryParseDollarsToCents(psa9Input);
+    const psa10 = tryParseDollarsToCents(psa10Input);
+    const fee = tryParseDollarsToCents(feeInput);
+    const shipping = tryParseDollarsToCents(shippingInput);
+    const hasInvalid =
+      raw === null || psa9 === null || psa10 === null || fee === null || shipping === null;
+    return {
+      hasInvalid,
+      raw: raw ?? 0,
+      psa9: psa9 ?? 0,
+      psa10: psa10 ?? 0,
+      fee: fee ?? 0,
+      shipping: shipping ?? 0,
+    };
+  }, [rawInput, psa9Input, psa10Input, feeInput, shippingInput]);
+
   const ev = useMemo(
     () =>
       calculateGradingEv({
-        rawValueCents: safeParseDollars(rawInput),
-        psa9ValueCents: safeParseDollars(psa9Input),
-        psa10ValueCents: safeParseDollars(psa10Input),
-        gradingFeeCents: safeParseDollars(feeInput),
-        shippingInsuranceCents: safeParseDollars(shippingInput),
+        rawValueCents: parsedInputs.raw,
+        psa9ValueCents: parsedInputs.psa9,
+        psa10ValueCents: parsedInputs.psa10,
+        gradingFeeCents: parsedInputs.fee,
+        shippingInsuranceCents: parsedInputs.shipping,
         gemRatePercent: gemRate,
         sellingFeePercent: sellerFeePct,
       }),
-    [rawInput, psa9Input, psa10Input, feeInput, shippingInput, gemRate, sellerFeePct]
+    [parsedInputs, gemRate, sellerFeePct]
   );
 
   const psa9Url = useMemo(
@@ -198,6 +212,12 @@ export function GradingEvCalculator({
       </div>
 
       <p className="text-xs text-muted-foreground">{compNote}</p>
+
+      {parsedInputs.hasInvalid && (
+        <p role="alert" className="text-xs text-rose-600 dark:text-rose-400">
+          Enter valid non-negative dollar amounts (e.g. 25.00). Invalid fields are treated as $0.00.
+        </p>
+      )}
 
       {/* Value Inputs */}
       <div className="grid grid-cols-3 gap-2">

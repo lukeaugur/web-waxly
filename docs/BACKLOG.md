@@ -629,6 +629,48 @@
 - [x] **Vision AI JSON Extraction & Safe Errors (`api/scan/analyze/route.ts`):** Extracted JSON from prose-wrapped fences/braces, logged raw failures via `logger.error`, and returned a clean `502` message.
 - [x] **Fee/Shipping Clamping Consistency (`ReportsView.tsx`, `transactionsQuery.ts`, `transactionsQuery.test.ts`):** Clamped negative `feesCents`/`shippingCents` to `0` in Tax CSV export, Reports table, and Transactions SQL.
 
+### Phase 125: P5 Fixes — Security, Tenant Isolation & Data Duplication — *Completed*
+- [x] **Cross-User `collectionId` Validation (`cardMutations.ts`, `api/cards/route.ts`, `api/cards/[id]/route.ts`, `api/cards/bulk/route.ts`, `mcp/tools.ts`):** Verify non-null `collectionId` belongs to `userId` before inserting/updating cards; return `400` on invalid/foreign IDs.
+- [x] **SSRF & Error Leakage Guard (`api/settings/test/route.ts`):** Block cloud metadata (`169.254.0.0/16`, `metadata.google.internal`), `0.0.0.0`, `fe80::`, and redirects (`redirect: "error"`), and avoid leaking raw `err.message`.
+- [x] **Sign-Out Cache Reset (`AppShell.tsx`, `notificationsClient.ts`):** Clear module-level notification and `cachedNeedsSetup` caches on sign-out so User B never sees User A's alerts.
+- [x] **Idempotent Batch Scan Commit (`useScannerPipeline.ts`):** Remove each saved card from `scanQueue` as soon as its `POST /api/cards` succeeds so retries after partial failure never duplicate earlier cards.
+
+### Phase 126: P4 Fixes — Pricing, Money Math & Custom Set Isolation — *Completed*
+- [x] **Graded TCG Slab Pricing (`pricing/engine.ts`):** Do not treat raw NM catalog prices as `high`-confidence valuations for `GRADED` MTG/Pokémon/Yu-Gi-Oh! slabs; fall through to comp/cross-grade lookup.
+- [x] **TCGCSV Pokémon Foil/Holo Matching (`pricing/tcgcsv.ts`):** Match `Holofoil`, `Reverse Holofoil`, `1st Edition Holofoil`, and MTG `Etched` subTypes instead of only `"Foil"`.
+- [x] **Net Fees/Shipping in Thesis ROI (`digest.ts`):** Subtract `feesCents` and `shippingCents` (clamped `>= 0`) in `calculateThesisRoi()`.
+- [x] **Consistent Category P&L (`portfolio.ts`):** Align `byCategory[*].gainLossCents` with tracked-cost `unrealizedGainLossCents`.
+- [x] **Consistent Binder Gain/Loss (`BindersView.tsx`):** Use `trackedMarketCents - trackedCostCents` in Grid view and Gain/Loss sorting.
+- [x] **Grading EV Input Validation (`GradingEvCalculator.tsx`):** Surface inline validation error instead of silently coercing invalid dollar inputs to `$0.00`.
+- [x] **Custom Set Ownership Scoping (`api/catalog/sets/route.ts`, `catalog/queries.ts`):** Tag custom sets with owner in `sourceUrl` and reject cross-user overwrite/delete (`403`).
+
+### Phase 127: P3 Fixes — Flows, Error Handling & Snapshot Compaction — *Completed*
+- [x] **Explicit `vision_ai_provider = "none"` (`visionProviders.ts`):** Stop falling through to legacy/env keys when user explicitly selects `"none"`.
+- [x] **Idempotent Snapshot Compaction (`pricing/rollup.ts`):** Preload existing `weekly`/`monthly` keys into `keptWeeklyKeys`/`keptMonthlyKeys` to prevent duplicate rows.
+- [x] **Yu-Gi-Oh! Duplicate Catalog IDs (`catalog/syncProviders.ts`):** Dedupe `mappedCards` by `id` before transactional insert so duplicate YGOPRODeck rows don't roll back set install.
+- [x] **Strict Integer Pagination (`transactionsQuery.ts`):** Guard `offset` with `Number.isFinite` and `Math.trunc` both `limit` and `offset`.
+- [x] **ATH Alert Prior Peak Label (`notifications.ts`):** Clarified standalone ATH notification title/message to reflect the prior 30-day snapshot peak accurately.
+- [x] **Aligned `stale_sync` Semantics (`notifications.ts` vs `hygiene.ts`):** Consistently include never-synced cards (`lastPriceSyncAt === null`) as stale.
+- [x] **Undo Sale Error Handling (`TransactionsView.tsx`):** Handled rejections in `onDeleteSale` instead of leaving unhandled promise rejections.
+- [x] **Strict Sale Quantity Validation (`CardSalesSection.tsx`):** Reject `0`/negative/fractional quantities instead of coercing silently.
+- [x] **Inline Edit Rollback (`useCollectionState.ts`):** Roll back optimistic state on fetch failure or non-OK response.
+- [x] **Merge-Only CSV Import Button (`CsvImportModal.tsx`):** Trigger `onImported()` / show `"Done"` when `merged > 0` even if `imported === 0`.
+- [x] **Clear Vision AI Key Resets Provider (`VisionAiKeysCard.tsx`):** Call `setProvider("none")` when clearing key.
+- [x] **Binder Delete Error Feedback (`BindersView.tsx`):** Show error banner on failed `DELETE /api/collections/[id]`.
+
+### Phase 128: P2 & P1 Fixes — Cache Keys, SSRF, Races, Hydration & Minor — *Completed*
+- [x] **Price Cache Key Variants (`pricing/engine.ts`):** Included `language`, `setCode`, and `externalId` in `buildCacheKey`.
+- [ ] **MTGJSON Cache Key Printing (`pricing/tcgSources.ts`):** Optional follow-up — include set/printing when MTGJSON ingestion becomes printing-scoped.
+- [x] **Transactional Duplicate Check (`cardMutations.ts`):** Moved duplicate lookup inside `db.transaction(...)` to eliminate TOCTOU race.
+- [x] **Preserve `"pulled"` Cost Source (`api/cards/[id]/route.ts`):** Keep existing `"pulled"` source when `costBasisCents: 0` is sent without explicit `costBasisSource`.
+- [x] **Complete SSRF Validators (`externalNotifications.ts`, `images/resolver.ts`):** Block `0.0.0.0`, `::`, `169.254.0.0/16`, IPv6 ULA/link-local, and IPv4-mapped IPv6 literals.
+- [x] **Hostname-Based Trusted Host Check (`pricing/disambiguate.ts`):** Parse URL hostname instead of `url.includes(host)`.
+- [x] **Empty Vault Today Snapshot Cleanup (`portfolioHistory.ts`):** Delete today's snapshot row when `cardCount === 0`.
+- [x] **SSR Hydration Safety (`TransactionsView.tsx`, `SalesLedgerPanel.tsx`, `PricingPreferencesSection.tsx`, `McpTokensSection.tsx`):** Added `suppressHydrationWarning` and `useSyncExternalStore` for `window.location.origin`.
+- [x] **Webcam Unmount Guard (`useWebcamStream.ts`):** Check `if (cancelled) return;` after `await videoRef.current.play()`.
+- [x] **Reset `SoldCardDetailDrawer` on `sale` Change (`SoldCardDetailDrawer.tsx`):** Clear stale card/snapshots/error when `sale.cardId` changes.
+- [x] **Accurate Batch Queue Status (`useScannerPipeline.ts`):** Read `next.length` inside `setScanQueue` updater instead of stale closure `scanQueue.length + 1`.
+
 
 
 

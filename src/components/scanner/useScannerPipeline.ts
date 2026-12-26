@@ -265,8 +265,11 @@ export function useScannerPipeline({
 
   function deliverScannedDraft(draft: ScannedCardDraft) {
     if (batchMode) {
-      setScanQueue((prev) => [...prev, makeStagedItem(draft)]);
-      onStatus(`Queued "${draft.name || "Untitled Card"}" (${scanQueue.length + 1} in batch)`);
+      setScanQueue((prev) => {
+        const next = [...prev, makeStagedItem(draft)];
+        onStatus(`Queued "${draft.name || "Untitled Card"}" (${next.length} in batch)`);
+        return next;
+      });
     } else {
       onScanned(draft);
     }
@@ -588,9 +591,10 @@ export function useScannerPipeline({
         if (!res.ok) {
           throw new Error(`Failed to save "${draft.name || "Scanned Card"}"`);
         }
+        // Remove each saved item immediately so retrying after a partial failure won't duplicate it.
+        setScanQueue((prev) => prev.filter((item) => item.id !== draft.id));
       }
 
-      setScanQueue([]);
       if (onBatchCommitted) {
         await onBatchCommitted();
       } else {

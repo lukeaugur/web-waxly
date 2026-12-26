@@ -235,12 +235,34 @@ export async function lookupTcgCsvBreakdown(
   const setData = await getTcgCsvSetDataCached(db, categoryId, matchedGroup.groupId, fetchFn);
   if (!setData) return null;
 
-  const wantedSubType = params.finish === "foil" ? "Foil" : "Normal";
+  const normalizedFinish = (params.finish ?? "nonfoil").toLowerCase();
+  const isFoilFinish = normalizedFinish === "foil";
+  const isEtchedFinish = normalizedFinish === "etched";
+  const exactPreferred =
+    params.category === "pokemon" && isFoilFinish ? "holofoil" : normalizedFinish;
+  const matchesPreferredSubType = (subTypeName?: string): boolean => {
+    const lower = (subTypeName ?? "").toLowerCase();
+    if (isEtchedFinish) return lower.includes("etched");
+    if (isFoilFinish) {
+      if (params.category === "pokemon") {
+        return lower.includes("holofoil") || lower.includes("foil");
+      }
+      return lower === "foil" || lower.includes("foil");
+    }
+    return lower === "normal" || lower === "unlimited";
+  };
+
   const pricesByProduct = new Map<number, TcgCsvPrice>();
   for (const p of setData.prices) {
     const prev = pricesByProduct.get(p.productId);
-    if (!prev || p.subTypeName === wantedSubType) {
-      pricesByProduct.set(p.productId, p);
+    if (!prev || matchesPreferredSubType(p.subTypeName)) {
+      if (
+        !prev ||
+        !matchesPreferredSubType(prev.subTypeName) ||
+        (p.subTypeName ?? "").toLowerCase() === exactPreferred
+      ) {
+        pricesByProduct.set(p.productId, p);
+      }
     }
   }
 

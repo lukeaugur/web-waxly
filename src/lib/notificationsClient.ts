@@ -20,6 +20,11 @@ export function setCachedNotifications(payload: NotificationSummaryPayload | nul
   cachedPayload = payload;
 }
 
+export function clearCachedNotifications(): void {
+  cachedPayload = null;
+  inflightPromise = null;
+}
+
 /**
  * Fetches `/api/notifications` once and deduplicates concurrent/StrictMode calls
  * without aborting in-flight requests on component remount.

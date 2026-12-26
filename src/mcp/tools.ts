@@ -5,7 +5,7 @@ import type { WaxlyDb } from "@/db";
 import { cards, collections } from "@/db/schema";
 import { calculateTopMovers } from "@/lib/analytics";
 import { queryBinderStats } from "@/lib/bindersQuery";
-import { upsertOwnedCard } from "@/lib/cardMutations";
+import { assertOwnedCollectionId, InvalidCollectionError, upsertOwnedCard } from "@/lib/cardMutations";
 import { queryCardsPage } from "@/lib/cardsQuery";
 import { calculateGradingEv, estimateGradeValuesFromRaw, suggestGemRateFromCard } from "@/lib/gradingEv";
 import { auditVaultHygiene } from "@/lib/hygiene";
@@ -333,8 +333,15 @@ export function createWaxlyMcpServer(db: WaxlyDb, auth: McpServerAuthContext): M
       if (!parsed.success) {
         return errorContent(`Validation failed: ${parsed.error.message}`);
       }
-      const { card, merged } = upsertOwnedCard(db, auth.userId, parsed.data);
-      return jsonContent({ merged, card });
+      try {
+        const { card, merged } = upsertOwnedCard(db, auth.userId, parsed.data);
+        return jsonContent({ merged, card });
+      } catch (err) {
+        if (err instanceof InvalidCollectionError) {
+          return errorContent(err.message);
+        }
+        throw err;
+      }
     }
   );
 
@@ -362,6 +369,17 @@ export function createWaxlyMcpServer(db: WaxlyDb, auth: McpServerAuthContext): M
         .get();
       if (!existing) {
         return errorContent(`Card "${cardId}" not found.`);
+      }
+
+      if (collectionId !== undefined) {
+        try {
+          assertOwnedCollectionId(db, auth.userId, collectionId);
+        } catch (err) {
+          if (err instanceof InvalidCollectionError) {
+            return errorContent(err.message);
+          }
+          throw err;
+        }
       }
 
       const updated = db

@@ -184,9 +184,10 @@ export function VisionAiKeysCard({
             variant="destructive"
             size="lg"
             disabled={savingKey !== null}
-            onClick={() =>
-              onSaveKey({ vision_ai_api_key: "", vision_ai_provider: "none" }, "Vision AI Key")
-            }
+            onClick={() => {
+              setProvider("none");
+              void onSaveKey({ vision_ai_api_key: "", vision_ai_provider: "none" }, "Vision AI Key");
+            }}
           >
             Clear Key
           </Button>

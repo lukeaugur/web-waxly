@@ -20,9 +20,21 @@ export function isValidNotificationWebhookUrl(raw: string): boolean {
   try {
     const parsed = new URL(trimmed);
     if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return false;
-    const host = parsed.hostname.toLowerCase();
-    // Block cloud metadata SSRF targets
-    if (host === "169.254.169.254" || host === "metadata.google.internal") return false;
+    const host = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, "");
+    // Block cloud metadata, unspecified, and link-local SSRF targets
+    if (
+      host === "0.0.0.0" ||
+      host === "::" ||
+      host === "169.254.169.254" ||
+      host === "metadata.google.internal" ||
+      host.startsWith("169.254.") ||
+      host.startsWith("fe80:") ||
+      host.startsWith("fc") ||
+      host.startsWith("fd") ||
+      host.startsWith("::ffff:")
+    ) {
+      return false;
+    }
     return true;
   } catch {
     return false;

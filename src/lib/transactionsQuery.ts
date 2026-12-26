@@ -166,8 +166,9 @@ export function queryTransactionsPage(
     params.tab === "sales" || params.tab === "purchases" ? params.tab : "all";
   const q = params.q?.trim() || "";
   const rawLimit = Number(params.limit ?? 25);
-  const limit = Number.isFinite(rawLimit) && rawLimit > 0 ? Math.min(250, rawLimit) : 25;
-  const offset = Math.max(0, Number(params.offset ?? 0) || 0);
+  const limit = Number.isFinite(rawLimit) && rawLimit > 0 ? Math.min(250, Math.trunc(rawLimit)) : 25;
+  const rawOffset = Number(params.offset ?? 0);
+  const offset = Number.isFinite(rawOffset) && rawOffset > 0 ? Math.trunc(rawOffset) : 0;
 
   const purchaseWhere = buildPurchaseWhere(params.userId, q);
   const salesWhere = buildSalesWhere(params.userId, q);

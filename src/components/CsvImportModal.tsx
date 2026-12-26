@@ -406,9 +406,15 @@ export function CsvImportModal({ onClose, onImported }: CsvImportModalProps) {
               type="button"
               variant="outline"
               size="lg"
-              onClick={result && result.imported > 0 ? onImported : onClose}
+              onClick={
+                result && (result.imported > 0 || (result.merged ?? 0) > 0)
+                  ? onImported
+                  : onClose
+              }
             >
-              {result && result.imported > 0 ? "Done" : "Cancel"}
+              {result && (result.imported > 0 || (result.merged ?? 0) > 0)
+                ? "Done"
+                : "Cancel"}
             </Button>
             <Button
               type="submit"

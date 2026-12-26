@@ -431,7 +431,11 @@ export function TransactionsView({
             loading={loadingSales}
             hideSummary
             onSelectSale={setSelectedSale}
-            onDeleteSale={(saleId) => void handleDeleteSale(saleId)}
+            onDeleteSale={(saleId) => {
+              void handleDeleteSale(saleId).catch(() => {
+                // Error already handled via UI or non-blocking fallback
+              });
+            }}
           />
         ) : tab === "purchases" ? (
           pagedPurchases.length === 0 ? (
@@ -482,7 +486,7 @@ export function TransactionsView({
                           </div>
                         )}
                       </TableCell>
-                      <TableCell className="px-4 py-2.5 text-end text-xs text-muted-foreground">
+                      <TableCell className="px-4 py-2.5 text-end text-xs text-muted-foreground" suppressHydrationWarning>
                         {new Date(p.createdAt).toLocaleDateString()}
                       </TableCell>
                     </TableRow>
@@ -583,7 +587,7 @@ export function TransactionsView({
                         ? "—"
                         : `${item.pnlCents >= 0 ? "+" : ""}${formatCents(item.pnlCents)}`}
                     </TableCell>
-                    <TableCell className="px-4 py-2.5 text-end text-xs text-muted-foreground">
+                    <TableCell className="px-4 py-2.5 text-end text-xs text-muted-foreground" suppressHydrationWarning>
                       {new Date(item.timestamp).toLocaleDateString()}
                     </TableCell>
                   </TableRow>

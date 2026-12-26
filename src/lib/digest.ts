@@ -68,6 +68,8 @@ export interface ThesisSaleInput {
   quantity: number;
   costBasisCents: number;
   salePriceCents: number;
+  feesCents?: number | null;
+  shippingCents?: number | null;
 }
 
 export interface ThesisRoiItem {
@@ -83,7 +85,7 @@ export interface ThesisRoiItem {
 export function calculateThesisRoi(sales: ThesisSaleInput[]): ThesisRoiItem[] {
   const buckets = new Map<
     string,
-    { count: number; proceedsCents: number; costBasisCents: number }
+    { count: number; proceedsCents: number; costBasisCents: number; feesAndShipCents: number }
   >();
 
   for (const s of sales) {
@@ -94,16 +96,18 @@ export function calculateThesisRoi(sales: ThesisSaleInput[]): ThesisRoiItem[] {
       count: 0,
       proceedsCents: 0,
       costBasisCents: 0,
+      feesAndShipCents: 0,
     };
     existing.count += qty;
     existing.proceedsCents += s.salePriceCents * qty;
     existing.costBasisCents += s.costBasisCents * qty;
+    existing.feesAndShipCents += Math.max(0, s.feesCents ?? 0) + Math.max(0, s.shippingCents ?? 0);
     buckets.set(key, existing);
   }
 
   return Array.from(buckets.entries())
     .map(([thesis, b]) => {
-      const realizedGainLossCents = b.proceedsCents - b.costBasisCents;
+      const realizedGainLossCents = b.proceedsCents - b.feesAndShipCents - b.costBasisCents;
       const roiPercent =
         b.costBasisCents > 0
           ? Number(((realizedGainLossCents / b.costBasisCents) * 100).toFixed(1))

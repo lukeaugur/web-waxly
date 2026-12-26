@@ -419,31 +419,58 @@ export function useCollectionState({
       )
     );
 
-    const res = await fetch(`/api/cards/${encodeURIComponent(card.id)}`, {
-      method: "PATCH",
-      headers: {
-        "Content-Type": "application/json",
-        "X-Waxly-Edit-Source": editSource,
-      },
-      body: JSON.stringify(payload),
-    });
+    try {
+      const res = await fetch(`/api/cards/${encodeURIComponent(card.id)}`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Waxly-Edit-Source": editSource,
+        },
+        body: JSON.stringify(payload),
+      });
 
-    if (res.ok) {
-      const data = (await res.json()) as { card?: CardRow };
-      if (data.card) {
-        // Preserve previous updatedAt in local list so default "recent" sort keeps the edited row in place
+      if (res.ok) {
+        const data = (await res.json()) as { card?: CardRow };
+        if (data.card) {
+          // Preserve previous updatedAt in local list so default "recent" sort keeps the edited row in place
+          setCards((prev) =>
+            prev.map((c) => (c.id === card.id ? { ...data.card!, updatedAt: c.updatedAt } : c))
+          );
+        }
+        if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
+        setInlineUndo(prevSnapshot);
+        undoTimerRef.current = setTimeout(() => {
+          setInlineUndo(null);
+          undoTimerRef.current = null;
+        }, 8_000);
+      } else {
         setCards((prev) =>
-          prev.map((c) => (c.id === card.id ? { ...data.card!, updatedAt: c.updatedAt } : c))
+          prev.map((c) =>
+            c.id === card.id
+              ? {
+                  ...c,
+                  quantity: prevSnapshot.prevQuantity,
+                  costBasisCents: prevSnapshot.prevCostBasisCents,
+                  costBasisSource: prevSnapshot.prevCostBasisSource,
+                }
+              : c
+          )
         );
+        await refreshCards();
       }
-      if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
-      setInlineUndo(prevSnapshot);
-      undoTimerRef.current = setTimeout(() => {
-        setInlineUndo(null);
-        undoTimerRef.current = null;
-      }, 8_000);
-    } else {
-      await refreshCards();
+    } catch {
+      setCards((prev) =>
+        prev.map((c) =>
+          c.id === card.id
+            ? {
+                ...c,
+                quantity: prevSnapshot.prevQuantity,
+                costBasisCents: prevSnapshot.prevCostBasisCents,
+                costBasisSource: prevSnapshot.prevCostBasisSource,
+              }
+            : c
+        )
+      );
     }
   }
 

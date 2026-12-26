@@ -154,7 +154,7 @@ function buildHygieneAlerts(params: {
 
   const staleCutoffMs = nowMs - staleDays * DAY_MS;
   const staleCards = ownedCards.filter(
-    (c) => c.lastPriceSyncAt !== null && c.lastPriceSyncAt < staleCutoffMs
+    (c) => !c.lastPriceSyncAt || c.lastPriceSyncAt < staleCutoffMs
   );
   if (staleCards.length === 1) {
     const only = staleCards[0];
@@ -339,8 +339,8 @@ function buildAthAndDropAlerts(params: {
       cardId: card.id,
       type: "ath_reached",
       severity: "positive",
-      title: `${formatDisplayName(card)} hit a new All-Time High (+${roundedMargin}%)`,
-      message: `Reached ${formatCents(card.marketValueCents)}, beating its prior tracked peak by ${roundedMargin}%.`,
+      title: `${formatDisplayName(card)} hit a new All-Time High (+${roundedMargin}% vs 30d peak)`,
+      message: `Reached ${formatCents(card.marketValueCents)}, beating its prior 30-day peak by ${roundedMargin}%.`,
       dedupeKey: `ath:${identityKey}:${weekKey}`,
       createdAt: nowMs,
     });
@@ -500,7 +500,7 @@ export function generateAndSyncUserNotifications(
     const sellSignalsCount = candidates.filter((c) => c.type === "price_pop").length;
     const staleCutoffMs = nowMs - prefs.staleDays * DAY_MS;
     const staleSyncCount = ownedCards.filter(
-      (c) => c.lastPriceSyncAt !== null && c.lastPriceSyncAt < staleCutoffMs
+      (c) => !c.lastPriceSyncAt || c.lastPriceSyncAt < staleCutoffMs
     ).length;
     const digest = buildWeeklyDigest({
       history,

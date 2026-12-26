@@ -213,7 +213,7 @@ export function PricingPreferencesSection({
           {settings.last_price_sync_at ? (
             <>
               Last sync:{" "}
-              <span className="text-foreground">
+              <span className="text-foreground" suppressHydrationWarning>
                 {new Date(settings.last_price_sync_at).toLocaleString()}
               </span>
               {settings.last_price_sync_summary && (

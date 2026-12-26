@@ -61,6 +61,7 @@ export function useWebcamStream({ onStatus, onError }: UseWebcamStreamOptions) {
           videoRef.current.srcObject = stream;
           await videoRef.current.play();
         }
+        if (cancelled) return;
         setCameraReady(true);
         onStatusRef.current("Align card inside the gold frame, then click Scan Card.");
       } catch (err) {

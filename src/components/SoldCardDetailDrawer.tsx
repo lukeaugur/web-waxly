@@ -49,11 +49,20 @@ export function SoldCardDetailDrawer({
   }, [onClose]);
 
   useEffect(() => {
-    if (!sale.cardId) {
-      return;
-    }
     let ignore = false;
     const controller = new AbortController();
+    Promise.resolve().then(() => {
+      if (ignore) return;
+      setCard(null);
+      setSnapshots([]);
+      setErrorMessage(null);
+      setLoadingCard(Boolean(sale.cardId));
+    });
+    if (!sale.cardId) {
+      return () => {
+        ignore = true;
+      };
+    }
     fetch(`/api/cards/${encodeURIComponent(sale.cardId)}`, {
       signal: controller.signal,
     })

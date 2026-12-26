@@ -29,6 +29,7 @@ import { WaxlyLogo } from "@/components/WaxlyLogo";
 import type { CardRow, CollectionRow } from "@/db/schema";
 import { authClient } from "@/lib/authClient";
 import {
+  clearCachedNotifications,
   fetchNotificationsOnce,
   setCachedNotifications,
   type NotificationSummaryPayload,
@@ -216,6 +217,12 @@ export function AppShell({
   }
 
   async function handleSignOut() {
+    cachedUnreadNotifications = 0;
+    cachedLatestUnreadId = null;
+    cachedLatestUnreadTitle = null;
+    cachedNotificationsLoaded = false;
+    cachedNeedsSetup = false;
+    clearCachedNotifications();
     await authClient.signOut();
     router.push("/");
     router.refresh();

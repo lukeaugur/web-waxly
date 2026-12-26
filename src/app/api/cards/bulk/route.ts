@@ -5,6 +5,7 @@ import { getDb } from "@/db";
 import { cards } from "@/db/schema";
 import { withAuth } from "@/lib/authContext";
 import { logger } from "@/lib/logger";
+import { assertOwnedCollectionId, InvalidCollectionError } from "@/lib/cardMutations";
 import { removeCardPhotoFiles } from "@/lib/photos";
 import { syncSingleCardPrice } from "@/lib/priceSync";
 import { bulkCardsSchema } from "@/lib/validation";
@@ -44,6 +45,16 @@ export const POST = withAuth(async (request, userId) => {
     }
     const db = getDb();
     const now = Date.now();
+    if (collectionId !== undefined && collectionId !== null) {
+      try {
+        assertOwnedCollectionId(db, userId, collectionId);
+      } catch (err) {
+        if (err instanceof InvalidCollectionError) {
+          return NextResponse.json({ error: err.message }, { status: 400 });
+        }
+        throw err;
+      }
+    }
 
     if (action === "edit") {
       const patch: Partial<typeof cards.$inferInsert> = { updatedAt: now };

@@ -200,6 +200,15 @@ export function upsertTodayPortfolioSnapshot(
         },
       })
       .run();
+  } else {
+    db.delete(portfolioDailySnapshots)
+      .where(
+        and(
+          eq(portfolioDailySnapshots.userId, userId ?? ""),
+          eq(portfolioDailySnapshots.date, todayKey)
+        )
+      )
+      .run();
   }
 
   return point;
