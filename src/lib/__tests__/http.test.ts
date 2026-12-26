@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { DEFAULT_UPSTREAM_TIMEOUT_MS, fetchWithTimeout } from "../http";
+import { DEFAULT_UPSTREAM_TIMEOUT_MS, fetchWithTimeout, readJsonSafe } from "../http";
 
 describe("fetchWithTimeout", () => {
   it("attaches an AbortSignal and forwards options to fetchFn", async () => {
@@ -46,5 +46,12 @@ describe("fetchWithTimeout", () => {
       });
     }
     expect(mockFetch).toHaveBeenCalledTimes(3);
+  });
+
+  it("readJsonSafe returns null for invalid or non-object JSON responses", async () => {
+    expect(await readJsonSafe(new Response("<html>error</html>", { status: 200 }))).toBeNull();
+    expect(await readJsonSafe(new Response('"just a string"', { status: 200 }))).toBeNull();
+    expect(await readJsonSafe(new Response("null", { status: 200 }))).toBeNull();
+    expect(await readJsonSafe(new Response('{"ok":true}', { status: 200 }))).toEqual({ ok: true });
   });
 });

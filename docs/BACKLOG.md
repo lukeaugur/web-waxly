@@ -612,6 +612,10 @@
 - [x] **Root Error Boundary (`src/app/global-error.tsx`, `globalError.test.tsx`):** Added root-level fallback showing optional error digest and a recovery button.
 - [x] **Single-Scan `/reports` Query (`src/app/reports/page.tsx`):** Loaded user cards once and partitioned owned cards in memory via `Set(NON_OWNED_STATUSES)` instead of querying `cards` twice.
 
+### Phase 122: Runtime Upstream JSON Guards (`readJsonSafe`) — *Completed*
+- [x] **Shared `readJsonSafe` Helper (`src/lib/http.ts`, `http.test.ts`):** Returns `null` on invalid JSON, HTML `200` error pages, or non-object JSON payloads instead of throwing `SyntaxError`.
+- [x] **Upstream Callers Hardened (`webSearch.ts`, `scryfall.ts`, `pokemonCatalog.ts`, `tcgcsv.ts`):** Adopted `readJsonSafe` + `Array.isArray` guards with malformed-JSON regression tests in `webSearch.test.ts`.
+
 
 
 

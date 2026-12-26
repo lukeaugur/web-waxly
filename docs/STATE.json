@@ -1,6 +1,6 @@
 {
   "project": "web-waxly",
-  "phase": "121-config-global-error-reports-complete",
+  "phase": "122-upstream-json-guards-complete",
   "last_security_check": "2026-12-26",
   "target_os": "macOS 27.2",
   "stack": {

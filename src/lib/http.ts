@@ -33,3 +33,13 @@ export function fetchWithTimeout(
     signal: combinedSignal,
   });
 }
+
+/** Parses a fetch Response as JSON, returning null if the body is invalid or non-object JSON. */
+export async function readJsonSafe<T = unknown>(res: Response): Promise<T | null> {
+  try {
+    const parsed: unknown = await res.json();
+    return parsed !== null && typeof parsed === "object" ? (parsed as T) : null;
+  } catch {
+    return null;
+  }
+}

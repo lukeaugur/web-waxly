@@ -1,4 +1,4 @@
-import { fetchWithTimeout } from "./http";
+import { fetchWithTimeout, readJsonSafe } from "./http";
 import { parseDollarsToCents } from "./portfolio";
 
 export interface PokemonApiCard {
@@ -86,6 +86,7 @@ export async function searchPokemonCards(
     throw new Error(`Pokémon TCG API error (${res.status})`);
   }
 
-  const data = (await res.json()) as { data?: PokemonApiCard[] };
-  return (data.data ?? []).slice(0, 8).map(mapPokemonCardToMatch);
+  const data = await readJsonSafe<{ data?: PokemonApiCard[] }>(res);
+  const rawList = Array.isArray(data?.data) ? data.data : [];
+  return rawList.slice(0, 8).map(mapPokemonCardToMatch);
 }

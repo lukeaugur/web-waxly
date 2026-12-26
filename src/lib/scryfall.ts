@@ -1,4 +1,4 @@
-import { fetchWithTimeout } from "./http";
+import { fetchWithTimeout, readJsonSafe } from "./http";
 import { parseDollarsToCents } from "./portfolio";
 
 export interface ScryfallApiCard {
@@ -98,8 +98,9 @@ export async function searchScryfallCards(query: string): Promise<ScryfallSearch
     throw new Error(`Scryfall API error (${res.status})`);
   }
 
-  const data = (await res.json()) as { data?: ScryfallApiCard[] };
-  const results = (data.data ?? []).slice(0, 8).map(mapScryfallCardToMatch);
+  const data = await readJsonSafe<{ data?: ScryfallApiCard[] }>(res);
+  const rawList = Array.isArray(data?.data) ? data.data : [];
+  const results = rawList.slice(0, 8).map(mapScryfallCardToMatch);
 
   if (scryfallSearchCache.size >= SCRYFALL_CACHE_MAX_ENTRIES) {
     const oldestKey = scryfallSearchCache.keys().next().value;

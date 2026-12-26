@@ -126,4 +126,21 @@ describe("webSearch (SearXNG)", () => {
       sqlite.close();
     }
   });
+
+  it("returns empty array cleanly when SearXNG responds with malformed HTML/JSON", async () => {
+    const { db, sqlite } = createDb(":memory:");
+    try {
+      ensureTestUser(db);
+      upsertSettings(db, { searxng_url: "http://localhost:8080" }, TEST_USER_ID);
+      const fetchMock = vi.fn(
+        async () => new Response("<html>Bad Gateway</html>", { status: 200 })
+      );
+      const results = await searchWebWithSearxng(db, TEST_USER_ID, "Mox Pearl", {
+        fetchFn: fetchMock as unknown as typeof fetch,
+      });
+      expect(results).toEqual([]);
+    } finally {
+      sqlite.close();
+    }
+  });
 });

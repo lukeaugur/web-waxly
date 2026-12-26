@@ -1,5 +1,5 @@
 import type { WaxlyDb } from "@/db";
-import { fetchWithTimeout } from "@/lib/http";
+import { fetchWithTimeout, readJsonSafe } from "@/lib/http";
 import { getEffectiveSetting } from "@/lib/settings";
 
 export type WebSearchCategory = "general" | "images";
@@ -152,7 +152,8 @@ export async function searchWebWithSearxng(
     return [];
   }
   if (!res.ok) return [];
-  const data = (await res.json()) as SearxngJsonResponse;
+  const data = await readJsonSafe<SearxngJsonResponse>(res);
+  if (!data) return [];
   const rawResults = Array.isArray(data.results) ? data.results : [];
   if (
     rawResults.length === 0 &&
