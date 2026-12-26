@@ -39,8 +39,8 @@ async function binarizeBandForOcr(bandBuffer: Buffer, targetWidth: number): Prom
 }
 
 /**
- * Normalizes, grayscales, auto-orients polarity (for dark frames), and extracts crisp
- * title and collector-number zones to maximize local Tesseract OCR accuracy.
+ * Normalizes, grayscales, and extracts title (soft grayscale for real artwork/tilt resilience)
+ * and collector-number (auto-polarity binarized for crisp digits) zones for Tesseract OCR.
  */
 export async function preprocessCardImageForOcr(
   inputBuffer: Buffer
@@ -50,10 +50,13 @@ export async function preprocessCardImageForOcr(
   const width = meta.width ?? 0;
   const height = meta.height ?? 0;
 
-  const fullBuf = await binarizeBandForOcr(
-    rotated,
-    Math.min(Math.max(width, 1000), 1400)
-  );
+  // Keep full frame as soft grayscale (no hard threshold) so mixed-brightness artwork & slabs survive
+  const fullBuf = await sharp(rotated)
+    .resize({ width: Math.min(Math.max(width, 1000), 1400) })
+    .grayscale()
+    .normalise()
+    .png()
+    .toBuffer();
 
   if (width < 40 || height < 40) {
     const fullUrl = toPngDataUrl(fullBuf);
@@ -82,7 +85,12 @@ export async function preprocessCardImageForOcr(
   ]);
 
   const [titleBuf, numberBuf] = await Promise.all([
-    binarizeBandForOcr(rawTitle, Math.min(titleWidth * 2, 1800)),
+    sharp(rawTitle)
+      .resize({ width: Math.min(titleWidth * 2, 1800) })
+      .grayscale()
+      .normalise()
+      .png()
+      .toBuffer(),
     binarizeBandForOcr(rawNumber, Math.min(width * 2, 1800)),
   ]);
 

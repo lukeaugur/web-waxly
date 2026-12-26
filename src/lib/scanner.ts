@@ -34,12 +34,14 @@ const YEAR_REGEX = /\b(19[5-9]\d|20[0-3]\d)\b/;
 const TCG_NUM_REGEX = /\b(\d{1,4})\s*\/\s*\d{1,4}\b/;
 const CARD_NUM_REGEX = /(?:#|\bNO\.?\s+)([A-Z0-9-]{1,10})\b/i;
 const FOOTER_OR_RULES_REGEX =
-  /\b(nintendo|creatures|game\s*freak|weakness|resistance|retreat|illus\.?|during your|opponent|damage|pouches|cheeks|mouse pok|wizards of the coast|ht\s*:|wt\s*:|lbs\.?|legendary creature|phyrexian|sorcery|instant|enchantment|planeswalker|rookie ticket)\b|\bNO\.?\s*\d{3,4}\b/i;
+  /\b(nintendo|creatures|game\s*freak|weakness|resistance|retreat|illus\.?|during your|opponent|damage|pouches|cheeks|mouse pok|wizards of the coast|ht\s*:|wt\s*:|lbs\.?|legendary creature|phyrexian|sorcery|instant|enchantment|planeswalker|rookie ticket)\b|^creature\s|\bNO\.?\s*\d{3,4}\b/i;
 const HEADER_PREFIX_NOISE_REGEX = /^(?:BASIC|STAGE\s*[12]|MEGA|TRAINER|SUPPORTER|ITEM|STADIUM)\b[\s,.;:-]*/i;
 const SPORTS_POS_PREFIX_REGEX = /^(?:OF|RB|QB|WR|TE|FB|LB|DB|CB|DE|DT|OL|DL|PG|SG|SF|PF|1B|2B|3B|SS|LF|CF|RF|DH|SP|RP|P|C)\b[\s,.;:-]+/;
 const SPORTS_POS_SUFFIX_REGEX = /[\s,.;:-]+(?:OF|RB|QB|WR|TE|FB|LB|DB|CB|DE|DT|OL|DL|PG|SG|SF|PF|1B|2B|3B|SS|LF|CF|RF|DH|SP|RP|P|C)$/;
 const SPORTS_BRAND_OR_SET_REGEX =
   /\b(topps|panini|prizm|bowman|upper\s+deck|fleer|donruss|optic|select|mosaic|chrome|update|heritage|finest|spectra|contenders|stadium\s+club|score|leaf|skybox|hoops)\b/i;
+const SPORTS_TEAM_REGEX =
+  /\b(texans|reds|yankees|dodgers|lakers|bulls|celtics|chiefs|bills|eagles|cowboys|packers|bears|bengals|ravens|steelers|broncos|patriots|dolphins|jets|giants|commanders|titans|colts|jaguars|falcons|saints|buccaneers|panthers|vikings|lions|seahawks|rams|cardinals|chargers|raiders|warriors|spurs|bucks|mavericks|heat|cavaliers|nuggets|suns|clippers|knicks|nets|76ers|hawks|magic|pacers|pistons|raptors|hornets|wizards|blazers|thunder|timberwolves|jazz|grizzlies|pelicans|kings|rockets|braves|mets|phillies|mariners|angels|royals|orioles|padres|brewers|astros|rangers|twins|tigers|athletics|cubs|marlins|nationals|diamondbacks|rockies|red\s+sox|white\s+sox|blue\s+jays|49ers|pirates|guardians|rays|brewers)\b/i;
 const HP_OR_TRAILING_NOISE_REGEX = /\s+(?:HP\s*\d+|w\/\d+|[A-Za-z]{1,2}(?:\s+\d{1,3})+|\d{1,3})(?:\s+[A-Za-z]{1,3})*$/i;
 
 export function parseSlabBarcode(
@@ -89,7 +91,7 @@ export function parseOcrTextToCardDraft(
 ): ScannedCardDraft {
   const lines = text
     .split(/\r?\n/)
-    .map((l) => l.replace(/[^\w\s.,'/-]/g, " ").replace(/\s+/g, " ").trim())
+    .map((l) => l.replace(/[^\w\s.,':/-]/g, " ").replace(/\s+/g, " ").trim())
     .filter((l) => l.length >= 2);
 
   const joined = lines.join(" ");
@@ -151,24 +153,38 @@ export function parseOcrTextToCardDraft(
     const words = candidate.split(/\s+/);
     const longWords = words.filter((w) => /^[a-zA-Z',.-]{3,}$/.test(w)).length;
     const shortNoiseTokens = words.filter(
-      (w) => w.length <= 2 && !/^(ex|gx|v|of|in|to|on|the|and|jr\.?|sr\.?|ii|iii)$/i.test(w)
+      (w) =>
+        w.length <= 2 &&
+        !/^(?:[a-z]\.|[a-z]\.[a-z]\.?|s:p|ex|gx|v|of|in|to|on|the|and|de|la|el|jr\.?|sr\.?|ii|iii)$/i.test(
+          w
+        )
     ).length;
     if (longWords === 0) continue;
 
     const topBonus = !isSports
       ? i === 0
-        ? 18
+        ? 11
         : i === 1
-          ? 12
+          ? 8
           : i === 2
-            ? 6
+            ? 4
             : 0
-      : i === 0 && !SPORTS_BRAND_OR_SET_REGEX.test(candidate)
-        ? 4
+      : i === 0 &&
+          !SPORTS_BRAND_OR_SET_REGEX.test(candidate) &&
+          !SPORTS_TEAM_REGEX.test(candidate)
+        ? 8
         : 0;
-    const sportsPairBonus = isSports && longWords >= 2 && words.length <= 4 ? 12 : 0;
+    const sportsPairBonus =
+      isSports &&
+      longWords >= 2 &&
+      words.length <= 4 &&
+      !SPORTS_TEAM_REGEX.test(candidate)
+        ? 12
+        : 0;
     const sportsBrandPenalty =
-      isSports && SPORTS_BRAND_OR_SET_REGEX.test(candidate) ? -18 : 0;
+      isSports && (SPORTS_BRAND_OR_SET_REGEX.test(candidate) || SPORTS_TEAM_REGEX.test(candidate))
+        ? -18
+        : 0;
     const score =
       topBonus +
       sportsPairBonus +
