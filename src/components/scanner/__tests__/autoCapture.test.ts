@@ -27,10 +27,10 @@ describe("autoCapture helpers", () => {
     const w = 10;
     const h = 10;
 
-    const dark = makeCheckerLuma(w, h, 10, 20);
+    const dark = makeCheckerLuma(w, h, 4, 10);
     expect(evaluateCaptureReadiness(computeFrameMetrics(dark, dark, w, h))).toBe("too_dark");
 
-    const bright = makeCheckerLuma(w, h, 240, 250);
+    const bright = makeCheckerLuma(w, h, 253, 255);
     expect(evaluateCaptureReadiness(computeFrameMetrics(bright, bright, w, h))).toBe("too_bright");
 
     const sharpA = makeCheckerLuma(w, h, 80, 180);

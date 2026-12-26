@@ -38,6 +38,8 @@ const FOOTER_OR_RULES_REGEX =
 const HEADER_PREFIX_NOISE_REGEX = /^(?:BASIC|STAGE\s*[12]|MEGA|TRAINER|SUPPORTER|ITEM|STADIUM)\b[\s,.;:-]*/i;
 const SPORTS_POS_PREFIX_REGEX = /^(?:OF|RB|QB|WR|TE|FB|LB|DB|CB|DE|DT|OL|DL|PG|SG|SF|PF|1B|2B|3B|SS|LF|CF|RF|DH|SP|RP|P|C)\b[\s,.;:-]+/;
 const SPORTS_POS_SUFFIX_REGEX = /[\s,.;:-]+(?:OF|RB|QB|WR|TE|FB|LB|DB|CB|DE|DT|OL|DL|PG|SG|SF|PF|1B|2B|3B|SS|LF|CF|RF|DH|SP|RP|P|C)$/;
+const SPORTS_BRAND_OR_SET_REGEX =
+  /\b(topps|panini|prizm|bowman|upper\s+deck|fleer|donruss|optic|select|mosaic|chrome|update|heritage|finest|spectra|contenders|stadium\s+club|score|leaf|skybox|hoops)\b/i;
 const HP_OR_TRAILING_NOISE_REGEX = /\s+(?:HP\s*\d+|w\/\d+|[A-Za-z]{1,2}(?:\s+\d{1,3})+|\d{1,3})(?:\s+[A-Za-z]{1,3})*$/i;
 
 export function parseSlabBarcode(
@@ -66,6 +68,21 @@ export function parseSlabBarcode(
   return null;
 }
 
+const NON_SPORTS_TCG_CATEGORIES = new Set([
+  "mtg",
+  "pokemon",
+  "yugioh",
+  "lorcana",
+  "one_piece",
+  "flesh_and_blood",
+  "star_wars_unlimited",
+  "digimon",
+  "weiss_schwarz",
+  "dragon_ball",
+  "cardfight_vanguard",
+  "union_arena",
+]);
+
 export function parseOcrTextToCardDraft(
   text: string,
   categoryHint: CardCategory = "mtg"
@@ -91,7 +108,7 @@ export function parseOcrTextToCardDraft(
 
   const isRookie = /\b(RC|ROOKIE)\b/i.test(joined);
 
-  const isSports = categoryHint !== "mtg" && categoryHint !== "pokemon";
+  const isSports = !NON_SPORTS_TCG_CATEGORIES.has(categoryHint);
 
   // Score candidate lines for card name rather than blindly picking line 0
   let bestLine = "";
@@ -138,11 +155,24 @@ export function parseOcrTextToCardDraft(
     ).length;
     if (longWords === 0) continue;
 
-    const topBonus = !isSports && i < 3 ? 6 : 0;
+    const topBonus = !isSports
+      ? i === 0
+        ? 18
+        : i === 1
+          ? 12
+          : i === 2
+            ? 6
+            : 0
+      : i === 0 && !SPORTS_BRAND_OR_SET_REGEX.test(candidate)
+        ? 4
+        : 0;
     const sportsPairBonus = isSports && longWords >= 2 && words.length <= 4 ? 12 : 0;
+    const sportsBrandPenalty =
+      isSports && SPORTS_BRAND_OR_SET_REGEX.test(candidate) ? -18 : 0;
     const score =
       topBonus +
       sportsPairBonus +
+      sportsBrandPenalty +
       Math.min(longWords, 2) * 10 -
       shortNoiseTokens * 6 -
       (words.length > 5 ? (words.length - 5) * 4 : 0) -

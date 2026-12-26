@@ -40,7 +40,7 @@ const FIXTURES: CardFixture[] = [
     title: "PSA GEM MT 10",
     bodyLines: ["2018 TOPPS UPDATE", "SHOHEI OHTANI"],
     footer: "#US1 RC",
-    expectedNameSubstr: "TOPPS",
+    expectedNameSubstr: "SHOHEI OHTANI",
     expectedNumber: "US1",
     expectedGrade: "10",
   },

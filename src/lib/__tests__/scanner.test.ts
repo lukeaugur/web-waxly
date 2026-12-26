@@ -18,7 +18,7 @@ describe("scanner helpers", () => {
     expect(draft.year).toBe(2018);
     expect(draft.cardNumber).toBe("US1");
     expect(draft.isRookie).toBe(true);
-    expect(draft.name).toBe("TOPPS UPDATE");
+    expect(draft.name).toBe("SHOHEI OHTANI");
   });
 
   it("extracts MTG card name cleanly", () => {

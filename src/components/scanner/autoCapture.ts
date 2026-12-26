@@ -23,8 +23,8 @@ export interface CaptureReadinessThresholds {
 }
 
 export const DEFAULT_CAPTURE_THRESHOLDS: CaptureReadinessThresholds = {
-  minBrightness: 45,
-  maxBrightness: 225,
+  minBrightness: 15,
+  maxBrightness: 252,
   maxMotionDiff: 9.5,
   minSharpness: 32,
 };
