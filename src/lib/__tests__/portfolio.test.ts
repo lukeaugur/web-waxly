@@ -3,6 +3,7 @@ import {
   calculatePortfolioSummary,
   formatCents,
   parseDollarsToCents,
+  tryParseDollarsToCents,
 } from "../portfolio";
 
 describe("parseDollarsToCents", () => {
@@ -17,6 +18,19 @@ describe("parseDollarsToCents", () => {
   it("throws on invalid or negative dollar amounts", () => {
     expect(() => parseDollarsToCents("-5.00")).toThrow();
     expect(() => parseDollarsToCents("abc")).toThrow();
+  });
+});
+
+describe("tryParseDollarsToCents", () => {
+  it("parses valid and trailing-decimal inputs safely without throwing", () => {
+    expect(tryParseDollarsToCents("")).toBe(0);
+    expect(tryParseDollarsToCents("12.")).toBe(1200);
+    expect(tryParseDollarsToCents("$12.5")).toBe(1250);
+    expect(tryParseDollarsToCents("1,250.99")).toBe(125099);
+    expect(tryParseDollarsToCents(".")).toBeNull();
+    expect(tryParseDollarsToCents("-5.00")).toBeNull();
+    expect(tryParseDollarsToCents("abc")).toBeNull();
+    expect(tryParseDollarsToCents("12.345")).toBeNull();
   });
 });
 

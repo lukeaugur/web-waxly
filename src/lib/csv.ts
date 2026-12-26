@@ -1,3 +1,4 @@
+import { safeJsonParse } from "@/lib/format";
 import { parseDollarsToCents } from "./portfolio";
 import {
   CARD_STATUSES,
@@ -473,12 +474,7 @@ export function cardsToCsv(
   const header = columns.map((col) => escapeCsvCell(col.header)).join(",");
 
   const lines = rows.map((row) => {
-    let attrs: Record<string, unknown> = {};
-    try {
-      attrs = JSON.parse(row.attributes) as Record<string, unknown>;
-    } catch {
-      attrs = {};
-    }
+    const attrs = safeJsonParse<Record<string, unknown>>(row.attributes, {});
 
     return columns
       .map((col) => getExportFieldValue(row, attrs, collectionNamesById, col.key))

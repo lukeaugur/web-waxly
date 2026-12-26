@@ -1,12 +1,17 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import type { z } from "zod";
 import type { CardRow, CatalogSetRow } from "@/db/schema";
 import { findMatchingCard } from "@/lib/duplicates";
-import { parseDollarsToCents } from "@/lib/portfolio";
+import { tryParseDollarsToCents } from "@/lib/portfolio";
 import type { ScannedCardDraft } from "@/lib/scanner";
 import type { CatalogCardWithSet } from "@/lib/setCatalog";
-import type { DisambiguatedCardMatch } from "@/lib/pricing/disambiguate";
+import type {
+  DisambiguateCardResponse,
+  DisambiguatedCardMatch,
+} from "@/lib/pricing/disambiguate";
+import type { sellCardSchema } from "@/lib/validation";
 import {
   buildCardAttributes,
   parseCardAttributes,
@@ -322,9 +327,7 @@ export function useCardForm({
           visualHints: parallel.trim() || undefined,
         }),
       });
-      const data = (await res.json()) as {
-        configured?: boolean;
-        match?: DisambiguatedCardMatch | null;
+      const data = (await res.json()) as Partial<DisambiguateCardResponse> & {
         error?: string;
       };
       if (!res.ok) {
@@ -335,6 +338,11 @@ export function useCardForm({
         setPriceLookupError(
           "Configure a SearXNG URL in Configuration → Pricing to enable web lookup."
         );
+        return;
+      }
+      if (data.rateLimited) {
+        const waitSec = data.retryAfterSeconds ?? 30;
+        setPriceLookupError(`SearXNG rate-limited — try again in ${waitSec}s.`);
         return;
       }
       if (!data.match) {
@@ -423,6 +431,12 @@ export function useCardForm({
         buyThesis: buyThesis as BuyThesis | "",
       });
 
+      const costBasisCents = tryParseDollarsToCents(costBasis);
+      const marketValueCents = tryParseDollarsToCents(marketValue);
+      if (costBasisCents === null || marketValueCents === null) {
+        throw new Error("Enter valid dollar amounts for cost basis and market value (e.g. 12.50).");
+      }
+
       const payload = {
         collectionId: collectionId || null,
         category,
@@ -433,9 +447,9 @@ export function useCardForm({
         condition,
         status,
         quantity: Number(quantity) || 1,
-        costBasisCents: parseDollarsToCents(costBasis),
+        costBasisCents,
         costBasisSource,
-        marketValueCents: parseDollarsToCents(marketValue),
+        marketValueCents,
         priceLocked,
         attributes,
         notes: notes.trim(),
@@ -470,12 +484,16 @@ export function useCardForm({
     setError(null);
     try {
       const addQty = Math.max(1, Number(quantity) || 1);
+      const parsedMarketCents = tryParseDollarsToCents(marketValue);
+      if (parsedMarketCents === null) {
+        throw new Error("Enter a valid dollar amount for market value.");
+      }
       const res = await fetch(`/api/cards/${duplicateMatch.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           quantity: duplicateMatch.quantity + addQty,
-          marketValueCents: parseDollarsToCents(marketValue),
+          marketValueCents: parsedMarketCents,
         }),
       });
       if (!res.ok) throw new Error("Failed to merge duplicate card");
@@ -509,22 +527,28 @@ export function useCardForm({
     if (!card) return;
     setSaleError(null);
     const qtyToSell = Math.max(1, Math.min(card.quantity, Number(saleQtyInput) || 1));
-    const salePriceCents = parseDollarsToCents(salePriceInput);
-    const feesCents = parseDollarsToCents(saleFeesInput);
+    const salePriceCents = tryParseDollarsToCents(salePriceInput);
+    const feesCents = tryParseDollarsToCents(saleFeesInput);
+    if (salePriceCents === null || feesCents === null) {
+      setSaleError("Enter valid dollar amounts for sale price and fees (e.g. 25.00).");
+      return;
+    }
+
+    const sellBody: z.input<typeof sellCardSchema> = {
+      quantity: qtyToSell,
+      salePriceCents,
+      feesCents,
+      shippingCents: 0,
+      platform: salePlatformInput.trim(),
+      notes: notes.trim(),
+    };
 
     setSaving(true);
     try {
       const res = await fetch(`/api/cards/${card.id}/sell`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          quantitySold: qtyToSell,
-          salePriceCents,
-          feesCents,
-          shippingCents: 0,
-          platform: salePlatformInput.trim(),
-          notes: notes.trim(),
-        }),
+        body: JSON.stringify(sellBody),
       });
       if (!res.ok) {
         const data = (await res.json().catch(() => ({}))) as { error?: string };

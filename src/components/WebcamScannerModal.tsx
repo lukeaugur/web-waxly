@@ -217,7 +217,7 @@ export function WebcamScannerModal({
                   [
                     { id: "unknown", label: "Leave Unknown" },
                     { id: "pulled", label: "$0 (Pack Pull)" },
-                    { id: "estimated", label: "Match Sold Value" },
+                    { id: "estimated", label: "Match Market Value" },
                   ] as const
                 ).map((opt) => (
                   <button

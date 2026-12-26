@@ -48,6 +48,16 @@ export function parseDollarsToCents(raw: string | number): number {
   return Number(dollars) * 100 + Number(cents.padEnd(2, "0"));
 }
 
+/** Non-throwing dollar parser for live UI inputs (accepts empty string as 0, rejects partial/invalid input with null). */
+export function tryParseDollarsToCents(raw: string): number | null {
+  const cleaned = raw.trim().replace(/[$,\s]/g, "");
+  if (cleaned === "") return 0;
+  if (!/^\d*(?:\.\d{0,2})?$/.test(cleaned) || cleaned === ".") return null;
+  const [dollars = "0", cents = ""] = cleaned.split(".");
+  const parsed = Number(dollars || "0") * 100 + Number(cents.padEnd(2, "0"));
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
+}
+
 export function calculatePercentChange(
   deltaCents: number,
   baselineCents: number,

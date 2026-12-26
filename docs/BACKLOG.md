@@ -551,9 +551,15 @@
 - [ ] **Scanner Integration (`POST /api/scan/phash`):** Match the gold-frame crop alongside OCR (Hamming distance `<= 8` auto-capture match; `<= 16` feeds Top Matches picker; falls back cleanly to OCR / SearXNG / manual Vision AI).
 
 ### Phase 109: Inline Collection Qty & Cost Editing with Undo — *Completed*
-- [x] **Staged Inline Qty & Cost Editing (`CollectionTable.tsx`):** Made quantity keyboard-editable (`− [ input ] +`) and cost click-to-edit (`$`), staging both `−`/`+` clicks and typed edits behind compact inline `✓` / `✕` icon buttons (`Enter` saves, `Escape` cancels, amber dirty ring).
+- [x] **Staged Inline Qty & Cost Editing (`CollectionTable.tsx`):** Made quantity keyboard-editable (`− [ input ] +`) and cost click-to-edit (`$`) with `Each | Total` toggle, live per-card preview, and stable row order; staged both `−`/`+` clicks and typed edits behind compact inline `✓` / `✕` icon buttons (`Enter` saves, `Escape` cancels, amber dirty ring).
 - [x] **8-Second One-Click Undo Toast (`useCollectionState.ts`, `CollectionView.tsx`):** Restores exact prior `quantity`, `costBasisCents`, and `costBasisSource` via `PATCH /api/cards/[id]`.
 - [x] **Usage Telemetry (`usageConstants.ts`, `usageStats.ts`, `PATCH /api/cards/[id]`):** Added `inline_qty_edit` and `inline_cost_edit` counters via `X-Waxly-Edit-Source` header so adoption shows up in Configuration → Usage (`CollectionView.test.tsx`).
+
+### Phase 110: Bug Hunt & Regression Guardrails — *Completed*
+- [x] **Fix Broken `AddEditCardModal` Sell Contract (`useCardForm.ts`):** Changed `quantitySold` → `quantity` (typed via `z.input<typeof sellCardSchema>`) so marking a card `Sold` inside the edit modal succeeds instead of returning `400`.
+- [x] **Safe Dollar Parsing Across UI (`portfolio.ts`, `AddEditCardModal.tsx`, `CollectionTable.tsx`, `useCardForm.ts`, `CardSalesSection.tsx`, `GradingEvCalculator.tsx`):** Added `tryParseDollarsToCents()`, removed all throwing `parseDollarsToCents()` calls from `src/components/`, and moved sale input validation inside `handleConfirmSale` error handling.
+- [x] **Rate-Limit UX, Label Cleanup & `safeJsonParse` (`useCardForm.ts`, `useScannerPipeline.ts`, `WebcamScannerModal.tsx`, `usageStats.ts`, `cardConstants.ts`, `csv.ts`, `pollJob.ts`):** Typed `/api/pricing/identify` with `DisambiguateCardResponse`, surfaced SearXNG cooldown seconds in `AddEditCardModal`, updated `"Use/Match Sold Value"` → `"Market Value"`, and migrated remaining raw `JSON.parse` helpers to `safeJsonParse`.
+- [x] **Guardrail Test & E2E Spec (`src/lib/__tests__/uiSafetyGuardrails.test.ts`, `e2e/inline-edit-and-sell.spec.ts`):** Automated checks blocking raw `parseDollarsToCents()` calls, `quantitySold`, and stale `"Sold Value"` button labels in `src/components/`, plus Playwright E2E coverage for inline editing and the edit-modal sell flow.
 
 
 

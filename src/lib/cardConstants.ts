@@ -1,3 +1,5 @@
+import { safeJsonParse } from "@/lib/format";
+
 export type CategoryGroup = "tcg" | "sports" | "entertainment";
 
 export interface CategoryMeta {
@@ -132,50 +134,42 @@ function normalizeCategorySlug(value: unknown): string | null {
 
 export function parseEnabledCategoriesSetting(raw: string | null | undefined): string[] {
   if (!raw || !raw.trim()) return [];
-  try {
-    const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return [];
-    const seen = new Set<string>();
-    const result: string[] = [];
-    for (const item of parsed) {
-      const slug = normalizeCategorySlug(item);
-      if (slug && !seen.has(slug)) {
-        seen.add(slug);
-        result.push(slug);
-      }
+  const parsed = safeJsonParse<unknown>(raw, null);
+  if (!Array.isArray(parsed)) return [];
+  const seen = new Set<string>();
+  const result: string[] = [];
+  for (const item of parsed) {
+    const slug = normalizeCategorySlug(item);
+    if (slug && !seen.has(slug)) {
+      seen.add(slug);
+      result.push(slug);
     }
-    return result;
-  } catch {
-    return [];
   }
+  return result;
 }
 
 export function parseCustomCategoriesSetting(raw: string | null | undefined): CustomCategoryDef[] {
   if (!raw || !raw.trim()) return [];
-  try {
-    const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return [];
-    const seen = new Set<string>();
-    const result: CustomCategoryDef[] = [];
-    for (const item of parsed) {
-      if (!item || typeof item !== "object") continue;
-      const obj = item as Record<string, unknown>;
-      const id = normalizeCategorySlug(obj.id);
-      const label = typeof obj.label === "string" ? obj.label.trim() : "";
-      const rawGroup = obj.group;
-      const group: CategoryGroup =
-        rawGroup === "sports" || rawGroup === "entertainment" || rawGroup === "tcg"
-          ? rawGroup
-          : "tcg";
-      if (id && label.length >= 1 && label.length <= 50 && !seen.has(id)) {
-        seen.add(id);
-        result.push({ id, label, group });
-      }
+  const parsed = safeJsonParse<unknown>(raw, null);
+  if (!Array.isArray(parsed)) return [];
+  const seen = new Set<string>();
+  const result: CustomCategoryDef[] = [];
+  for (const item of parsed) {
+    if (!item || typeof item !== "object") continue;
+    const obj = item as Record<string, unknown>;
+    const id = normalizeCategorySlug(obj.id);
+    const label = typeof obj.label === "string" ? obj.label.trim() : "";
+    const rawGroup = obj.group;
+    const group: CategoryGroup =
+      rawGroup === "sports" || rawGroup === "entertainment" || rawGroup === "tcg"
+        ? rawGroup
+        : "tcg";
+    if (id && label.length >= 1 && label.length <= 50 && !seen.has(id)) {
+      seen.add(id);
+      result.push({ id, label, group });
     }
-    return result;
-  } catch {
-    return [];
   }
+  return result;
 }
 
 export function isSportsCategory(category: string): boolean {
@@ -246,14 +240,10 @@ export const COLLECTION_TYPES = ["binder", "box", "vault"] as const;
 export type CollectionType = (typeof COLLECTION_TYPES)[number];
 
 export function parseCardAttributes(raw: string): Record<string, unknown> {
-  try {
-    const parsed = JSON.parse(raw) as unknown;
-    return parsed && typeof parsed === "object" && !Array.isArray(parsed)
-      ? (parsed as Record<string, unknown>)
-      : {};
-  } catch {
-    return {};
-  }
+  const parsed = safeJsonParse<unknown>(raw, null);
+  return parsed && typeof parsed === "object" && !Array.isArray(parsed)
+    ? (parsed as Record<string, unknown>)
+    : {};
 }
 
 export const SETTING_KEYS = [

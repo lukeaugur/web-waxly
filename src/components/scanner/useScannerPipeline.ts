@@ -8,6 +8,7 @@ import {
   type ScannedCardDraft,
 } from "@/lib/scanner";
 import { buildCardAttributes, type CardCategory } from "@/lib/cardConstants";
+import type { DisambiguateCardResponse } from "@/lib/pricing/disambiguate";
 import type { ScanMatchCandidate } from "@/app/api/scan/matches/route";
 import type { StagedScanItem, StagedScanPreview } from "../BatchScanStagingTray";
 
@@ -351,25 +352,7 @@ export function useScannerPipeline({
     }).catch(() => null);
 
     if (identifyRes?.ok) {
-      const identifyData = (await identifyRes.json()) as {
-        configured?: boolean;
-        rateLimited?: boolean;
-        retryAfterSeconds?: number;
-        candidates?: Array<{
-          name: string;
-          setName: string;
-          cardNumber: string;
-          year: number | null;
-          parallel?: string;
-          estimatedCents?: number | null;
-        }>;
-        match?: {
-          year: number | null;
-          setName: string | null;
-          cardNumber: string | null;
-          estimatedCents: number | null;
-        } | null;
-      };
+      const identifyData = (await identifyRes.json()) as Partial<DisambiguateCardResponse>;
 
       if (identifyData.rateLimited) {
         const retrySec = Math.max(5, identifyData.retryAfterSeconds ?? 30);
@@ -388,6 +371,7 @@ export function useScannerPipeline({
                   setName: identifyData.match.setName ?? "",
                   cardNumber: identifyData.match.cardNumber ?? "",
                   year: identifyData.match.year,
+                  parallel: undefined,
                   estimatedCents: identifyData.match.estimatedCents,
                 },
               ]

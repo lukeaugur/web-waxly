@@ -2,7 +2,9 @@
 
 import { useState } from "react";
 import type { CardRow } from "@/db/schema";
-import { parseDollarsToCents } from "@/lib/portfolio";
+import { tryParseDollarsToCents } from "@/lib/portfolio";
+import type { z } from "zod";
+import type { sellCardSchema } from "@/lib/validation";
 import { CardSaleForm } from "./CardSaleForm";
 
 interface CardSalesSectionProps {
@@ -35,17 +37,24 @@ export function CardSalesSection({
     setSelling(true);
     try {
       const qty = Math.max(1, Number(sellQty) || 1);
+      const salePriceCents = tryParseDollarsToCents(sellPrice);
+      const feesCents = tryParseDollarsToCents(sellFees);
+      const shippingCents = tryParseDollarsToCents(sellShipping);
+      if (salePriceCents === null || feesCents === null || shippingCents === null) {
+        throw new Error("Enter valid dollar amounts (e.g. 25.00).");
+      }
+      const sellBody: z.input<typeof sellCardSchema> = {
+        quantity: qty,
+        salePriceCents,
+        feesCents,
+        shippingCents,
+        platform: sellPlatform.trim(),
+        notes: sellNotes.trim(),
+      };
       const res = await fetch(`/api/cards/${encodeURIComponent(card.id)}/sell`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          quantity: qty,
-          salePriceCents: parseDollarsToCents(sellPrice),
-          feesCents: parseDollarsToCents(sellFees),
-          shippingCents: parseDollarsToCents(sellShipping),
-          platform: sellPlatform.trim(),
-          notes: sellNotes.trim(),
-        }),
+        body: JSON.stringify(sellBody),
       });
       const data = (await res.json()) as {
         error?: string;

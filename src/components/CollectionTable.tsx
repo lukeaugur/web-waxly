@@ -15,16 +15,7 @@ import {
 } from "@/components/ui/table";
 import type { CardRow } from "@/db/schema";
 import { buildCardCompQuery, getEbaySoldUrl } from "@/lib/comps";
-import { formatCents } from "@/lib/portfolio";
-
-function tryParseDollarsToCents(raw: string): number | null {
-  const cleaned = raw.trim().replace(/[$,\s]/g, "");
-  if (cleaned === "") return 0;
-  if (!/^\d*(?:\.\d{0,2})?$/.test(cleaned) || cleaned === ".") return null;
-  const [dollars = "0", cents = ""] = cleaned.split(".");
-  const parsed = Number(dollars || "0") * 100 + Number(cents.padEnd(2, "0"));
-  return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
-}
+import { formatCents, tryParseDollarsToCents } from "@/lib/portfolio";
 import { computeAskSpreadPercent } from "@/lib/pricing/normalize";
 import { getPriceSyncDisplay } from "@/lib/syncStatus";
 import {

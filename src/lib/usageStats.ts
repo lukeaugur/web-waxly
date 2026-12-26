@@ -1,6 +1,7 @@
 import { and, count, eq } from "drizzle-orm";
 import type { WaxlyDb } from "@/db";
 import { appSettings, cards, jobs, sales } from "@/db/schema";
+import { safeJsonParse } from "@/lib/format";
 import {
   FEATURE_USAGE_SETTING_KEY,
   TRACKED_FEATURES,
@@ -37,17 +38,11 @@ export function getFeatureUsageStats(db: WaxlyDb, userId: string = ""): FeatureU
     .get();
 
   const counts = emptyUsageCounts();
-  if (row?.value) {
-    try {
-      const parsed = JSON.parse(row.value) as Record<string, unknown>;
-      for (const key of TRACKED_FEATURES) {
-        const val = parsed[key];
-        if (typeof val === "number" && Number.isFinite(val) && val >= 0) {
-          counts[key] = Math.floor(val);
-        }
-      }
-    } catch {
-      // Ignore malformed JSON
+  const parsed = safeJsonParse<Record<string, unknown>>(row?.value, {});
+  for (const key of TRACKED_FEATURES) {
+    const val = parsed[key];
+    if (typeof val === "number" && Number.isFinite(val) && val >= 0) {
+      counts[key] = Math.floor(val);
     }
   }
 
@@ -94,17 +89,11 @@ export function incrementFeatureUsage(
       .get();
 
     const next = emptyUsageCounts();
-    if (row?.value) {
-      try {
-        const parsed = JSON.parse(row.value) as Record<string, unknown>;
-        for (const key of TRACKED_FEATURES) {
-          const val = parsed[key];
-          if (typeof val === "number" && Number.isFinite(val) && val >= 0) {
-            next[key] = Math.floor(val);
-          }
-        }
-      } catch {
-        // Ignore malformed JSON
+    const parsed = safeJsonParse<Record<string, unknown>>(row?.value, {});
+    for (const key of TRACKED_FEATURES) {
+      const val = parsed[key];
+      if (typeof val === "number" && Number.isFinite(val) && val >= 0) {
+        next[key] = Math.floor(val);
       }
     }
 

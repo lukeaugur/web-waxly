@@ -1,3 +1,5 @@
+import { safeJsonParse } from "@/lib/format";
+
 export interface BackgroundJobRecord {
   id: string;
   type: "price_sync" | "images_backfill";
@@ -54,7 +56,7 @@ export async function runBackgroundJob<TResult = Record<string, unknown>>(
     options.onProgress?.(current);
 
     if (current.status === "completed") {
-      return JSON.parse(current.resultJson || "{}") as TResult;
+      return safeJsonParse<TResult>(current.resultJson || "{}", {} as TResult);
     }
     if (current.status === "failed") {
       throw new Error(current.error || `${type} job failed`);

@@ -15,7 +15,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select } from "@/components/ui/select";
 import type { CardRow, CollectionRow } from "@/db/schema";
 import { buildCardCompQuery, getEbaySoldUrl } from "@/lib/comps";
-import { formatCents, parseDollarsToCents } from "@/lib/portfolio";
+import { formatCents, tryParseDollarsToCents } from "@/lib/portfolio";
 import { computeAskSpreadPercent } from "@/lib/pricing/normalize";
 import type { ScannedCardDraft } from "@/lib/scanner";
 import {
@@ -275,7 +275,10 @@ export function AddEditCardModal({
                   onChange={(e) => {
                     const next = e.target.value;
                     form.setCostBasis(next);
-                    form.setCostBasisSource(parseDollarsToCents(next) > 0 ? "manual" : "unknown");
+                    const cents = tryParseDollarsToCents(next);
+                    if (cents !== null) {
+                      form.setCostBasisSource(cents > 0 ? "manual" : "unknown");
+                    }
                   }}
                   placeholder="0.00"
                   className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground"
@@ -285,13 +288,12 @@ export function AddEditCardModal({
                     type="button"
                     onClick={() => {
                       form.setCostBasis(form.marketValue || "0.00");
-                      form.setCostBasisSource(
-                        parseDollarsToCents(form.marketValue) > 0 ? "estimated" : "unknown"
-                      );
+                      const cents = tryParseDollarsToCents(form.marketValue);
+                      form.setCostBasisSource(cents !== null && cents > 0 ? "estimated" : "unknown");
                     }}
                     className="rounded border border-input bg-card px-2 py-0.5 text-[11px] font-medium text-foreground/85 hover:border-amber-400/50 hover:text-foreground"
                   >
-                    Use Sold Value
+                    Use Market Value
                   </button>
                   <button
                     type="button"

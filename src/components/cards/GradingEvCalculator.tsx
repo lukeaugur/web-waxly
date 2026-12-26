@@ -10,7 +10,7 @@ import {
   GRADING_FEE_PRESETS,
   suggestGemRateFromCard,
 } from "@/lib/gradingEv";
-import { formatCents, parseDollarsToCents } from "@/lib/portfolio";
+import { formatCents, tryParseDollarsToCents } from "@/lib/portfolio";
 import type { PreGradeHint } from "@/lib/scanner";
 
 interface GradingEvCalculatorProps {
@@ -30,11 +30,7 @@ function centsToInput(cents: number): string {
 }
 
 function safeParseDollars(raw: string): number {
-  try {
-    return parseDollarsToCents(raw);
-  } catch {
-    return 0;
-  }
+  return tryParseDollarsToCents(raw) ?? 0;
 }
 
 export function GradingEvCalculator({

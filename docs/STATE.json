@@ -1,6 +1,6 @@
 {
   "project": "web-waxly",
-  "phase": "109-inline-qty-cost-undo-complete",
+  "phase": "110-bug-hunt-guardrails-complete",
   "last_security_check": "2026-12-26",
   "target_os": "macOS 27.2",
   "stack": {
