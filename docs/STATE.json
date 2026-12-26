@@ -1,6 +1,6 @@
 {
   "project": "web-waxly",
-  "phase": "128-full-app-bug-audit-p5-to-p1-fixes-complete",
+  "phase": "132-second-full-app-bug-audit-p5-to-p2-fixes-complete",
   "last_security_check": "2026-12-26",
   "target_os": "macOS 27.2",
   "stack": {

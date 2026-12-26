@@ -236,33 +236,32 @@ export async function lookupTcgCsvBreakdown(
   if (!setData) return null;
 
   const normalizedFinish = (params.finish ?? "nonfoil").toLowerCase();
-  const isFoilFinish = normalizedFinish === "foil";
-  const isEtchedFinish = normalizedFinish === "etched";
-  const exactPreferred =
-    params.category === "pokemon" && isFoilFinish ? "holofoil" : normalizedFinish;
-  const matchesPreferredSubType = (subTypeName?: string): boolean => {
+  const subTypeRank = (subTypeName?: string): number => {
     const lower = (subTypeName ?? "").toLowerCase();
-    if (isEtchedFinish) return lower.includes("etched");
-    if (isFoilFinish) {
-      if (params.category === "pokemon") {
-        return lower.includes("holofoil") || lower.includes("foil");
-      }
-      return lower === "foil" || lower.includes("foil");
+    if (normalizedFinish === "etched") {
+      return lower.includes("etched") ? 3 : 0;
     }
-    return lower === "normal" || lower === "unlimited";
+    if (normalizedFinish === "foil") {
+      if (params.category === "pokemon") {
+        if (lower === "holofoil") return 3;
+        if (lower.includes("holofoil") && !lower.includes("reverse")) return 2;
+        if (lower.includes("foil")) return 1;
+        return 0;
+      }
+      if (lower === "foil") return 3;
+      if (lower.includes("foil")) return 2;
+      return 0;
+    }
+    if (lower === "normal") return 3;
+    if (lower === "unlimited") return 2;
+    return 0;
   };
 
   const pricesByProduct = new Map<number, TcgCsvPrice>();
   for (const p of setData.prices) {
     const prev = pricesByProduct.get(p.productId);
-    if (!prev || matchesPreferredSubType(p.subTypeName)) {
-      if (
-        !prev ||
-        !matchesPreferredSubType(prev.subTypeName) ||
-        (p.subTypeName ?? "").toLowerCase() === exactPreferred
-      ) {
-        pricesByProduct.set(p.productId, p);
-      }
+    if (!prev || subTypeRank(p.subTypeName) > subTypeRank(prev.subTypeName)) {
+      pricesByProduct.set(p.productId, p);
     }
   }
 

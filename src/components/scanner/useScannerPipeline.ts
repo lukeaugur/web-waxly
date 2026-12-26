@@ -101,6 +101,19 @@ export function useScannerPipeline({
   } | null>(null);
   const failedIdentifyCacheRef = useRef<Map<string, number>>(new Map());
   const searxngCooldownUntilRef = useRef(0);
+  const mountedRef = useRef(true);
+  const scanQueueLenRef = useRef(0);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    scanQueueLenRef.current = scanQueue.length;
+  }, [scanQueue.length]);
 
   useEffect(() => {
     if (scanQueue.length === 0) return;
@@ -265,11 +278,10 @@ export function useScannerPipeline({
 
   function deliverScannedDraft(draft: ScannedCardDraft) {
     if (batchMode) {
-      setScanQueue((prev) => {
-        const next = [...prev, makeStagedItem(draft)];
-        onStatus(`Queued "${draft.name || "Untitled Card"}" (${next.length} in batch)`);
-        return next;
-      });
+      const nextLen = scanQueueLenRef.current + 1;
+      scanQueueLenRef.current = nextLen;
+      setScanQueue((prev) => [...prev, makeStagedItem(draft)]);
+      onStatus(`Queued "${draft.name || "Untitled Card"}" (${nextLen} in batch)`);
     } else {
       onScanned(draft);
     }
@@ -439,6 +451,7 @@ export function useScannerPipeline({
       if (outcome.kind === "single") {
         onStatus("Card recognized!");
         await new Promise((resolve) => setTimeout(resolve, 350));
+        if (!mountedRef.current) return "not_recognized";
         deliverScannedDraft(outcome.draft);
         return "recognized";
       }
@@ -496,39 +509,50 @@ export function useScannerPipeline({
       ReturnType<(typeof import("tesseract.js"))["createWorker"]>
     > | null = null;
 
+    let queuedCount = 0;
+    let failedCount = 0;
     try {
       for (let i = 0; i < imageFiles.length; i++) {
         const file = imageFiles[i];
         setBatchProgress({ current: i + 1, total: imageFiles.length });
         onStatus(`Batch scanning ${i + 1} / ${imageFiles.length}: ${file.name}`);
-        const dataUrl = await readFileAsDataUrl(file);
+        try {
+          const dataUrl = await readFileAsDataUrl(file);
 
-        let draft: ScannedCardDraft | null = null;
-        if (aiEnabled) {
-          try {
-            const res = await fetch("/api/scan/analyze", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ imageBase64: dataUrl }),
-            });
-            if (res.ok) {
-              const data = (await res.json()) as { draft?: ScannedCardDraft };
-              if (data.draft) draft = data.draft;
+          let draft: ScannedCardDraft | null = null;
+          if (aiEnabled) {
+            try {
+              const res = await fetch("/api/scan/analyze", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ imageBase64: dataUrl, categoryHint }),
+              });
+              if (res.ok) {
+                const data = (await res.json()) as { draft?: ScannedCardDraft };
+                if (data.draft) draft = data.draft;
+              }
+            } catch {
+              // Fall back to local OCR
             }
-          } catch {
-            // Fall back to local OCR
           }
-        }
-        if (!draft) {
-          if (!batchOcrWorker) {
-            const { createWorker } = await import("tesseract.js");
-            batchOcrWorker = await createWorker("eng");
+          if (!draft) {
+            if (!batchOcrWorker) {
+              const { createWorker } = await import("tesseract.js");
+              batchOcrWorker = await createWorker("eng");
+            }
+            draft = await scanDataUrlLocal(dataUrl, batchOcrWorker);
           }
-          draft = await scanDataUrlLocal(dataUrl, batchOcrWorker);
+          setScanQueue((prev) => [...prev, makeStagedItem(draft)]);
+          queuedCount += 1;
+        } catch {
+          failedCount += 1;
         }
-        setScanQueue((prev) => [...prev, makeStagedItem(draft)]);
       }
-      onStatus(`Batch complete: ${imageFiles.length} photo(s) queued in staging tray.`);
+      onStatus(
+        failedCount > 0
+          ? `Batch complete: ${queuedCount} queued, ${failedCount} failed.`
+          : `Batch complete: ${queuedCount} photo(s) queued in staging tray.`
+      );
     } catch (err) {
       onError(err instanceof Error ? err.message : "Batch image scan failed");
     } finally {
@@ -550,16 +574,19 @@ export function useScannerPipeline({
         const resolvedImageUrl = autoAttachArtwork
           ? (previewById[draft.id]?.imageUrl ?? draft.imageUrl ?? undefined)
           : (draft.imageUrl ?? undefined);
-        const attributes = buildCardAttributes(cat, {
-          player: draft.player,
-          team: draft.team,
-          parallel: draft.parallel,
-          isRookie: draft.isRookie,
-          gradeCompany: draft.gradeCompany,
-          gradeValue: draft.gradeValue,
-          certNumber: draft.certNumber,
-          imageUrl: resolvedImageUrl,
-        });
+        const attributes = {
+          ...buildCardAttributes(cat, {
+            player: draft.player,
+            team: draft.team,
+            parallel: draft.parallel,
+            isRookie: draft.isRookie,
+            gradeCompany: draft.gradeCompany,
+            gradeValue: draft.gradeValue,
+            certNumber: draft.certNumber,
+            imageUrl: resolvedImageUrl,
+          }),
+          ...(draft.preGrade ? { preGrade: draft.preGrade } : {}),
+        };
 
         const res = await fetch("/api/cards", {
           method: "POST",
@@ -622,6 +649,16 @@ export function useScannerPipeline({
       const data = (await res.json()) as { draft?: ScannedCardDraft; error?: string };
       if (!res.ok || !data.draft) {
         throw new Error(data.error || "Vision AI scan failed");
+      }
+      if (!batchMode) {
+        const outcome = await lookupDraftMatches(data.draft);
+        if (outcome.kind === "picker") {
+          setMatchPicker({ draft: outcome.draft, matches: outcome.matches });
+          onStatus("Select the exact print below, or use your Vision AI draft.");
+          return;
+        }
+        deliverScannedDraft(outcome.draft);
+        return;
       }
       deliverScannedDraft(data.draft);
     } catch (err) {

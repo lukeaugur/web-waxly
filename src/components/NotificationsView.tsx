@@ -50,8 +50,13 @@ export function NotificationsView({
 }: NotificationsViewProps) {
   const [items, setItems] = useState<NotificationRow[]>(initialNotifications);
   const [unreadCount, setUnreadCount] = useState(initialUnreadCount);
+  const hasUnreadForCard = initialCardId
+    ? initialNotifications.some(
+        (n) => n.cardId === initialCardId && n.readAt == null && n.dismissedAt == null
+      )
+    : initialUnreadCount > 0;
   const [activeTab, setActiveTab] = useState<LifecycleTab>(
-    initialUnreadCount > 0 || initialCardId ? "unread" : "read"
+    hasUnreadForCard ? "unread" : "read"
   );
   const [cardFilter, setCardFilter] = useState(initialCardId);
   const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>("all");

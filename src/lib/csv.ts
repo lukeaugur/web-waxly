@@ -75,13 +75,41 @@ export interface CsvPreview {
 /**
  * Extracts raw column headers and a sample value per column from the first data row.
  */
+function splitCsvRecords(csvText: string): string[] {
+  const normalized = csvText.replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+  const records: string[] = [];
+  let current = "";
+  let inQuotes = false;
+
+  for (let i = 0; i < normalized.length; i++) {
+    const ch = normalized[i];
+    if (ch === '"') {
+      if (inQuotes && normalized[i + 1] === '"') {
+        current += '""';
+        i++;
+      } else {
+        inQuotes = !inQuotes;
+        current += ch;
+      }
+      continue;
+    }
+    if (ch === "\n" && !inQuotes) {
+      if (current.trim().length > 0) {
+        records.push(current.trimEnd());
+      }
+      current = "";
+      continue;
+    }
+    current += ch;
+  }
+  if (current.trim().length > 0) {
+    records.push(current.trimEnd());
+  }
+  return records;
+}
+
 export function inspectCsvPreview(csvText: string): CsvPreview {
-  const lines = csvText
-    .replace(/\r\n/g, "\n")
-    .replace(/\r/g, "\n")
-    .split("\n")
-    .map((l) => l.trimEnd())
-    .filter((l) => l.trim().length > 0);
+  const lines = splitCsvRecords(csvText);
 
   if (lines.length === 0) return { headers: [], sampleValues: {} };
   const headers = splitCsvLine(lines[0]).filter((h) => h.length > 0);
@@ -254,12 +282,7 @@ export function parseCardsCsv(
   csvText: string,
   columnMapping?: Record<string, string> | CsvColumnMappingPair[]
 ): CsvParseResult {
-  const lines = csvText
-    .replace(/\r\n/g, "\n")
-    .replace(/\r/g, "\n")
-    .split("\n")
-    .map((l) => l.trimEnd())
-    .filter((l) => l.trim().length > 0);
+  const lines = splitCsvRecords(csvText);
 
   if (lines.length < 2) {
     return {
@@ -329,20 +352,25 @@ export function parseCardsCsv(
       const quantity = parseStrictQuantity(record.quantity);
       const year = parseStrictYear(record.year);
 
+      const sharedVariantAttrs = {
+        ...(record.parallel ? { parallel: record.parallel } : {}),
+        ...(record.grade_company ? { gradeCompany: record.grade_company } : {}),
+        ...(record.grade_value ? { gradeValue: record.grade_value } : {}),
+      };
+
       const attributes =
         category === "mtg" || category === "pokemon"
           ? {
               ...(record.finish ? { finish: record.finish.toLowerCase() } : {}),
+              ...sharedVariantAttrs,
             }
           : {
               ...(record.player ? { player: record.player } : {}),
               ...(record.team ? { team: record.team } : {}),
-              ...(record.parallel ? { parallel: record.parallel } : {}),
               ...(record.is_rookie
                 ? { isRookie: ["true", "1", "yes", "y"].includes(record.is_rookie.toLowerCase()) }
                 : {}),
-              ...(record.grade_company ? { gradeCompany: record.grade_company } : {}),
-              ...(record.grade_value ? { gradeValue: record.grade_value } : {}),
+              ...sharedVariantAttrs,
             };
 
       const parsed = createCardSchema.parse({

@@ -522,8 +522,11 @@ export function CardDetailDrawer({
               } else {
                 const updated = { ...currentCard, quantity: remainingQuantity };
                 setFetchedCard(updated);
-                onCardUpdated(updated);
-                onCardSold?.();
+                if (onCardSold) {
+                  onCardSold();
+                } else {
+                  onCardUpdated(updated);
+                }
                 if (message) setActionMessage(message);
               }
             }}

@@ -29,7 +29,11 @@ interface SoldCardDetailDrawerProps {
   onUndoSale: (saleId: string) => Promise<void>;
 }
 
-export function SoldCardDetailDrawer({
+export function SoldCardDetailDrawer(props: SoldCardDetailDrawerProps) {
+  return <SoldCardDetailDrawerContent key={props.sale.id} {...props} />;
+}
+
+function SoldCardDetailDrawerContent({
   sale,
   onClose,
   onUndoSale,
@@ -49,20 +53,11 @@ export function SoldCardDetailDrawer({
   }, [onClose]);
 
   useEffect(() => {
+    if (!sale.cardId) {
+      return;
+    }
     let ignore = false;
     const controller = new AbortController();
-    Promise.resolve().then(() => {
-      if (ignore) return;
-      setCard(null);
-      setSnapshots([]);
-      setErrorMessage(null);
-      setLoadingCard(Boolean(sale.cardId));
-    });
-    if (!sale.cardId) {
-      return () => {
-        ignore = true;
-      };
-    }
     fetch(`/api/cards/${encodeURIComponent(sale.cardId)}`, {
       signal: controller.signal,
     })

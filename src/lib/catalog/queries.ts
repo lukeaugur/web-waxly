@@ -21,8 +21,11 @@ export function upsertCustomCatalogSet(
   const ownerTag = userId ? `waxly-user:${userId}` : null;
 
   const existing = db.select().from(catalogSets).where(eq(catalogSets.id, id)).get();
-  if (existing?.isCustom && existing.sourceUrl && ownerTag && existing.sourceUrl !== ownerTag) {
-    throw new Error("A custom set with this code already exists for another user.");
+  if (existing && !existing.isCustom) {
+    throw new Error("Permission denied: cannot overwrite an official catalog set.");
+  }
+  if (existing?.isCustom && ownerTag && existing.sourceUrl !== ownerTag) {
+    throw new Error("Permission denied: a custom set with this code already exists for another user.");
   }
 
   db.transaction((tx) => {
@@ -83,8 +86,8 @@ export function clearCachedCatalogSet(db: WaxlyDb, setId: string, userId?: strin
   const existing = db.select().from(catalogSets).where(eq(catalogSets.id, setId)).get();
   if (!existing) return;
   const ownerTag = userId ? `waxly-user:${userId}` : null;
-  if (existing.isCustom && existing.sourceUrl && ownerTag && existing.sourceUrl !== ownerTag) {
-    throw new Error("You do not have permission to delete this custom set.");
+  if (existing.isCustom && ownerTag && existing.sourceUrl !== ownerTag) {
+    throw new Error("Permission denied: you do not have permission to delete this custom set.");
   }
 
   db.transaction((tx) => {

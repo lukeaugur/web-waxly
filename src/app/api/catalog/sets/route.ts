@@ -144,10 +144,9 @@ export const POST = withAuth(async (req: NextRequest, userId) => {
     );
     return NextResponse.json({ ok: true, ...result }, { status: 201 });
   } catch (err) {
-    return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Catalog set operation failed" },
-      { status: 400 }
-    );
+    const message = err instanceof Error ? err.message : "Catalog set operation failed";
+    const status = message.startsWith("Permission denied:") ? 403 : 400;
+    return NextResponse.json({ error: message }, { status });
   }
 }, "api/catalog/sets");
 

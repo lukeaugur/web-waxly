@@ -76,12 +76,19 @@ export const POST = withAuth(async (request, userId) => {
     }
 
     const cleanBase64 = parsed.data.imageBase64.replace(/^data:image\/\w+;base64,/, "");
-    const prompt = `Identify this trading card or graded slab. Return ONLY valid JSON with keys: category ("mtg"|"pokemon"|"baseball"|"basketball"|"football"), name, setName, cardNumber, year (number or null), condition ("NM"|"LP"|"MP"|"HP"|"DMG"|"GRADED"), player, team, parallel, isRookie (boolean), gradeCompany, gradeValue. If the card is raw (not graded), also include preGrade: { centering, corners, edges, surface, estimatedGrade (e.g. "PSA 9"), summary } with brief visual condition hints.`;
+    const categoryHintLine = parsed.data.categoryHint
+      ? ` Hint: the user selected category "${parsed.data.categoryHint}".`
+      : "";
+    const prompt = `Identify this trading card or graded slab.${categoryHintLine} Return ONLY valid JSON with keys: category ("mtg"|"pokemon"|"baseball"|"basketball"|"football"), name, setName, cardNumber, year (number or null), condition ("NM"|"LP"|"MP"|"HP"|"DMG"|"GRADED"), player, team, parallel, isRookie (boolean), gradeCompany, gradeValue. If the card is raw (not graded), also include preGrade: { centering, corners, edges, surface, estimatedGrade (e.g. "PSA 9"), summary } with brief visual condition hints.`;
 
     const rawJsonText = await callVisionProvider(config, prompt, cleanBase64);
     const cleanedJson = extractJsonPayload(rawJsonText);
 
-    const draft = aiCardResponseSchema.parse(JSON.parse(cleanedJson));
+    const parsedDraft = aiCardResponseSchema.parse(JSON.parse(cleanedJson));
+    const draft = {
+      ...parsedDraft,
+      category: parsedDraft.category ?? parsed.data.categoryHint,
+    };
     incrementFeatureUsage(db, "card_scan_webcam", userId);
     return NextResponse.json({ draft, provider: config.provider.id });
   } catch (err) {

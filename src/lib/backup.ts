@@ -89,6 +89,7 @@ export const vaultBackupSchema = z.object({
         .nullable()
         .optional(),
       attributes: z.string(),
+      imageUrl: z.string().nullable().optional(),
       notes: z.string(),
       createdAt: z.number().int(),
       updatedAt: z.number().int(),
@@ -271,6 +272,7 @@ export function restoreVaultBackup(
     for (const card of backup.cards) {
       const safeCollectionId =
         card.collectionId && validCollectionIds.has(card.collectionId) ? card.collectionId : null;
+      const promoted = extractPromotedCardColumns(card.attributes);
       const res = tx
         .insert(cards)
         .values({
@@ -285,7 +287,8 @@ export function restoreVaultBackup(
           prev30dCents: card.prev30dCents ?? 0,
           lastPriceSyncAt: card.lastPriceSyncAt ?? null,
           lastPriceSyncStatus: card.lastPriceSyncStatus ?? null,
-          ...extractPromotedCardColumns(card.attributes),
+          ...promoted,
+          ...(card.imageUrl !== undefined ? { imageUrl: card.imageUrl } : {}),
         })
         .onConflictDoNothing()
         .run();

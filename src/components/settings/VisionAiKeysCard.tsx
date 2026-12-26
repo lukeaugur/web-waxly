@@ -23,8 +23,8 @@ export function VisionAiKeysCard({
   onSaveKey,
 }: VisionAiKeysCardProps) {
   const initialProvider =
-    settings.vision_ai_provider && settings.vision_ai_provider !== "none"
-      ? (settings.vision_ai_provider as VisionProviderId)
+    settings.vision_ai_provider !== undefined
+      ? ((settings.vision_ai_provider || "none") as VisionProviderId)
       : settings.gemini_api_key.configured
         ? "gemini"
         : settings.openai_api_key.configured
@@ -94,8 +94,6 @@ export function VisionAiKeysCard({
             onChange={(e) => {
               const next = e.target.value as VisionProviderId;
               setProvider(next);
-              setModel("");
-              setBaseUrl("");
             }}
           >
             <option value="none">Disabled (Local OCR &amp; Barcodes only)</option>

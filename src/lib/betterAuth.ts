@@ -71,9 +71,17 @@ export function resolveTrustedOrigins(request?: Request): string[] {
   }
 
   if (request) {
+    const baseURL =
+      process.env.BETTER_AUTH_URL?.trim() ||
+      process.env.NEXT_PUBLIC_APP_URL?.trim() ||
+      "http://localhost:3000";
+    const trustProxy =
+      process.env.TRUSTED_PROXY_HEADERS === "true" || baseURL.startsWith("https://");
     const originHeader = request.headers.get("origin")?.trim();
     const requestHost = (
-      request.headers.get("x-forwarded-host") ?? request.headers.get("host")
+      trustProxy
+        ? (request.headers.get("x-forwarded-host") ?? request.headers.get("host"))
+        : request.headers.get("host")
     )
       ?.split(",")[0]
       ?.trim()

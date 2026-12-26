@@ -1,9 +1,10 @@
 import { NextResponse } from "next/server";
-import { and, eq, ne } from "drizzle-orm";
+import { and, eq, notInArray } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/db";
 import { cards } from "@/db/schema";
 import { parseValidatedBody, withAuth } from "@/lib/authContext";
+import { NON_OWNED_STATUSES } from "@/lib/cardConstants";
 import { findMatchingCard } from "@/lib/duplicates";
 import { isSafeExternalImageUrl, resolveCardImageCandidates } from "@/lib/images/resolver";
 import { categorySlugSchema, CONDITIONS } from "@/lib/validation";
@@ -54,9 +55,13 @@ export const POST = withAuth(async (request, userId) => {
       cardNumber: cards.cardNumber,
       condition: cards.condition,
       quantity: cards.quantity,
+      gradeCompany: cards.gradeCompany,
+      gradeValue: cards.gradeValue,
+      certNumber: cards.certNumber,
+      attributes: cards.attributes,
     })
     .from(cards)
-    .where(and(eq(cards.userId, userId), ne(cards.status, "sold")))
+    .where(and(eq(cards.userId, userId), notInArray(cards.status, [...NON_OWNED_STATUSES])))
     .all();
 
   const results: ScanPreviewItemResult[] = new Array(items.length);

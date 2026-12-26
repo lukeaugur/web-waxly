@@ -77,7 +77,8 @@ export default async function HomePage() {
   const initialCashFlow = buildMonthlyCashFlow(allCards, allSales);
   const initialPriceTiers = buildPriceTierBreakdown(allCards);
 
-  const slimCards = allCards.map((c) => ({ ...c, attributes: "{}", notes: "" }));
+  // Keep variant identity attributes intact (without notes/blobs) so Dashboard duplicate checks stay accurate.
+  const slimCards = allCards.map((c) => ({ ...c, notes: "" }));
   const initialRecentCards = slimCards.slice(0, 5);
 
   return (

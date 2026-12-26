@@ -671,6 +671,31 @@
 - [x] **Reset `SoldCardDetailDrawer` on `sale` Change (`SoldCardDetailDrawer.tsx`):** Clear stale card/snapshots/error when `sale.cardId` changes.
 - [x] **Accurate Batch Queue Status (`useScannerPipeline.ts`):** Read `next.length` inside `setScanQueue` updater instead of stale closure `scanQueue.length + 1`.
 
+### Phase 129: P5 Fixes — Catalog Wipe Guard & Proxy Host Validation — *Completed*
+- [x] **Prevent Overwriting Official/Unowned Sets (`catalog/queries.ts`, `api/catalog/sets/route.ts`):** Reject `create-custom` when targeting an official set (`!existing.isCustom`) or another user's custom set; require matching owner on custom set deletion; return `403` on permission conflicts.
+- [x] **Gate `X-Forwarded-Host` in `resolveTrustedOrigins` (`betterAuth.ts`):** Only trust `x-forwarded-host` when `TRUSTED_PROXY_HEADERS === "true"` or `baseURL` is `https://`.
+
+### Phase 130: P4 Fixes — CSV Round-Trip, Variant Matching & Vision AI Settings — *Completed*
+- [x] **Preserve MTG/Pokémon Grading & Parallel on CSV Import (`csv.ts`):** Keep `gradeCompany`, `gradeValue`, and `parallel` for all categories.
+- [x] **RFC-4180 Multiline Quoted CSV Support (`csv.ts`):** Parse records respecting quotes across newlines instead of splitting on `\n` first.
+- [x] **Dashboard Duplicate Variant Preservation (`app/page.tsx`):** Avoid false-positive variant merge prompts from `slimCards` stripping `attributes`.
+- [x] **Batch Scan Preview Variants & Status (`api/scan/preview/route.ts`):** Select `cards.attributes`, `gradeCompany`, `gradeValue`, `certNumber`, and exclude `NON_OWNED_STATUSES`.
+- [x] **Vision AI Provider Persistence (`VisionAiKeysCard.tsx`):** Respect explicit `"none"` on reload and preserve saved `model`/`baseUrl` when switching dropdown back.
+
+### Phase 131: P3 Fixes — Backup Image URLs, Scanner Pure Updaters & Alerts — *Completed*
+- [x] **Include `imageUrl` in `vaultBackupSchema` (`backup.ts`):** Prevent stripping column-only `cards.imageUrl` on restore.
+- [x] **Pure `setScanQueue` Updater (`useScannerPipeline.ts`):** Call `onStatus(...)` outside `setScanQueue` updater using a queue ref.
+- [x] **Vision AI `categoryHint` & Match Enrichment (`api/scan/analyze/route.ts`, `useScannerPipeline.ts`):** Pass `categoryHint` into prompt and run `lookupDraftMatches` after AI scan.
+- [x] **Cancel Guard After Auto-Scan Delay (`useScannerPipeline.ts`):** Skip `deliverScannedDraft` if scanner modal unmounted/cancelled during the 350ms delay.
+- [x] **Card-Scoped Notifications Tab (`NotificationsView.tsx`):** Default to matching tab / `"read"` when `?cardId=` has no unread alerts.
+- [x] **Dedupe Partial-Sale Refresh (`CardDetailDrawer.tsx`):** Avoid firing `refreshCards()` twice on partial sale.
+
+### Phase 132: P2 Fixes — Drawer Reset, TCGCSV SubTypes & Batch Resilience — *Completed*
+- [x] **Synchronous `SoldCardDetailDrawer` Reset (`SoldCardDetailDrawer.tsx`):** Key inner state by `sale.id` instead of microtask `Promise.resolve().then(...)`.
+- [x] **TCGCSV Nonfoil/Foil SubType Ranking (`pricing/tcgcsv.ts`):** Properly match `"Normal"`/`"Unlimited"` for `nonfoil` and prefer `"Holofoil"` over `"Reverse Holofoil"` for Pokémon `foil`.
+- [x] **Persist `preGrade` & `finish` on Batch Commit (`useScannerPipeline.ts`):** Include `preGrade` in `buildCardAttributes`.
+- [x] **Per-File Fault Isolation in `handleBatchFiles` (`useScannerPipeline.ts`):** Catch errors per image so one bad file doesn't abort the entire batch.
+
 
 
 
