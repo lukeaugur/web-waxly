@@ -588,6 +588,10 @@
 - [x] **Domain Errors, Input Guards & In-Transaction `userId` Scoping (`src/lib/sales.ts`):** Added typed `SaleDomainError` codes (`CARD_NOT_FOUND`, `SALE_NOT_FOUND`, `INVALID_SALE_INPUT`, `CARD_ALREADY_SOLD`, `INSUFFICIENT_INVENTORY`), validated positive integer quantity and non-negative money, guarded against selling already-archived cards, prioritized promoted `cards.buyThesis` column, and scoped reads/updates/deletes by `userId` inside transactions.
 - [x] **Thin Route & MCP Callers (`api/cards/[id]/sell`, `api/sales/[id]`, `src/mcp/tools.ts`, `sales.test.ts`):** Passed `userId` directly into `recordCardSale`/`undoCardSale`, dropped redundant pre-checks, replaced string-prefix error matching with `SaleDomainError`, and added cross-tenant, validation, and promoted `buyThesis` tests.
 
+### Phase 117: Job Queue & Per-User Scheduled Sync Hardening — *Completed*
+- [x] **Hardened Job Queue (`src/lib/jobQueue.ts`, `jobQueue.test.ts`):** Removed hardcoded `"waxly-test-user"` default, required `userId` on `createJob`/`pruneOldJobs`, added `recoverStaleJobs()` and `pruneOldJobs()`, clamped `progress`/`total`, sanitized errors, and guarded `JSON.stringify` against circular objects.
+- [x] **Per-User Scheduled Sync (`src/instrumentation.ts`):** Read `daily_price_sync_enabled`, `last_price_sync_at`, and `last_price_sync_summary` per user (`u.id`) instead of globally, added in-process overlap lock (`__waxlyDailySyncRunning`), wired `recoverStaleJobs()` on boot, passed cooperative `shouldCancel`, and pruned old terminal jobs after sync.
+
 
 
 

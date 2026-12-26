@@ -1,6 +1,6 @@
 {
   "project": "web-waxly",
-  "phase": "116-sales-domain-hardening-complete",
+  "phase": "117-job-queue-and-scheduler-hardening-complete",
   "last_security_check": "2026-12-26",
   "target_os": "macOS 27.2",
   "stack": {
