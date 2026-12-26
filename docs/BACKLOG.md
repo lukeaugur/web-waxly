@@ -584,6 +584,10 @@
 - [x] **Mandatory Tenant Scoping (`src/lib/backup.ts`):** Required `userId` in `exportVaultBackup` and `restoreVaultBackup`, scoped restored `portfolioDailySnapshots` and `appSettings` to `userId`, validated `searxng_url` (`http(s)`), and dropped cross-tenant `priceSnapshots`.
 - [x] **Promoted Columns, Dangling FKs & Round-Trip Fidelity (`src/lib/backup.ts`, `backup.test.ts`):** Populated promoted `cards` columns via `extractPromotedCardColumns()`, nulled missing `collectionId`/`cardId` references instead of failing FK constraints, migrated legacy `"wanted"` status to `"vaulted"`, preserved `sales.buyThesis`, and returned actual inserted `res.changes` counts.
 
+### Phase 116: Atomic Sales Domain Hardening — *Completed*
+- [x] **Domain Errors, Input Guards & In-Transaction `userId` Scoping (`src/lib/sales.ts`):** Added typed `SaleDomainError` codes (`CARD_NOT_FOUND`, `SALE_NOT_FOUND`, `INVALID_SALE_INPUT`, `CARD_ALREADY_SOLD`, `INSUFFICIENT_INVENTORY`), validated positive integer quantity and non-negative money, guarded against selling already-archived cards, prioritized promoted `cards.buyThesis` column, and scoped reads/updates/deletes by `userId` inside transactions.
+- [x] **Thin Route & MCP Callers (`api/cards/[id]/sell`, `api/sales/[id]`, `src/mcp/tools.ts`, `sales.test.ts`):** Passed `userId` directly into `recordCardSale`/`undoCardSale`, dropped redundant pre-checks, replaced string-prefix error matching with `SaleDomainError`, and added cross-tenant, validation, and promoted `buyThesis` tests.
+
 
 
 

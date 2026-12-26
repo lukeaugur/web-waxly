@@ -4,7 +4,7 @@ import { createDb } from "@/db";
 import { cards, sales } from "@/db/schema";
 import { ensureTestUser, seedDatabase, TEST_USER_ID } from "@/db/seed";
 import { calculateSalesSummary } from "../portfolio";
-import { recordCardSale, undoCardSale } from "../sales";
+import { recordCardSale, SaleDomainError, undoCardSale } from "../sales";
 
 describe("Sales ledger & realized gains", () => {
   const handles: Array<{ close: () => void }> = [];
@@ -163,15 +163,76 @@ describe("Sales ledger & realized gains", () => {
       notes: "",
     };
 
-    const first = recordCardSale(db, "card-last", saleInput, now);
+    const first = recordCardSale(db, "card-last", saleInput, now, TEST_USER_ID);
     expect(first.archived).toBe(true);
 
-    expect(() => recordCardSale(db, "card-last", saleInput, now + 1)).toThrow(
-      "Cannot sell 1; only 0 in inventory"
+    expect(() => recordCardSale(db, "card-last", saleInput, now + 1, TEST_USER_ID)).toThrow(
+      SaleDomainError
     );
 
-    const undone = undoCardSale(db, first.sale.id, now + 2);
+    // Cross-tenant sale & undo must fail cleanly
+    expect(() =>
+      recordCardSale(db, "card-last", saleInput, now + 1, "other-user")
+    ).toThrow("Card not found");
+    expect(() => undoCardSale(db, first.sale.id, now + 2, "other-user")).toThrow(
+      "Sale record not found"
+    );
+
+    // Invalid quantity / negative money must fail before mutating inventory
+    expect(() =>
+      recordCardSale(db, "card-last", { ...saleInput, quantity: 0 }, now + 1, TEST_USER_ID)
+    ).toThrow("Sale quantity must be a positive integer");
+    expect(() =>
+      recordCardSale(db, "card-last", { ...saleInput, feesCents: -10 }, now + 1, TEST_USER_ID)
+    ).toThrow("feesCents must be a non-negative integer");
+
+    const undone = undoCardSale(db, first.sale.id, now + 2, TEST_USER_ID);
     expect(undone).toEqual({ restoredCardId: "card-last", restoredQuantity: 1 });
-    expect(() => undoCardSale(db, first.sale.id, now + 3)).toThrow("SALE_NOT_FOUND");
+    expect(() => undoCardSale(db, first.sale.id, now + 3, TEST_USER_ID)).toThrow(
+      "Sale record not found"
+    );
+  });
+
+  it("preserves promoted buyThesis column even when attributes JSON is empty", () => {
+    const { db, sqlite } = createDb(":memory:");
+    handles.push(sqlite);
+    ensureTestUser(db);
+
+    const now = Date.now();
+    db.insert(cards)
+      .values({
+        id: "thesis-card",
+        userId: TEST_USER_ID,
+        category: "baseball",
+        name: "Shohei Ohtani",
+        condition: "NM",
+        status: "vaulted",
+        quantity: 2,
+        costBasisCents: 1000,
+        marketValueCents: 3000,
+        buyThesis: "long_term_pc",
+        attributes: "{}",
+        notes: "",
+        createdAt: now,
+        updatedAt: now,
+      })
+      .run();
+
+    const result = recordCardSale(
+      db,
+      "thesis-card",
+      {
+        quantity: 1,
+        salePriceCents: 3500,
+        feesCents: 300,
+        shippingCents: 400,
+        platform: "eBay",
+        notes: "",
+      },
+      now,
+      TEST_USER_ID
+    );
+    expect(result.sale.buyThesis).toBe("long_term_pc");
+    expect(result.remainingQuantity).toBe(1);
   });
 });

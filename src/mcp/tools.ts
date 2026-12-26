@@ -400,24 +400,21 @@ export function createWaxlyMcpServer(db: WaxlyDb, auth: McpServerAuthContext): M
       const denied = requireWriteScope(auth);
       if (denied) return denied;
 
-      const card = db
-        .select({ id: cards.id })
-        .from(cards)
-        .where(and(eq(cards.id, cardId), eq(cards.userId, auth.userId)))
-        .get();
-      if (!card) {
-        return errorContent(`Card "${cardId}" not found.`);
-      }
-
       try {
-        const result = recordCardSale(db, cardId, {
-          quantity,
-          salePriceCents,
-          feesCents,
-          shippingCents,
-          platform,
-          notes,
-        });
+        const result = recordCardSale(
+          db,
+          cardId,
+          {
+            quantity,
+            salePriceCents,
+            feesCents,
+            shippingCents,
+            platform,
+            notes,
+          },
+          Date.now(),
+          auth.userId
+        );
         return jsonContent({
           saleId: result.sale.id,
           cardId,
