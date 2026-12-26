@@ -3,11 +3,15 @@
 A local-first trading card collection & portfolio tracker for Magic: The Gathering, Pokémon, Sports cards (Baseball, Basketball, Football), and graded slabs.
 
 ## Key Capabilities
-- **Portfolio & Analytics (`/`):** Market value vs. cost basis, 45D/90D/1Y/All history chart, Net Liquidation Value toggle, 7D/30D Top Movers, Take-Profit Sell Signals, Vault Hygiene audit, and Weekly Vault Digest.
-- **Collection & Sales Ledger (`/collection`):** Server-paginated inventory, bulk binder/condition/status/price-sync actions, Card Detail Drawer with local photo uploads & ATH/momentum badges, Want List (`wanted`) status tracking, and Realized P&L sales ledger.
-- **Binders & Master Sets (`/binders`):** Per-binder valuation and Master Set Completion checklists with 1-click **Vault**, **Want**, and **eBay Comps** actions on missing cards.
-- **Hybrid Card Scanner:** Webcam + multi-photo batch queue (`BatchScanStagingTray`) supporting `sharp` zone preprocessing + Tesseract.js OCR, ZXing slab barcode cert lookup, local CPU **CLIP Visual Matching** (`@huggingface/transformers`), and optional Vision AI (Gemini/OpenAI) with **Pre-Grade Condition Hints**.
-- **Catalogs, Pricing & Artwork (`/settings`):** Built-in Scryfall, Pokémon TCG, TCGCSV, 130point, and COMC pricing, optional JustTCG / TradingCardAPI / TheCardAPI / Serper Image Search keys, tiered Card Image Resolver (`Find Image`), and full-vault JSON Backup/Restore.
+- **Dashboard (`/`):** Market value vs. cost basis (integer cents), interactive `45D` / `90D` / `1Y` / `All` history chart, Hobby Cash Flow & Price Tiers, Vault Concentration Treemap, 7D/30D Top Movers, Sell Signals, and Vault Hygiene audit.
+- **Collection (`/collection`):** FTS5 full-text search, server-side pagination, triage quick-filters, Batch Edit & bulk actions, and Card Detail Drawer with Card Image Resolver (`Find Image`), local photo uploads, Grading EV calculator, & ATH/momentum badges.
+- **Binders & Boxes (`/binders`):** Organize binders, storage boxes, and graded vaults with Table/Grid views, search/type filters, inline editing, and per-location ROI.
+- **Transactions (`/transactions`):** Server-paginated Purchases, Sales Ledger, and net-of-fees Realized P&L.
+- **Reports (`/reports`):** Annual Cash Flow & Tax Summary, Insurance / Replacement Value report (Print/PDF & CSV), Strategy & Category ROI Scorecard, Duplicates & Consolidation, and Vault Health Audit.
+- **Alerts (`/notifications`):** Per-user notification center (Weekly Reports, Price Pops/Drops, New ATH, Stale Sync, Missing Valuation) with `Unread` / `Read` / `Saved` / `Deleted` lifecycle tabs and `?cardId=` deep-links.
+- **Import & Backup (`/data`):** RFC-4180 CSV Import/Export (via `GET /api/export/csv` with optional `?includeSold=true` toggle) and full-vault JSON Backup/Restore.
+- **Hybrid Card Scanner:** Webcam + multi-photo batch queue (`BatchScanStagingTray`) with `sharp` zone preprocessing + Tesseract.js OCR, ZXing slab barcode cert lookup, Top-5 match picker, and optional Vision AI (8-provider dropdown) with Pre-Grade Condition Hints.
+- **Configuration (`/settings`):** Active games, configurable **Pricing Min Confidence** (`low`/`medium`/`high`, default `medium`) & **Image Auto-Fill Confidence** (`50–100%`, default `80%`), zero-key Scryfall / TCGdex / TCGCSV / YGOPRODeck / 130point / COMC / PSA APR pricing, optional self-hosted SearXNG (`Smart Identify` & Tier 2 image search), alert channels, MCP tokens, and Google account linking.
 
 See the **[Waxly Wiki](https://github.com/lukeaugur/web-waxly/wiki)** ([docs/wiki/](docs/wiki/)) and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for full setup, scanner, and architecture guides.
 

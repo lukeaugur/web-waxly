@@ -8,9 +8,9 @@
 
 ## Key Engineering Invariants
 1. **Integer Cents Only:** All money values (`costBasisCents`, `marketValueCents`, `salePriceCents`, `feesCents`, `shippingCents`) are stored and computed in integer cents.
-2. **Owned vs. Non-Owned Statuses:** `NON_OWNED_STATUSES = ["sold", "wanted"]` and `isOwnedCardStatus()` ensure `sold` and `wanted` cards are excluded from owned totals and set completion.
+2. **Owned vs. Non-Owned Statuses:** `NON_OWNED_STATUSES = ["sold"]` and `isOwnedCardStatus()` (`src/lib/cardConstants.ts`) ensure archived `sold` cards are excluded from owned portfolio totals and reports.
 3. **Transactional Multi-Row Writes:** Bulk updates, sales, CSV imports, and backup restores run inside `db.transaction(...)`.
-4. **FTS5 + Binary CLIP Storage:** `cards_fts` stays synced via SQLite triggers; `catalog_card_embeddings` stores raw `Float32Array` `BLOB`s.
+4. **FTS5 Full-Text Search:** `cards_fts` stays synced via SQLite triggers for fast search across large vaults.
 
 ## Commands
 ```bash
@@ -28,6 +28,6 @@ For deeper internals, see [docs/ARCHITECTURE.md](https://github.com/lukeaugur/we
 
 
 ## UI & Authentication Architecture
-- **UI System:** Built with `shadcn/ui` primitives (`src/components/ui/`) and Tailwind CSS v4 with dual **Dark** (`oklch()` + `light-dark()` Obsidian & Amber default) and **Light** themes toggled via `ThemeProvider` / `ThemeToggle`. Primary views are `/` (`OverviewView`), `/collection` (`CollectionView`), `/binders` (`BindersView`), `/transactions` (`TransactionsView`), `/notifications` (`NotificationsView`), `/data` (`DataSyncView`), `/settings` (`SettingsView`), and `/login` (`LoginView`).
+- **UI System:** Built with `shadcn/ui` primitives (`src/components/ui/`) and Tailwind CSS v4 with dual **Dark** (`oklch()` + `light-dark()` Obsidian & Amber default) and **Light** themes toggled via `ThemeProvider` / `ThemeToggle`. Primary views are `/` (`OverviewView`), `/collection` (`CollectionView`), `/binders` (`BindersView`), `/transactions` (`TransactionsView`), `/reports` (`ReportsView`), `/notifications` (`NotificationsView`), `/data` (`DataSyncView`), `/settings` (`SettingsView`), and `/login` (`LoginView`).
 - **Auth & User Context:** Server Components and API routes (`withAuth` in `src/lib/authContext.ts`) verify the Better Auth session and scope all queries/mutations (`collections`, `cards`, `sales`, `jobs`, `app_settings`, `backup`, `priceSync`) by `userId`. Unauthenticated visitors to `/` see the Waxly login page (`LoginView`).
 - **Full Route, Schema & Environment Reference:** See [docs/ARCHITECTURE.md](https://github.com/lukeaugur/web-waxly/blob/main/docs/ARCHITECTURE.md) for the complete API route map, SQLite schema (including `cards` promoted indexed columns and `jobs`), backend rules, and environment variable notes.

@@ -14,6 +14,7 @@ Read this file and `docs/STATE.json` first (plus `docs/HANDOFF.md` if it exists)
 3. **Verify & Sync Before Finishing:**
    - Run `pnpm check` and confirm zero errors without suppressions.
    - Update `docs/BACKLOG.md`, `docs/STATE.json`, and any affected docs (`docs/ARCHITECTURE.md`, `docs/wiki/*`, `README.md`), then commit changes **and push to `origin/main`** so GitHub stays in sync with local.
+   - After pushing (or when triaging a session), check GitHub Actions build status and fix any failing workflows (`gh run list --limit 10` / `gh run view <id> --log-failed`).
 4. **Session Handoff Protocol:**
    - Whenever asked to *"prepare a handoff"* or *"wrap up this session"* (or if context is getting full before a feature is complete), write/update `docs/HANDOFF.md` with: **Goal**, **Completed vs. Remaining Checklist**, **Modified Files**, **Key Decisions/Constraints**, and **Next Immediate Action** so a fresh chat can resume without prior history. Delete `docs/HANDOFF.md` once the feature is complete and committed.
 
