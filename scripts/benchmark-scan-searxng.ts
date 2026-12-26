@@ -1,13 +1,10 @@
 /**
  * Real-world SearXNG card photo OCR benchmark (`pnpm test:scan:web`).
- * Fetches up to 200 real card images across MTG, Pokémon, Baseball, Basketball, Football,
- * Yu-Gi-Oh!, and Lorcana (1950s–2020s) from your local SearXNG instance and reports
- * PASS (parser exact), PARTIAL (OCR saw name), and FAIL rates.
- *
- * Requires SearXNG running at WAXLY_SEARXNG_URL (default http://127.0.0.1:8080).
+ * Uses cached fixtures in `tests/fixtures/scan-benchmark/` (+ `manifest.json`) by default
+ * so runs require zero downloads or SearXNG access.
+ * Pass `--refresh` to re-fetch up to 200 fresh images from WAXLY_SEARXNG_URL.
  */
 import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
 import sharp from "sharp";
 import { createWorker } from "tesseract.js";
@@ -16,8 +13,10 @@ import { extractOcrCandidateQueries, parseOcrTextToCardDraft } from "../src/lib/
 import type { CardCategory } from "../src/lib/validation";
 
 const SEARXNG_BASE = (process.env.WAXLY_SEARXNG_URL || "http://127.0.0.1:8080").replace(/\/$/, "");
-const IMG_DIR = path.join(os.tmpdir(), "waxly-searxng-scan-bench");
-fs.mkdirSync(IMG_DIR, { recursive: true });
+const FIXTURES_DIR = path.join(process.cwd(), "tests", "fixtures", "scan-benchmark");
+const MANIFEST_PATH = path.join(FIXTURES_DIR, "manifest.json");
+const REFRESH = process.argv.includes("--refresh");
+fs.mkdirSync(FIXTURES_DIR, { recursive: true });
 
 interface TargetCard {
   category: CardCategory;
@@ -129,7 +128,8 @@ async function fetchImagesForTarget(
       const meta = await sharp(buf).metadata();
       if (!meta.width || !meta.height || meta.width < 250 || meta.height < 250) continue;
 
-      const fullPath = path.join(IMG_DIR, `${idx}-${out.length}-${target.category}.jpg`);
+      const fileName = `${idx}-${out.length}-${target.category}.jpg`;
+      const fullPath = path.join(FIXTURES_DIR, fileName);
       await sharp(buf).rotate().resize({ width: 700, withoutEnlargement: true }).jpeg({ quality: 88 }).toFile(fullPath);
       out.push({ target, file: fullPath });
     } catch {
@@ -139,18 +139,67 @@ async function fetchImagesForTarget(
   return out;
 }
 
+function loadCachedFixtures(): DownloadedCard[] {
+  if (fs.existsSync(MANIFEST_PATH)) {
+    const manifest = JSON.parse(fs.readFileSync(MANIFEST_PATH, "utf8")) as Array<{
+      file: string;
+      target: TargetCard;
+    }>;
+    return manifest
+      .map((entry) => ({
+        target: entry.target,
+        file: path.join(FIXTURES_DIR, entry.file),
+      }))
+      .filter((entry) => fs.existsSync(entry.file));
+  }
+
+  // Bootstrap manifest from existing `<idx>-<n>-<category>.jpg` fixture files
+  const files = fs
+    .readdirSync(FIXTURES_DIR)
+    .filter((f) => f.endsWith(".jpg"))
+    .sort((a, b) => a.localeCompare(b));
+  const items: DownloadedCard[] = [];
+  for (const file of files) {
+    const m = file.match(/^(\d+)-\d+-/);
+    if (!m) continue;
+    const target = TARGETS[Number(m[1])];
+    if (!target) continue;
+    items.push({ target, file: path.join(FIXTURES_DIR, file) });
+  }
+  if (items.length > 0) {
+    saveManifest(items);
+  }
+  return items;
+}
+
+function saveManifest(items: DownloadedCard[]) {
+  const manifest = items.map((entry) => ({
+    file: path.basename(entry.file),
+    target: entry.target,
+  }));
+  fs.writeFileSync(MANIFEST_PATH, `${JSON.stringify(manifest, null, 2)}\n`);
+}
+
 async function main() {
   const targetTotal = Math.max(1, Number.parseInt(process.env.SCAN_BENCH_LIMIT || "200", 10) || 200);
-  const seenUrls = new Set<string>();
-  const downloaded: DownloadedCard[] = [];
+  let downloaded: DownloadedCard[] = REFRESH ? [] : loadCachedFixtures();
 
-  console.log(`Fetching up to ${targetTotal} real card images from SearXNG (${SEARXNG_BASE})...`);
-  for (let i = 0; i < TARGETS.length && downloaded.length < targetTotal; i++) {
-    const items = await fetchImagesForTarget(TARGETS[i], 4, seenUrls, i);
-    downloaded.push(...items);
-  }
   if (downloaded.length === 0) {
-    console.error("No images fetched. Is SearXNG running at WAXLY_SEARXNG_URL?");
+    const seenUrls = new Set<string>();
+    console.log(`Fetching up to ${targetTotal} real card images from SearXNG (${SEARXNG_BASE})...`);
+    for (let i = 0; i < TARGETS.length && downloaded.length < targetTotal; i++) {
+      const items = await fetchImagesForTarget(TARGETS[i], 4, seenUrls, i);
+      downloaded.push(...items);
+    }
+    if (downloaded.length > 0) {
+      saveManifest(downloaded);
+    }
+  } else {
+    console.log(`Using ${downloaded.length} cached card images from tests/fixtures/scan-benchmark/ (pass --refresh to re-fetch).`);
+  }
+
+  if (downloaded.length === 0) {
+    console.error("No images found or fetched. Run with --refresh while SearXNG is running.");
     process.exit(1);
   }
 

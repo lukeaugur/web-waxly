@@ -12,5 +12,6 @@ playwright-report
 test-results
 coverage
 scripts
+tests
 .env*
 .DS_Store
