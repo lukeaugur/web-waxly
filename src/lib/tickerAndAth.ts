@@ -92,12 +92,18 @@ export function buildPriceTickerItems(
   }
 
   gainers.sort((a, b) => {
-    const pctDiff = (b.deltaPercent ?? -Infinity) - (a.deltaPercent ?? -Infinity);
+    if (a.deltaPercent === null && b.deltaPercent === null) return b.deltaCents - a.deltaCents;
+    if (a.deltaPercent === null) return 1;
+    if (b.deltaPercent === null) return -1;
+    const pctDiff = b.deltaPercent - a.deltaPercent;
     return pctDiff !== 0 ? pctDiff : b.deltaCents - a.deltaCents;
   });
 
   losers.sort((a, b) => {
-    const pctDiff = (a.deltaPercent ?? Infinity) - (b.deltaPercent ?? Infinity);
+    if (a.deltaPercent === null && b.deltaPercent === null) return a.deltaCents - b.deltaCents;
+    if (a.deltaPercent === null) return 1;
+    if (b.deltaPercent === null) return -1;
+    const pctDiff = a.deltaPercent - b.deltaPercent;
     return pctDiff !== 0 ? pctDiff : a.deltaCents - b.deltaCents;
   });
 

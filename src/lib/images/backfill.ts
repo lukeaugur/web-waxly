@@ -249,6 +249,8 @@ export async function runMissingImagesBackfill(
           } else {
             pushSkipped(card.id, card.name, "Already updated");
           }
+        } else if (!topCandidate && tier2Paused) {
+          pushSkipped(card.id, card.name, "Search rate-limited — retry later");
         } else {
           const bestConfidence = topCandidate?.confidenceScore ?? 0;
           attrs.imageReviewNeeded = true;
@@ -260,14 +262,11 @@ export async function runMissingImagesBackfill(
             })
             .where(and(eq(cards.id, card.id), missingImageFilter(userId)))
             .run();
-          const reason =
-            !topCandidate && tier2Paused
-              ? "Search rate-limited — retry later"
-              : !topCandidate
-                ? "No matching image found"
-                : topCandidate.url && !isSafeExternalImageUrl(topCandidate.url)
-                  ? "Rejected unsafe image URL"
-                  : `Best match ${bestConfidence}% (< ${minConfidenceScore}%)`;
+          const reason = !topCandidate
+            ? "No matching image found"
+            : topCandidate.url && !isSafeExternalImageUrl(topCandidate.url)
+              ? "Rejected unsafe image URL"
+              : `Best match ${bestConfidence}% (< ${minConfidenceScore}%)`;
           pushSkipped(card.id, card.name, reason);
         }
       } catch {

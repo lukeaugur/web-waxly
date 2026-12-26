@@ -87,7 +87,7 @@ export function extractCompPricesFromHtml(raw: string, limit = 10): number[] {
   if (trimmed.startsWith("{") || trimmed.startsWith("[")) {
     try {
       const jsonMatches = trimmed.matchAll(
-        /"(?:salePrice|soldPrice|bestOfferPrice|price|amount)"\s*:\s*"?\$?([0-9]+(?:\.[0-9]{1,2})?)"?/gi
+        /"(?:salePrice|soldPrice|bestOfferPrice|price|amount)"\s*:\s*"?\$?([0-9][0-9,]*(?:\.[0-9]{1,2})?)"?/gi
       );
       const out: number[] = [];
       for (const m of jsonMatches) {

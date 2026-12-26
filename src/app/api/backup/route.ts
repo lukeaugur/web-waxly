@@ -29,11 +29,16 @@ export const GET = withAuth(async (_request, userId) => {
 
 export const POST = withAuth(async (request, userId) => {
   try {
+    const MAX_BACKUP_BYTES = 25 * 1024 * 1024;
     const contentLength = Number(request.headers.get("content-length") ?? "0");
-    if (Number.isFinite(contentLength) && contentLength > 25 * 1024 * 1024) {
+    if (Number.isFinite(contentLength) && contentLength > MAX_BACKUP_BYTES) {
       return NextResponse.json({ error: "Backup file exceeds 25 MB limit" }, { status: 413 });
     }
-    const body = await request.json();
+    const rawText = await request.text();
+    if (Buffer.byteLength(rawText, "utf8") > MAX_BACKUP_BYTES) {
+      return NextResponse.json({ error: "Backup file exceeds 25 MB limit" }, { status: 413 });
+    }
+    const body = JSON.parse(rawText) as unknown;
     const parsed = restoreRequestSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(

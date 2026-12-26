@@ -85,6 +85,7 @@ export const POST = withAuth(async (request, userId) => {
             gradeValue: cards.gradeValue,
             certNumber: cards.certNumber,
             attributes: cards.attributes,
+            priceLocked: cards.priceLocked,
             athCents: cards.athCents,
           })
           .from(cards)
@@ -152,10 +153,10 @@ export const POST = withAuth(async (request, userId) => {
         match.costBasisSource === "unknown" && row.card.costBasisCents > 0
           ? resolveCostBasisSource(row.card.costBasisCents, row.card.costBasisSource)
           : match.costBasisSource;
-      const nextAthCents =
-        row.card.marketValueCents > 0
-          ? Math.max(match.athCents ?? 0, row.card.marketValueCents)
-          : (match.athCents ?? 0);
+      const shouldUpdateMarket = !match.priceLocked && row.card.marketValueCents > 0;
+      const nextAthCents = shouldUpdateMarket
+        ? Math.max(match.athCents ?? 0, row.card.marketValueCents)
+        : (match.athCents ?? 0);
 
       match.quantity = nextQty;
       match.costBasisCents = nextCostBasisCents;
@@ -167,7 +168,7 @@ export const POST = withAuth(async (request, userId) => {
           quantity: nextQty,
           costBasisCents: nextCostBasisCents,
           costBasisSource: nextCostBasisSource,
-          ...(row.card.marketValueCents > 0
+          ...(shouldUpdateMarket
             ? {
                 marketValueCents: row.card.marketValueCents,
                 athCents: nextAthCents,
@@ -241,6 +242,7 @@ export const POST = withAuth(async (request, userId) => {
             gradeValue: promoted.gradeValue,
             certNumber: promoted.certNumber,
             attributes: JSON.stringify(row.card.attributes ?? {}),
+            priceLocked: row.card.priceLocked,
             athCents: row.card.marketValueCents,
           });
         }

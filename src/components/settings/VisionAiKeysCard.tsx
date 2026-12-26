@@ -35,6 +35,14 @@ export function VisionAiKeysCard({
   const [apiKey, setApiKey] = useState("");
   const [model, setModel] = useState(settings.vision_ai_model ?? "");
   const [baseUrl, setBaseUrl] = useState(settings.vision_ai_base_url ?? "");
+  const [draftsByProvider, setDraftsByProvider] = useState<
+    Partial<Record<VisionProviderId, { model: string; baseUrl: string }>>
+  >(() => ({
+    [initialProvider]: {
+      model: settings.vision_ai_model ?? "",
+      baseUrl: settings.vision_ai_base_url ?? "",
+    },
+  }));
 
   const selectedSpec = provider !== "none" ? VISION_PROVIDER_MAP.get(provider) : undefined;
   const legacyKeyConfigured =
@@ -93,7 +101,14 @@ export function VisionAiKeysCard({
             value={provider}
             onChange={(e) => {
               const next = e.target.value as VisionProviderId;
+              setDraftsByProvider((prev) => ({
+                ...prev,
+                [provider]: { model, baseUrl },
+              }));
+              const savedForNext = draftsByProvider[next];
               setProvider(next);
+              setModel(savedForNext?.model ?? "");
+              setBaseUrl(savedForNext?.baseUrl ?? "");
             }}
           >
             <option value="none">Disabled (Local OCR &amp; Barcodes only)</option>

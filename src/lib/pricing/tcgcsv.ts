@@ -257,10 +257,23 @@ export async function lookupTcgCsvBreakdown(
     return 0;
   };
 
+  const hasPositivePrice = (p: TcgCsvPrice): boolean =>
+    (typeof p.marketPrice === "number" && p.marketPrice > 0) ||
+    (typeof p.midPrice === "number" && p.midPrice > 0);
+
   const pricesByProduct = new Map<number, TcgCsvPrice>();
   for (const p of setData.prices) {
     const prev = pricesByProduct.get(p.productId);
-    if (!prev || subTypeRank(p.subTypeName) > subTypeRank(prev.subTypeName)) {
+    if (!prev) {
+      pricesByProduct.set(p.productId, p);
+      continue;
+    }
+    const nextPriced = hasPositivePrice(p);
+    const prevPriced = hasPositivePrice(prev);
+    if (
+      (nextPriced && !prevPriced) ||
+      (nextPriced === prevPriced && subTypeRank(p.subTypeName) > subTypeRank(prev.subTypeName))
+    ) {
       pricesByProduct.set(p.productId, p);
     }
   }

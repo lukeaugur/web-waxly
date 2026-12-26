@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, isNull, like, lt, ne, notInArray, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, isNull, like, lt, notInArray, or, sql, type SQL } from "drizzle-orm";
 import type { WaxlyDb } from "@/db";
 import { buildFts5MatchQuery } from "@/db/fts";
 import { cards, type CardRow } from "@/db/schema";
@@ -75,10 +75,7 @@ export function queryCardsPage(
     const cond = or(isNull(cards.imageUrl), eq(cards.imageUrl, ""));
     if (cond) filters.push(cond);
   } else if (triage === "unknown_cost") {
-    const cond = or(
-      eq(cards.costBasisSource, "unknown"),
-      and(eq(cards.costBasisCents, 0), ne(cards.costBasisSource, "pulled"))
-    );
+    const cond = and(eq(cards.costBasisSource, "unknown"), eq(cards.costBasisCents, 0));
     if (cond) filters.push(cond);
   } else if (triage === "stale_sync") {
     const cutoffMs = Date.now() - STALE_SYNC_THRESHOLD_MS;

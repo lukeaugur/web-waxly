@@ -696,6 +696,16 @@
 - [x] **Persist `preGrade` & `finish` on Batch Commit (`useScannerPipeline.ts`):** Include `preGrade` in `buildCardAttributes`.
 - [x] **Per-File Fault Isolation in `handleBatchFiles` (`useScannerPipeline.ts`):** Catch errors per image so one bad file doesn't abort the entire batch.
 
+### Phase 133: Third-Pass P3/P2 Polish Fixes — *Completed*
+- [x] **Comma-Formatted `$1,000+` JSON Comps (`pricing/sportsSources.ts`):** Allowed thousands commas in `extractCompPricesFromHtml` JSON fast-path regex.
+- [x] **Preserve `priceLocked` on CSV Merge (`api/import/csv/route.ts`):** Selected `cards.priceLocked` and skipped overwriting locked `marketValueCents`/`athCents`.
+- [x] **Skip Review Flag on Rate-Limited Backfill (`images/backfill.ts`):** Do not write `imageReviewNeeded: true` / bump `updatedAt` when Tier 2 search is rate-limited with no candidate.
+- [x] **Ticker Gainer/Loser `null` Tie-Break (`tickerAndAth.ts`):** Avoided `(-Infinity) - (-Infinity)` `NaN` comparator when `deltaPercent` is `null`.
+- [x] **Aligned `unknown_cost` Triage (`cardsQuery.ts`):** Matched `portfolioQuery`/`bindersQuery` (`costBasisSource = 'unknown' AND costBasisCents = 0`).
+- [x] **Per-Provider `model`/`baseUrl` Drafts (`VisionAiKeysCard.tsx`):** Isolated custom `model`/`baseUrl` per provider when toggling the dropdown.
+- [x] **Prefer Priced TCGCSV SubTypes (`pricing/tcgcsv.ts`):** Prevented unpriced `$0` subtypes from overwriting priced subtypes during `pricesByProduct` ranking.
+- [x] **Enforce 25 MB Backup Byte Limit (`api/backup/route.ts`):** Checked decoded UTF-8 byte length after reading body so chunked uploads without `Content-Length` cannot bypass the limit.
+
 
 
 
