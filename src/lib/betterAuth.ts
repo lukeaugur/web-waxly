@@ -29,7 +29,12 @@ export function resolveAuthSecret(secretFilePath?: string): string {
     const generated = crypto.randomBytes(32).toString("hex");
     fs.writeFileSync(targetPath, `${generated}\n`, { mode: 0o600 });
     return generated;
-  } catch {
+  } catch (error) {
+    // Emit a loud error instead of silently rotating sessions on every restart.
+    console.error(
+      "[waxly:auth] Failed to read or persist .auth-secret; falling back to ephemeral secret. Set BETTER_AUTH_SECRET or fix data directory permissions.",
+      error
+    );
     return crypto.randomBytes(32).toString("hex");
   }
 }

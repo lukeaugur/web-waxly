@@ -25,8 +25,31 @@ describe("Card photo helpers", () => {
       writeCardPhotoFile("card-1", "jpg", Buffer.from([0xff, 0xd8, 0xff, 0xe0]), tmpDir);
       expect(findCardPhotoFile("card-1", tmpDir)?.ext).toBe("jpg");
 
+      // Replacing with another extension removes the previous one atomically
+      writeCardPhotoFile("card-1", "png", Buffer.from([0x89, 0x50, 0x4e, 0x47]), tmpDir);
+      expect(findCardPhotoFile("card-1", tmpDir)?.ext).toBe("png");
+      expect(fs.readdirSync(tmpDir)).toEqual(["card-1.png"]);
+
       removeCardPhotoFiles("card-1", tmpDir);
       expect(findCardPhotoFile("card-1", tmpDir)).toBeNull();
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+
+  it("rejects invalid, prototype, and path-traversal photo extensions", () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "waxly-photo-ext-"));
+    try {
+      expect(() =>
+        writeCardPhotoFile("card-1", "../sh", Buffer.from("bad"), tmpDir)
+      ).toThrow("Unsupported photo extension");
+      expect(() =>
+        writeCardPhotoFile("card-1", "svg", Buffer.from("<svg/>"), tmpDir)
+      ).toThrow("Unsupported photo extension");
+      expect(() =>
+        writeCardPhotoFile("card-1", "__proto__", Buffer.from("bad"), tmpDir)
+      ).toThrow("Unsupported photo extension");
+      expect(fs.readdirSync(tmpDir)).toEqual([]);
     } finally {
       fs.rmSync(tmpDir, { recursive: true, force: true });
     }

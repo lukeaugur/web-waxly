@@ -592,6 +592,11 @@
 - [x] **Hardened Job Queue (`src/lib/jobQueue.ts`, `jobQueue.test.ts`):** Removed hardcoded `"waxly-test-user"` default, required `userId` on `createJob`/`pruneOldJobs`, added `recoverStaleJobs()` and `pruneOldJobs()`, clamped `progress`/`total`, sanitized errors, and guarded `JSON.stringify` against circular objects.
 - [x] **Per-User Scheduled Sync (`src/instrumentation.ts`):** Read `daily_price_sync_enabled`, `last_price_sync_at`, and `last_price_sync_summary` per user (`u.id`) instead of globally, added in-process overlap lock (`__waxlyDailySyncRunning`), wired `recoverStaleJobs()` on boot, passed cooperative `shouldCancel`, and pruned old terminal jobs after sync.
 
+### Phase 118: Auth Secret Logging, Atomic Photos & Health Endpoint Hardening — *Completed*
+- [x] **Loud Ephemeral Secret Warning (`src/lib/betterAuth.ts`):** Emitted `console.error` when `.auth-secret` cannot be read/persisted in production instead of silently rotating sessions.
+- [x] **Atomic Extension-Validated Photo Writes (`src/lib/photos.ts`, `photos.test.ts`):** Validated `ext` against `Object.hasOwn(PHOTO_EXT_TO_MIME, ...)` and wrote via temp file + atomic `renameSync` before deleting old extensions.
+- [x] **Minimal Resilient Healthcheck (`src/app/api/health/route.ts`):** Removed unauthenticated `cardCount` leakage and returned `{ ok: false }` (`503`) with `logger.error` on DB failure.
+
 
 
 
