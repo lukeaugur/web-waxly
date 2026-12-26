@@ -621,6 +621,14 @@
 - [x] **Safe SearXNG Test Parsing (`api/settings/test/route.ts`):** Adopted `readJsonSafe()` so HTML `200` / malformed JSON returns a clean `502` validation message.
 - [x] **Chronological MTGJSON Lookup (`src/lib/pricing/tcgSources.ts`):** Sorted vendor ISO date keys before picking the latest non-zero retail price.
 
+### Phase 124: Bulk Sync, Duplicate Identity, Promoted Columns & Scan JSON Fixes — *Completed*
+- [x] **Bulk Sync `preserved` Accounting (`api/cards/bulk/route.ts`, `route.test.ts`):** Counted low-confidence `"preserved"` sync results separately instead of falling into `errors++`.
+- [x] **UI Duplicate Merge & Variant Identity (`useCardForm.ts`):** Passed variant fields (`finish`, `parallel`, `gradeCompany`, `gradeValue`, `certNumber`) to `findMatchingCard()`, applied `computeWeightedUnitCostCents()` on merge, upgraded `"unknown"` cost source, and preserved existing market value when input is `$0.00`.
+- [x] **Promoted Column Fallbacks (`useCardForm.ts`, `ReportsView.tsx`):** Read `gradeCompany`, `gradeValue`, `certNumber`, and `buyThesis` from promoted SQLite columns before falling back to `attributes` JSON.
+- [x] **Variant-Aware Reports Duplicates (`reportsAnalytics.ts`, `reportsAnalytics.test.ts`):** Reused `buildCardIdentityKey()` (omitting `collectionId`) so distinct finishes/grades aren't lumped together while keeping cross-binder duplicates grouped.
+- [x] **Vision AI JSON Extraction & Safe Errors (`api/scan/analyze/route.ts`):** Extracted JSON from prose-wrapped fences/braces, logged raw failures via `logger.error`, and returned a clean `502` message.
+- [x] **Fee/Shipping Clamping Consistency (`ReportsView.tsx`, `transactionsQuery.ts`, `transactionsQuery.test.ts`):** Clamped negative `feesCents`/`shippingCents` to `0` in Tax CSV export, Reports table, and Transactions SQL.
+
 
 
 

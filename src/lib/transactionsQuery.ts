@@ -72,8 +72,8 @@ export function queryTransactionsSummary(
       totalQuantitySold: sql<number>`coalesce(sum(${sales.quantity}), 0)`,
       totalProceedsCents: sql<number>`coalesce(sum(${sales.salePriceCents} * ${sales.quantity}), 0)`,
       totalCostBasisCents: sql<number>`coalesce(sum(${sales.costBasisCents} * ${sales.quantity}), 0)`,
-      totalFeesCents: sql<number>`coalesce(sum(coalesce(${sales.feesCents}, 0)), 0)`,
-      totalShippingCents: sql<number>`coalesce(sum(coalesce(${sales.shippingCents}, 0)), 0)`,
+      totalFeesCents: sql<number>`coalesce(sum(max(0, coalesce(${sales.feesCents}, 0))), 0)`,
+      totalShippingCents: sql<number>`coalesce(sum(max(0, coalesce(${sales.shippingCents}, 0))), 0)`,
     })
     .from(sales)
     .where(eq(sales.userId, userId))
@@ -258,7 +258,7 @@ export function queryTransactionsPage(
         NULL AS status,
         ${sales.quantity} AS quantity,
         (${sales.salePriceCents} * ${sales.quantity}) AS amountCents,
-        ((${sales.salePriceCents} * ${sales.quantity}) - coalesce(${sales.feesCents}, 0) - coalesce(${sales.shippingCents}, 0) - (${sales.costBasisCents} * ${sales.quantity})) AS pnlCents,
+        ((${sales.salePriceCents} * ${sales.quantity}) - max(0, coalesce(${sales.feesCents}, 0)) - max(0, coalesce(${sales.shippingCents}, 0)) - (${sales.costBasisCents} * ${sales.quantity})) AS pnlCents,
         ${sales.soldAt} AS timestamp
       FROM ${sales}
       WHERE ${salesWhere}

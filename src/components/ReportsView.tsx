@@ -128,7 +128,8 @@ export function ReportsView({
           c.gradeCompany ?? (typeof attrs.gradeCompany === "string" ? attrs.gradeCompany : "");
         const gradeValue =
           c.gradeValue ?? (typeof attrs.gradeValue === "string" ? attrs.gradeValue : "");
-        const certNumber = typeof attrs.certNumber === "string" ? attrs.certNumber : "";
+        const certNumber =
+          c.certNumber ?? (typeof attrs.certNumber === "string" ? attrs.certNumber : "");
         return {
           card: c,
           gradeLabel: gradeCompany && gradeValue ? `${gradeCompany} ${gradeValue}` : "",
@@ -152,7 +153,7 @@ export function ReportsView({
       cashFlowReport.sales.map((s) => {
         const proceeds = s.salePriceCents * s.quantity;
         const cost = s.costBasisCents * s.quantity;
-        const fees = (s.feesCents ?? 0) + (s.shippingCents ?? 0);
+        const fees = Math.max(0, s.feesCents ?? 0) + Math.max(0, s.shippingCents ?? 0);
         return [
           toUtcDateKey(s.soldAt),
           s.cardName,
@@ -342,7 +343,7 @@ export function ReportsView({
                   {cashFlowReport.sales.map((s) => {
                     const proceeds = s.salePriceCents * s.quantity;
                     const cost = s.costBasisCents * s.quantity;
-                    const fees = (s.feesCents ?? 0) + (s.shippingCents ?? 0);
+                    const fees = Math.max(0, s.feesCents ?? 0) + Math.max(0, s.shippingCents ?? 0);
                     const pnl = proceeds - cost - fees;
                     return (
                       <TableRow key={s.id}>

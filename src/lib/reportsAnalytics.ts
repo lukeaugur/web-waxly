@@ -1,5 +1,6 @@
 import type { CardRow, SaleRow } from "@/db/schema";
 import { BUY_THESIS_LABELS, getCategoryLabel, type BuyThesis } from "@/lib/cardConstants";
+import { buildCardIdentityKey } from "@/lib/duplicates";
 
 export interface RoiScorecardRow {
   key: string;
@@ -194,12 +195,20 @@ export function buildDuplicateReport(
   >();
 
   for (const card of cards) {
-    const key = [
-      card.category.trim().toLowerCase(),
-      card.name.trim().toLowerCase(),
-      card.setName.trim().toLowerCase(),
-      card.cardNumber.trim().toLowerCase(),
-    ].join("|");
+    // Group identical variants across binders (so collectionId is omitted from the key)
+    // while keeping different finishes, parallels, grades, and cert numbers separate.
+    const key = buildCardIdentityKey({
+      category: card.category,
+      name: card.name,
+      setName: card.setName,
+      cardNumber: card.cardNumber,
+      condition: card.condition,
+      collectionId: null,
+      gradeCompany: card.gradeCompany,
+      gradeValue: card.gradeValue,
+      certNumber: card.certNumber,
+      attributes: card.attributes,
+    });
     const loc = card.collectionId
       ? (collectionNamesById[card.collectionId] ?? "Unassigned")
       : "Loose / Unassigned";

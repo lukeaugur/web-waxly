@@ -95,6 +95,62 @@ describe("reportsAnalytics", () => {
     });
   });
 
+  it("separates distinct variants and grades in duplicate report while grouping across binders", () => {
+    const cards = [
+      makeCard({
+        id: "c-raw",
+        name: "Charizard",
+        setName: "151",
+        cardNumber: "199",
+        condition: "NM",
+        marketValueCents: 10000,
+        collectionId: "b1",
+        attributes: JSON.stringify({ finish: "nonfoil" }),
+      }),
+      makeCard({
+        id: "c-foil",
+        name: "Charizard",
+        setName: "151",
+        cardNumber: "199",
+        condition: "NM",
+        marketValueCents: 15000,
+        collectionId: "b1",
+        attributes: JSON.stringify({ finish: "foil" }),
+      }),
+      makeCard({
+        id: "c-psa10",
+        name: "Charizard",
+        setName: "151",
+        cardNumber: "199",
+        condition: "GRADED",
+        gradeCompany: "PSA",
+        gradeValue: "10",
+        marketValueCents: 50000,
+        collectionId: "b2",
+      }),
+      makeCard({
+        id: "c-raw-b2",
+        name: "Charizard",
+        setName: "151",
+        cardNumber: "199",
+        condition: "NM",
+        marketValueCents: 10000,
+        collectionId: "b2",
+      }),
+    ];
+
+    const dupes = buildDuplicateReport(cards, { b1: "Main Binder", b2: "Trade Box" });
+    expect(dupes).toHaveLength(1);
+    expect(dupes[0]).toMatchObject({
+      name: "Charizard",
+      totalQuantity: 2,
+      rowCount: 2,
+      unitMarketValueCents: 10000,
+      excessValueCents: 10000,
+      locations: ["Main Binder", "Trade Box"],
+    });
+  });
+
   it("audits vault health issues and counts accurately", () => {
     const now = Date.parse("2026-12-19T12:00:00Z");
     const cards = [

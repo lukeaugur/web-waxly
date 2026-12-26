@@ -111,4 +111,39 @@ describe("Server-side transactions pagination & summary", () => {
       sqlite.close();
     }
   });
+
+  it("clamps negative fees and shipping to zero in summary and activity P&L", () => {
+    const { db, sqlite } = createDb(":memory:");
+    try {
+      ensureTestUser(db);
+      db.insert(sales)
+        .values({
+          id: "sale-neg",
+          userId: TEST_USER_ID,
+          cardId: null,
+          category: "mtg",
+          cardName: "Black Lotus",
+          setName: "Alpha",
+          quantity: 1,
+          costBasisCents: 1000,
+          salePriceCents: 5000,
+          feesCents: -250,
+          shippingCents: -100,
+          platform: "Direct",
+          notes: "",
+          soldAt: 1_700_000_001_000,
+        })
+        .run();
+
+      const summary = queryTransactionsSummary(db, TEST_USER_ID);
+      expect(summary.salesSummary.totalFeesCents).toBe(0);
+      expect(summary.salesSummary.totalShippingCents).toBe(0);
+      expect(summary.salesSummary.realizedGainLossCents).toBe(4000);
+
+      const page = queryTransactionsPage(db, { userId: TEST_USER_ID, tab: "all" });
+      expect(page.activity[0].pnlCents).toBe(4000);
+    } finally {
+      sqlite.close();
+    }
+  });
 });

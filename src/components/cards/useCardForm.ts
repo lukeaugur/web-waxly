@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import type { z } from "zod";
 import type { CardRow, CatalogSetRow } from "@/db/schema";
-import { findMatchingCard } from "@/lib/duplicates";
+import { computeWeightedUnitCostCents, findMatchingCard } from "@/lib/duplicates";
 import { tryParseDollarsToCents } from "@/lib/portfolio";
 import type { ScannedCardDraft } from "@/lib/scanner";
 import type { CatalogCardWithSet } from "@/lib/setCatalog";
@@ -118,21 +118,24 @@ export function useCardForm({
     Boolean(attrs.isRookie ?? initialDraft?.isRookie)
   );
   const [gradeCompany, setGradeCompany] = useState(
-    typeof attrs.gradeCompany === "string"
-      ? attrs.gradeCompany
-      : (initialDraft?.gradeCompany ?? "")
+    card?.gradeCompany ??
+      (typeof attrs.gradeCompany === "string"
+        ? attrs.gradeCompany
+        : (initialDraft?.gradeCompany ?? ""))
   );
   const [gradeValue, setGradeValue] = useState(
-    typeof attrs.gradeValue === "string" ? attrs.gradeValue : (initialDraft?.gradeValue ?? "")
+    card?.gradeValue ??
+      (typeof attrs.gradeValue === "string" ? attrs.gradeValue : (initialDraft?.gradeValue ?? ""))
   );
   const [certNumber] = useState(
-    typeof attrs.certNumber === "string" ? attrs.certNumber : (initialDraft?.certNumber ?? "")
+    card?.certNumber ??
+      (typeof attrs.certNumber === "string" ? attrs.certNumber : (initialDraft?.certNumber ?? ""))
   );
   const [imageUrl, setImageUrl] = useState(
     card?.imageUrl || (typeof attrs.imageUrl === "string" ? attrs.imageUrl : "")
   );
   const [buyThesis, setBuyThesis] = useState<string>(
-    typeof attrs.buyThesis === "string" ? attrs.buyThesis : ""
+    card?.buyThesis ?? (typeof attrs.buyThesis === "string" ? attrs.buyThesis : "")
   );
 
   const [saving, setSaving] = useState(false);
@@ -180,13 +183,15 @@ export function useCardForm({
     serialNumber: typeof attrs.serialNumber === "string" ? attrs.serialNumber : "",
     isRookie: Boolean(attrs.isRookie ?? initialDraft?.isRookie),
     gradeCompany:
-      typeof attrs.gradeCompany === "string"
+      card?.gradeCompany ??
+      (typeof attrs.gradeCompany === "string"
         ? attrs.gradeCompany
-        : (initialDraft?.gradeCompany ?? ""),
+        : (initialDraft?.gradeCompany ?? "")),
     gradeValue:
-      typeof attrs.gradeValue === "string" ? attrs.gradeValue : (initialDraft?.gradeValue ?? ""),
+      card?.gradeValue ??
+      (typeof attrs.gradeValue === "string" ? attrs.gradeValue : (initialDraft?.gradeValue ?? "")),
     imageUrl: card?.imageUrl || (typeof attrs.imageUrl === "string" ? attrs.imageUrl : ""),
-    buyThesis: typeof attrs.buyThesis === "string" ? attrs.buyThesis : "",
+    buyThesis: card?.buyThesis ?? (typeof attrs.buyThesis === "string" ? attrs.buyThesis : ""),
   }));
 
   const hasUnsavedChanges =
@@ -379,6 +384,16 @@ export function useCardForm({
         setName: setName.trim(),
         cardNumber: cardNumber.trim(),
         condition,
+        gradeCompany: gradeCompany.trim() || null,
+        gradeValue: gradeValue.trim() || null,
+        certNumber: certNumber.trim() || null,
+        attributes: {
+          finish,
+          parallel: parallel.trim(),
+          gradeCompany: gradeCompany.trim(),
+          gradeValue: gradeValue.trim(),
+          certNumber: certNumber.trim(),
+        },
       };
       const localMatch =
         existingCards.length > 0 ? findMatchingCard(candidate, existingCards) : null;
@@ -484,16 +499,31 @@ export function useCardForm({
     setError(null);
     try {
       const addQty = Math.max(1, Number(quantity) || 1);
+      const parsedCostCents = tryParseDollarsToCents(costBasis);
       const parsedMarketCents = tryParseDollarsToCents(marketValue);
-      if (parsedMarketCents === null) {
-        throw new Error("Enter a valid dollar amount for market value.");
+      if (parsedCostCents === null || parsedMarketCents === null) {
+        throw new Error("Enter valid dollar amounts for cost basis and market value.");
       }
+      const weightedCostBasisCents = computeWeightedUnitCostCents(
+        duplicateMatch.costBasisCents,
+        duplicateMatch.quantity,
+        parsedCostCents,
+        addQty
+      );
+      const nextCostBasisSource =
+        duplicateMatch.costBasisSource === "unknown" && costBasisSource !== "unknown"
+          ? costBasisSource
+          : duplicateMatch.costBasisSource;
+      const nextMarketValueCents =
+        parsedMarketCents > 0 ? parsedMarketCents : duplicateMatch.marketValueCents;
       const res = await fetch(`/api/cards/${duplicateMatch.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           quantity: duplicateMatch.quantity + addQty,
-          marketValueCents: parsedMarketCents,
+          costBasisCents: weightedCostBasisCents,
+          costBasisSource: nextCostBasisSource,
+          marketValueCents: nextMarketValueCents,
         }),
       });
       if (!res.ok) throw new Error("Failed to merge duplicate card");

@@ -121,6 +121,7 @@ export const POST = withAuth(async (request, userId) => {
       .all()
       .map((r) => r.id);
     let updated = 0;
+    let preserved = 0;
     let noData = 0;
     let errors = 0;
 
@@ -128,6 +129,7 @@ export const POST = withAuth(async (request, userId) => {
       try {
         const res = await syncSingleCardPrice(db, id, { userId });
         if (res.status === "updated") updated++;
+        else if (res.status === "preserved") preserved++;
         else if (res.status === "no_data") noData++;
         else errors++;
       } catch {
@@ -135,7 +137,7 @@ export const POST = withAuth(async (request, userId) => {
       }
     }
 
-    return NextResponse.json({ ok: true, updated, noData, errors });
+    return NextResponse.json({ ok: true, updated, preserved, noData, errors });
   } catch (error) {
     logger.error("api/cards/bulk", "POST failed", error);
     return NextResponse.json({ error: "Invalid request" }, { status: 400 });

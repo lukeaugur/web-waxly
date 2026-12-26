@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getDb } from "@/db";
 import { withAuth } from "@/lib/authContext";
+import { logger } from "@/lib/logger";
 import { incrementFeatureUsage } from "@/lib/usageStats";
 import { categorySlugSchema, CONDITIONS } from "@/lib/validation";
 import { callVisionProvider, resolveVisionProviderConfig } from "@/lib/visionProviders";
@@ -45,6 +46,18 @@ export const GET = withAuth(async (_request, userId) => {
   });
 }, "api/scan/analyze");
 
+function extractJsonPayload(rawText: string): string {
+  const trimmed = rawText.trim();
+  const fencedMatch = trimmed.match(/```(?:json)?\s*([\s\S]*?)\s*```/i);
+  if (fencedMatch?.[1]) return fencedMatch[1].trim();
+  const firstBrace = trimmed.indexOf("{");
+  const lastBrace = trimmed.lastIndexOf("}");
+  if (firstBrace !== -1 && lastBrace > firstBrace) {
+    return trimmed.slice(firstBrace, lastBrace + 1);
+  }
+  return trimmed;
+}
+
 export const POST = withAuth(async (request, userId) => {
   const db = getDb();
   const config = resolveVisionProviderConfig(db, userId);
@@ -66,17 +79,15 @@ export const POST = withAuth(async (request, userId) => {
     const prompt = `Identify this trading card or graded slab. Return ONLY valid JSON with keys: category ("mtg"|"pokemon"|"baseball"|"basketball"|"football"), name, setName, cardNumber, year (number or null), condition ("NM"|"LP"|"MP"|"HP"|"DMG"|"GRADED"), player, team, parallel, isRookie (boolean), gradeCompany, gradeValue. If the card is raw (not graded), also include preGrade: { centering, corners, edges, surface, estimatedGrade (e.g. "PSA 9"), summary } with brief visual condition hints.`;
 
     const rawJsonText = await callVisionProvider(config, prompt, cleanBase64);
-    const cleanedJson = rawJsonText
-      .trim()
-      .replace(/^```(?:json)?\s*/i, "")
-      .replace(/\s*```$/, "");
+    const cleanedJson = extractJsonPayload(rawJsonText);
 
     const draft = aiCardResponseSchema.parse(JSON.parse(cleanedJson));
     incrementFeatureUsage(db, "card_scan_webcam", userId);
     return NextResponse.json({ draft, provider: config.provider.id });
   } catch (err) {
+    logger.error("api/scan/analyze", "Vision analysis failed", err);
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Vision analysis failed" },
+      { error: "Vision analysis failed. Please try again or use local OCR." },
       { status: 502 }
     );
   }

@@ -1,6 +1,6 @@
 {
   "project": "web-waxly",
-  "phase": "123-cashflow-settings-mtgjson-fixes-complete",
+  "phase": "124-bulk-sync-duplicates-promoted-columns-fixes-complete",
   "last_security_check": "2026-12-26",
   "target_os": "macOS 27.2",
   "stack": {
