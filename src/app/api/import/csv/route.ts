@@ -6,7 +6,7 @@ import { getDb } from "@/db";
 import { cards, collections, priceSnapshots } from "@/db/schema";
 import { parseJsonRequest, withAuth } from "@/lib/authContext";
 import { parseCardsCsv } from "@/lib/csv";
-import { findMatchingCard } from "@/lib/duplicates";
+import { computeWeightedUnitCostCents, findMatchingCard } from "@/lib/duplicates";
 import { logger } from "@/lib/logger";
 import { learnCardIntoCatalog } from "@/lib/setCatalog";
 import { incrementFeatureUsage } from "@/lib/usageStats";
@@ -79,6 +79,12 @@ export const POST = withAuth(async (request, userId) => {
             cardNumber: cards.cardNumber,
             condition: cards.condition,
             quantity: cards.quantity,
+            costBasisCents: cards.costBasisCents,
+            costBasisSource: cards.costBasisSource,
+            gradeCompany: cards.gradeCompany,
+            gradeValue: cards.gradeValue,
+            certNumber: cards.certNumber,
+            attributes: cards.attributes,
             athCents: cards.athCents,
           })
           .from(cards)
@@ -129,25 +135,47 @@ export const POST = withAuth(async (request, userId) => {
           setName: row.card.setName,
           cardNumber: row.card.cardNumber,
           condition: row.card.condition,
+          attributes: row.card.attributes,
         },
         candidates
       );
       if (!match) return false;
 
       const nextQty = match.quantity + row.card.quantity;
+      const nextCostBasisCents = computeWeightedUnitCostCents(
+        match.costBasisCents,
+        match.quantity,
+        row.card.costBasisCents,
+        row.card.quantity
+      );
+      const nextCostBasisSource =
+        match.costBasisSource === "unknown" && row.card.costBasisCents > 0
+          ? resolveCostBasisSource(row.card.costBasisCents, row.card.costBasisSource)
+          : match.costBasisSource;
+      const nextAthCents =
+        row.card.marketValueCents > 0
+          ? Math.max(match.athCents ?? 0, row.card.marketValueCents)
+          : (match.athCents ?? 0);
+
       match.quantity = nextQty;
+      match.costBasisCents = nextCostBasisCents;
+      match.costBasisSource = nextCostBasisSource;
+      match.athCents = nextAthCents;
+
       tx.update(cards)
         .set({
           quantity: nextQty,
+          costBasisCents: nextCostBasisCents,
+          costBasisSource: nextCostBasisSource,
           ...(row.card.marketValueCents > 0
             ? {
                 marketValueCents: row.card.marketValueCents,
-                athCents: Math.max(match.athCents ?? 0, row.card.marketValueCents),
+                athCents: nextAthCents,
               }
             : {}),
           updatedAt: nowMs,
         })
-        .where(eq(cards.id, match.id))
+        .where(and(eq(cards.id, match.id), eq(cards.userId, userId)))
         .run();
       return true;
     }
@@ -194,6 +222,7 @@ export const POST = withAuth(async (request, userId) => {
           .run();
 
         if (mergeDuplicates) {
+          const promoted = extractPromotedCardColumns(row.card.attributes);
           existingCards.push({
             id: cardId,
             collectionId,
@@ -203,6 +232,15 @@ export const POST = withAuth(async (request, userId) => {
             cardNumber: row.card.cardNumber,
             condition: row.card.condition,
             quantity: row.card.quantity,
+            costBasisCents: row.card.costBasisCents,
+            costBasisSource: resolveCostBasisSource(
+              row.card.costBasisCents,
+              row.card.costBasisSource
+            ),
+            gradeCompany: promoted.gradeCompany,
+            gradeValue: promoted.gradeValue,
+            certNumber: promoted.certNumber,
+            attributes: JSON.stringify(row.card.attributes ?? {}),
             athCents: row.card.marketValueCents,
           });
         }

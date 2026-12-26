@@ -566,6 +566,11 @@
 - [x] **Block `status: "sold"` Bypass (`POST /api/cards/bulk`, `PATCH /api/cards/[id]`):** Reject direct transitions to `"sold"` with `400` so all sales flow through `POST /api/cards/[id]/sell` (`cards.route.test.ts`).
 - [x] **Defense-in-Depth & Fee Clamping (`cards/[id]/route.ts`, `cards/[id]/photo/route.ts`, `reportsAnalytics.ts`):** Added `userId` scoping directly on `UPDATE ... WHERE` clauses and clamped `feesCents`/`shippingCents` with `Math.max(0, ...)`.
 
+### Phase 112: Duplicate Merging, Variant Identity & Weighted Cost Basis — *Completed*
+- [x] **Variant-Aware Duplicate Key (`duplicates.ts`):** Included `finish` (treating `nonfoil` and omitted equally), `parallel`, `gradeCompany`, `gradeValue`, and `certNumber` so PSA 9/10, Foil/Non-foil, and parallel variants never silently merge.
+- [x] **Weighted Average Cost Basis & Market Value Fill (`duplicates.ts`, `cardMutations.ts`, `/api/import/csv`):** Added `computeWeightedUnitCostCents()` so merging duplicates blends purchase prices instead of dropping incoming cost, upgrades `"unknown"` cost source, and fills `$0` market value / updates in-memory `athCents`.
+- [x] **Pagination `NaN` Guard (`GET /api/cards`):** Clamped non-numeric `limit`/`offset` query params to `0` (`duplicates.test.ts`).
+
 
 
 

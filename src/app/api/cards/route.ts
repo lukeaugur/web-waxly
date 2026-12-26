@@ -13,18 +13,20 @@ export const dynamic = "force-dynamic";
 export const GET = withAuth(async (request, userId) => {
   const { searchParams } = new URL(request.url);
   const db = getDb();
-  const result = queryCardsPage(db, {
-    userId,
-    q: searchParams.get("q") ?? "",
-    category: searchParams.get("category") ?? "",
-    condition: searchParams.get("condition") ?? "",
-    status: searchParams.get("status") ?? "",
-    collectionId: searchParams.get("collectionId") ?? "",
-    triage: searchParams.get("triage") ?? "",
-    sort: searchParams.get("sort") ?? "recent",
-    limit: Number(searchParams.get("limit") || 0),
-    offset: Number(searchParams.get("offset") || 0),
-  });
+    const rawLimit = Number(searchParams.get("limit") || 0);
+    const rawOffset = Number(searchParams.get("offset") || 0);
+    const result = queryCardsPage(db, {
+      userId,
+      q: searchParams.get("q") ?? "",
+      category: searchParams.get("category") ?? "",
+      condition: searchParams.get("condition") ?? "",
+      status: searchParams.get("status") ?? "",
+      collectionId: searchParams.get("collectionId") ?? "",
+      triage: searchParams.get("triage") ?? "",
+      sort: searchParams.get("sort") ?? "recent",
+      limit: Number.isFinite(rawLimit) && rawLimit > 0 ? Math.floor(rawLimit) : 0,
+      offset: Number.isFinite(rawOffset) && rawOffset > 0 ? Math.floor(rawOffset) : 0,
+    });
 
   return NextResponse.json(result);
 }, "api/cards");

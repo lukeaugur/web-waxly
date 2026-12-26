@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { and, eq, notInArray } from "drizzle-orm";
 import type { WaxlyDb } from "@/db";
 import { cards, priceSnapshots, type CardRow } from "@/db/schema";
-import { findMatchingCard } from "@/lib/duplicates";
+import { computeWeightedUnitCostCents, findMatchingCard } from "@/lib/duplicates";
 import {
   extractPromotedCardColumns,
   NON_OWNED_STATUSES,
@@ -46,16 +46,37 @@ export function upsertOwnedCard(
         setName: data.setName,
         cardNumber: data.cardNumber,
         condition: data.condition,
+        attributes: data.attributes,
       },
       existingCandidates
     );
     if (duplicate) {
       const nextQuantity = duplicate.quantity + data.quantity;
+      const incomingCostSource = resolveCostBasisSource(data.costBasisCents, data.costBasisSource);
+      const nextCostBasisCents = computeWeightedUnitCostCents(
+        duplicate.costBasisCents,
+        duplicate.quantity,
+        data.costBasisCents,
+        data.quantity
+      );
+      const nextCostBasisSource =
+        duplicate.costBasisSource === "unknown" && data.costBasisCents > 0
+          ? incomingCostSource
+          : duplicate.costBasisSource;
+      const shouldFillMarket = duplicate.marketValueCents <= 0 && data.marketValueCents > 0;
       const updatedCard = db.transaction((tx) => {
         return tx
           .update(cards)
           .set({
             quantity: nextQuantity,
+            costBasisCents: nextCostBasisCents,
+            costBasisSource: nextCostBasisSource,
+            ...(shouldFillMarket
+              ? {
+                  marketValueCents: data.marketValueCents,
+                  athCents: Math.max(duplicate.athCents ?? 0, data.marketValueCents),
+                }
+              : {}),
             updatedAt: now,
           })
           .where(and(eq(cards.id, duplicate.id), eq(cards.userId, userId)))
