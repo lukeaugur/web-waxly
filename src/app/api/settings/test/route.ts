@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getDb } from "@/db";
 import { withAuth } from "@/lib/authContext";
-import { fetchWithTimeout } from "@/lib/http";
+import { fetchWithTimeout, readJsonSafe } from "@/lib/http";
 import { getConfiguredSearxngUrl } from "@/lib/webSearch";
 import { testApiKeySchema } from "@/lib/validation";
 
@@ -51,11 +51,11 @@ export const POST = withAuth(async (request, userId) => {
       );
     }
 
-    const data = (await res.json()) as {
+    const data = await readJsonSafe<{
       results?: unknown[];
       unresponsive_engines?: Array<[string, string]>;
-    };
-    if (!Array.isArray(data.results)) {
+    }>(res);
+    if (!data || !Array.isArray(data.results)) {
       return NextResponse.json(
         { ok: false, error: "SearXNG response did not include a results array." },
         { status: 502 }

@@ -616,6 +616,11 @@
 - [x] **Shared `readJsonSafe` Helper (`src/lib/http.ts`, `http.test.ts`):** Returns `null` on invalid JSON, HTML `200` error pages, or non-object JSON payloads instead of throwing `SyntaxError`.
 - [x] **Upstream Callers Hardened (`webSearch.ts`, `scryfall.ts`, `pokemonCatalog.ts`, `tcgcsv.ts`):** Adopted `readJsonSafe` + `Array.isArray` guards with malformed-JSON regression tests in `webSearch.test.ts`.
 
+### Phase 123: Net Sale Cash Flow, Settings Test JSON Guard & MTGJSON Date Sort — *Completed*
+- [x] **Net Proceeds in Dashboard Cash Flow (`dashboardAnalytics.ts`, `dashboardAnalytics.test.ts`):** Subtracted actual realized `feesCents` and `shippingCents` on completed sales so Dashboard matches `/transactions` and `/reports`.
+- [x] **Safe SearXNG Test Parsing (`api/settings/test/route.ts`):** Adopted `readJsonSafe()` so HTML `200` / malformed JSON returns a clean `502` validation message.
+- [x] **Chronological MTGJSON Lookup (`src/lib/pricing/tcgSources.ts`):** Sorted vendor ISO date keys before picking the latest non-zero retail price.
+
 
 
 

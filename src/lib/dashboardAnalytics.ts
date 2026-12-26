@@ -31,6 +31,8 @@ interface CashFlowCardInput {
 interface CashFlowSaleInput {
   quantity: number;
   salePriceCents: number;
+  feesCents?: number;
+  shippingCents?: number;
   soldAt: number;
 }
 
@@ -105,13 +107,15 @@ export function buildMonthlyCashFlow(
 
   for (const sale of sales) {
     const qty = Math.max(0, sale.quantity);
-    const proceeds = Math.max(0, sale.salePriceCents) * qty;
-    if (proceeds <= 0) continue;
+    const grossProceeds = Math.max(0, sale.salePriceCents) * qty;
+    const feesAndShipping = Math.max(0, sale.feesCents ?? 0) + Math.max(0, sale.shippingCents ?? 0);
+    const netProceeds = grossProceeds - feesAndShipping;
+    if (grossProceeds <= 0 && feesAndShipping <= 0) continue;
     const key = toMonthKey(sale.soldAt);
     const bucket = byKey.get(key);
-    if (bucket) bucket.soldCents += proceeds;
+    if (bucket) bucket.soldCents += netProceeds;
     if (new Date(sale.soldAt).getUTCFullYear() === currentYear) {
-      ytdSoldCents += proceeds;
+      ytdSoldCents += netProceeds;
     }
   }
 

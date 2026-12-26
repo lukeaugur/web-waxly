@@ -266,7 +266,10 @@ export function parseMtgjsonEntryCents(
   for (const vendor of [entry.paper.tcgplayer, entry.paper.cardkingdom]) {
     const map = vendor?.retail?.[bucket] ?? vendor?.retail?.normal;
     if (!map) continue;
-    const vals = Object.values(map).filter((v) => typeof v === "number" && Number.isFinite(v) && v > 0);
+    const vals = Object.entries(map)
+      .filter(([, v]) => typeof v === "number" && Number.isFinite(v) && v > 0)
+      .sort(([dateA], [dateB]) => dateA.localeCompare(dateB))
+      .map(([, v]) => v);
     if (vals.length > 0) {
       prices.push(Math.round(vals[vals.length - 1] * 100));
     }
