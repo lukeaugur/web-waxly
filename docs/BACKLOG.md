@@ -543,6 +543,12 @@
 - [x] **Post-Save "Scan Another Card" Loop (`AddEditCardModal.tsx`, `useCardForm.ts`, `AppShell.tsx`):** Added `fromScanner` + post-save confirmation dialog offering **Scan Another Card** (re-opens camera immediately) or **Done** (`AddEditCardModal.test.tsx`).
 - [x] **Gold-Frame Webcam Crop, Multi-Line OCR Matching & Vision AI Notice (`useScannerPipeline.ts`, `scanner.ts`, `WebcamScannerModal.tsx`, `scripts/benchmark-scan-searxng.ts`):** Cropped webcam frames strictly to the centered gold card guide (+4% margin), added `extractOcrCandidateQueries()` stripping stray 1-char speckles for multi-line catalog/SearXNG lookup, added Vision AI tip when disabled, and saved the reusable 200-card SearXNG real-photo benchmark (`pnpm test:scan:web`).
 
+### Phase 108: Lightweight `dHash`/`pHash` Visual Matcher *(Queued)*
+- [ ] **Pure Perceptual Hasher (`src/lib/images/perceptualHash.ts`):** Compute 64-bit `dHash` using `sharp` (0 new dependencies) + `hammingDistanceHex(a, b)` with Vitest coverage.
+- [ ] **Schema Column (`image_dhash`):** Add nullable `image_dhash TEXT` (16-char hex) to `cards` and `catalog_cards` (`pnpm db:generate`).
+- [ ] **Lazy Indexing:** Compute & persist `image_dhash` when cards receive artwork or local photos, plus an optional background job for existing `catalog_cards` thumbnails.
+- [ ] **Scanner Integration (`POST /api/scan/phash`):** Match the gold-frame crop alongside OCR (Hamming distance `<= 8` auto-capture match; `<= 16` feeds Top Matches picker; falls back cleanly to OCR / SearXNG / manual Vision AI).
+
 
 
 
