@@ -286,4 +286,43 @@ describe("AddEditCardModal", () => {
       })
     );
   });
+
+  it("offers Scan Another Card or Done after saving a card opened from the scanner", async () => {
+    const onSaved = vi.fn();
+    const onScanAnother = vi.fn();
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      new Response(JSON.stringify({ card: { id: "new-1" } }), { status: 201 })
+    );
+
+    render(
+      <AddEditCardModal
+        card={null}
+        fromScanner
+        initialDraft={{
+          category: "mtg",
+          name: "Lightning Bolt",
+          setName: "Alpha",
+          cardNumber: "161",
+          year: 1993,
+          condition: "NM",
+          marketValueCents: 1500,
+          notes: "",
+        }}
+        collections={[]}
+        onClose={vi.fn()}
+        onSaved={onSaved}
+        onScanAnother={onScanAnother}
+      />
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Add Card" }));
+
+    await waitFor(() => {
+      expect(screen.getByText("Card added to your collection")).toBeInTheDocument();
+    });
+    expect(onSaved).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Scan Another Card" }));
+    expect(onScanAnother).toHaveBeenCalledTimes(1);
+  });
 });

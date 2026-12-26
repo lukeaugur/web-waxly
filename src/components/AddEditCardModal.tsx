@@ -38,25 +38,30 @@ import { useCardForm } from "./cards/useCardForm";
 interface AddEditCardModalProps {
   card: CardRow | null;
   initialDraft?: ScannedCardDraft | null;
+  fromScanner?: boolean;
   collections: CollectionRow[];
   existingCards?: CardRow[];
   enableRemoteDuplicateCheck?: boolean;
   onClose: () => void;
   onSaved: () => void;
+  onScanAnother?: () => void;
 }
 
 export function AddEditCardModal({
   card,
   initialDraft,
+  fromScanner = false,
   collections,
   existingCards = [],
   enableRemoteDuplicateCheck = false,
   onClose,
   onSaved,
+  onScanAnother,
 }: AddEditCardModalProps) {
   const form = useCardForm({
     card,
     initialDraft,
+    fromScanner,
     existingCards,
     enableRemoteDuplicateCheck,
     onClose,
@@ -514,6 +519,43 @@ export function AddEditCardModal({
               }}
             >
               Discard changes
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={form.showPostScanSaved} onOpenChange={() => {}}>
+        <DialogContent showCloseButton={false} className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Card added to your collection</DialogTitle>
+            <DialogDescription>
+              <strong>{form.cardName || "Your scanned card"}</strong> has been saved. Would you
+              like to scan another card or finish?
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                form.setShowPostScanSaved(false);
+                onSaved();
+              }}
+            >
+              Done
+            </Button>
+            <Button
+              type="button"
+              onClick={() => {
+                form.setShowPostScanSaved(false);
+                if (onScanAnother) {
+                  onScanAnother();
+                } else {
+                  onSaved();
+                }
+              }}
+            >
+              Scan Another Card
             </Button>
           </DialogFooter>
         </DialogContent>

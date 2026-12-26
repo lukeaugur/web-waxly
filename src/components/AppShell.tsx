@@ -172,6 +172,7 @@ export function AppShell({
   const [showAddModal, setShowAddModal] = useState(false);
   const [showScannerModal, setShowScannerModal] = useState(false);
   const [scannedDraft, setScannedDraft] = useState<ScannedCardDraft | null>(null);
+  const [fromScanner, setFromScanner] = useState(false);
 
   const activeCollections = propCollections ?? fetchedCollections;
 
@@ -429,19 +430,30 @@ export function AppShell({
         <AddEditCardModal
           card={editCard}
           initialDraft={editCard ? null : scannedDraft}
+          fromScanner={!editCard && fromScanner}
           collections={activeCollections}
           existingCards={existingCards}
           enableRemoteDuplicateCheck={enableRemoteDuplicateCheck}
           onClose={() => {
             setShowAddModal(false);
             setScannedDraft(null);
+            setFromScanner(false);
             onEditCardClose?.();
           }}
           onSaved={async () => {
             setShowAddModal(false);
             setScannedDraft(null);
+            setFromScanner(false);
             onEditCardClose?.();
             await handleSaved();
+          }}
+          onScanAnother={async () => {
+            setShowAddModal(false);
+            setScannedDraft(null);
+            setFromScanner(false);
+            onEditCardClose?.();
+            await handleSaved();
+            setShowScannerModal(true);
           }}
         />
       )}
@@ -452,6 +464,7 @@ export function AppShell({
           onClose={() => setShowScannerModal(false)}
           onScanned={(draft) => {
             setShowScannerModal(false);
+            setFromScanner(true);
             openAddModal(draft);
           }}
           onBatchCommitted={async () => {

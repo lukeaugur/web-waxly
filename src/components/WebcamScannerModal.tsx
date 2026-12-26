@@ -10,6 +10,7 @@ import { CATEGORIES, CATEGORY_LABELS, type CardCategory } from "@/lib/cardConsta
 import { formatCents } from "@/lib/portfolio";
 import { BatchScanStagingTray } from "./BatchScanStagingTray";
 import { ScannerActionBar } from "./scanner/ScannerActionBar";
+import { useAutoCapture } from "./scanner/useAutoCapture";
 import { useScannerPipeline } from "./scanner/useScannerPipeline";
 import { useWebcamStream } from "./scanner/useWebcamStream";
 
@@ -29,6 +30,7 @@ export function WebcamScannerModal({
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [status, setStatus] = useState<string>("Initializing camera...");
   const [error, setError] = useState<string | null>(null);
+  const [autoCapture, setAutoCapture] = useState(true);
 
   const { videoRef, cameraReady, aiEnabled } = useWebcamStream({
     onStatus: setStatus,
@@ -44,6 +46,22 @@ export function WebcamScannerModal({
     onStatus: setStatus,
     onError: setError,
   });
+
+  const { captureState } = useAutoCapture({
+    enabled: autoCapture && !pipeline.batchMode,
+    cameraReady,
+    paused: pipeline.scanning || Boolean(pipeline.matchPicker) || Boolean(error),
+    videoRef,
+    onTriggerScan: pipeline.handleAutoScan,
+    onStatus: setStatus,
+  });
+
+  const frameBorderClass =
+    captureState === "recognized"
+      ? "border-2 border-emerald-400 shadow-[0_0_24px_rgba(52,211,153,0.45),0_0_0_9999px_rgba(9,9,11,0.45)]"
+      : captureState === "steady" || captureState === "recognizing"
+        ? "border-2 border-amber-400 shadow-[0_0_20px_rgba(251,191,36,0.35),0_0_0_9999px_rgba(9,9,11,0.45)]"
+        : "border-2 border-dashed border-amber-400/70 shadow-[0_0_0_9999px_rgba(9,9,11,0.45)]";
 
   return (
     <div
@@ -87,6 +105,16 @@ export function WebcamScannerModal({
             <label className="ml-2 inline-flex cursor-pointer items-center gap-1.5 text-xs text-foreground/90">
               <input
                 type="checkbox"
+                checked={autoCapture && !pipeline.batchMode}
+                disabled={pipeline.batchMode}
+                onChange={(e) => setAutoCapture(e.target.checked)}
+                className="h-3.5 w-3.5 rounded border-input bg-background accent-amber-400"
+              />
+              Auto-Capture
+            </label>
+            <label className="ml-2 inline-flex cursor-pointer items-center gap-1.5 text-xs text-foreground/90">
+              <input
+                type="checkbox"
                 checked={pipeline.batchMode}
                 onChange={(e) => pipeline.setBatchMode(e.target.checked)}
                 className="h-3.5 w-3.5 rounded border-input bg-background accent-amber-400"
@@ -100,7 +128,7 @@ export function WebcamScannerModal({
         <div className="relative mb-4 aspect-video w-full overflow-hidden rounded-xl border border-border bg-background">
           <video ref={videoRef} playsInline muted className="h-full w-full object-cover" />
           <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-            <div className="h-[78%] w-[34%] rounded-xl border-2 border-dashed border-amber-400/70 shadow-[0_0_0_9999px_rgba(9,9,11,0.45)]" />
+            <div className={`h-[78%] w-[34%] rounded-xl transition-colors duration-200 ${frameBorderClass}`} />
           </div>
         </div>
 

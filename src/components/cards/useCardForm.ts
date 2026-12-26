@@ -21,6 +21,7 @@ import type { CatalogMatch } from "../CatalogSearchBox";
 export interface UseCardFormOptions {
   card: CardRow | null;
   initialDraft?: ScannedCardDraft | null;
+  fromScanner?: boolean;
   existingCards: CardRow[];
   enableRemoteDuplicateCheck: boolean;
   onClose: () => void;
@@ -30,11 +31,13 @@ export interface UseCardFormOptions {
 export function useCardForm({
   card,
   initialDraft,
+  fromScanner = false,
   existingCards,
   enableRemoteDuplicateCheck,
   onClose,
   onSaved,
 }: UseCardFormOptions) {
+  const [showPostScanSaved, setShowPostScanSaved] = useState(false);
   const attrs = card ? parseCardAttributes(card.attributes) : {};
 
   const [category, setCategory] = useState<CardCategory>(
@@ -449,7 +452,11 @@ export function useCardForm({
         throw new Error(data.error || "Failed to save card");
       }
 
-      onSaved();
+      if (fromScanner && !card) {
+        setShowPostScanSaved(true);
+      } else {
+        onSaved();
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to save card");
     } finally {
@@ -473,7 +480,11 @@ export function useCardForm({
       });
       if (!res.ok) throw new Error("Failed to merge duplicate card");
       setDuplicateMatch(null);
-      onSaved();
+      if (fromScanner && !card) {
+        setShowPostScanSaved(true);
+      } else {
+        onSaved();
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to merge duplicate card");
     } finally {
@@ -520,7 +531,11 @@ export function useCardForm({
         throw new Error(data.error || "Failed to record card sale");
       }
       setShowSaleDialog(false);
-      onSaved();
+      if (fromScanner && !card) {
+        setShowPostScanSaved(true);
+      } else {
+        onSaved();
+      }
     } catch (err) {
       setSaleError(err instanceof Error ? err.message : "Failed to record card sale");
     } finally {
@@ -596,6 +611,8 @@ export function useCardForm({
     saleFeesInput,
     setSaleFeesInput,
     saleError,
+    showPostScanSaved,
+    setShowPostScanSaved,
     hasUnsavedChanges,
     requestClose,
     setSelectedSetId,

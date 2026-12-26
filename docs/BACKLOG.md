@@ -537,6 +537,11 @@
 - [ ] **Future Complexity Refactors *(deferred — not needed now; do only when modifying these flows)*:** Collapse `useCardForm`'s ~25 `useState` hooks into a single `CardFormValues` state object; split `useBatchScanQueue` from `useScannerPipeline`; split `useBulkSelection` from `useCollectionState`; group `src/mcp/tools.ts` into read/write registrars.
 - [x] **Review All Card Statuses & Card Flows:** Removed `wanted` in Phase 104A; audited remaining statuses (`vaulted` default owned, `sold` archives to `sales` + `/transactions`, `for_trade` powers MCP `build_trade_bundle`, `listed` tracks active listings separately from market `listedPriceCents`), `deck_play` buy thesis (kept as optional thesis tag), and legacy `gemini_api_key`/`openai_api_key` keys (kept as active env/DB fallbacks in `visionProviders.ts`). Monitor `@esbuild-kit/*` deprecation until `drizzle-kit` upgrades.
 
+### Phase 107: Auto-Capture Card Scanner & SearXNG Fallback — *Completed*
+- [x] **Pure Frame-Analysis Helper (`src/components/scanner/autoCapture.ts`):** Added luminance, motion stability, Laplacian-variance sharpness/focus, and brightness/glare classification with live placement/focus/lighting guidance copy (`autoCapture.test.ts`).
+- [x] **Auto-Capture Loop & SearXNG Fallback (`useAutoCapture.ts`, `useScannerPipeline.ts`, `WebcamScannerModal.tsx`):** Default-on **Auto-Capture** toggle (paused in Batch Mode/match picker/errors), strictly local waterfall (**slab barcode → OCR → `/api/scan/matches` → SearXNG `POST /api/pricing/identify` fallback**, Vision AI strictly manual), emerald match flash before auto-closing into `AddEditCardModal`, and `"Card not auto-recognized"` retry backoff.
+- [x] **Post-Save "Scan Another Card" Loop (`AddEditCardModal.tsx`, `useCardForm.ts`, `AppShell.tsx`):** Added `fromScanner` + post-save confirmation dialog offering **Scan Another Card** (re-opens camera immediately) or **Done** (`AddEditCardModal.test.tsx`).
+
 
 
 

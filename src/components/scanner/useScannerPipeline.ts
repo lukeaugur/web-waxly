@@ -278,6 +278,141 @@ export function useScannerPipeline({
     }
   }
 
+  async function lookupDraftMatches(
+    draft: ScannedCardDraft
+  ): Promise<
+    | { kind: "single"; draft: ScannedCardDraft }
+    | { kind: "picker"; draft: ScannedCardDraft; matches: ScanMatchCandidate[] }
+    | { kind: "none"; draft: ScannedCardDraft }
+  > {
+    if (draft.certNumber) {
+      return { kind: "single", draft };
+    }
+    const cleanQuery = draft.name.trim();
+    if (cleanQuery.length < 2) {
+      return { kind: "none", draft };
+    }
+
+    onStatus(`Searching matches for "${cleanQuery}"...`);
+    const matchRes = await fetch(
+      `/api/scan/matches?q=${encodeURIComponent(cleanQuery)}&category=${encodeURIComponent(categoryHint)}`
+    ).catch(() => null);
+
+    if (matchRes?.ok) {
+      const matchData = (await matchRes.json()) as { matches?: ScanMatchCandidate[] };
+      if (matchData.matches && matchData.matches.length > 1) {
+        return { kind: "picker", draft, matches: matchData.matches };
+      }
+      if (matchData.matches && matchData.matches.length === 1) {
+        const m = matchData.matches[0];
+        return {
+          kind: "single",
+          draft: {
+            ...draft,
+            category: m.category,
+            name: m.name,
+            setName: m.setName,
+            cardNumber: m.cardNumber || draft.cardNumber,
+            year: m.year ?? draft.year,
+            marketValueCents: m.marketValueCents || draft.marketValueCents,
+          },
+        };
+      }
+    }
+
+    // Fallback: free self-hosted SearXNG identification via /api/pricing/identify
+    onStatus(`Checking SearXNG for "${cleanQuery}"...`);
+    const identifyRes = await fetch("/api/pricing/identify", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        category: categoryHint,
+        name: cleanQuery,
+        setName: draft.setName || undefined,
+        cardNumber: draft.cardNumber || undefined,
+        year: draft.year ?? undefined,
+      }),
+    }).catch(() => null);
+
+    if (identifyRes?.ok) {
+      const identifyData = (await identifyRes.json()) as {
+        configured?: boolean;
+        candidates?: Array<{
+          name: string;
+          setName: string;
+          cardNumber: string;
+          year: number | null;
+          parallel?: string;
+        }>;
+      };
+      const candidates = identifyData.candidates ?? [];
+      if (identifyData.configured && candidates.length === 1) {
+        const c = candidates[0];
+        return {
+          kind: "single",
+          draft: {
+            ...draft,
+            name: c.name || draft.name,
+            setName: c.setName || draft.setName,
+            cardNumber: c.cardNumber || draft.cardNumber,
+            year: c.year ?? draft.year,
+            parallel: c.parallel || draft.parallel,
+          },
+        };
+      }
+      if (identifyData.configured && candidates.length > 1) {
+        return {
+          kind: "picker",
+          draft,
+          matches: candidates.slice(0, 5).map((c, idx) => ({
+            id: `searxng-${idx}-${c.name}`,
+            category: categoryHint,
+            name: c.name,
+            setName: c.setName,
+            cardNumber: c.cardNumber,
+            year: c.year,
+            marketValueCents: 0,
+            imageUrl: null,
+            source: "catalog",
+          })),
+        };
+      }
+    }
+
+    return { kind: "none", draft };
+  }
+
+  async function handleAutoScan(): Promise<"recognized" | "picker" | "not_recognized"> {
+    if (batchMode || scanning) return "not_recognized";
+    setScanning(true);
+    onError(null);
+
+    try {
+      const dataUrl = captureFrameDataUrl();
+      const draft = await scanDataUrlLocal(dataUrl);
+      const outcome = await lookupDraftMatches(draft);
+
+      if (outcome.kind === "picker") {
+        setMatchPicker({ draft: outcome.draft, matches: outcome.matches });
+        onStatus("Select the exact print below, or use your OCR draft.");
+        return "picker";
+      }
+
+      if (outcome.kind === "single") {
+        onStatus("Card recognized!");
+        await new Promise((resolve) => setTimeout(resolve, 350));
+        deliverScannedDraft(outcome.draft);
+        return "recognized";
+      }
+
+      return "not_recognized";
+    } catch {
+      return "not_recognized";
+    } finally {
+      setScanning(false);
+    }
+  }
+
   async function handleLocalScan() {
     setScanning(true);
     onError(null);
@@ -288,32 +423,15 @@ export function useScannerPipeline({
       const dataUrl = captureFrameDataUrl();
       const draft = await scanDataUrlLocal(dataUrl);
 
-      if (!batchMode && !draft.certNumber && draft.name.trim().length >= 2) {
-        onStatus(`Searching matches for "${draft.name}"...`);
-        const matchRes = await fetch(
-          `/api/scan/matches?q=${encodeURIComponent(draft.name)}&category=${encodeURIComponent(categoryHint)}`
-        ).catch(() => null);
-        if (matchRes?.ok) {
-          const matchData = (await matchRes.json()) as { matches?: ScanMatchCandidate[] };
-          if (matchData.matches && matchData.matches.length > 1) {
-            setMatchPicker({ draft, matches: matchData.matches });
-            onStatus("Select the exact print below, or use your OCR draft.");
-            return;
-          }
-          if (matchData.matches && matchData.matches.length === 1) {
-            const m = matchData.matches[0];
-            deliverScannedDraft({
-              ...draft,
-              category: m.category,
-              name: m.name,
-              setName: m.setName,
-              cardNumber: m.cardNumber || draft.cardNumber,
-              year: m.year ?? draft.year,
-              marketValueCents: m.marketValueCents || draft.marketValueCents,
-            });
-            return;
-          }
+      if (!batchMode) {
+        const outcome = await lookupDraftMatches(draft);
+        if (outcome.kind === "picker") {
+          setMatchPicker({ draft: outcome.draft, matches: outcome.matches });
+          onStatus("Select the exact print below, or use your OCR draft.");
+          return;
         }
+        deliverScannedDraft(outcome.draft);
+        return;
       }
 
       deliverScannedDraft(draft);
@@ -495,6 +613,7 @@ export function useScannerPipeline({
     matchPicker,
     setMatchPicker,
     deliverScannedDraft,
+    handleAutoScan,
     handleLocalScan,
     handleBatchFiles,
     handleCommitBatch,
