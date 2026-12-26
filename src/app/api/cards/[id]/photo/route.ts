@@ -33,11 +33,17 @@ export const GET = withAuth(
       return NextResponse.json({ error: "Photo not found" }, { status: 404 });
     }
 
-    const buffer = fs.readFileSync(/*turbopackIgnore: true*/ found.filePath);
-    return new NextResponse(buffer, {
+    let buffer: Buffer;
+    try {
+      buffer = fs.readFileSync(/*turbopackIgnore: true*/ found.filePath);
+    } catch {
+      return NextResponse.json({ error: "Photo not found" }, { status: 404 });
+    }
+    return new NextResponse(new Uint8Array(buffer), {
       status: 200,
       headers: {
         "Content-Type": PHOTO_EXT_TO_MIME[found.ext] ?? "application/octet-stream",
+        "X-Content-Type-Options": "nosniff",
         "Cache-Control": "private, max-age=3600",
       },
     });

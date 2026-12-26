@@ -597,6 +597,11 @@
 - [x] **Atomic Extension-Validated Photo Writes (`src/lib/photos.ts`, `photos.test.ts`):** Validated `ext` against `Object.hasOwn(PHOTO_EXT_TO_MIME, ...)` and wrote via temp file + atomic `renameSync` before deleting old extensions.
 - [x] **Minimal Resilient Healthcheck (`src/app/api/health/route.ts`):** Removed unauthenticated `cardCount` leakage and returned `{ ok: false }` (`503`) with `logger.error` on DB failure.
 
+### Phase 119: Logger Serialization/Rotation, MCP Write Throttling & Photo Serving — *Completed*
+- [x] **Resilient Rotating Logger (`src/lib/logger.ts`, `logger.test.ts`):** Serialized `Error` `name`/`message`/`stack`, guarded circular `meta` from throwing inside `catch` blocks, and added single-backup 5 MB rotation (`.1`).
+- [x] **Throttled MCP `lastUsedAt` Writes (`src/lib/mcpAuth.ts`):** Skipped SQLite `UPDATE` when `lastUsedAt` was updated within the last 60s to avoid write-lock contention on read-only tool bursts.
+- [x] **Hardened Photo `GET` (`src/app/api/cards/[id]/photo/route.ts`):** Wrapped `readFileSync` in `try/catch` (returning `404` on race) and added `X-Content-Type-Options: nosniff`.
+
 
 
 

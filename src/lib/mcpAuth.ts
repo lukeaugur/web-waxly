@@ -121,6 +121,7 @@ export function authenticateMcpBearer(
       id: mcpTokens.id,
       userId: mcpTokens.userId,
       scope: mcpTokens.scope,
+      lastUsedAt: mcpTokens.lastUsedAt,
     })
     .from(mcpTokens)
     .where(and(eq(mcpTokens.tokenHash, tokenHash), isNull(mcpTokens.revokedAt)))
@@ -128,10 +129,12 @@ export function authenticateMcpBearer(
 
   if (!row) return null;
 
-  db.update(mcpTokens)
-    .set({ lastUsedAt: Date.now() })
-    .where(eq(mcpTokens.id, row.id))
-    .run();
+  const LAST_USED_UPDATE_INTERVAL_MS = 60_000;
+  const now = Date.now();
+  // Throttle lastUsedAt writes to avoid SQLite write-lock contention on bursts of read-only MCP calls.
+  if (!row.lastUsedAt || now - row.lastUsedAt >= LAST_USED_UPDATE_INTERVAL_MS) {
+    db.update(mcpTokens).set({ lastUsedAt: now }).where(eq(mcpTokens.id, row.id)).run();
+  }
 
   return {
     tokenId: row.id,

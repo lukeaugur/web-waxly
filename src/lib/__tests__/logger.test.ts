@@ -41,4 +41,33 @@ describe("app logger", () => {
     expect(parsed.scope).toBe("scanner");
     expect(parsed.message).toBe("boom");
   });
+
+  it("serializes Error instances, survives circular metadata, and rotates at 5 MB", () => {
+    const logFile = path.join(os.tmpdir(), `waxly-rotate-${Date.now()}.log`);
+    const backupFile = `${logFile}.1`;
+    tempFiles.push(logFile, backupFile);
+    process.env.WAXLY_LOG_PATH = logFile;
+    vi.spyOn(console, "error").mockImplementation(() => {});
+
+    logger.error("db", "query failed", new Error("SQLITE_BUSY"));
+    const firstLine = JSON.parse(fs.readFileSync(logFile, "utf8").trim()) as {
+      meta: { name: string; message: string };
+    };
+    expect(firstLine.meta.name).toBe("Error");
+    expect(firstLine.meta.message).toBe("SQLITE_BUSY");
+
+    const circular: Record<string, unknown> = {};
+    circular.self = circular;
+    expect(() => logger.error("loop", "circular meta", circular)).not.toThrow();
+    const lines = fs.readFileSync(logFile, "utf8").trim().split("\n");
+    const secondLine = JSON.parse(lines[1]) as { meta: string };
+    expect(secondLine.meta).toBe("[unserializable]");
+
+    // Simulate a log file reaching the 5 MB rotation threshold
+    fs.writeFileSync(logFile, "x".repeat(5 * 1024 * 1024));
+    logger.error("rotate", "after rotation");
+    expect(fs.existsSync(backupFile)).toBe(true);
+    const rotated = JSON.parse(fs.readFileSync(logFile, "utf8").trim()) as { scope: string };
+    expect(rotated.scope).toBe("rotate");
+  });
 });
