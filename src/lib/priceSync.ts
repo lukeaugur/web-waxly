@@ -51,7 +51,10 @@ export async function syncSingleCardPrice(
   db: WaxlyDb,
   cardId: string,
   options: { fetchFn?: typeof fetch; nowMs?: number; userId?: string; force?: boolean } = {}
-): Promise<{ status: "updated" | "no_data" | "error"; marketValueCents: number | null }> {
+): Promise<{
+  status: "updated" | "preserved" | "no_data" | "error";
+  marketValueCents: number | null;
+}> {
   const card = db.select().from(cards).where(eq(cards.id, cardId)).get();
   if (!card) {
     throw new Error("Card not found");
@@ -72,11 +75,14 @@ export async function syncSingleCardPrice(
     });
 
     if (valuation && (valuation.marketValueCents > 0 || (valuation.listedPriceCents ?? 0) > 0)) {
-      recordCardValuation(db, card.id, valuation, {
+      const result = recordCardValuation(db, card.id, valuation, {
         nowMs: now,
         recordSnapshot: keys.recordSnapshot,
         minConfidence: keys.minConfidence,
       });
+      if (result.preserved) {
+        return { status: "preserved", marketValueCents: card.marketValueCents };
+      }
       return { status: "updated", marketValueCents: valuation.marketValueCents };
     }
 
@@ -264,14 +270,16 @@ export async function runDailyPriceSync(
           minConfidence: keys.minConfidence,
         });
         if (result.preserved) {
+          skipped++;
           skipReasons.lowConfidencePreserved++;
           pushSkippedCard(
             card.id,
             card.name,
             `Below ${keys.minConfidence} confidence (kept baseline)`
           );
+        } else {
+          updated++;
         }
-        updated++;
       } else {
         db.update(cards)
           .set({ lastPriceSyncAt: now, lastPriceSyncStatus: "no_data" })

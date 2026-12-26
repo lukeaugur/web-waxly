@@ -571,6 +571,9 @@
 - [x] **Weighted Average Cost Basis & Market Value Fill (`duplicates.ts`, `cardMutations.ts`, `/api/import/csv`):** Added `computeWeightedUnitCostCents()` so merging duplicates blends purchase prices instead of dropping incoming cost, upgrades `"unknown"` cost source, and fills `$0` market value / updates in-memory `athCents`.
 - [x] **Pagination `NaN` Guard (`GET /api/cards`):** Clamped non-numeric `limit`/`offset` query params to `0` (`duplicates.test.ts`).
 
+### Phase 113: Accurate `preserved` Sync Status Reporting — *Completed*
+- [x] **Fix `priceSync.ts` Double-Counting & Return Status (`src/lib/priceSync.ts`):** Counted `lowConfidencePreserved` rows under `skipped` instead of `updated` in `runDailyPriceSync()`, and returned `{ status: "preserved", marketValueCents: card.marketValueCents }` from `syncSingleCardPrice()` when baseline price is kept.
+
 
 
 
