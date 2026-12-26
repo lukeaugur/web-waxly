@@ -214,3 +214,41 @@ export function parseOcrTextToCardDraft(
     ...(gradeValue ? { gradeValue } : {}),
   };
 }
+
+/**
+ * Extracts up to `maxCandidates` cleaned OCR query strings (stripping stray 1-char speckles
+ * like `"Polluted j Delta"` -> `"Polluted Delta"`) for multi-line fuzzy catalog/web matching.
+ */
+export function extractOcrCandidateQueries(
+  rawText: string,
+  primaryName: string,
+  maxCandidates: number = 4
+): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+
+  const pushCandidate = (raw: string) => {
+    const cleaned = raw
+      .replace(/[^\w\s.,':/-]/g, " ")
+      // Remove isolated single-character OCR speckles between words (preserve initials like "C.J.")
+      .replace(/\s+[a-zA-Z0-9]\s+/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+    if (cleaned.length < 3 || !/[a-zA-Z]{3,}/.test(cleaned)) return;
+    if (FOOTER_OR_RULES_REGEX.test(cleaned)) return;
+    if (/^(?:psa|bgs|cgc|sgc)\s*(?:gem|mint|\d)/i.test(cleaned)) return;
+    const key = cleaned.toLowerCase();
+    if (seen.has(key)) return;
+    seen.add(key);
+    out.push(cleaned);
+  };
+
+  if (primaryName) pushCandidate(primaryName);
+  for (const line of rawText.split(/\r?\n/)) {
+    if (out.length >= maxCandidates) break;
+    const trimmed = line.trim();
+    if (trimmed.length < 4 || trimmed.length > 60) continue;
+    pushCandidate(trimmed);
+  }
+  return out.slice(0, maxCandidates);
+}

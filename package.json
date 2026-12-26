@@ -14,6 +14,7 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "test:scan": "tsx scripts/test-scan-ocr.ts",
+    "test:scan:web": "tsx scripts/benchmark-scan-searxng.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:seed": "tsx src/db/seed.ts",

@@ -541,6 +541,7 @@
 - [x] **Pure Frame-Analysis Helper (`src/components/scanner/autoCapture.ts`):** Added luminance, motion stability, Laplacian-variance sharpness/focus, and brightness/glare classification with live placement/focus/lighting guidance copy (`autoCapture.test.ts`).
 - [x] **Auto-Capture Loop & SearXNG Fallback (`useAutoCapture.ts`, `useScannerPipeline.ts`, `WebcamScannerModal.tsx`):** Default-on **Auto-Capture** toggle (paused in Batch Mode/match picker/errors), strictly local waterfall (**slab barcode → OCR → `/api/scan/matches` → SearXNG `POST /api/pricing/identify` fallback**, Vision AI strictly manual), emerald match flash before auto-closing into `AddEditCardModal`, and `"Card not auto-recognized"` retry backoff.
 - [x] **Post-Save "Scan Another Card" Loop (`AddEditCardModal.tsx`, `useCardForm.ts`, `AppShell.tsx`):** Added `fromScanner` + post-save confirmation dialog offering **Scan Another Card** (re-opens camera immediately) or **Done** (`AddEditCardModal.test.tsx`).
+- [x] **Gold-Frame Webcam Crop, Multi-Line OCR Matching & Vision AI Notice (`useScannerPipeline.ts`, `scanner.ts`, `WebcamScannerModal.tsx`, `scripts/benchmark-scan-searxng.ts`):** Cropped webcam frames strictly to the centered gold card guide (+4% margin), added `extractOcrCandidateQueries()` stripping stray 1-char speckles for multi-line catalog/SearXNG lookup, added Vision AI tip when disabled, and saved the reusable 200-card SearXNG real-photo benchmark (`pnpm test:scan:web`).
 
 
 

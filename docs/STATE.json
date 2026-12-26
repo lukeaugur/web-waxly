@@ -1,6 +1,6 @@
 {
   "project": "web-waxly",
-  "phase": "107-auto-capture-scanner-complete",
+  "phase": "107-scanner-crop-multiline-complete",
   "last_security_check": "2026-12-26",
   "target_os": "macOS 27.2",
   "stack": {

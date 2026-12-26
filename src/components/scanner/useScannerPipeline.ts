@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type RefObject } from "react";
 import {
+  extractOcrCandidateQueries,
   parseOcrTextToCardDraft,
   parseSlabBarcode,
   type ScannedCardDraft,
@@ -156,13 +157,20 @@ export function useScannerPipeline({
     if (!video || video.videoWidth === 0) {
       throw new Error("Camera frame not ready yet");
     }
+    // Crop strictly to the centered gold card guide (34% x 78% + small 4% tilt margin)
+    const margin = 0.04;
+    const cropW = Math.min(video.videoWidth, Math.round(video.videoWidth * (0.34 + margin * 2)));
+    const cropH = Math.min(video.videoHeight, Math.round(video.videoHeight * (0.78 + margin * 2)));
+    const cropX = Math.max(0, Math.round((video.videoWidth - cropW) / 2));
+    const cropY = Math.max(0, Math.round((video.videoHeight - cropH) / 2));
+
     const canvas = document.createElement("canvas");
-    canvas.width = video.videoWidth;
-    canvas.height = video.videoHeight;
+    canvas.width = cropW;
+    canvas.height = cropH;
     const ctx = canvas.getContext("2d");
     if (!ctx) throw new Error("Canvas not supported");
-    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-    return canvas.toDataURL("image/jpeg", 0.9);
+    ctx.drawImage(video, cropX, cropY, cropW, cropH, 0, 0, cropW, cropH);
+    return canvas.toDataURL("image/jpeg", 0.92);
   }
 
   async function scanDataUrlLocal(
@@ -214,6 +222,8 @@ export function useScannerPipeline({
     const text = texts.join("\n");
 
     const draft = parseOcrTextToCardDraft(text, categoryHint);
+    const candidateQueries = extractOcrCandidateQueries(text, draft.name, 4);
+    draft.notes = draft.notes || "";
     if (certInfo) {
       draft.certNumber = certInfo.certNumber;
       draft.condition = "GRADED";
@@ -266,7 +276,7 @@ export function useScannerPipeline({
       }
     }
 
-    return draft;
+    return Object.assign(draft, { _candidateQueries: candidateQueries });
   }
 
   function deliverScannedDraft(draft: ScannedCardDraft) {
@@ -279,7 +289,7 @@ export function useScannerPipeline({
   }
 
   async function lookupDraftMatches(
-    draft: ScannedCardDraft
+    draft: ScannedCardDraft & { _candidateQueries?: string[] }
   ): Promise<
     | { kind: "single"; draft: ScannedCardDraft }
     | { kind: "picker"; draft: ScannedCardDraft; matches: ScanMatchCandidate[] }
@@ -288,35 +298,43 @@ export function useScannerPipeline({
     if (draft.certNumber) {
       return { kind: "single", draft };
     }
-    const cleanQuery = draft.name.trim();
-    if (cleanQuery.length < 2) {
+    const queries =
+      draft._candidateQueries && draft._candidateQueries.length > 0
+        ? draft._candidateQueries
+        : draft.name.trim().length >= 2
+          ? [draft.name.trim()]
+          : [];
+    if (queries.length === 0) {
       return { kind: "none", draft };
     }
 
+    const cleanQuery = queries[0];
     onStatus(`Searching matches for "${cleanQuery}"...`);
-    const matchRes = await fetch(
-      `/api/scan/matches?q=${encodeURIComponent(cleanQuery)}&category=${encodeURIComponent(categoryHint)}`
-    ).catch(() => null);
+    for (const q of queries.slice(0, 4)) {
+      const matchRes = await fetch(
+        `/api/scan/matches?q=${encodeURIComponent(q)}&category=${encodeURIComponent(categoryHint)}`
+      ).catch(() => null);
 
-    if (matchRes?.ok) {
-      const matchData = (await matchRes.json()) as { matches?: ScanMatchCandidate[] };
-      if (matchData.matches && matchData.matches.length > 1) {
-        return { kind: "picker", draft, matches: matchData.matches };
-      }
-      if (matchData.matches && matchData.matches.length === 1) {
-        const m = matchData.matches[0];
-        return {
-          kind: "single",
-          draft: {
-            ...draft,
-            category: m.category,
-            name: m.name,
-            setName: m.setName,
-            cardNumber: m.cardNumber || draft.cardNumber,
-            year: m.year ?? draft.year,
-            marketValueCents: m.marketValueCents || draft.marketValueCents,
-          },
-        };
+      if (matchRes?.ok) {
+        const matchData = (await matchRes.json()) as { matches?: ScanMatchCandidate[] };
+        if (matchData.matches && matchData.matches.length > 1) {
+          return { kind: "picker", draft: { ...draft, name: q }, matches: matchData.matches };
+        }
+        if (matchData.matches && matchData.matches.length === 1) {
+          const m = matchData.matches[0];
+          return {
+            kind: "single",
+            draft: {
+              ...draft,
+              category: m.category,
+              name: m.name,
+              setName: m.setName,
+              cardNumber: m.cardNumber || draft.cardNumber,
+              year: m.year ?? draft.year,
+              marketValueCents: m.marketValueCents || draft.marketValueCents,
+            },
+          };
+        }
       }
     }
 

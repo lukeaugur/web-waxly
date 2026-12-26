@@ -138,6 +138,20 @@ export function WebcamScannerModal({
           </div>
         )}
 
+        {!aiEnabled && (
+          <div className="mb-3 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-800 dark:text-amber-200">
+            Tip: Local OCR works best on clean, well-lit cards. Enabling{" "}
+            <a
+              href="/settings?tab=scanner"
+              onClick={onClose}
+              className="font-semibold underline hover:text-amber-600 dark:hover:text-amber-100"
+            >
+              Vision AI in Configuration
+            </a>{" "}
+            significantly improves recognition for foils, Pokémon holos, and graded slabs.
+          </div>
+        )}
+
         {pipeline.matchPicker && (
           <div className="mb-4 rounded-xl border border-amber-500/40 bg-background p-3">
             <div className="mb-2 flex items-center justify-between">

@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { parseOcrTextToCardDraft, parseSlabBarcode } from "../scanner";
+import {
+  extractOcrCandidateQueries,
+  parseOcrTextToCardDraft,
+  parseSlabBarcode,
+} from "../scanner";
 
 describe("scanner helpers", () => {
   it("extracts year, grade, card number, rookie flag, and player from sports slab OCR", () => {
@@ -19,6 +23,18 @@ describe("scanner helpers", () => {
     expect(draft.cardNumber).toBe("US1");
     expect(draft.isRookie).toBe(true);
     expect(draft.name).toBe("SHOHEI OHTANI");
+  });
+
+  it("extracts cleaned multi-line OCR candidate queries and strips stray 1-char speckles", () => {
+    const queries = extractOcrCandidateQueries(
+      "PSA GEM MT 10\nPolluted j Delta\nLand\nThoughtseize\nWizards of the Coast",
+      "Polluted j Delta",
+      4
+    );
+    expect(queries[0]).toBe("Polluted Delta");
+    expect(queries).toContain("Thoughtseize");
+    expect(queries.some((q) => /wizards/i.test(q))).toBe(false);
+    expect(queries.some((q) => /psa gem/i.test(q))).toBe(false);
   });
 
   it("extracts MTG card name cleanly", () => {
