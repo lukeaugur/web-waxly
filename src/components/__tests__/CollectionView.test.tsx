@@ -186,8 +186,11 @@ describe("CollectionView", () => {
     fireEvent.click(screen.getByRole("button", { name: "Undo" }));
     expect(await screen.findByText("Total $400.00")).toBeInTheDocument();
 
-    // Inline cost edit saves with inline-cost header and shows Undo toast
+    // Inline cost edit handles partial decimals without throwing, saves with inline-cost header, and shows Undo toast
     fireEvent.click(screen.getByRole("button", { name: "Edit cost for Shohei Ohtani" }));
+    fireEvent.change(screen.getByLabelText("Cost basis for Shohei Ohtani"), {
+      target: { value: "125." },
+    });
     fireEvent.change(screen.getByLabelText("Cost basis for Shohei Ohtani"), {
       target: { value: "125.50" },
     });
@@ -201,6 +204,24 @@ describe("CollectionView", () => {
         body: JSON.stringify({ costBasisCents: 12550 }),
       })
     );
+
+    // Total mode divides total lot cost by quantity with live per-card preview
+    fireEvent.click(screen.getByRole("button", { name: "Edit cost for Shohei Ohtani" }));
+    fireEvent.click(screen.getByRole("button", { name: "Total" }));
+    fireEvent.change(screen.getByLabelText("Cost basis for Shohei Ohtani"), {
+      target: { value: "150.00" },
+    });
+    expect(screen.getByText("= $75.00 ea")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Save cost for Shohei Ohtani" }));
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith(
+        "/api/cards/2",
+        expect.objectContaining({
+          method: "PATCH",
+          body: JSON.stringify({ costBasisCents: 7500 }),
+        })
+      );
+    });
 
     vi.unstubAllGlobals();
   });

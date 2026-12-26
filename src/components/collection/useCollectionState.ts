@@ -431,7 +431,10 @@ export function useCollectionState({
     if (res.ok) {
       const data = (await res.json()) as { card?: CardRow };
       if (data.card) {
-        setCards((prev) => prev.map((c) => (c.id === card.id ? data.card! : c)));
+        // Preserve previous updatedAt in local list so default "recent" sort keeps the edited row in place
+        setCards((prev) =>
+          prev.map((c) => (c.id === card.id ? { ...data.card!, updatedAt: c.updatedAt } : c))
+        );
       }
       if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
       setInlineUndo(prevSnapshot);
@@ -439,7 +442,6 @@ export function useCollectionState({
         setInlineUndo(null);
         undoTimerRef.current = null;
       }, 8_000);
-      router.refresh();
     } else {
       await refreshCards();
     }
@@ -463,9 +465,10 @@ export function useCollectionState({
       if (res.ok) {
         const data = (await res.json()) as { card?: CardRow };
         if (data.card) {
-          setCards((prev) => prev.map((c) => (c.id === entry.cardId ? data.card! : c)));
+          setCards((prev) =>
+            prev.map((c) => (c.id === entry.cardId ? { ...data.card!, updatedAt: c.updatedAt } : c))
+          );
         }
-        router.refresh();
       } else {
         await refreshCards();
       }
