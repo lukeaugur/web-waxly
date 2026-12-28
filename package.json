@@ -23,15 +23,15 @@
     "mcp": "tsx scripts/mcp-server.ts"
   },
   "dependencies": {
-    "@base-ui/react": "^1.9.0",
+    "@base-ui/react": "^1.10.0",
     "@modelcontextprotocol/sdk": "^1.32.3",
     "@zxing/browser": "^0.2.1",
-    "better-auth": "^1.7.30",
+    "better-auth": "^1.7.32",
     "better-sqlite3": "^13.2.0",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
     "drizzle-orm": "^0.45.4",
-    "lucide-react": "^1.94.0",
+    "lucide-react": "^1.96.0",
     "next": "^16.5.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
