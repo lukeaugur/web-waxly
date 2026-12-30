@@ -721,6 +721,13 @@
 - [x] **Eliminate Delete Empty-Page Flash (`useCollectionState.ts`):** Decremented `page` directly when deleting the last card on page `> 1` instead of calling `refreshCards()` with the stale `safePage`.
 - [x] **Unify `stale_sync` Semantics (`reportsAnalytics.ts`):** Included never-synced cards (`!card.lastPriceSyncAt`) in Vault Health audit to match `hygiene.ts`, `notifications.ts`, and `cardsQuery.ts`.
 
+### Phase 136: GitHub Security, Dependabot & CodeQL Fixes — *Completed*
+- [x] **Merge Dependabot PRs #31 & #32:** Squashed and merged dev/prod dependency updates with green CI.
+- [x] **Patch Dependabot Alert #15 (`minimatch`):** Updated `minimatch` in `pnpm-lock.yaml` (`>=11.0.25`) to fix CPU DoS advisory (`pnpm audit`: 0 vulnerabilities).
+- [x] **CodeQL #14 (`images/scoring.ts`):** Replaced `url.includes("psacard.com")` with parsed URL hostname check (`psacard.com` / `.psacard.com`).
+- [x] **CodeQL #12 (`pricing/sportsSources.ts`):** Hardened HTML strip regexes for `</script\s*[^>]*>` (and `style`/`header`/`footer`/`nav`).
+- [x] **CodeQL #7 (`scanner.ts`):** Replaced `/$^/` identity replacement regex with an explicit `if (cardNumber)` branch.
+
 
 
 

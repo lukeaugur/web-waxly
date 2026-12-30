@@ -168,8 +168,14 @@ export function scoreImageCandidate(
     }
 
     // Condition / slab match (do not penalize clean flat scans for graded cards)
-    const hasSlabCue =
-      SLAB_KEYWORDS_RE.test(haystack) || candidate.url.toLowerCase().includes("psacard.com");
+    let isPsaHost = false;
+    try {
+      const host = new URL(candidate.url).hostname.toLowerCase();
+      isPsaHost = host === "psacard.com" || host.endsWith(".psacard.com");
+    } catch {
+      isPsaHost = false;
+    }
+    const hasSlabCue = SLAB_KEYWORDS_RE.test(haystack) || isPsaHost;
     if (!isGraded && hasSlabCue) {
       score -= 18;
     } else if (isGraded && hasSlabCue) {

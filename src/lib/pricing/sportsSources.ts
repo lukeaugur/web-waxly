@@ -103,11 +103,11 @@ export function extractCompPricesFromHtml(raw: string, limit = 10): number[] {
 
   // 2. Strip non-listing chrome before scanning row-level blocks
   const cleaned = raw
-    .replace(/<script[\s\S]*?<\/script>/gi, " ")
-    .replace(/<style[\s\S]*?<\/style>/gi, " ")
-    .replace(/<header[\s\S]*?<\/header>/gi, " ")
-    .replace(/<footer[\s\S]*?<\/footer>/gi, " ")
-    .replace(/<nav[\s\S]*?<\/nav>/gi, " ");
+    .replace(/<script\b[^>]*>[\s\S]*?<\/script\s*[^>]*>/gi, " ")
+    .replace(/<style\b[^>]*>[\s\S]*?<\/style\s*[^>]*>/gi, " ")
+    .replace(/<header\b[^>]*>[\s\S]*?<\/header\s*[^>]*>/gi, " ")
+    .replace(/<footer\b[^>]*>[\s\S]*?<\/footer\s*[^>]*>/gi, " ")
+    .replace(/<nav\b[^>]*>[\s\S]*?<\/nav\s*[^>]*>/gi, " ");
 
   const blocks: string[] = [];
   for (const m of cleaned.matchAll(/<(tr|li)\b[^>]*>([\s\S]*?)<\/\1>/gi)) {

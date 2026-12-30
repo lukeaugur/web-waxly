@@ -128,11 +128,14 @@ export function parseOcrTextToCardDraft(
       .replace(HEADER_PREFIX_NOISE_REGEX, "")
       .replace(HP_OR_TRAILING_NOISE_REGEX, "")
       .replace(GRADE_REGEX, "")
-      .replace(YEAR_REGEX, "")
-      .replace(
-        cardNumber ? new RegExp(`\\b${cardNumber.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i") : /$^/,
+      .replace(YEAR_REGEX, "");
+    if (cardNumber) {
+      candidate = candidate.replace(
+        new RegExp(`\\b${cardNumber.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i"),
         ""
-      )
+      );
+    }
+    candidate = candidate
       .replace(/\b(RC|ROOKIE)\b/gi, "")
       .replace(/\s+/g, " ")
       .trim();

@@ -1,7 +1,7 @@
 {
   "project": "web-waxly",
-  "phase": "135-fifth-pass-p1-p0-polish-complete",
-  "last_security_check": "2026-12-26",
+  "phase": "136-github-security-codeql-dependabot-complete",
+  "last_security_check": "2026-12-30",
   "target_os": "macOS 27.2",
   "stack": {
     "framework": "Next.js 16 (App Router) + TypeScript 6",
